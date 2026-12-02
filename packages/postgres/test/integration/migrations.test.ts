@@ -65,6 +65,25 @@ test("migrations build the schema with the guarantees in the database", async ()
   await db.pool.query(`CREATE ROLE ${role}`);
   try {
     await grantApplicationRole(db.pool, role);
+    // The history is insert-only for the application, whatever the privilege.
+    const history = ["pagaqr_events", "pagaqr_incidents", "pagaqr_confirmations"];
+    const granted = await db.pool.query<{ tbl: string; privilege: string; ok: boolean }>(
+      `SELECT t AS tbl, p AS privilege, has_table_privilege($1, t, p) AS ok
+       FROM unnest($2::text[]) AS t, unnest(ARRAY['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) AS p`,
+      [role, history],
+    );
+    expect(
+      granted.rows
+        .filter((row) => row.ok)
+        .map((row) => `${row.tbl}:${row.privilege}`)
+        .sort(),
+    ).toEqual(history.map((tbl) => `${tbl}:INSERT`).sort());
+    // A column-level grant escapes has_table_privilege: no history column may be updatable either.
+    const columns = await db.pool.query<{ tbl: string }>(
+      "SELECT t AS tbl FROM unnest($2::text[]) AS t WHERE has_any_column_privilege($1, t, 'UPDATE')",
+      [role, history],
+    );
+    expect(columns.rows).toEqual([]);
     const client = await db.pool.connect();
     try {
       await client.query(`SET ROLE ${role}`);
@@ -79,9 +98,13 @@ test("migrations build the schema with the guarantees in the database", async ()
       await expect(client.query("UPDATE pagaqr_attempts SET amount = 1")).rejects.toMatchObject({
         code: "42501",
       });
-      await client.query("RESET ROLE");
     } finally {
-      client.release();
+      // A client that cannot drop the role is closed, never handed back to the pool.
+      const reset = await client.query("RESET ROLE").then(
+        () => true,
+        () => false,
+      );
+      client.release(!reset);
     }
   } finally {
     await db.pool.query(`DROP OWNED BY ${role}`);

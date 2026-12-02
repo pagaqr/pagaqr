@@ -60,4 +60,22 @@ El contrato HTTP se coteja localmente contra el OpenAPI de pey 3.1.1, revisión
 `2026-10-20`. El paquete conserva los bytes y su SHA-256. Los avisos se generan
 con datos sintéticos y su firma se comprueba con un vector independiente.
 
+## Suite de contrato de persistencia
+
+`@pagaqr/check/contracts/persistence` exporta `describePersistenceContract`.
+Un adaptador de persistencia, propio o de terceros, la llama desde su batería de
+Vitest con un nombre y una fábrica, y hereda una prueba por garantía:
+
+- un solo intento activo por pedido;
+- el límite de push y los motivos de rechazo de la reserva;
+- un aviso aplicado o registrado una sola vez;
+- una confirmación por pedido, con su orden de entrega;
+- la incidencia del pago duplicado;
+- la orden de entrega tomada una sola vez.
+
+La fábrica devuelve `{ persistence, dispose }` sobre una base real, migrada y
+exclusiva de cada prueba: la suite usa identificadores fijos y supone que
+ninguna prueba ve las filas de otra. La suite no depende de ningún driver;
+`@pagaqr/postgres` la usa así en `test/integration/contract.test.ts`.
+
 - **Responsable (ver `docs/development/carriles.md`):** carril B (salvo `src/contracts/persistence/`, del carril A).

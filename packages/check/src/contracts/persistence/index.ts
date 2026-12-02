@@ -220,6 +220,18 @@ export function describePersistenceContract(
       expect(await port.findAttempt({ attemptId: other.attempt.attemptId })).toMatchObject({
         state: "charge_uncertain",
       });
+      // Paid, failed and cancelled attempts have nothing left to reconcile.
+      const paid = await issued();
+      await port.applyNotice({
+        eventId: "evt-r",
+        receivedAt: now,
+        attemptId: paid.attemptId,
+        decision: confirm("tx-r"),
+      });
+      const failed = await issued();
+      await port.recordChargeFailed({ attemptId: failed.attemptId });
+      const replaced = await issued();
+      await reserve({ ...replaced.snapshot, version: 2 });
       const reconcile = await port.listAttemptsToReconcile({ now });
       expect(reconcile.map((a) => a.attemptId).sort()).toEqual([attemptId, other.attempt.attemptId].sort());
     });
@@ -239,6 +251,16 @@ export function describePersistenceContract(
           now: later,
         }),
       ).toMatchObject({ reserved: true });
+    });
+
+    test("records a notice that settles nothing once, and consumes its id", async () => {
+      expect(await port.recordNotice({ eventId: "evt-n", receivedAt: now })).toBe("recorded");
+      expect(await port.recordNotice({ eventId: "evt-n", receivedAt: now })).toBe("duplicate");
+      const { attemptId } = await issued();
+      expect(
+        await port.applyNotice({ eventId: "evt-n", receivedAt: now, attemptId, decision: confirm("tx-n") }),
+      ).toBe("duplicate");
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "charge_issued" });
     });
 
     test("hands out each fulfillment order exactly once", async () => {

@@ -316,6 +316,17 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       });
     },
 
+    async recordNotice(input: {
+      readonly eventId: string;
+      readonly receivedAt: Date;
+    }): Promise<"recorded" | "duplicate"> {
+      const event = await pool.query(
+        "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
+        [input.eventId, input.receivedAt],
+      );
+      return event.rowCount === 0 ? "duplicate" : "recorded";
+    },
+
     applyReconciliation(input: {
       readonly attemptId: AttemptId;
       readonly decidedAt: Date;

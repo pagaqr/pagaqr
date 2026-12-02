@@ -73,6 +73,8 @@ function toGatewayTransaction(body: unknown, bankAccountId?: string): GatewayTra
     ...optional("fee", literal(breakdown["fee"])),
     ...optional("applicationFee", literal(tx["applicationFee"])),
     ...optional("chargeId", text(tx["payableId"])),
+    // pey returns the charge's concept, which carries the attempt reference, as its description.
+    ...optional("reference", text(tx["description"])),
     ...optional("bankAccountId", bankAccountId),
     ...(datePaid !== undefined && /^\d+$/.test(datePaid)
       ? { paidAt: new Date(Number(datePaid) * 1000) }
@@ -93,8 +95,10 @@ export function parsePeyNotice(body: string): VerifiedNotice | undefined {
     return undefined;
   }
   const notice = record(parsed);
+  const type = notice["type"];
+  if (type !== "codi.qr.payment_received" && type !== "codi.pn.payment_received") return undefined;
   const transactionId = text(notice["transactionId"]);
-  const chargeId = text(notice["codiQrId"]) ?? transactionId;
+  const chargeId = type === "codi.qr.payment_received" ? text(notice["codiQrId"]) : transactionId;
   const apiKeyId = text(notice["apiKeyId"]);
   const bankAccountId = text(notice["bankAccountId"]);
   const amount = literal(notice["amount"]);

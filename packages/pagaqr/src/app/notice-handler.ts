@@ -1,6 +1,7 @@
 import { decidePayment, type PaymentDecision, type StoreAccount } from "../core/decision.js";
 import type {
   ClockPort,
+  LoggerPort,
   NoticeVerifierPort,
   OrderSnapshotPort,
   PaymentGatewayPort,
@@ -14,7 +15,7 @@ export type NoticeGateway = Pick<PaymentGatewayPort, "profile" | "parseNotice" |
 /** The parts of the persistence port the notice handler uses. */
 export type NoticePersistence = Pick<
   PersistencePort,
-  "findAttempt" | "confirmedTransactionId" | "applyNotice"
+  "findAttempt" | "confirmedTransactionId" | "applyNotice" | "recordNotice"
 >;
 
 export interface NoticeHandlerDeps {
@@ -24,6 +25,8 @@ export interface NoticeHandlerDeps {
   readonly orders: OrderSnapshotPort;
   readonly store: StoreAccount;
   readonly clock: ClockPort;
+  /** Security and unrecognised-notice events. Optional until the logger adapter exists. */
+  readonly logger?: LoggerPort;
 }
 
 export interface NoticeRequest {
@@ -32,7 +35,7 @@ export interface NoticeRequest {
 }
 
 export interface NoticeResponse {
-  readonly status: 200 | 401 | 503;
+  readonly status: 200 | 401 | 413 | 503;
   readonly decision?: PaymentDecision;
 }
 
@@ -44,17 +47,31 @@ export interface NoticeResponse {
  * the gateway retry forever. A storage failure gets a 503 so the gateway retries.
  */
 export function createNoticeHandler(deps: NoticeHandlerDeps) {
+  const log = (name: string, fields: Readonly<Record<string, string>> = {}) =>
+    deps.logger?.event(name, fields);
+
+  /** An authentic notice that settles nothing: its id is recorded once and the answer is a 2xx (D9). */
+  async function unsettled(eventId: string, event: string): Promise<NoticeResponse> {
+    await deps.persistence.recordNotice({ eventId, receivedAt: deps.clock.now() });
+    log(event, { eventId });
+    return { status: 200 };
+  }
+
   return async (request: NoticeRequest): Promise<NoticeResponse> => {
     const verified = deps.verifyNotice(request);
-    if (!verified.ok) return { status: 401 };
+    if (!verified.ok) {
+      // Nothing from an unverified request is logged: its id is whatever the sender chose.
+      log(verified.status === 413 ? "notice_too_large" : "notice_signature_invalid");
+      return { status: verified.status };
+    }
     try {
       const notice = deps.gateway.parseNotice(verified.body);
-      if (!notice) return { status: 200 };
+      if (!notice) return await unsettled(verified.eventId, "notice_unrecognized");
       const attempt = await deps.persistence.findAttempt({ chargeId: notice.chargeId });
-      if (!attempt) return { status: 200 };
+      if (!attempt) return await unsettled(verified.eventId, "notice_unmatched");
       const { orderId } = attempt;
       const snapshot = await deps.orders.getOrderSnapshot(orderId);
-      if (!snapshot) return { status: 200 };
+      if (!snapshot) return await unsettled(verified.eventId, "notice_unmatched");
       const transaction = await deps.gateway.getTransaction(notice.transactionId);
       const decision = decidePayment(
         {

@@ -113,6 +113,15 @@ export interface PersistencePort {
     readonly decision: SettlingDecision;
   }): Promise<ApplyResult>;
 
+  /**
+   * Records, once, an authentic notice that settles nothing: an unknown shape or a charge this
+   * store does not know. Its id is consumed like an applied notice's, and nothing transitions.
+   */
+  recordNotice(input: {
+    readonly eventId: string;
+    readonly receivedAt: Date;
+  }): Promise<"recorded" | "duplicate">;
+
   /** Applies a decision the reconciler reached with the authenticated query, in one transaction. */
   applyReconciliation(input: {
     readonly attemptId: AttemptId;
@@ -184,6 +193,8 @@ export interface GatewayTransaction {
   readonly fee?: string;
   readonly applicationFee?: string;
   readonly chargeId?: string;
+  /** The reference the attempt sent with its charge; absent when the charge carried none. */
+  readonly reference?: string;
   readonly bankAccountId?: string;
   readonly paidAt?: Date;
 }
@@ -194,7 +205,7 @@ export type NoticeVerifierPort = (input: {
   readonly headers: Readonly<Record<string, string>>;
 }) =>
   | { readonly ok: true; readonly eventId: string; readonly body: string }
-  | { readonly ok: false; readonly status: 401 };
+  | { readonly ok: false; readonly status: 401 | 413 };
 
 export interface ClockPort {
   now(): Date;
