@@ -1,0 +1,17 @@
+{
+  "repo": 2,
+  "pagaqr-unit": 4,
+  "pagaqr-tipos": 1,
+  "pagaqr-integracion": 2,
+  "arch-mutants": 1,
+  "check-pey-mock": 2,
+  "check-pey-types": 1,
+  "check-pey-contract": 2,
+  "check-verification": 2,
+  "check-mutants": 1,
+  "postgres-integracion": 2,
+  "pey-capture": 1,
+  "pey-capture-offline": 1,
+  "repo-docker": 1,
+  "repo-ci-tarball": 1
+}

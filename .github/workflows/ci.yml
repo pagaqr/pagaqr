@@ -45,6 +45,8 @@ jobs:
     env:
       TEST_PROFILE: eficiente
       PAGAQR_TEST_DATABASE_URL: postgres://pagaqr:pagaqr-test@localhost:55432/pagaqr_test
+    outputs:
+      evidence: ${{ steps.evidence.outputs.evidence }}
     services:
       postgres:
         image: postgres:19.0
@@ -67,7 +69,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm test --reporter=default --reporter=./test/setup/ci-evidence.ts
+        env:
+          PAGAQR_CI_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-tests.json
+      - id: evidence
+        run: node tools/ci-required.ts emit
+        env:
+          PAGAQR_CI_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-tests.json
 
   arquitectura:
     name: arquitectura
@@ -81,3 +89,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:arch
+
+  required:
+    name: pagaqr-ci-required
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs: [arquitectura, lint, test, typecheck]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: node tools/ci-required.ts verify
+        env:
+          PAGAQR_CI_NEEDS: ${{ toJSON(needs) }}

@@ -29,6 +29,7 @@
     "markdownlint-cli2": "catalog:",
     "pg": "catalog:",
     "prettier": "catalog:",
+    "rolldown": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:",

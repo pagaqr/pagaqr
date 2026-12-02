@@ -19,6 +19,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "pey-capture": "pey-capture",
   "pey-capture-offline": "pey-capture-offline",
   "repo-docker": "repo-docker",
+  "repo-ci-tarball": "repo-ci-tarball",
   "postgres-integracion": "postgres",
 };
 
@@ -47,6 +48,11 @@ export const WORKSPACE_ALIASES = [
  */
 export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfiguration[] {
   const workers = (battery: Battery) => workersFor(battery, env, cpus);
+  const deliveryTests = [
+    "test/repo/ci-required-gate.test.ts",
+    "test/repo/ci-gate-acceptance.test.ts",
+    "tools/tarball-smoke/test/integration/package-entrypoints.test.ts",
+  ];
   const dockerTests = [
     "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
   ];
@@ -56,7 +62,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
         name: "repo",
         maxWorkers: workers("repo"),
         include: ["test/repo/**/*.test.ts"],
-        exclude: dockerTests,
+        exclude: [...dockerTests, ...deliveryTests],
       },
     },
     {
@@ -179,6 +185,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       include: dockerTests,
       globalSetup: ["test/setup/docker-stack.ts"],
       testTimeout: 120_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "repo-ci-tarball",
+      maxWorkers: workers("repo-ci-tarball"),
+      include: deliveryTests,
+      testTimeout: 180_000,
     },
   });
   return projects.map((project, index) => ({

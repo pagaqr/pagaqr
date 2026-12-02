@@ -1,0 +1,92 @@
+import { appendFileSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import expectedWorkers from "../test/setup/ci-inventory.json" with { type: "json" };
+
+export const REQUIRED_JOBS = ["arquitectura", "lint", "test", "typecheck"];
+const NODE = readFileSync(new URL("../.node-version", import.meta.url), "utf8").trim();
+
+interface BatteryReport {
+  name: string;
+  count: number;
+  workers: number;
+}
+
+interface Evidence {
+  sha: string;
+  job: string;
+  status: string;
+  profile: string;
+  node: string;
+  processors: number;
+  batteries: BatteryReport[];
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Invalid CI report object");
+  return value as Record<string, unknown>;
+}
+
+export function verifyEvidence(value: unknown, sha: string): void {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid expected commit SHA");
+  const data = record(value) as unknown as Evidence;
+  if (data.sha !== sha) throw new Error("The tests belong to a different commit");
+  if (data.job !== "test" || data.status !== "success") throw new Error("CI test job did not complete");
+  if (data.profile !== "eficiente" || data.node !== NODE)
+    throw new Error("Unexpected CI test profile or Node version");
+  if (!Number.isSafeInteger(data.processors) || data.processors < 1 || !Array.isArray(data.batteries))
+    throw new Error("Invalid CI battery data");
+
+  const expected = new Map(Object.entries(expectedWorkers));
+  for (const row of data.batteries) {
+    const ceiling = expected.get(row.name);
+    if (ceiling === undefined) throw new Error("Duplicate or unexpected CI battery");
+    expected.delete(row.name);
+    if (!Number.isSafeInteger(row.count) || row.count < 1) throw new Error("A CI battery ran no tests");
+    if (row.workers !== Math.max(1, Math.min(data.processors - 1, ceiling)))
+      throw new Error("Unexpected effective CI worker count");
+  }
+  if (expected.size !== 0) throw new Error("Missing CI batteries");
+}
+
+export function requireGreenJobs(value: unknown, sha: string): void {
+  const needs = record(value);
+  if (Object.keys(needs).sort().join(",") !== REQUIRED_JOBS.join(","))
+    throw new Error("Unexpected set of required CI jobs");
+  for (const job of REQUIRED_JOBS) {
+    if (record(needs[job])["result"] !== "success") throw new Error("Required CI job failed: " + job);
+  }
+  const outputs = record(record(needs["test"])["outputs"]);
+  if (typeof outputs["evidence"] !== "string") throw new Error("The test job has no evidence");
+  verifyEvidence(JSON.parse(outputs["evidence"]), sha);
+}
+
+function main(): void {
+  const sha = process.env["GITHUB_SHA"] ?? "";
+  if (process.argv[2] === "emit") {
+    const raw = readFileSync(process.env["PAGAQR_CI_EVIDENCE_FILE"] ?? "", "utf8");
+    const evidence: unknown = JSON.parse(raw);
+    verifyEvidence(evidence, sha);
+    appendFileSync(process.env["GITHUB_OUTPUT"] ?? "", "evidence=" + JSON.stringify(evidence) + "\n");
+    return;
+  }
+  if (process.argv[2] !== "verify") throw new Error("Expected emit or verify");
+  requireGreenJobs(JSON.parse(process.env["PAGAQR_CI_NEEDS"] ?? ""), sha);
+  process.stdout.write("Required CI jobs and executed batteries match " + sha + "\n");
+}
+
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (cause) {
+    const message =
+      cause instanceof SyntaxError
+        ? "Invalid CI JSON"
+        : cause instanceof Error
+          ? cause.message
+          : "Invalid CI evidence";
+    process.stderr.write(message + "\n");
+    process.exitCode = 1;
+  }
+}

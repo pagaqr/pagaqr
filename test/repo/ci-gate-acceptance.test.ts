@@ -1,0 +1,39 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { parse } from "yaml";
+
+interface Job {
+  name?: string;
+  if?: string;
+  needs?: string[];
+  steps?: { run?: string; env?: Record<string, string> }[];
+  outputs?: Record<string, string>;
+}
+
+const DIR = join(import.meta.dirname, "..", "..", ".github", "workflows");
+
+test("requires the verified SHA through one independent CI gate", () => {
+  const workflows = readdirSync(DIR)
+    .filter((path) => /\.ya?ml$/.test(path))
+    .map(
+      (path) =>
+        parse(readFileSync(join(DIR, path), "utf8")) as {
+          name?: string;
+          jobs: Record<string, Job>;
+          on: Record<string, unknown>;
+        },
+    );
+  const names = workflows.flatMap(({ jobs }) => Object.entries(jobs).map(([id, job]) => job.name ?? id));
+  expect(names.filter((name) => name === "pagaqr-ci-required")).toHaveLength(1);
+  expect(new Set(names).size).toBe(names.length);
+  const ci = workflows.find(({ name }) => name === "ci");
+  expect(Object.keys(ci?.on ?? {})).toEqual(expect.arrayContaining(["push", "pull_request"]));
+  const required = ci?.jobs["required"];
+  expect(required?.if).toBe("${{ always() }}");
+  expect(required?.needs?.slice().sort()).toEqual(["arquitectura", "lint", "test", "typecheck"]);
+  const verify = required?.steps?.find(({ run }) => run === "node tools/ci-required.ts verify");
+  expect(verify?.env?.["PAGAQR_CI_NEEDS"]).toBe("${{ toJSON(needs) }}");
+  expect(ci?.jobs["test"]?.outputs?.["evidence"]).toBe("${{ steps.evidence.outputs.evidence }}");
+  expect(JSON.stringify(ci?.jobs)).not.toMatch(/secrets\.|workflow_run|pull_request_target/);
+});
