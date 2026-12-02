@@ -144,6 +144,85 @@ El proyecto llegará a `1.0.0` cuando:
 
 ---
 
+## [0.1.0] - 2026-12-01 - 📌 Núcleo funcional: montos exactos, decisión del pago y configuración
+
+### 🎯 Resumen
+
+**Tipo de release**: Feature. El núcleo que decide si un pago confirma un pedido.
+
+`pagaqr` ya decide, sin red, sin reloj y sin base de datos:
+- si un pago CoDi corresponde a un pedido y por su monto exacto;
+- cómo avanza la máquina de estados del pago;
+- si una configuración es apta para producción.
+
+Lo acreditan 146 pruebas, propiedades con fast-check y 27 mutaciones en la auditoría de cierre.
+
+---
+
+### ✨ Added
+
+#### Montos exactos
+
+**`parseCentavosLiteral` y `centavos`** ([money.ts](packages/pagaqr/src/core/money.ts)):
+
+- **`parseCentavosLiteral`:** convierte el literal de un número JSON, tal como llega en el cuerpo crudo, a centavos enteros solo si es exacto.
+  - Se valida como texto, sin coma flotante: `"0.0100000000000000001"` se rechaza aunque como `Number` sea `0.01`.
+  - El signo y el rango se acotan, y el exponente se comprueba antes de calcular: sin esa cota, `1e999999999` tumbaba el proceso con `RangeError`.
+- **`centavos`:** acepta el total entero que entrega la tienda solo si es un entero seguro no negativo.
+
+#### La decisión del pago
+
+**`decidePayment`** ([decision.ts](packages/pagaqr/src/core/decision.ts)):
+
+- **Confirma solo si todo cuadra:**
+  - estado `PAID`;
+  - el intento reservado y la cuenta y la llave del aviso firmado (o, sin aviso, la consulta por cuenta);
+  - CoDi en MXN del canal correcto;
+  - una sola confirmación por pedido;
+  - la versión del pedido;
+  - el pago a tiempo;
+  - montos exactos con `amount = base + tip + fee`;
+  - `base` igual al total, y sin propina ni comisión al pagador.
+- **Nunca rechaza dinero:** si falta evidencia, el pedido queda pendiente, y si algo no cuadra, se abre una incidencia con su motivo, en un orden fijo documentado en [docs/architecture.md](docs/architecture.md).
+- **Los valores incompletos fallan hacia lo seguro:** una hora de pago no finita deja el pedido pendiente; un vencimiento no finito cuenta como vencido; un identificador ausente en los dos lados no coincide, y un total corrupto es una incidencia.
+- **Alerta sin bloqueo:** una comisión que la pasarela retiene al comercio confirma con la alerta `application_fee_charged`.
+
+#### Estados y configuración
+
+- **`nextPaymentState`** ([payment.ts](packages/pagaqr/src/core/payment.ts)): solo admite transiciones que avanzan, y los estados terminales no tienen salida.
+- **`validateConfig`** ([config.ts](packages/pagaqr/src/core/config.ts)): devuelve todas las violaciones a la vez, contra un perfil de pasarela que aporta su adaptador, sin nombrar al proveedor en el núcleo.
+  - **Siempre:** rechaza claves desconocidas (no existe una bandera para saltarse un control) y un entorno que no sea exactamente `production` o `test`, y exige secretos de Standard Webhooks de 24 a 64 bytes, la cuenta bancaria y expiraciones de 360 s o más.
+  - **En producción**, además, exige la URL oficial y la CLABE aprobada con su dígito de control, y rechaza los secretos y las CLABEs de prueba.
+
+---
+
+### 🔄 Changed
+
+- ⚠️ **BREAKING:** `GatewayTransaction` lleva los montos como el literal del JSON (`string`), con `base`, `tip` y `fee` opcionales, `payableType` y `paidAt`.
+  - Migración: el adaptador de la pasarela entrega el literal tal como viene en el cuerpo crudo, sin convertirlo; el núcleo valida su exactitud.
+- **`PaymentDecision`:** la variante `confirm` lleva `alerts`, y `IncidentReason` suma `unexpected_transaction_kind`, `stale_order_version`, `inexact_amount`, `breakdown_missing` e `invalid_order_total`.
+
+---
+
+### 📚 Documentation
+
+| Archivo | Cambios |
+| --- | --- |
+| `docs/architecture.md` | La sección del núcleo: montos exactos, la tabla de motivos en su orden, estados y configuración |
+| `packages/pagaqr/README.md` | Qué decide el núcleo y un ejemplo de uso |
+| `docs/residuos-de-auditoria.md` | Los residuos de la auditoría del núcleo, con su responsable |
+
+---
+
+### 🧪 Testing
+
+**Verificación**:
+
+- `pnpm verify`: 18 archivos y 146 pruebas en verde, con propiedades de fast-check (montos, la máquina de estados y la decisión alterando una dimensión a la vez) ✅
+- Auditoría de cierre: 27 mutaciones, todas en rojo por la prueba que las vigila ✅
+
+---
+
 ## [0.0.1] - 2026-12-01 - 📌 Fundación del monorepo: contratos, fronteras verificables y CI
 
 ### 🎯 Resumen
