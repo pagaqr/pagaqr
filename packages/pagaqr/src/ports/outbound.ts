@@ -15,8 +15,12 @@ export type Channel = "qr" | "push";
 /** The store's view of an order at the moment a charge is requested. */
 export interface OrderSnapshot {
   readonly orderId: OrderId;
+  /** Grows every time the order changes, so a charge for an older version is never applied to it. */
   readonly version: number;
+  /** Always greater than zero: a store never asks to charge an empty order. */
   readonly total: Centavos;
+  /** A cancelled order is never confirmed; a payment for it becomes an incident. */
+  readonly cancelled: boolean;
 }
 
 export interface OrderSnapshotPort {
