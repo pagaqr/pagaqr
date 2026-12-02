@@ -144,6 +144,49 @@ El proyecto llegará a `1.0.0` cuando:
 
 ---
 
+## [0.2.0] - 2026-12-02 - 📌 Check y el pey simulado: la verificación que demuestra cada control
+
+### 🎯 Resumen
+
+**Tipo de release**: Feature. Llega `@pagaqr/check`, el paquete de desarrollo que la tienda instala para comprobar que cada control de seguridad tiene una prueba que se pone en rojo cuando el control se rompe. Trae un pey simulado, fiel al OpenAPI publicado, para probar sin cobrar.
+
+Lo acreditan 206 pruebas y 32 mutaciones en la auditoría de cierre, que salió **NO CERRABLE** en su primera ronda (12 de 13 mutaciones de contraste sobrevivían) y **CERRABLE** tras la corrección.
+
+---
+
+### ✨ Added
+
+#### pey simulado
+
+**`@pagaqr/check/pey-mock`** ([pey-mock](packages/check/src/pey-mock/index.ts)):
+
+- **Las rutas de cobro y consulta del API de pey** (QR, push, transacción, listados por QR y por cuenta, cuenta bancaria), con la paginación, los límites de monto y de vigencia, y la visibilidad por llave.
+- **Fallas programables por ruta y por llamada:** PENDING, 404, 429, 5xx, cuerpos mal formados y un cobro creado cuya respuesta nunca llega.
+- **Avisos firmados con Standard Webhooks** sobre los bytes exactos, con la misma identidad en cada reentrega.
+- **El OpenAPI de pey fijado por SHA-256**, contra el que Ajv valida solicitudes y respuestas sin coerción y conservando los literales de los montos.
+
+#### Check
+
+**El manifiesto, el corredor de mutantes y el CLI** ([manifest](packages/check/src/manifest/index.ts), [mutants](packages/check/src/mutants/index.ts), [cli](packages/check/src/cli/index.ts)):
+
+- **Manifiesto:** cada control une un riesgo, su prueba, su mutante y la huella de cada artefacto, con referencias ASVS o CWE. Rechaza pruebas deshabilitadas (`.skip`, `.only`, `.todo`, con alias y corchetes), artefactos huérfanos y rutas fuera de la raíz. Admite controles pendientes con dueño y fase, que nunca cuentan como verificados.
+- **Corredor de mutantes:**
+  - aplica cada mutante en una copia;
+  - exige el contrapeso en verde;
+  - atribuye el rojo a la aserción de la prueba declarada;
+  - restaura byte a byte, comparando también el listado de rutas.
+- **CLI `pagaqr-check`:** `verify`, `mutate` y `pey-mock`, en texto y JSON. El informe dice «mapeado a» con la prueba de cada control, y todo fallo muestra su causa, sin secretos.
+
+---
+
+### 🔄 Changed
+
+- **BREAKING:** `OrderSnapshot` exige el campo `cancelled`. Un pago sobre un pedido cancelado se vuelve incidencia y nunca lo confirma ([outbound.ts](packages/pagaqr/src/ports/outbound.ts)).
+- **Carriles:** un tercer carril trabaja la tienda de demo, el checkout y los adaptadores desde su propio clon, con una sola rama, y entra a `main` por pull request ([carriles.md](docs/development/carriles.md)).
+- **Residuos de auditoría:** R-11 se acota, y R-28 a R-37 registran lo que la auditoría de Check dejó abierto ([residuos-de-auditoria.md](docs/residuos-de-auditoria.md)).
+
+---
+
 ## [0.1.0] - 2026-12-01 - 📌 Núcleo funcional: montos exactos, decisión del pago y configuración
 
 ### 🎯 Resumen
