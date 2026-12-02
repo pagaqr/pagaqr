@@ -71,6 +71,11 @@ publicables declaran `engines.node >=24`. Gestor: pnpm 12.25.1.
 | `fast-check` | 4.11.0 | |
 | `@fast-check/vitest` | 0.6.1 | |
 | `@playwright/test` | 1.65.2 | |
+| `@testing-library/react` | 16.3.3 | Pruebas de los componentes de React, publicada el 2026-08-27 |
+| `@testing-library/dom` | 10.4.2 | La pide `@testing-library/react` como *peer* (`^10.0.0`), publicada el 2026-09-13 |
+| `@testing-library/user-event` | 14.6.13 | Interacciones de la persona en las pruebas, publicada el 2026-11-18. La 14.6.14 salió el 2026-12-02 y aún no cumple las 24 horas de `minimumReleaseAge` |
+| `jsdom` | 31.0.1 | Entorno DOM de Vitest para los componentes, publicada el 2026-11-13 |
+| `axe-core` | 4.14.1 | Revisión automática de accesibilidad en las pruebas, publicada el 2026-11-16 |
 | `@stryker-mutator/core` | 10.1.1 | |
 | `@stryker-mutator/vitest-runner` | 10.1.1 | |
 | `@stryker-mutator/typescript-checker` | 10.1.1 | |

@@ -17,6 +17,9 @@ catalog:
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/typescript-checker": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
+  "@testing-library/dom": 10.4.2
+  "@testing-library/react": 16.3.3
+  "@testing-library/user-event": 14.6.13
   "@types/express": 5.0.6
   "@types/node": 26.6.11
   "@types/pg": 8.23.1
@@ -27,6 +30,7 @@ catalog:
   "@vitest/coverage-v8": 5.1.2
   ajv: 8.20.0
   ajv-formats: 3.0.1
+  axe-core: 4.14.1
   dependency-cruiser: 18.9.0
   eslint: 10.16.0
   eslint-plugin-boundaries: 7.4.5
@@ -34,6 +38,7 @@ catalog:
   fast-check: 4.11.0
   globals: 17.15.0
   jiti: 2.7.0
+  jsdom: 31.0.1
   markdownlint-cli2: 0.24.2
   mongodb: 7.9.1
   mysql2: 3.26.0
