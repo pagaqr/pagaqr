@@ -96,19 +96,25 @@ export interface PaymentGatewayPort {
   getTransaction(transactionId: string): Promise<GatewayTransaction | undefined>;
 }
 
-/** A transaction as reported by the gateway's authenticated query, amounts already exact. */
+/**
+ * A transaction as reported by the gateway's authenticated query. Amounts are the literals of
+ * the JSON numbers, exactly as they appear in the raw body: the core validates that each one is
+ * an exact number of cents before converting it. A missing breakdown field stays missing.
+ */
 export interface GatewayTransaction {
   readonly transactionId: string;
-  readonly status: "PAID" | "PENDING" | "FAILED";
+  readonly status: string;
   readonly paymentMethod: string;
+  readonly payableType: string;
   readonly currency: string;
-  readonly amount: Centavos;
-  readonly base: Centavos;
-  readonly tip: Centavos;
-  readonly fee: Centavos;
-  readonly applicationFee?: Centavos;
+  readonly amount: string;
+  readonly base?: string;
+  readonly tip?: string;
+  readonly fee?: string;
+  readonly applicationFee?: string;
   readonly chargeId?: string;
   readonly bankAccountId?: string;
+  readonly paidAt?: Date;
 }
 
 export interface ClockPort {
