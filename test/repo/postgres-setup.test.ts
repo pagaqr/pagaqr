@@ -32,3 +32,12 @@ test("refuses a missing or malformed URL with a clear message", () => {
     /PAGAQR_TEST_DATABASE_URL/,
   );
 });
+
+test("refuses a test URL that redirects its target with parameters", () => {
+  for (const url of [
+    "postgres://pagaqr:x@127.0.0.1:55432/pagaqr_test?host=db.example.com",
+    "postgres://pagaqr:x@127.0.0.1:55432/pagaqr_test?port=5432",
+  ]) {
+    expect(() => assertTestTarget(url)).toThrow(/parameters/);
+  }
+});

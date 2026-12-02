@@ -19,6 +19,10 @@ export function assertTestTarget(url: string | undefined): URL {
   if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
     throw new Error("PAGAQR_TEST_DATABASE_URL must be a postgres:// URL of a local test database");
   }
+  // The driver lets a parameter override the host, the port and more: a test URL carries none.
+  if (parsed.search !== "") {
+    throw new Error("PAGAQR_TEST_DATABASE_URL must not carry parameters: they can redirect the connection");
+  }
   if (!LOCAL_HOSTS.has(parsed.hostname)) {
     throw new Error("The persistence batteries only run against a local Postgres");
   }
@@ -41,8 +45,8 @@ export function testServerUrl(): URL {
 }
 
 /**
- * A fresh database for the caller, dropped on dispose. Each worker and each file gets its own,
- * so no test sees another's rows. A missing server fails loudly: the battery never skips.
+ * A fresh database for the caller, dropped on dispose. Each caller gets its own, so no test
+ * sees another's rows. A missing server fails loudly: the battery never skips.
  */
 export async function isolatedDatabase(): Promise<IsolatedDatabase> {
   const server = testServerUrl();
