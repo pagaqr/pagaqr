@@ -281,7 +281,16 @@ test("uses least privileges at workflow and job level", () => {
     expect(workflow.permissions, workflow.file).toEqual({});
     for (const [id, job] of Object.entries(workflow.jobs)) {
       const needsCheckout = job.steps?.some((step) => step.uses?.startsWith("actions/checkout@"));
-      expect(job.permissions, workflow.file + "/" + id).toEqual(needsCheckout ? { contents: "read" } : {});
+      const staging = workflow.file === "release.yml" && id === "stage";
+      const preparesRelease = workflow.file === "release.yml" && id === "prepare";
+      const permissions = staging
+        ? { "id-token": "write" }
+        : preparesRelease
+          ? { contents: "read", checks: "read" }
+          : needsCheckout
+            ? { contents: "read" }
+            : {};
+      expect(job.permissions, workflow.file + "/" + id).toEqual(permissions);
     }
   }
 });

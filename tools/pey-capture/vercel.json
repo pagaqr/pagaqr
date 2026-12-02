@@ -4,8 +4,19 @@
   "headers": [
     {
       "source": "/api/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
-  "crons": [{ "path": "/api/capture-purge", "schedule": "* * * * *" }]
+  "crons": [
+    {
+      "path": "/api/capture-purge",
+      "schedule": "* * * * *"
+    }
+  ],
+  "ignoreCommand": "test \"$VERCEL_ENV\" != production"
 }

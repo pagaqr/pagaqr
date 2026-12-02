@@ -18,7 +18,8 @@
   "files": [
     "dist",
     "migrations",
-    "README.md"
+    "README.md",
+    "NOTICE"
   ],
   "exports": {
     ".": {
@@ -30,7 +31,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm --filter pagaqr build && pnpm run build"
   },
   "peerDependencies": {
     "pagaqr": "workspace:^",
@@ -42,5 +44,9 @@
     "pagaqr": "workspace:*",
     "pg": "catalog:",
     "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

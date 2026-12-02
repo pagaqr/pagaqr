@@ -14,7 +14,8 @@
   },
   "sideEffects": false,
   "scripts": {
-    "build": "tsc -b tsconfig.build.json"
+    "build": "tsc -b tsconfig.build.json",
+    "prepack": "pnpm run build"
   },
   "bin": {
     "pagaqr-check": "./dist/cli/bin.js"
@@ -22,7 +23,8 @@
   "files": [
     "dist",
     "fixtures/pey-openapi.json",
-    "README.md"
+    "README.md",
+    "NOTICE"
   ],
   "exports": {
     ".": {
@@ -51,5 +53,9 @@
     "ajv-formats": "catalog:",
     "standardwebhooks": "catalog:",
     "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

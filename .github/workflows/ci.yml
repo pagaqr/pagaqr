@@ -88,6 +88,41 @@ jobs:
         env:
           PAGAQR_CI_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-tests.json
 
+  contract:
+    name: pagaqr-ci-contract-${{ matrix.engine }}-node-${{ matrix.node }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [postgres, mysql, mongodb, dynamodb]
+        node: ["24.18.0", "26.14.0"]
+    env:
+      TEST_PROFILE: eficiente
+      PAGAQR_MATRIX_ENGINE: ${{ matrix.engine }}
+    outputs:
+      postgres_24: ${{ steps.evidence.outputs.postgres_24 }}
+      postgres_26: ${{ steps.evidence.outputs.postgres_26 }}
+      mysql_24: ${{ steps.evidence.outputs.mysql_24 }}
+      mysql_26: ${{ steps.evidence.outputs.mysql_26 }}
+      mongodb_24: ${{ steps.evidence.outputs.mongodb_24 }}
+      mongodb_26: ${{ steps.evidence.outputs.mongodb_26 }}
+      dynamodb_24: ${{ steps.evidence.outputs.dynamodb_24 }}
+      dynamodb_26: ${{ steps.evidence.outputs.dynamodb_26 }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: evidence
+        run: pnpm exec jiti tools/ci-contract.ts
+
   arquitectura:
     name: arquitectura
     permissions:
@@ -133,7 +168,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     if: ${{ always() }}
-    needs: [arquitectura, lint, secret-scan, test, typecheck]
+    needs: [arquitectura, contract, lint, secret-scan, test, typecheck]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
