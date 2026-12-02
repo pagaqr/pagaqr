@@ -8,9 +8,16 @@ no en la memoria del proceso (ver
 
 - **Responsable (ver `docs/development/carriles.md`):** carril A.
 
-## Uso
+## Instalación
 
-`pagaqr` y `pg` son dependencias *peer*: la tienda instala las suyas.
+`pagaqr` y `pg` son dependencias *peer*: la tienda instala las suyas junto al
+adaptador.
+
+```bash
+pnpm add @pagaqr/postgres pagaqr pg
+```
+
+## Uso
 
 | Función | Qué hace |
 | --- | --- |
@@ -40,7 +47,7 @@ transacción completa.
 
 ## Pruebas
 
-Las pruebas corren contra un PostgreSQL 19.0 real, con una base por archivo de
+Las pruebas corren contra un PostgreSQL 19.0 real, con una base por
 prueba (ver [test/database-isolation.md](../../test/database-isolation.md)).
 Desde la raíz del repositorio:
 

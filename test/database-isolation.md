@@ -25,7 +25,7 @@
 
 | Motor | Aislamiento |
 | --- | --- |
-| PostgreSQL 19.0 | Base por worker; plantilla migrada cuando los permisos lo admitan |
+| PostgreSQL 19.0 | Base por prueba, migrada por la propia prueba (ver «PostgreSQL, hoy») |
 | MySQL 9.7.4 LTS | Base InnoDB por worker |
 | MongoDB 9.0.8 | Base por worker en un *replica set* (las transacciones lo exigen) |
 | DynamoDB Local 3.3.2 | Prefijo de tablas por worker, esperando el estado `ACTIVE` |
@@ -40,8 +40,7 @@ perfil `ligero`: un motor por corrida.
   mismo fichero con `PAGAQR_COMPOSE_PROJECT` y `PAGAQR_PG_PORT` propios, y apunta
   `PAGAQR_TEST_DATABASE_URL` a su puerto.
 - **La base:** `isolatedDatabase()` ([postgres.ts](setup/postgres.ts)) crea una
-  base `pagaqr_test_<proceso>_<aleatorio>` por archivo de prueba y la borra al
-  terminar. Antes de crear nada exige un host de loopback y un nombre que empiece
+  base `pagaqr_test_<proceso>_<aleatorio>` por prueba y la borra al terminar. Antes de crear nada exige un host de loopback y un nombre que empiece
   con `pagaqr_test`. Si el servidor no responde, la batería falla con un mensaje
   claro; nunca se salta.
 - **La concurrencia** se prueba con varias conexiones a esa misma base. Una
