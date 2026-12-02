@@ -5,6 +5,8 @@ import {
   type VerifiedNotice,
 } from "../core/decision.js";
 import type {
+  AttemptId,
+  ChargeAttempt,
   ClockPort,
   LoggerPort,
   NoticeVerifierPort,
@@ -20,7 +22,7 @@ export type NoticeGateway = Pick<PaymentGatewayPort, "profile" | "parseNotice" |
 /** The parts of the persistence port the notice handler uses. */
 export type NoticePersistence = Pick<
   PersistencePort,
-  "findAttempt" | "confirmedTransactionId" | "applyNotice" | "recordNotice"
+  "findAttempt" | "confirmedTransactionId" | "applyNotice" | "recordNotice" | "recordChargeIssued"
 >;
 
 export interface NoticeHandlerDeps {
@@ -70,6 +72,22 @@ export function createNoticeHandler(deps: NoticeHandlerDeps) {
     return { status: 200 };
   }
 
+  /**
+   * A charge whose creation stayed uncertain never told its attempt the charge id. The
+   * authenticated query brings back the reference the attempt sent, which names it; the attempt
+   * learns its charge and the notice settles it like any other.
+   */
+  async function attemptByReference(notice: VerifiedNotice): Promise<ChargeAttempt | undefined> {
+    const transaction = await deps.gateway.getTransaction(notice.transactionId);
+    if (transaction?.reference === undefined) return undefined;
+    const attempt = await deps.persistence.findAttempt({ attemptId: transaction.reference as AttemptId });
+    if (!attempt || attempt.chargeId !== null) return undefined;
+    const chargeId = transaction.chargeId ?? notice.chargeId;
+    if (chargeId !== notice.chargeId) return undefined;
+    await deps.persistence.recordChargeIssued({ attemptId: attempt.attemptId, chargeId });
+    return { ...attempt, chargeId, state: "charge_issued" };
+  }
+
   async function unsettled(eventId: string, event: string): Promise<NoticeResponse> {
     await deps.persistence.recordNotice({ eventId, receivedAt: deps.clock.now() });
     log(event, { eventId });
@@ -86,7 +104,9 @@ export function createNoticeHandler(deps: NoticeHandlerDeps) {
     try {
       const notice = deps.gateway.parseNotice(verified.body);
       if (!notice) return await unsettled(verified.eventId, "notice_unrecognized");
-      const attempt = await deps.persistence.findAttempt({ chargeId: notice.chargeId });
+      const attempt =
+        (await deps.persistence.findAttempt({ chargeId: notice.chargeId })) ??
+        (await attemptByReference(notice));
       if (!attempt) return await unknownPayment(verified.eventId, notice);
       const { orderId } = attempt;
       const snapshot = await deps.orders.getOrderSnapshot(orderId);

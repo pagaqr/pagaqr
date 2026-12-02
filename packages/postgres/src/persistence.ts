@@ -297,10 +297,10 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
             ? ["charge_id = $1", query.chargeId]
             : ["order_id = $1", query.orderId];
       const result = await pool.query<AttemptRow>(
-        // Two attempts can share a millisecond (a newer version cancels the older one at once):
-        // the current one wins the tie.
+        // The current attempt wins: the active one, then the newest version. Time only breaks
+        // what remains, because two attempts can share a millisecond and a store clock can go back.
         `SELECT * FROM pagaqr_attempts WHERE ${where}
-         ORDER BY created_at DESC, (state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled) DESC, order_version DESC
+         ORDER BY (state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled) DESC, order_version DESC, created_at DESC
          LIMIT 1`,
         [value],
       );
