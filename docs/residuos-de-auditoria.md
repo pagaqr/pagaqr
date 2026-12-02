@@ -70,3 +70,15 @@
 | R-55 | `lint:arch` puede no resolver los paquetes del workspace en el CI, que no construye `dist` | Coordinación | Las reglas del núcleo no dependen de esa resolución |
 | R-56 | Las subrutas ponen la condición `browser` primero, y un runtime de borde que la declare recibiría el guardián | Coordinación | El SDK declara Node 24 o posterior |
 | R-57 | Dos escenarios de la spec necesitan la composición del SDK, que aún no existe: el reinicio con un `createPagaqr` nuevo y el HMAC de `phoneKey` | Coordinación (orquestación del SDK) | `createPagaqr` no existe; el plan de la orquestación los cubre |
+| R-58 | Dos árboles de trabajo con el mismo `PAGAQR_STACK_PROJECT` comparten contenedores y datos sin aviso, y la contraseña de la base de la pila tiene un valor por defecto compartido | Carril B | Cada árbol fija su propio proyecto; la *fixture* de pruebas usa nombres aleatorios |
+| R-59 | La *fixture* de Compose baja la pila sin `--volumes`, y cada corrida de `repo-docker` deja volúmenes con nombre aleatorio | Carril B | Se limpian a mano; no comparten datos entre corridas |
+| R-60 | Las sondas de salud de MySQL, MongoDB y DynamoDB del Compose no se ejecutan en ninguna parte | Carril B | La matriz de los cuatro motores no existe todavía |
+| R-61 | Un import lateral del SDK en un bundle de cliente se detecta al ejecutar, no al construir | Carril B | Los imports con nombre sí fallan al construir |
+| R-62 | El job que exige el CI usa acciones fijadas por etiqueta, no por SHA, y prepara pnpm sin usarlo | Carril B | Dependabot vigila las acciones; el escáner de secretos sí va por SHA |
+| R-63 | El *gate* del CI exige al menos una prueba por batería, así que un `--shard` o un `--exclude` en la orden pasarían | Carril B | La orden de pruebas del CI la vigila `test/repo/ci.test.ts` |
+| R-64 | Un paquete propio declarado con versión del registro falla al instalar, no por la aserción de la lista permitida | Carril B | La instalación con el lockfile congelado lo detiene |
+| R-65 | El *gate* y la cuenta por batería solo corren en el CI, y los push validados en local van con `[skip ci]` | Coordinación | Cada push sigue a un `pnpm verify` local completo; una corrida remota real queda pendiente |
+| R-66 | La batería `repo` necesita Docker y red para la sonda de gitleaks | Carril B | Falla con un mensaje claro, nunca se salta |
+| R-67 | El *smoke* del *tarball* reconstruye `dist/` dentro del árbol compartido, y no afirma el resultado del mutante de Check | Carril B | Las baterías que construyen no se solapan |
+| R-68 | Imágenes de Compose fijadas solo por etiqueta; la versión de pnpm duplicada en el `Dockerfile`; la red de laboratorio no es interna; el *smoke* no conserva su lockfile | Carril B | La imagen de producción sí va por *digest* |
+| R-69 | `CODEOWNERS` no cubre la configuración del escáner, el hook, `pnpm-workspace.yaml` ni `SECURITY.md`, y el hook de pre-commit se activa a mano | Jorge (configuración del repositorio) | La protección de `main` aún no exige la revisión del dueño |
