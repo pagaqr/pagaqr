@@ -1,0 +1,314 @@
+<!-- markdownlint-disable MD013 MD024 -->
+# Changelog
+
+Todas las modificaciones notables de este proyecto están documentadas en este archivo.
+
+El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
+y este proyecto adhiere al [Versionado Semántico](https://semver.org/spec/v2.0.0.html).
+
+## 📖 Guía de Uso
+
+### ¿Cómo documentar cambios?
+
+Cuando realices cambios en el proyecto, **documéntalos en la sección `[Unreleased]`** usando las categorías estándar:
+
+#### Categorías Estándar (Keep a Changelog 1.1.0)
+
+1. **`Added`** ✨ - Nuevas funcionalidades
+   - Nuevos componentes, endpoints, features completos
+   - Ejemplo: "Nuevo sistema de autenticación con OAuth2"
+
+2. **`Changed`** 🔄 - Cambios en funcionalidades existentes
+   - Modificaciones a comportamiento actual
+   - Ejemplo: "Cambio en formato de respuesta de endpoint /users"
+
+3. **`Deprecated`** ⚠️ - Funcionalidades obsoletas (pero aún disponibles)
+   - Avisos de eliminación futura
+   - Ejemplo: "API v1 deprecated, migrar a v2 antes de 2025-12-31"
+
+4. **`Removed`** 🗑️ - Funcionalidades eliminadas
+   - Breaking changes por eliminación
+   - Ejemplo: "Eliminado soporte para Node.js 16"
+
+5. **`Fixed`** 🐛 - Correcciones de bugs
+   - Fixes de comportamiento incorrecto
+   - Ejemplo: "Corregido leak de memoria en connection pool"
+
+6. **`Security`** 🔒 - Parches de seguridad
+   - Vulnerabilidades resueltas
+   - Ejemplo: "Parchada vulnerabilidad SQL injection en endpoint /search"
+
+#### Buenas Prácticas
+
+- ✅ **Escribe para humanos**: Explica QUÉ cambió y POR QUÉ, no solo CÓMO
+- ✅ **Una entrada por cambio notable**: Agrupa cambios relacionados
+- ✅ **Usa verbos en infinitivo**: "Agregar", "Corregir", "Eliminar"
+- ✅ **Incluye referencias**: Links a issues, PRs, documentación
+- ✅ **Menciona breaking changes**: Usa badge `⚠️ BREAKING` si aplica
+
+#### Ejemplo de Entrada Correcta
+
+```markdown
+### ✨ Added
+
+- **Sistema de notificaciones push**: Notificaciones en tiempo real vía WebSocket
+  - Soporte para eventos personalizados
+  - Persistencia de notificaciones no leídas en DB
+  - Ver [docs/notifications.md](docs/notifications.md)
+
+### 🔄 Changed
+
+- ⚠️ **BREAKING**: Endpoint `/api/resources` ahora requiere autenticación JWT
+  - Migración: Agregar header `Authorization: Bearer <token>`
+  - Ver [Migration Guide v2.0](docs/migrations/v2.0.md)
+
+### 🐛 Fixed
+
+- Corregido memory leak en connection pool al cerrar conexiones idle (#234)
+```
+
+### ¿Cuándo crear una nueva versión?
+
+Cuando estés listo para release:
+
+1. Mueve los cambios de `[Unreleased]` a una nueva versión `[X.Y.Z] - YYYY-MM-DD`
+2. Usa formato ISO 8601 para fecha: `YYYY-MM-DD`
+3. Sigue Semantic Versioning 2.0.0:
+
+#### Semantic Versioning: `MAJOR.MINOR.PATCH`
+
+**Fase Inicial: `0.Y.Z` (Desarrollo Inicial)**
+
+Mientras el proyecto esté en versiones `0.y.z` (MAJOR = 0):
+
+- **0.Y.0** → Nueva funcionalidad significativa
+  - Ejemplo: `0.3.0` - Sistema de autenticación completo (nuevo módulo)
+  - Ejemplo: `0.4.0` - Integración con servicios externos
+  - Puede incluir breaking changes sin incrementar MAJOR
+
+- **0.y.Z** → Bug fixes y mejoras menores
+  - Ejemplo: `0.3.1` - Corregir bug en validación de formularios
+  - Ejemplo: `0.3.2` - Optimización de queries a base de datos
+  - NO debe romper compatibilidad
+
+**Cuándo usar cada incremento en 0.y.z:**
+
+| Tipo de Cambio | Versión | Ejemplo |
+|----------------|---------|---------|
+| **Nuevo módulo/sistema** | 0.Y.0 | 0.3.0 → Sistema de autenticación |
+| **Feature grande** | 0.Y.0 | 0.4.0 → Dashboard de analytics |
+| **Breaking change** | 0.Y.0 | 0.5.0 → Refactorización de API |
+| **Bug fix crítico** | 0.y.Z | 0.3.1 → Fix memory leak |
+| **Mejora menor** | 0.y.Z | 0.3.2 → Optimización de rendimiento |
+
+**Cuándo saltar a `1.0.0`:**
+
+El proyecto llegará a `1.0.0` cuando:
+
+- ✅ La API pública esté estabilizada (sin cambios frecuentes)
+- ✅ Todos los módulos core estén completos y probados
+- ✅ Documentación esté completa
+- ✅ Suite de tests tenga cobertura adecuada
+- ✅ Sistema esté en producción estable
+
+**Después de `1.0.0` (API Pública Estable):**
+
+- **X.0.0** → Breaking changes (incompatibilidad con API anterior)
+- **0.Y.0** → Nuevas features (backward compatible)
+- **0.0.Z** → Bug fixes únicamente
+
+**Regla de Oro:** En fase `0.y.z`, la API NO es estable. Cualquier versión MINOR (`0.Y.0`) puede introducir breaking changes sin aviso previo.
+
+---
+
+<!-- ## Versiones Históricas -->
+<!-- Descomenta y agrega links a changelogs anteriores cuando sea necesario: -->
+<!-- - **[v1.x Series](./docs/changelogs/CHANGELOG-v1.x.md)** - Descripción -->
+<!-- - **[v0.x Series](./docs/changelogs/CHANGELOG-v0.x.md)** - Descripción -->
+
+---
+
+## [Unreleased]
+
+### ✨ Added
+
+### 🔄 Changed
+
+### ⚠️ Deprecated
+
+### 🗑️ Removed
+
+### 🐛 Fixed
+
+### 🔒 Security
+
+---
+
+## [0.0.1] - 2026-12-01 - 📌 Fundación del monorepo: contratos, fronteras verificables y CI
+
+### 🎯 Resumen
+
+**Tipo de release**: Feature: la base sobre la que se construyen el SDK y sus adaptadores.
+
+- **Qué deja listo:** el monorepo de PagaQR, con 9 paquetes publicables y la tienda demo. Están los contratos de tipos del SDK (dinero en centavos enteros, estados del pago, decisión del núcleo y puertos) y las entradas por condición de `pagaqr`.
+- **Las fronteras de la arquitectura hexagonal fallan de verdad:** cada regla tiene un mutante que demuestra que salta.
+- **El CI reproduce la verificación local.** La suite queda en 14 archivos y 86 pruebas, y una auditoría de cierre con 40 mutaciones lo acredita.
+
+---
+
+### ✨ Added
+
+#### Monorepo y versiones fijadas
+
+**Workspace pnpm** ([pnpm-workspace.yaml](pnpm-workspace.yaml), [docs/development/versiones.md](docs/development/versiones.md)):
+
+- Agregar el workspace pnpm 12.25.1 sobre Node 26.14.0 LTS, con los paquetes publicables:
+  - `pagaqr`;
+  - los adaptadores `@pagaqr/postgres`, `@pagaqr/mysql`, `@pagaqr/mongodb` y `@pagaqr/dynamodb`;
+  - `@pagaqr/express` y `@pagaqr/checkout-react`;
+  - `@pagaqr/check` y `@pagaqr/mcp`.
+
+  Los paquetes son ESM, Apache-2.0 y piden Node `>=24`. Además, la tienda privada `apps/demo` y las herramientas `tools/arch-mutants`, `tools/pey-capture` y `tools/tarball-smoke`.
+- **Catálogo de 42 versiones exactas,** comprobado en las dos direcciones contra una tabla versionada (`pnpm check:catalog`). Rechaza el catálogo vacío, la tabla vacía y los paquetes repetidos.
+
+#### Contratos del SDK
+
+**Tipos del dominio y puertos** ([packages/pagaqr/src/](packages/pagaqr/src/)):
+
+- **`Centavos`:** número con marca; un `number` crudo no se asigna. Más los estados del pago como unión cerrada con exhaustividad comprobada (`assertNever`) y la decisión del núcleo: confirmar, incidencia con su motivo o pendiente.
+- **Puerto de persistencia solo con operaciones atómicas:**
+  - `reserveCharge`;
+  - `recordEventOnce`;
+  - `confirmIfPending`;
+  - `recordIncident`;
+  - `findAttempt`;
+  - `countPushWithinWindow`.
+
+  No hay par leer-y-guardar. A su lado, los puertos de pasarela, reloj, logger y configuración, que admite varios secretos de webhook para rotarlos sin corte.
+
+#### Entradas por condición
+
+**`pagaqr` solo corre en el servidor** ([packages/pagaqr/package.json](packages/pagaqr/package.json)):
+
+- **Node y `react-server`** cargan el código real; también por `require` desde CommonJS.
+- **El navegador** recibe un guardián que lanza `pagaqr: este módulo solo corre en el servidor` antes que `server-only`.
+- **`sideEffects`** declara solo los ficheros del guardián, para que un bundler no lo elimine. Lo prueba un bundle real con rolldown.
+
+#### Fronteras de la arquitectura
+
+**Reglas con mutantes** ([.dependency-cruiser.cjs](.dependency-cruiser.cjs), [eslint.config.ts](eslint.config.ts), [tools/arch-mutants/](tools/arch-mutants/)):
+
+- **El núcleo solo depende del núcleo:** ni adaptadores (directos, a través de otro fichero o por `import type`), ni el propio paquete, ni módulos de Node. Tampoco usa `fetch`, `process` ni `Date`, ni por `globalThis`, y se comprueba también con un `tsc` aislado.
+- **El código de producción no alcanza `@pagaqr/check` ni `devDependencies`,** ni directa ni transitivamente, y no sale de `src/` por una ruta relativa.
+- **`@pagaqr/checkout-react` solo importa tipos de `pagaqr`.** ESLint rechaza en todo el repositorio la forma `import { type X }`, que con `verbatimModuleSyntax` carga el módulo en ejecución.
+- **Cada regla tiene un caso con mutante temporal en `tools/arch-mutants/`,** que se limpia siempre, y un contrapeso de árbol limpio.
+
+#### Pruebas e integración continua
+
+**Perfiles de ejecución y CI** ([test/](test/README.md), [.github/workflows/ci.yml](.github/workflows/ci.yml)):
+
+- **Perfiles `ligero` (por defecto), `eficiente` y `rapido`,** con los workers de cada batería acotados a núcleos − 1. Un perfil inexacto falla, y `VITEST_MAX_WORKERS` gana y también se acota.
+- **Cada proyecto de Vitest corre en su propio grupo,** para que la configuración sea válida con cualquier perfil y número de núcleos.
+- **CI con los jobs `lint`, `typecheck`, `test` (perfil `eficiente`) y `arquitectura`,** en cada push y en cada pull request, con `--frozen-lockfile`.
+- **Pruebas del repositorio:**
+  - que nada versionado enlaza a la carpeta de trabajo privada ni usa sus identificadores;
+  - que cada paquete, app y herramienta tiene su README;
+  - que el CI corre lo que dice.
+
+---
+
+### 📚 Documentation
+
+| Archivo | Cambios |
+| --- | --- |
+| `README.md`, `CLAUDE.md`, `AGENTS.md`, `SECURITY.md`, `CONTRIBUTING.md` | Presentación, guía para agentes, política de seguridad y contribución con DCO |
+| `LICENSE`, `NOTICE` | Apache-2.0 (texto oficial) |
+| `docs/` | El framework de documentación completo; índice del proyecto, arquitectura y variables de entorno |
+| `docs/decisions/0001` a `0003` | Hexagonal con núcleo funcional, empaquetado híbrido, fronteras con dependency-cruiser |
+| `docs/development/carriles.md` | Propiedad de cada ruta entre los dos carriles de desarrollo y el contrato de exportación de `@pagaqr/check` |
+| `docs/residuos-de-auditoria.md` | Lo que la auditoría de cierre registró sin bloquear, con responsable |
+| `test/*.md` | Pautas, herramientas, perfiles de ejecución y aislamiento de bases de datos |
+
+---
+
+### 🧪 Testing
+
+**Verificación**:
+
+- `pnpm verify`: lint, tipos, fronteras, catálogo y pruebas. 14 archivos y 86 pruebas en verde ✅
+- Auditoría de cierre: 9 bloqueantes corregidos, cada uno con la mutación de su contrato. 40 mutaciones en total, todas en rojo por la prueba que las vigila ✅
+- `pnpm install --frozen-lockfile` en una copia limpia ✅, y falla con un lockfile desfasado ✅
+
+<!-- ============================================================ -->
+<!-- PLANTILLA PARA NUEVAS VERSIONES                               -->
+<!-- Copia este bloque al crear un nuevo release                   -->
+<!-- ============================================================ -->
+
+<!--
+## [X.Y.Z] - YYYY-MM-DD - 📌 TÍTULO DESCRIPTIVO DEL RELEASE
+
+### 🎯 Resumen
+
+**Tipo de release**: (Feature / Corrección / Mejora / etc.)
+
+Descripción breve del release y su propósito.
+
+---
+
+### ✨ Added
+
+#### Nombre de la Feature
+
+**Descripción** ([archivo-relevante.ext](ruta/al/archivo.ext)):
+
+- Detalle 1
+- Detalle 2
+
+---
+
+### 🐛 Fixed
+
+#### Nombre del Bug Corregido
+
+**Problema** ([archivo-relevante.ext](ruta/al/archivo.ext)):
+
+- **Error reportado**: Descripción del síntoma
+- **Causa raíz**: Explicación técnica
+- **Impacto**: Efecto en usuarios/sistema
+
+**Solución implementada**:
+
+- Descripción de la corrección aplicada
+
+---
+
+### 🔄 Changed
+
+- Descripción del cambio realizado
+
+---
+
+### 📚 Documentation
+
+| Archivo | Cambios |
+|---------|---------|
+| `docs/archivo.md` | Descripción del cambio |
+
+---
+
+### 🧪 Testing
+
+**Verificación**:
+
+- Caso de prueba 1 ✅
+- Caso de prueba 2 ✅
+
+---
+
+**Archivos modificados**:
+
+| Archivo | Líneas | Descripción |
+|---------|--------|-------------|
+| `ruta/archivo.ext` | +X/-Y | Descripción del cambio |
+
+-->
