@@ -31,7 +31,13 @@ test("requires the verified SHA through one independent CI gate", () => {
   expect(Object.keys(ci?.on ?? {})).toEqual(expect.arrayContaining(["push", "pull_request"]));
   const required = ci?.jobs["required"];
   expect(required?.if).toBe("${{ always() }}");
-  expect(required?.needs?.slice().sort()).toEqual(["arquitectura", "lint", "test", "typecheck"]);
+  expect(required?.needs?.slice().sort()).toEqual([
+    "arquitectura",
+    "lint",
+    "secret-scan",
+    "test",
+    "typecheck",
+  ]);
   const verify = required?.steps?.find(({ run }) => run === "node tools/ci-required.ts verify");
   expect(verify?.env?.["PAGAQR_CI_NEEDS"]).toBe("${{ toJSON(needs) }}");
   expect(ci?.jobs["test"]?.outputs?.["evidence"]).toBe("${{ steps.evidence.outputs.evidence }}");

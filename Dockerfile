@@ -22,6 +22,7 @@ CMD ["node", "dist/compose-pey.mjs"]
 FROM workspace AS production-deps
 RUN --mount=type=cache,id=pagaqr-pnpm,target=/pnpm/store \
     pnpm --filter pagaqr build \
+    && pnpm --filter @pagaqr/postgres build \
     && pnpm --filter @pagaqr/compose-shop build \
     && pnpm --filter @pagaqr/compose-shop --prod deploy /runtime
 

@@ -12,7 +12,9 @@
   "engines": {
     "node": ">=24"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/browser-guard.js"
+  ],
   "files": [
     "dist",
     "migrations",
@@ -21,8 +23,14 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "react-server": "./dist/index.js",
+      "browser": "./dist/browser-guard.js",
+      "node": "./dist/index.js",
       "default": "./dist/index.js"
     }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
     "pagaqr": "workspace:^",
@@ -32,6 +40,7 @@
     "@pagaqr/check": "workspace:*",
     "@types/pg": "catalog:",
     "pagaqr": "workspace:*",
-    "pg": "catalog:"
+    "pg": "catalog:",
+    "typescript": "catalog:"
   }
 }

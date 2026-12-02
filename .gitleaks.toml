@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "pey-webhook-secret"
+description = "Pey Standard Webhooks secret"
+regex = '''\bwhsec_([A-Za-z0-9+/]{32,88}={0,2})(?:[^A-Za-z0-9+/=]|$)'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["whsec_"]

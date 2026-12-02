@@ -47,6 +47,7 @@ function needs(report: unknown = evidence()) {
   return {
     arquitectura: { result: "success" },
     lint: { result: "success" },
+    "secret-scan": { result: "success" },
     test: { result: "success", outputs: { evidence: JSON.stringify(report) } },
     typecheck: { result: "success" },
   };
