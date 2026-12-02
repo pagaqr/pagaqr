@@ -25,7 +25,7 @@ test.each(["pagaqr", "postgres"])("compiles the %s README example with TypeScrip
         types: ["node"],
         paths: {
           pagaqr: [join(ROOT, "packages/pagaqr/src/index.ts")],
-          "pagaqr/app": [join(ROOT, "packages/pagaqr/src/app/index.ts")],
+          "pagaqr/app": [join(ROOT, "packages/pagaqr/src/entry/app.ts")],
           "pagaqr/fetch": [join(ROOT, "packages/pagaqr/src/adapters/fetch/index.ts")],
           "pagaqr/pey": [join(ROOT, "packages/pagaqr/src/adapters/pey/index.ts")],
           "@pagaqr/postgres": [join(ROOT, "packages/postgres/src/index.ts")],

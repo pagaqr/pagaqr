@@ -31,6 +31,18 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
+    files: ["packages/pagaqr/src/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression[source.type!='Literal']",
+          message: "Use a literal import specifier so the dependency graph can check it.",
+        },
+      ],
+    },
+  },
+  {
     // The functional core receives values and returns values: no I/O, no
     // environment and no clock. The shell passes the current time in.
     files: ["packages/pagaqr/src/core/**/*.ts"],

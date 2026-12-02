@@ -7,7 +7,7 @@
       "test": {
         "path": "tests/payment.test.mjs",
         "name": "confirms the synthetic order once after two authenticated deliveries",
-        "sha256": "a2555eb4e7c53ec6530908da48c30cb69f8655cd5eb271ccdac8b4e7c595b7db"
+        "sha256": "18c48fde04761b4570134b18fd105341dcf959d84a9c027421566efa98bbc892"
       },
       "mutant": {
         "path": "payment-mutant.json",

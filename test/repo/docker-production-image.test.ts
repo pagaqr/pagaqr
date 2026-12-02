@@ -1,6 +1,6 @@
 import { expect, inject, test } from "vitest";
 import { docker, dockerResult } from "../setup/docker-stack.js";
-import { stack } from "../setup/compose-fixture.js";
+import { checkoutRequest, stack } from "../setup/compose-fixture.js";
 
 test("excludes Check from the production image", () => {
   const { shop } = inject("stackImages");
@@ -127,11 +127,11 @@ test("diagnoses the simulated gateway being disconnected without using an extern
     fixture.run("--profile", "postgres", "up", "-d", "--no-build", "--wait", "--wait-timeout", "60");
     fixture.run("stop", "--timeout", "10", "pey");
     const response = await fetch("http://127.0.0.1:" + fixture.port("shop", 3000) + "/checkout", {
-      method: "POST",
+      ...checkoutRequest(),
       signal: AbortSignal.timeout(8000),
     });
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ code: "synthetic_pey_unavailable" });
+    expect(response.status).toBe(202);
+    expect(await response.json()).toMatchObject({ kind: "uncertain" });
   } finally {
     fixture.stop();
   }

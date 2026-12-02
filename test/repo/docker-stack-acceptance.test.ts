@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, inject, test } from "vitest";
-import { stack } from "../setup/compose-fixture.js";
+import { checkoutRequest, stack } from "../setup/compose-fixture.js";
 import { DOCKER_ROOT, docker } from "../setup/docker-stack.js";
 
 test("runs a synthetic checkout through the two container images and confirms exactly once", async () => {
@@ -16,10 +16,32 @@ test("runs a synthetic checkout through the two container images and confirms ex
     fixture.run("--profile", "postgres", "up", "-d", "--no-build", "--wait", "--wait-timeout", "60");
     const shop = fixture.port("shop", 3000);
     const controller = fixture.port("pey", 3002);
-    const checkout = await request(shop, "/checkout", { method: "POST" });
+    const foreign = await request(shop, "/checkout", checkoutRequest("http://other.invalid"));
+    expect(foreign.status).toBe(403);
+    const unknown = await request(shop, "/checkout", {
+      ...checkoutRequest(),
+      body: JSON.stringify({ orderId: "unowned-fixture-order", channel: "qr" }),
+    });
+    expect(unknown.status).toBe(404);
+    const oversized = await request(shop, "/webhook", { method: "POST", body: Buffer.alloc(65_537) });
+    expect(oversized.status).toBe(413);
+    const checkout = await request(shop, "/checkout", checkoutRequest());
     expect(checkout.status).toBe(201);
+    expect(checkout.headers.get("cache-control")).toBe("private, no-store");
     const checkoutBody = await checkout.text();
-    const { chargeId } = JSON.parse(checkoutBody) as { chargeId: string };
+    expect(JSON.parse(checkoutBody)).toMatchObject({ kind: "qr" });
+    const chargeId = fixture.run(
+      "exec",
+      "-T",
+      "postgres",
+      "psql",
+      "-U",
+      "pagaqr",
+      "-d",
+      "pagaqr_test",
+      "-Atqc",
+      "SELECT charge_id FROM pagaqr_attempts",
+    );
     expect(chargeId).toMatch(/^[0-9a-f]{10}$/);
     const payment = await request(controller, "/pay/" + chargeId, {
       method: "POST",
@@ -30,6 +52,7 @@ test("runs a synthetic checkout through the two container images and confirms ex
     expect(JSON.parse(paymentBody)).toEqual({ deliveries: [200, 200] });
     const orderBody = await (await request(shop, "/order")).text();
     expect(JSON.parse(orderBody)).toEqual({ confirmations: 1 });
+    expect((await request(shop, "/webhook")).status).toBe(405);
     expect(
       docker([
         "run",

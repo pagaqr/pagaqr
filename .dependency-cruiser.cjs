@@ -28,6 +28,14 @@ module.exports = {
       to: { dependencyTypes: ["core"] },
     },
     {
+      name: "app-sin-adaptadores-ni-composicion",
+      comment:
+        "La orquestación usa puertos. Detecta también el alcance indirecto por el barril o por las entradas compiladas.",
+      severity: "error",
+      from: { path: "^packages/pagaqr/src/app/" },
+      to: { path: "^(packages/pagaqr/(src/(?:adapters|composition)/|dist/)|pagaqr(?:/|$))", reachable: true },
+    },
+    {
       name: "produccion-sin-check",
       comment:
         "El código de producción nunca alcanza @pagaqr/check (pey simulado y mutantes), ni de forma transitiva.",

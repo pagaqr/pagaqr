@@ -5,7 +5,7 @@ export default defineConfig({
     index: "src/index.ts",
     pey: "src/adapters/pey/index.ts",
     fetch: "src/adapters/fetch/index.ts",
-    app: "src/app/index.ts",
+    app: "src/entry/app.ts",
     "browser-guard": "src/entry/browser-guard.ts",
     "throw-in-browser": "src/entry/throw-in-browser.ts",
   },

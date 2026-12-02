@@ -15,7 +15,7 @@ const canaries = {
   FIXTURE_WHSEC: "fixture-server-webhook-private-canary",
 };
 let fixture: ReturnType<typeof mkdtempDisposableSync> | undefined;
-let entries: Record<string, string | null>;
+let entries: Record<string, string[]>;
 
 function directory(): string {
   if (!fixture) throw new Error("The isolated consumer is not prepared");
@@ -87,7 +87,7 @@ beforeAll(() => {
     timeout: 120_000,
   });
   const symbols =
-    "const names=await Promise.all(process.argv.slice(1).map(async id=>[id,Object.keys(await import(id))[0]??null]));" +
+    "const names=await Promise.all(process.argv.slice(1).map(async id=>[id,Object.keys(await import(id))]));" +
     "process.stdout.write(JSON.stringify(Object.fromEntries(names)));";
   entries = JSON.parse(
     execFileSync(
@@ -95,7 +95,7 @@ beforeAll(() => {
       ["--input-type=module", "-e", symbols, ...packages.flatMap(({ specifiers }) => specifiers)],
       { cwd: fixture.path, encoding: "utf8", windowsHide: true },
     ),
-  ) as Record<string, string | null>;
+  ) as Record<string, string[]>;
   expect(Object.keys(entries).sort()).toEqual(packages.flatMap(({ specifiers }) => specifiers).sort());
   writeFileSync(
     join(fixture.path, "server.cjs"),
@@ -105,7 +105,7 @@ beforeAll(() => {
       "if(sdk.PAGAQR_ENTRY!=='server'||!process.env.FIXTURE_API_KEY||!process.env.FIXTURE_WHSEC) process.exit(1);",
       "const modules=Object.entries(" +
         JSON.stringify(entries) +
-        ").every(([id,name])=>{const entry=require(id);return name===null||entry[name]!==undefined;});",
+        ").every(([id,names])=>{const entry=require(id);return names.every(name=>entry[name]!==undefined);});",
       "const app=express();",
       "app.get('/status',(_req,res)=>res.json({sdk:sdk.PAGAQR_ENTRY,modules}));",
       "app.get('/',(_req,res)=>res.type('html').send('<main>synthetic store</main>'));",
@@ -144,14 +144,19 @@ async function client(source: string): Promise<string> {
   }
 }
 
+test("exports the SDK entrypoints the installed shop uses", () => {
+  expect(entries["pagaqr/app"]).toEqual(expect.arrayContaining(["createPagaqr", "PagaqrStartupError"]));
+  expect(entries["pagaqr/fetch"]).toEqual(expect.arrayContaining(["createNoticeRoute", "createFetchRoutes"]));
+});
+
 test("rejects each server-only package entry in a client build", async () => {
   const installed = join(directory(), "node_modules", "pagaqr");
   const browserGuard = readFileSync(join(installed, "dist", "browser-guard.js"), "utf8");
   expect(browserGuard).toMatch(/import\s+["']server-only["']/);
   const healthy = await client('export const rendered = "healthy-client";');
   expect(healthy).toContain("healthy-client");
-  for (const [entry, name] of Object.entries(entries)) {
-    if (name !== null) {
+  for (const [entry, [name]] of Object.entries(entries)) {
+    if (name !== undefined) {
       await expect(
         client("import { " + name + ' as probe } from "' + entry + '"; export { probe };'),
       ).rejects.toThrow(/browser-guard\.js/);
@@ -194,7 +199,7 @@ test("loads all installed server entries in both Node resolution conditions", ()
     "import {realpathSync} from 'node:fs';",
     "import {fileURLToPath} from 'node:url';",
     "const entries=" + JSON.stringify(entries) + ";",
-    "for(const [id,name] of Object.entries(entries)){const entry=await import(id);if(name!==null&&entry[name]===undefined)process.exit(1);}",
+    "for(const [id,names] of Object.entries(entries)){const entry=await import(id);if(names.some(name=>entry[name]===undefined))process.exit(1);}",
     "for(const id of Object.keys(entries)) console.log(realpathSync(fileURLToPath(import.meta.resolve(id))));",
   ].join("\n");
   for (const args of [[], ["--conditions=react-server"]]) {
