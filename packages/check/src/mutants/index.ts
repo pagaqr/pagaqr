@@ -110,7 +110,8 @@ function prepareCopy(manifest: CheckManifest, risk: RiskControl) {
     }
     updates.set(path, Buffer.from(text.replace(before, () => after)));
   }
-  const copy = mkdtempSync(join(tmpdir(), "pagaqr-mutation-"));
+  // Canonical path: on macOS the temporary directory is a symlink (/var → /private/var).
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), "pagaqr-mutation-")));
   for (const [path, bytes] of originals) {
     const dest = join(copy, path);
     mkdirSync(dirname(dest), { recursive: true });

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -90,7 +90,7 @@ export function classifyReport(
 export function createVitestRunner(env: NodeJS.ProcessEnv = process.env): CaseRunner {
   return async (root, test) => {
     const runner = join(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
-    const output = join(mkdtempSync(join(tmpdir(), "pagaqr-report-")), "report.json");
+    const output = join(realpathSync(mkdtempSync(join(tmpdir(), "pagaqr-report-"))), "report.json");
     const testFile = join(root, test.path);
     const pattern = `^${test.name.replace(/[.*+?^$\u007B\u007D()|[\]\\]/g, "\\$&")}$`;
     const args = [

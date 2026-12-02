@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,8 @@ test("accepts the approved value", () => { expect(approved("allowed")).toBe(true
   before = 'return value === "allowed"',
   after = 'return value !== "allowed"',
 ) {
-  const root = mkdtempSync(join(tmpdir(), "pagaqr-check-test-"));
+  // Canonical path, as loadManifest resolves it: on macOS the temporary directory is a symlink.
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "pagaqr-check-test-")));
   mkdirSync(join(root, "tests"));
   const write = (path: string, contents: string) => writeFileSync(join(root, path), contents);
   const json = (path: string, data: unknown) => write(path, JSON.stringify(data));
