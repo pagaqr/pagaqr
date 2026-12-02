@@ -50,7 +50,12 @@ function validate(options: Partial<sdk.StartupValidationInput> = {}) {
 /** Wires the store and the gateway to the configured account, unless a test points one elsewhere. */
 function construct(
   options: sdk.StartupValidationInput,
-  accounts: { readonly gateway?: string; readonly store?: string; readonly baseUrl?: string } = {},
+  accounts: {
+    readonly gateway?: string;
+    readonly store?: string;
+    readonly baseUrl?: string;
+    readonly startupKey?: string;
+  } = {},
 ) {
   const configured = options.config["bankAccountId"];
   const configuredUrl = options.config["gatewayBaseUrl"];
@@ -68,7 +73,7 @@ function construct(
   return Promise.resolve().then(() =>
     createPagaqr({
       config: options.config as unknown as sdk.PagaqrConfig,
-      startup: { profile: options.profile, apiKey: options.apiKey },
+      startup: { profile: options.profile, apiKey: accounts.startupKey ?? options.apiKey },
       verifyNotice: () => ({ ok: false, status: 401 }),
       gateway: { ...gateway, getBankAccount: options.getBankAccount },
       persistence,
@@ -298,6 +303,16 @@ test("refuses to start when the gateway charges another account", async () => {
     name: "PagaqrStartupError",
     codes: ["gateway_account_mismatch"],
   });
+});
+
+test("refuses to start when the startup key is not the gateway credential", async () => {
+  // The key startup searches for in public variables must be the one the gateway really sends.
+  for (const startupKey of ["another-api-key", ""]) {
+    await expect(construct(input(), { startupKey })).rejects.toMatchObject({
+      name: "PagaqrStartupError",
+      codes: ["gateway_credential_mismatch"],
+    });
+  }
 });
 
 test("refuses to start when the store expects another account", async () => {

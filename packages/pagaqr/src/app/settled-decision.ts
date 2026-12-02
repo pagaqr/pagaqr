@@ -1,4 +1,5 @@
-import type { ApplyResult, SettlingDecision } from "../ports/outbound.js";
+import type { IncidentReason } from "../core/decision.js";
+import type { ApplyResult, LoggerPort, SettlingDecision } from "../ports/outbound.js";
 
 const recordedIncidents = { not_pending: "late_payment", duplicate_payment: "duplicate_payment" } as const;
 
@@ -16,4 +17,9 @@ export function decisionAfterSettlement(
     };
   }
   return decision;
+}
+
+/** Every incident the SDK records reaches the store's logger, with its reason and nothing more. */
+export function announceIncident(logger: LoggerPort, reason: IncidentReason): void {
+  logger.event("payment_incident", { reason });
 }

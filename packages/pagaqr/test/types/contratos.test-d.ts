@@ -67,6 +67,8 @@ describe("shared contracts", () => {
       | "applyNotice"
       | "applyReconciliation"
       | "takeFulfillmentOrders"
+      | "listIncidents"
+      | "resolveIncident"
     >();
   });
 

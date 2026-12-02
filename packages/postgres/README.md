@@ -75,6 +75,29 @@ La tienda espera `createStoreCheckout` antes de montar las rutas. Conserva
 su pool durante la vida del servidor. Si se pierde una conexión a mitad de una
 operación, la promesa rechaza con el error y el cliente roto sale del pool.
 
+### Varias instancias o *serverless*
+
+Las rutas HTTP guardan entre solicitudes la imagen del QR de cada pedido y los
+celulares vistos por sesión. En memoria, cada instancia ve solo lo suyo. Con
+varias instancias, o en *serverless*, pasa a `createFetchRoutes` los almacenes
+compartidos de este paquete:
+
+- `createPostgresQrStore(pool)`: el QR de cada pedido, servido por cualquier
+  instancia hasta que vence;
+- `createPostgresPhoneCounter(pool, secreto)`: los celulares de cada sesión en la
+  última hora. Solo guarda claves derivadas con el secreto, que debe ser el mismo
+  en todas las instancias y medir al menos 32 caracteres.
+
+Sus tablas las crea la migración `006_shared_route_stores.sql`, y
+`grantApplicationRole` da al rol de aplicación lo que necesita sobre ellas.
+
+### Las incidencias
+
+La migración `007_incident_worklist.sql` guarda la resolución de cada incidencia en
+su propia tabla, de solo inserción, para que la historia de incidencias no se
+reescriba nunca. Un índice único impide que la misma transacción se vuelva dos
+incidencias.
+
 ## Lo que garantiza
 
 `@pagaqr/postgres` pasa la suite de contrato de persistencia de

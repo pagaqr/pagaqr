@@ -9,6 +9,7 @@ import type {
   IncidentReason,
   OrderId,
   OrderSnapshot,
+  PaymentIncident,
   PaymentState,
   PersistencePort,
   ReserveChargeResult,
@@ -26,6 +27,7 @@ interface AttemptRow {
   state: PaymentState;
   charge_id: string | null;
   expires_at: Date;
+  created_at: Date;
   cancelled: boolean;
 }
 
@@ -38,6 +40,7 @@ const toAttempt = (row: AttemptRow): ChargeAttempt => ({
   state: row.state,
   chargeId: row.charge_id,
   expiresAt: row.expires_at,
+  createdAt: row.created_at,
   cancelled: row.cancelled,
 });
 
@@ -102,11 +105,12 @@ async function settle(
   at: Date,
 ): Promise<ApplyResult> {
   if (decision.kind === "incident") {
-    await client.query(
-      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, $3, $4)",
+    const kept = await client.query(
+      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, $3, $4) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
       [attemptId, decision.transactionId ?? null, decision.reason, at],
     );
-    return "incident";
+    // The same money is already an incident: nothing new to record or to announce.
+    return kept.rowCount === 0 ? "duplicate" : "incident";
   }
   // The savepoint undoes both confirmation writes, not the caller's earlier writes, if the order
   // turns out to be confirmed already.
@@ -131,6 +135,15 @@ async function settle(
          VALUES ($1, $2, $3, $4)`,
         [orderId, decision.transactionId, decision.amount, at],
       );
+      // A notice that found no attempt kept this money aside; now it is confirmed, so it is no
+      // longer the store's to refund.
+      await client.query(
+        `INSERT INTO pagaqr_incident_resolutions (incident_id, resolved_at)
+         SELECT incident_id, $2 FROM pagaqr_incidents
+         WHERE transaction_id = $1 AND reason = 'unknown_attempt'
+         ON CONFLICT (incident_id) DO NOTHING`,
+        [decision.transactionId, at],
+      );
       return "confirmed";
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -145,18 +158,18 @@ async function settle(
   const already = confirmed.rows[0]?.transaction_id;
   if (already === undefined) {
     // The attempt expired, failed or was cancelled, and the money arrived anyway: never discarded.
-    await client.query(
-      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'late_payment', $3)",
+    const kept = await client.query(
+      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'late_payment', $3) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
       [attemptId, decision.transactionId, at],
     );
-    return "not_pending";
+    return kept.rowCount === 0 ? "duplicate" : "not_pending";
   }
   if (already === decision.transactionId) return "already_confirmed";
-  await client.query(
-    "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'duplicate_payment', $3)",
+  const kept = await client.query(
+    "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'duplicate_payment', $3) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
     [attemptId, decision.transactionId, at],
   );
-  return "duplicate_payment";
+  return kept.rowCount === 0 ? "duplicate" : "duplicate_payment";
 }
 
 /** The pagaqr persistence on the store's own Postgres pool. Every write is one atomic statement or transaction. */
@@ -371,10 +384,11 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
         );
         if (event.rowCount === 0) return "duplicate";
         if (input.incident !== undefined) {
-          await client.query(
-            "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES (NULL, $1, $2, $3)",
+          const kept = await client.query(
+            "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES (NULL, $1, $2, $3) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
             [input.incident.transactionId, input.incident.reason, input.receivedAt],
           );
+          if (kept.rowCount === 0) return "duplicate";
         }
         return "recorded";
       });
@@ -387,6 +401,47 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
     }): Promise<ApplyResult> {
       return inTransaction(pool, (client) =>
         settle(client, input.attemptId, input.decision, input.decidedAt),
+      );
+    },
+
+    async listIncidents(input: { readonly limit: number }): Promise<readonly PaymentIncident[]> {
+      if (!Number.isSafeInteger(input.limit) || input.limit < 1) {
+        return Promise.reject(new TypeError("The incident limit must be a positive whole number"));
+      }
+      const result = await pool.query<{
+        incident_id: string;
+        reason: IncidentReason;
+        order_id: string | null;
+        attempt_id: string | null;
+        transaction_id: string | null;
+        recorded_at: Date;
+      }>(
+        `SELECT i.incident_id::text AS incident_id, i.reason, a.order_id, i.attempt_id, i.transaction_id, i.recorded_at
+         FROM pagaqr_incidents i LEFT JOIN pagaqr_attempts a ON a.attempt_id = i.attempt_id
+         WHERE NOT EXISTS (SELECT 1 FROM pagaqr_incident_resolutions r WHERE r.incident_id = i.incident_id)
+         ORDER BY i.incident_id LIMIT $1`,
+        [input.limit],
+      );
+      return result.rows.map((row) => ({
+        incidentId: row.incident_id,
+        reason: row.reason,
+        orderId: row.order_id as OrderId | null,
+        attemptId: row.attempt_id as AttemptId | null,
+        transactionId: row.transaction_id,
+        recordedAt: row.recorded_at,
+      }));
+    },
+
+    async resolveIncident(input: { readonly incidentId: string; readonly now: Date }): Promise<void> {
+      if (!/^[1-9]\d{0,17}$/.test(input.incidentId)) {
+        return Promise.reject(new TypeError("Unknown incident id"));
+      }
+      // Resolving twice keeps the first resolution.
+      await pool.query(
+        `INSERT INTO pagaqr_incident_resolutions (incident_id, resolved_at)
+         SELECT incident_id, $2 FROM pagaqr_incidents WHERE incident_id = $1::bigint
+         ON CONFLICT (incident_id) DO NOTHING`,
+        [input.incidentId, input.now],
       );
     },
 

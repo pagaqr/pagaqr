@@ -26,6 +26,12 @@ export async function grantApplicationRole(pool: Pool, role: string): Promise<vo
     await client.query(
       `GRANT SELECT, INSERT ON pagaqr_events, pagaqr_incidents, pagaqr_confirmations TO ${to}`,
     );
+    // The routes' shared state is a cache, not history: the application keeps it current.
+    await client.query(
+      `GRANT SELECT, INSERT, UPDATE, DELETE ON pagaqr_qr_material, pagaqr_session_phones TO ${to}`,
+    );
+    // A resolution is written once and never rewritten: the incident history stays as it was.
+    await client.query(`GRANT SELECT, INSERT ON pagaqr_incident_resolutions TO ${to}`);
     await client.query(`GRANT SELECT ON pagaqr_migrations TO ${to}`);
     await client.query(`GRANT USAGE, SELECT ON SEQUENCE pagaqr_incidents_incident_id_seq TO ${to}`);
     await client.query("COMMIT");

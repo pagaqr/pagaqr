@@ -1,0 +1,134 @@
+import { createHmac, randomBytes } from "node:crypto";
+import type { OrderId } from "pagaqr";
+import pg from "pg";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import {
+  createPostgresPhoneCounter,
+  createPostgresQrStore,
+  grantApplicationRole,
+  migrate,
+} from "../../src/index.js";
+
+// The QR and the phones of a session, shared by every instance of the routes through the store's
+// database, used with the application role the store deploys.
+
+const SECRET = "a-shared-phone-counter-secret-of-32+";
+const ORDER = "ord-shared" as OrderId;
+let db: IsolatedDatabase;
+let role: string;
+let app: pg.Pool;
+let nowMs: number;
+const clock = { now: () => new Date(nowMs) };
+
+beforeEach(async () => {
+  db = await isolatedDatabase();
+  await migrate(db.pool);
+  role = `pagaqr_app_${randomBytes(6).toString("hex")}`;
+  await db.pool.query(`CREATE ROLE ${role}`);
+  await grantApplicationRole(db.pool, role);
+  app = new pg.Pool({ connectionString: db.url, max: 8, options: `-c role=${role}` });
+  nowMs = Date.now();
+});
+afterEach(async () => {
+  await app.end();
+  await db.pool.query(`DROP OWNED BY ${role}`);
+  await db.pool.query(`DROP ROLE ${role}`);
+  await db.dispose();
+});
+
+const material = (expiresInMs: number) => ({
+  chargeId: "chg-shared",
+  payload: "qr-payload",
+  image: "aW1hZ2U=",
+  expiresAtMs: nowMs + expiresInMs,
+});
+
+test("does not serve an expired QR from the shared store", async () => {
+  await createPostgresQrStore(app, clock).put(ORDER, material(60_000));
+  const other = createPostgresQrStore(app, clock);
+  expect(await other.get(ORDER)).toEqual(material(60_000));
+  nowMs += 60_000;
+  expect(await other.get(ORDER)).toBeUndefined();
+});
+
+/** Whether `n` sessions of this database come to wait on the counter's session lock. */
+async function waitingOnSession(n: number): Promise<boolean> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    const result = await db.pool.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = 4718205
+         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+    );
+    if ((result.rows[0]?.n ?? 0) >= n) return true;
+    if (Date.now() > deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+test("detects the fourth phone of a session across instances once", async () => {
+  // Eight instances see eight distinct phones of one session, all held at the session's lock.
+  const sessionKey = createHmac("sha256", SECRET)
+    .update("session")
+    .update("\0")
+    .update("session-1")
+    .digest("hex");
+  const barrier = await db.pool.connect();
+  try {
+    await barrier.query("BEGIN");
+    await barrier.query("SELECT pg_advisory_xact_lock(4718205, hashtext($1))", [sessionKey]);
+    const pending = Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        Promise.resolve(
+          createPostgresPhoneCounter(app, SECRET).observe({
+            sessionId: "session-1",
+            phone: `55111111${String(i).padStart(2, "0")}`,
+            observedAtMs: nowMs,
+          }),
+        ),
+      ),
+    );
+    expect(await waitingOnSession(8)).toBe(true);
+    await barrier.query("COMMIT");
+    expect((await pending).filter(Boolean)).toHaveLength(1);
+  } finally {
+    await barrier.query("ROLLBACK").catch(() => undefined);
+    barrier.release();
+  }
+  // An hour later the window starts over.
+  const later = createPostgresPhoneCounter(app, SECRET);
+  const after = [];
+  for (let i = 0; i < 4; i++) {
+    after.push(
+      await later.observe({
+        sessionId: "session-1",
+        phone: `55222222${String(i)}0`,
+        observedAtMs: nowMs + 3_600_001,
+      }),
+    );
+  }
+  expect(after).toEqual([false, false, false, true]);
+});
+
+test("forgets every session older than an hour", async () => {
+  const counter = createPostgresPhoneCounter(app, SECRET);
+  await counter.observe({ sessionId: "session-a", phone: "5544440001", observedAtMs: nowMs });
+  await counter.observe({ sessionId: "session-b", phone: "5544440002", observedAtMs: nowMs + 2 * 3_600_000 });
+  expect(
+    (await db.pool.query<{ n: number }>("SELECT count(*)::int AS n FROM pagaqr_session_phones")).rows[0]?.n,
+  ).toBe(1);
+});
+
+test("stores only keyed hashes of sessions and phones", async () => {
+  await createPostgresPhoneCounter(app, SECRET).observe({
+    sessionId: "session-visible",
+    phone: "5533334444",
+    observedAtMs: nowMs,
+  });
+  const rows = await db.pool.query("SELECT * FROM pagaqr_session_phones");
+  expect(rows.rowCount).toBe(1);
+  const stored = JSON.stringify(rows.rows);
+  expect(stored).not.toContain("5533334444");
+  expect(stored).not.toContain("session-visible");
+  expect(() => createPostgresPhoneCounter(app, "short")).toThrow(/secret/);
+});

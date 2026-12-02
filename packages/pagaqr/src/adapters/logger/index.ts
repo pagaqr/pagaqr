@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { IncidentReason } from "../../core/decision.js";
 import type { DiagnosticLoggerPort } from "../../ports/diagnostics.js";
 
 export interface SafeLogEntry {
@@ -37,12 +38,35 @@ function maskPhone(value: string): string | undefined {
   return `******${value.slice(-4)}`;
 }
 
+// Every reason the core can give: the compiler fails here when a new one is added without it.
+const INCIDENT_REASONS: Readonly<Record<IncidentReason, true>> = {
+  amount_short: true,
+  amount_excess: true,
+  unexpected_fee_or_tip: true,
+  inconsistent_breakdown: true,
+  notice_and_query_mismatch: true,
+  duplicate_payment: true,
+  late_payment: true,
+  unknown_attempt: true,
+  account_mismatch: true,
+  unexpected_transaction_kind: true,
+  stale_order_version: true,
+  inexact_amount: true,
+  breakdown_missing: true,
+  invalid_order_total: true,
+};
+const isIncidentReason = (value: string): value is IncidentReason => Object.hasOwn(INCIDENT_REASONS, value);
+
 const fieldsByName = {
   eventId: { output: "eventIdHash", encode: fingerprint },
   phone: { output: "phone", encode: maskPhone },
   errorName: {
     output: "errorName",
     encode: (value: string) => (ERROR_NAMES.has(value) ? value : undefined),
+  },
+  reason: {
+    output: "reason",
+    encode: (value: string) => (isIncidentReason(value) ? value : undefined),
   },
 };
 
@@ -54,6 +78,7 @@ const fieldsByEvent = new Map<string, readonly (keyof typeof fieldsByName)[]>([
   ["push_limit", ["phone"]],
   ["multiple_phones_in_session", ["phone"]],
   ["reconcile_listing_unavailable", []],
+  ["payment_incident", ["reason"]],
   ["sdk_error", ["errorName"]],
 ]);
 

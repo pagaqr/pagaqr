@@ -251,6 +251,135 @@ export function describePersistenceContract(
       expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([]);
     });
 
+    test("lists the incidents the store must resolve", async () => {
+      const { snapshot, attemptId } = await issued();
+      const later = new Date(now.getTime() + 1_000);
+      await port.applyNotice({
+        eventId: "evt-li",
+        receivedAt: now,
+        attemptId,
+        decision: { kind: "incident", reason: "amount_short", transactionId: "tx-li" },
+      });
+      await port.recordNotice({
+        eventId: "evt-lu",
+        receivedAt: later,
+        incident: { reason: "unknown_attempt", transactionId: "tx-lu" },
+      });
+      const listed = await port.listIncidents({ limit: 10 });
+      expect(
+        listed.map(({ reason, orderId, attemptId: attempt, transactionId, recordedAt }) => ({
+          reason,
+          orderId,
+          attemptId: attempt,
+          transactionId,
+          recordedAt,
+        })),
+      ).toEqual([
+        {
+          reason: "amount_short",
+          orderId: snapshot.orderId,
+          attemptId,
+          transactionId: "tx-li",
+          recordedAt: now,
+        },
+        {
+          reason: "unknown_attempt",
+          orderId: null,
+          attemptId: null,
+          transactionId: "tx-lu",
+          recordedAt: later,
+        },
+      ]);
+      // Each incident has its own id, which the store passes back to resolve it.
+      expect(new Set(listed.map((incident) => incident.incidentId)).size).toBe(2);
+      expect(await port.listIncidents({ limit: 1 })).toHaveLength(1);
+      await expect(port.listIncidents({ limit: 0 })).rejects.toThrow(/limit/);
+    });
+
+    test("hands out each pending incident until it is resolved", async () => {
+      for (const tx of ["tx-p1", "tx-p2"]) {
+        await port.recordNotice({
+          eventId: `evt-${tx}`,
+          receivedAt: now,
+          incident: { reason: "unknown_attempt", transactionId: tx },
+        });
+      }
+      const [first, second] = await port.listIncidents({ limit: 10 });
+      if (!first || !second) throw new Error("two incidents expected");
+      await port.resolveIncident({ incidentId: first.incidentId, now });
+      await port.resolveIncident({ incidentId: first.incidentId, now });
+      expect(await port.listIncidents({ limit: 10 })).toEqual([second]);
+    });
+
+    test("lists incidents recorded at the same moment", async () => {
+      // A reconciliation pass records all its incidents with one time: none may hide behind another.
+      for (const tx of ["tx-t1", "tx-t2", "tx-t3"]) {
+        await port.recordNotice({
+          eventId: `evt-${tx}`,
+          receivedAt: now,
+          incident: { reason: "unknown_attempt", transactionId: tx },
+        });
+      }
+      // Registered last but stamped earlier: the list follows registration, not the caller's clock.
+      await port.recordNotice({
+        eventId: "evt-tx-t0",
+        receivedAt: new Date(now.getTime() - 1_000),
+        incident: { reason: "unknown_attempt", transactionId: "tx-t0" },
+      });
+      const seen: string[] = [];
+      for (let turn = 0; turn < 4; turn++) {
+        const [next] = await port.listIncidents({ limit: 1 });
+        if (!next) break;
+        seen.push(next.transactionId ?? "");
+        await port.resolveIncident({ incidentId: next.incidentId, now });
+      }
+      expect(seen).toEqual(["tx-t1", "tx-t2", "tx-t3", "tx-t0"]);
+      expect(await port.listIncidents({ limit: 1 })).toEqual([]);
+    });
+
+    test("records one incident per transaction", async () => {
+      const { attemptId } = await issued();
+      await port.applyNotice({
+        eventId: "evt-o1",
+        receivedAt: now,
+        attemptId,
+        decision: { kind: "incident", reason: "amount_short", transactionId: "tx-one" },
+      });
+      // The same money seen again, under another notice id, is not a second incident.
+      expect(
+        await port.recordNotice({
+          eventId: "evt-o2",
+          receivedAt: now,
+          incident: { reason: "unknown_attempt", transactionId: "tx-one" },
+        }),
+      ).toBe("duplicate");
+      expect(await port.listIncidents({ limit: 10 })).toHaveLength(1);
+      // The reconciler reaching the same incident decision is not a second one either.
+      await expect(
+        port.applyReconciliation({
+          attemptId,
+          decidedAt: now,
+          decision: { kind: "incident", reason: "amount_short", transactionId: "tx-one" },
+        }),
+      ).resolves.toBe("duplicate");
+      expect(await port.listIncidents({ limit: 10 })).toHaveLength(1);
+    });
+
+    test("resolves the unknown-charge incident of a payment confirmed later", async () => {
+      // The notice found no attempt and kept the money aside; the reconciler then matched it.
+      await port.recordNotice({
+        eventId: "evt-uc",
+        receivedAt: now,
+        incident: { reason: "unknown_attempt", transactionId: "tx-uc" },
+      });
+      const { snapshot, attemptId } = await issued();
+      expect(await port.applyReconciliation({ attemptId, decidedAt: now, decision: confirm("tx-uc") })).toBe(
+        "confirmed",
+      );
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBe("tx-uc");
+      expect(await port.listIncidents({ limit: 10 })).toEqual([]);
+    });
+
     test("never confirms the attempt of an older version", async () => {
       const { snapshot, attemptId } = await issued();
       expect(await reserve({ ...snapshot, version: 2 })).toMatchObject({ reserved: true });

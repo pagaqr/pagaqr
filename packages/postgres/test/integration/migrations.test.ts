@@ -73,7 +73,12 @@ test("migrations build the schema with the guarantees in the database", async ()
   try {
     await grantApplicationRole(db.pool, role);
     // The history is insert-only for the application, whatever the privilege.
-    const history = ["pagaqr_events", "pagaqr_incidents", "pagaqr_confirmations"];
+    const history = [
+      "pagaqr_events",
+      "pagaqr_incidents",
+      "pagaqr_confirmations",
+      "pagaqr_incident_resolutions",
+    ];
     const granted = await db.pool.query<{ tbl: string; privilege: string; ok: boolean }>(
       `SELECT t AS tbl, p AS privilege, has_table_privilege($1, t, p) AS ok
        FROM unnest($2::text[]) AS t, unnest(ARRAY['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) AS p`,

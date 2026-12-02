@@ -10,10 +10,12 @@ import type {
   PersistencePort,
 } from "../ports/outbound.js";
 import { toEvidence } from "./evidence.js";
-import { decisionAfterSettlement } from "./settled-decision.js";
+import { announceIncident, decisionAfterSettlement } from "./settled-decision.js";
 
 /** How long after its expiry an attempt is still reconciled: a payment made in time can arrive late. */
 export const RECONCILE_GRACE_MS = 30 * 60_000;
+/** pey's clock and the store's may drift: a payment proves the listing reached before an attempt only by more than this. */
+const CLOCK_MARGIN_MS = 5 * 60_000;
 /** The listing is walked at most this many pages; a cursor that does not advance stops it sooner. */
 const MAX_PAGES = 50;
 
@@ -21,7 +23,11 @@ export interface ReconcilerDeps {
   readonly gateway: Pick<PaymentGatewayPort, "profile" | "listAccountTransactions">;
   readonly persistence: Pick<
     PersistencePort,
-    "listAttemptsToReconcile" | "recordChargeIssued" | "confirmedTransactionId" | "applyReconciliation"
+    | "listAttemptsToReconcile"
+    | "recordChargeIssued"
+    | "recordChargeFailed"
+    | "confirmedTransactionId"
+    | "applyReconciliation"
   >;
   readonly orders: OrderSnapshotPort;
   readonly store: StoreAccount;
@@ -33,6 +39,12 @@ interface Page {
   readonly items: readonly GatewayTransaction[];
 }
 
+interface Listing {
+  readonly pages: readonly Page[];
+  /** Whether the walk reached the end of the account's history. */
+  readonly complete: boolean;
+}
+
 /** A charge the attempt knows is matched by its id; an attempt without one, by its reference. */
 const sameCharge = (tx: GatewayTransaction, attempt: ChargeAttempt) =>
   attempt.chargeId !== null ? tx.chargeId === attempt.chargeId : tx.reference === attempt.attemptId;
@@ -42,7 +54,7 @@ const sameCharge = (tx: GatewayTransaction, attempt: ChargeAttempt) =>
  * account. A decision needs a positive match by charge; without one, the order stays pending.
  */
 export function createReconciler(deps: ReconcilerDeps) {
-  async function listing(): Promise<readonly Page[]> {
+  async function listing(): Promise<Listing> {
     const pages: Page[] = [];
     const seen = new Set<string>();
     let cursor: string | undefined;
@@ -56,11 +68,31 @@ export function createReconciler(deps: ReconcilerDeps) {
         break;
       }
       pages.push(page);
-      if (page.nextCursor === null || seen.has(page.nextCursor)) break;
+      if (page.nextCursor === null) return { pages, complete: true };
+      if (seen.has(page.nextCursor)) break;
       seen.add(page.nextCursor);
       cursor = page.nextCursor;
     }
-    return pages;
+    return { pages, complete: false };
+  }
+
+  /**
+   * An issued or uncertain attempt nobody paid is retired once its payment can no longer exist:
+   * past its expiry and the grace, and with a listing that covers its whole life (the end of the
+   * history, or a payment older than the attempt). Otherwise it stays listed: a payment is never lost.
+   */
+  function abandoned(attempt: ChargeAttempt, walked: Listing, now: Date): boolean {
+    if (attempt.state !== "charge_issued" && attempt.state !== "charge_uncertain") return false;
+    if (attempt.expiresAt.getTime() + RECONCILE_GRACE_MS > now.getTime()) return false;
+    return (
+      walked.complete ||
+      walked.pages.some((page) =>
+        page.items.some(
+          (tx) =>
+            tx.paidAt !== undefined && tx.paidAt.getTime() < attempt.createdAt.getTime() - CLOCK_MARGIN_MS,
+        ),
+      )
+    );
   }
 
   return async function reconcile(input: {
@@ -71,7 +103,8 @@ export function createReconciler(deps: ReconcilerDeps) {
       await deps.persistence.listAttemptsToReconcile({ now, graceMs: RECONCILE_GRACE_MS })
     ).filter((attempt) => input.orderId === undefined || attempt.orderId === input.orderId);
     if (attempts.length === 0) return [];
-    const pages = await listing();
+    const walked = await listing();
+    const { pages } = walked;
     const decisions: PaymentDecision[] = [];
     for (const attempt of attempts) {
       let found: GatewayTransaction | undefined;
@@ -83,6 +116,10 @@ export function createReconciler(deps: ReconcilerDeps) {
         }
       }
       const snapshot = await deps.orders.getOrderSnapshot(attempt.orderId);
+      if (!found && abandoned(attempt, walked, now)) {
+        await deps.persistence.recordChargeFailed({ attemptId: attempt.attemptId });
+        continue;
+      }
       if (!found || !snapshot) {
         decisions.push({ kind: "pending", reason: "awaiting_verifiable_evidence" });
         continue;
@@ -120,7 +157,15 @@ export function createReconciler(deps: ReconcilerDeps) {
         decidedAt: now,
         decision,
       });
+      // Its money is already an incident, recorded by another path: the attempt has nothing left.
+      if (
+        result === "duplicate" &&
+        (attempt.state === "charge_issued" || attempt.state === "charge_uncertain")
+      ) {
+        await deps.persistence.recordChargeFailed({ attemptId: attempt.attemptId });
+      }
       const recorded = decisionAfterSettlement(decision, result);
+      if (recorded?.kind === "incident") announceIncident(deps.logger, recorded.reason);
       if (recorded !== undefined) decisions.push(recorded);
     }
     return decisions;

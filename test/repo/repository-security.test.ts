@@ -197,6 +197,25 @@ test("finds a synthetic pey signing secret in earlier branch history", () => {
   }
 }, 160_000);
 
+test("activates the repository hooks on install, and skips outside a checkout", () => {
+  using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-hooks-"));
+  const installer = join(ROOT, "tools", "install-git-hooks.mjs");
+  // Outside a git checkout there is nothing to configure and the install goes on.
+  expect(spawnSync(process.execPath, [installer, scratch.path]).status).toBe(0);
+  git(scratch.path, "init", "--quiet");
+  writeFileSync(join(scratch.path, ".githooks"), "");
+  expect(spawnSync(process.execPath, [installer, scratch.path]).status).toBe(0);
+  const configured = spawnSync("git", ["config", "--local", "--get", "core.hooksPath"], {
+    cwd: scratch.path,
+    encoding: "utf8",
+  });
+  expect(configured.stdout.trim()).toBe(".githooks");
+  const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+    scripts: Record<string, string>;
+  };
+  expect(manifest.scripts["prepare"]).toBe("node tools/install-git-hooks.mjs");
+});
+
 test("keeps the pre-commit hook executable in the Git index", () => {
   expect(git(ROOT, "ls-files", "--stage", "--", ".githooks/pre-commit")).toMatch(
     /^100755 [a-f0-9]+ 0\t\.githooks\/pre-commit$/,

@@ -132,7 +132,12 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
+- **Las incidencias, como lista de trabajo de la tienda:** `listIncidents({ limit })` devuelve las pendientes y `resolveIncident(incidentId)` las marca resueltas (migración `007_incident_worklist.sql`); cada una emite el evento `payment_incident` con su motivo. pey no tiene operación de devolución, así que el comercio devuelve desde su banco ([README de pagaqr](packages/pagaqr/README.md#garantías-del-pago)).
+- **Almacenes compartidos para *serverless* y varias instancias:** `createPostgresQrStore` y `createPostgresPhoneCounter` en `@pagaqr/postgres`, con la migración `006_shared_route_stores.sql` ([README de @pagaqr/postgres](packages/postgres/README.md)).
+
 ### 🔄 Changed
+
+- **⚠️ BREAKING:** `PaymentGatewayPort` exige `isCredential(candidate)`, `PersistencePort` exige `listIncidents` y `resolveIncident`, y `ChargeAttempt` gana `createdAt`. Un adaptador propio los implementa y pasa la suite de contrato.
 
 ### ⚠️ Deprecated
 
@@ -140,7 +145,12 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🐛 Fixed
 
+- **Una misma transacción podía quedar como dos incidencias** si la veían el conciliador y después el aviso tardío, y la tienda la habría devuelto dos veces. Ahora es una sola, y se anuncia una vez.
+- **Un intento que nadie pagó se conciliaba para siempre.** Ahora sale de la conciliación cuando pasaron su vencimiento y la gracia, y el listado de la cuenta cubre toda su vida; mientras no la cubra, se sigue conciliando.
+
 ### 🔒 Security
+
+- **La llave con la que el arranque busca fugas en `NEXT_PUBLIC_*` tiene que ser la de la pasarela:** si difiere, se niega con `gateway_credential_mismatch`.
 
 ---
 

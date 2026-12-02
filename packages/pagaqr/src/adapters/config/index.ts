@@ -26,6 +26,7 @@ export interface StartupViolation {
     | "bank_account_clabe_mismatch"
     | "store_account_mismatch"
     | "gateway_account_mismatch"
+    | "gateway_credential_mismatch"
     | "gateway_url_mismatch";
 }
 

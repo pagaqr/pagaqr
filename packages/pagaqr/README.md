@@ -108,7 +108,10 @@ ante una violación. Si la cuenta de `store` o de la pasarela difiere de
 `config.bankAccountId`, devuelve `store_account_mismatch` o
 `gateway_account_mismatch`, respectivamente. `PaymentGatewayPort.baseUrl`
 debe coincidir exactamente con `config.gatewayBaseUrl`. Si difiere, devuelve
-`gateway_url_mismatch` antes de consultar la cuenta.
+`gateway_url_mismatch` antes de consultar la cuenta. La llave de `startup.apiKey`,
+con la que el arranque busca fugas en `NEXT_PUBLIC_*`, debe ser la credencial de
+la pasarela: la pasarela la coteja sin exponer la suya y, si difiere, el arranque
+se niega con `gateway_credential_mismatch`.
 Las opciones inválidas de composición, como un secreto corto para el hash del
 teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
 
@@ -127,9 +130,13 @@ un identificador de la sesión verificada por el servidor.
 
 Las rutas responden con `Cache-Control: private, no-store`. Un pedido ajeno y
 uno inexistente devuelven el mismo `404` en las rutas del comprador. La imagen
-se mantiene en memoria por instancia de forma predeterminada. Si varias
-instancias atienden el cobro y la descarga, suministra un `qrStore` compartido
-en las opciones de `createFetchRoutes`.
+del QR y los celulares vistos por sesión se guardan en memoria por instancia de
+forma predeterminada. En un despliegue *serverless* o con varias instancias,
+pasa a `createFetchRoutes` los almacenes compartidos de `@pagaqr/postgres`:
+`qrStore: createPostgresQrStore(pool)` y
+`phoneSessions: createPostgresPhoneCounter(pool, secreto)`, con el mismo secreto
+en todas las instancias. Sin ellos, la descarga del QR que llega a otra
+instancia responde `404`.
 
 ## Garantías del pago
 
@@ -150,7 +157,18 @@ en las opciones de `createFetchRoutes`.
 - **Conciliación.** Ejecuta `await sdk.reconcile({})` desde un trabajo programado
   en el servidor para recuperar pagos cuyo aviso no llegó. Devuelve las
   confirmaciones o incidencias tal como quedaron en la base, incluidas
-  `late_payment` y `duplicate_payment`.
+  `late_payment` y `duplicate_payment`. Un intento que nadie pagó sale de la
+  conciliación cuando pasaron su vencimiento y la gracia de 30 minutos, y el
+  listado de la cuenta cubre toda su vida. Mientras no la cubra, se sigue
+  conciliando: nunca se pierde un pago.
+- **Incidencias.** El dinero que llegó y no se confirmó (pago tardío, doble pago,
+  monto distinto o cobro desconocido) se guarda como incidencia, una sola por
+  transacción aunque la vean el aviso y el conciliador. Es la lista de trabajo de
+  la tienda: `await sdk.listIncidents({ limit })` devuelve las pendientes, de la
+  más antigua a la más reciente, y `await sdk.resolveIncident(incidentId)` marca
+  una como resuelta para que no vuelva. Cada una emite además el evento
+  `payment_incident` con su motivo. pey no tiene una operación de devolución: la
+  tienda devuelve el dinero desde su banco y después la marca resuelta.
 - **Entrega.** Retira pedidos pagados con `takeOrdersToFulfill(limit)`. Cada
   concesión dura cinco minutos. Haz la entrega de forma idempotente por pedido
   y, al terminar, llama a `acknowledgeFulfilled(orderId)`. Si la tienda no
