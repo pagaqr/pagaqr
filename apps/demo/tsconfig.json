@@ -6,7 +6,14 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "types": ["node"],
-    "plugins": [{ "name": "next" }]
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "pagaqr": ["../../packages/pagaqr/src/index.ts"]
+    }
   },
   "include": [
     "next-env.d.ts",
