@@ -1,2 +1,2 @@
-// Development-only verification for pagaqr integrations: risk tests, pey mock, mutants and manifest.
-export {};
+export { loadManifest } from "./manifest/index.js";
+export { loadPinnedPeyOpenApi } from "./contracts/pey-openapi.js";

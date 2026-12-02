@@ -1,0 +1,162 @@
+import { resolve } from "node:path";
+import { loadManifest } from "../manifest/index.js";
+import { createVitestRunner } from "../manifest/runner.js";
+import { mutateControl } from "../mutants/index.js";
+import type { MutationResult } from "../mutants/index.js";
+import { startPeyMock } from "../pey-mock/index.js";
+
+export interface CheckContext {
+  write?: (line: string) => void;
+  env?: NodeJS.ProcessEnv;
+  signal?: AbortSignal;
+}
+
+type Command =
+  | {
+      kind: "verify" | "mutate";
+      root: string;
+      json: boolean;
+    }
+  | { kind: "pey-mock"; port: number }
+  | { kind: "help" };
+
+const MUTATION_FAILURE_STATES = new Set<MutationResult["status"]>([
+  "survived",
+  "invalid",
+  "control-failed",
+  "unrelated",
+  "missing",
+  "timeout",
+  "setup",
+  "passed",
+  "assertion",
+]);
+
+function argumentsFor(args: readonly string[]): Command {
+  const [kind, ...rest] = args;
+  if (!kind || kind === "--help" || kind === "-h") return { kind: "help" };
+  if (kind === "pey-mock") {
+    if (rest.length === 0) return { kind, port: 0 };
+    const raw = rest[1] ?? "";
+    const port = Number(raw);
+    if (rest.length === 2 && rest[0] === "--port" && /^\d+$/.test(raw) && port <= 65535) {
+      return { kind, port };
+    }
+  } else if (kind === "verify" || kind === "mutate") {
+    let root = process.cwd();
+    let json = false;
+    for (let index = 0; index < rest.length; index++) {
+      const flag = rest[index];
+      if (flag === "--json") json = true;
+      else if (flag === "--root") {
+        const target = rest[++index];
+        if (!target || target.startsWith("--")) throw new Error("--root requires a path");
+        root = resolve(target);
+      } else throw new Error("Unrecognized option");
+    }
+    return { kind, root, json };
+  }
+  throw new Error("Unrecognized command or option");
+}
+
+async function untilStop(signal: AbortSignal | undefined): Promise<void> {
+  if (signal?.aborted) return;
+  await new Promise<void>((done) => {
+    function stop(): void {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
+      signal?.removeEventListener("abort", stop);
+      done();
+    }
+    process.on("SIGINT", stop);
+    process.on("SIGTERM", stop);
+    signal?.addEventListener("abort", stop, { once: true });
+  });
+}
+
+async function verifyControls(
+  command: Extract<Command, { kind: "verify" | "mutate" }>,
+  context: CheckContext,
+) {
+  const manifest = loadManifest(command.root);
+  const runnerEnv = { ...(context.env ?? process.env) };
+  const runCase = createVitestRunner(runnerEnv);
+  const controls = [];
+  for (const risk of manifest.controls) {
+    const common = { id: risk.id, references: risk.references, test: risk.test, mutant: risk.mutant };
+    if (command.kind === "verify") {
+      const outcome = await runCase(manifest.root, risk.test);
+      controls.push({
+        ...common,
+        status: outcome.status,
+        ok: outcome.code === 0 && outcome.status === "passed",
+      });
+    } else {
+      const result = await mutateControl(manifest, risk, runCase);
+      controls.push({
+        ...common,
+        status: result.status,
+        ok: result.restored && !MUTATION_FAILURE_STATES.has(result.status),
+        hashes: result.hashes,
+        evidenceFile: result.evidenceFile,
+      });
+    }
+  }
+  const sourceRevision = runnerEnv.GITHUB_SHA;
+  return {
+    version: 1,
+    command: command.kind,
+    ok: controls.every((item) => item.ok),
+    manifestSha256: manifest.sha256,
+    controlCount: controls.length,
+    ...(/^[a-f0-9]{40,64}$/i.test(sourceRevision ?? "") ? { sourceRevision } : {}),
+    controls,
+  };
+}
+
+export async function runCheck(args: readonly string[], context: CheckContext = {}): Promise<number> {
+  const write =
+    context.write ??
+    ((line: string) => {
+      process.stdout.write(`${line}\n`);
+    });
+  let command: Command;
+  try {
+    command = argumentsFor(args);
+  } catch {
+    write(
+      args.includes("--json")
+        ? JSON.stringify({ version: 1, ok: false, code: "invalid-arguments" })
+        : "Uso: pagaqr-check verify|mutate [--root RUTA] [--json] o pey-mock [--port PUERTO].",
+    );
+    return 2;
+  }
+  if (command.kind === "help") {
+    write("pagaqr-check verify|mutate [--root RUTA] [--json] o pey-mock [--port PUERTO]");
+    return 0;
+  }
+  try {
+    if (command.kind === "pey-mock") {
+      const mock = await startPeyMock({ port: command.port });
+      try {
+        write(mock.baseUrl);
+        await untilStop(context.signal);
+      } finally {
+        await mock.close();
+      }
+      return 0;
+    }
+    const report = await verifyControls(command, context);
+    if (command.json) write(JSON.stringify(report));
+    else
+      for (const control of report.controls) {
+        write(`${control.id}: ${control.status}, mapeado a ${control.references.join(", ")}`);
+      }
+    return report.ok ? 0 : 1;
+  } catch {
+    const code = command.kind === "pey-mock" ? "mock-failed" : "invalid-manifest-or-runner";
+    if (command.kind !== "pey-mock" && command.json) write(JSON.stringify({ version: 1, ok: false, code }));
+    else write(`Check no pudo completar la operación (${code}).`);
+    return 1;
+  }
+}

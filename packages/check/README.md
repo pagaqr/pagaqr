@@ -1,5 +1,56 @@
 # @pagaqr/check
 
-Verificación de la integración, solo para desarrollo: pruebas por riesgo, pey simulado, corredor de mutantes, manifiesto de trazabilidad, suites de contrato públicas y CLI. Nunca llega a la producción de la tienda.
+Verifica una integración PagaQR durante el desarrollo. Incluye un simulador de
+pey, un manifiesto de controles y un corredor de mutaciones para pruebas.
+
+## Ejecutar Check
+
+Usa Node 24 o posterior y ejecuta Check desde el proyecto de la tienda. Instala
+una versión de Vitest compatible con la dependencia par de Check. Así, la
+verificación usa el mismo runner que la tienda. En el monorepo, genera el
+paquete con `pnpm --filter @pagaqr/check build`.
+
+- `pagaqr-check verify --root RUTA` comprueba el manifiesto y ejecuta los casos declarados.
+- `pagaqr-check mutate --root RUTA --json` ejecuta contrapeso y mutación por control, en secuencia.
+- `pagaqr-check pey-mock --port 0` arranca el simulador en loopback y muestra su URL.
+
+## Manifiesto de verificación
+
+En la raíz de la tienda, `pagaqr.inventory.json` declara `requiredControls` y
+`artifacts`. Mantén la lista de controles esperados bajo revisión. En
+`pagaqr.check.json`, `version` vale `1` y `controls` es la lista de controles.
+Cada control incluye los siguientes campos.
+
+| Campo | Contenido |
+| --- | --- |
+| `id` | Identificador semántico estable en kebab-case |
+| `references` | Una o más referencias, como `CWE-20` o `ASVS:v5.0.0-2.2.1` |
+| `test` | `path`, `sha256` y `name`, con el título completo del caso que Vitest reporta |
+| `mutant` | `path` y `sha256` de la definición JSON de la mutación |
+
+Los paths son relativos a la raíz y usan `/`. Cada definición de mutación
+declara los `files` que necesita la copia y los `edits` que van a cambiar. Cada
+edición nombra el `path`, un fragmento `before` que debe aparecer exactamente
+una vez y un `after` distinto. La copia incluye la prueba declarada y el código
+que ésta ejecuta. Usa imports relativos para el código local que se muta. Las
+dependencias instaladas se reutilizan por enlace y se tratan como solo lectura.
+
+El contrapeso ejecuta el caso esperado antes de mutar. Un fallo ajeno, un
+timeout, una prueba no recogida o un error del runner se informa por separado.
+El reporte marca el resultado y su referencia normativa como «mapeado a».
+La evidencia detallada y las huellas restauradas quedan en la copia de la
+corrida. Usa fixtures sintéticas y conserva ese informe en un lugar privado.
+
+## Simulador de pey
+
+`@pagaqr/check/pey-mock` exporta `startPeyMock`, la interfaz de control y
+`PEY_MOCK_CONTRACT_VERSION`. El simulador permite crear cargos, avanzar su
+estado con `pay`, observar solicitudes y retener la respuesta de una creación
+ya registrada. El envío de webhooks requiere un receptor explícito y se puede
+repetir para comprobar reentregas. `close` libera el puerto y los observadores.
+
+El contrato HTTP se coteja localmente contra el OpenAPI de pey 3.1.1, revisión
+`2026-10-20`. El paquete conserva los bytes y su SHA-256. Los avisos se generan
+con datos sintéticos y su firma se comprueba con un vector independiente.
 
 - **Responsable (ver `docs/development/carriles.md`):** carril B (salvo `src/contracts/persistence/`, del carril A).
