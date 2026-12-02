@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import fc from "fast-check";
 import { expect, test, vi } from "vitest";
@@ -31,17 +34,19 @@ test("filters event names and allows only their own fields", () => {
   const eventId = "msg_test_event_23";
   logger.event("notice_unrecognized", { eventId, body: "private body", phone: "5556011234" });
   logger.event("notice_unmatched", { eventId, amount: 500 });
+  logger.event("notice_unrecognized", { eventId: "msg_test_event_24" });
   logger.event("notice_unmatched", { eventId: "5556011234" });
   logger.event("notice_unmatched", { eventId: "002180000118359710" });
   logger.event("notice_signature_invalid", { eventId, errorName: "TypeError" });
   logger.event("notice_too_large", { eventId });
   logger.event("toString", { eventId });
   logger.event("private event payload", { eventId });
-  const eventIdHash = writes[0]?.fields["eventIdHash"];
-  expect(eventIdHash).toMatch(/^[a-f0-9]{64}$/);
+  const eventIdHash = "bfd20c7280d3b3310a3a54e129a9cec14b6f998f8b8545d285eb0887f44a92d3";
+  const otherIdHash = "dece69ded0818eb0b2fb0fa2540b3196acf7d2ca88ddff4e27266ab64bf5fba0";
   expect(writes).toEqual([
     { event: "notice_unrecognized", fields: { eventIdHash } },
     { event: "notice_unmatched", fields: { eventIdHash } },
+    { event: "notice_unrecognized", fields: { eventIdHash: otherIdHash } },
     { event: "notice_unmatched", fields: {} },
     { event: "notice_unmatched", fields: {} },
     { event: "notice_signature_invalid", fields: {} },
@@ -168,4 +173,24 @@ test("differentiates wall time reads from explicit conversions", () => {
 
 test("keeps wall-clock reads inside the clock adapter", () => {
   expect(scanSdkClockBoundary(src)).toEqual([]);
+  using fixture = mkdtempDisposableSync(join(tmpdir(), "pagaqr-clock-boundary-"));
+  const files = {
+    "app/nested/ambient.ts": "Date.now();",
+    "adapters/nested/ambient.ts": "new Date();",
+    "adapters/clock/ambient.ts": "globalThis.Date.now();",
+    "adapters/clock/index.ts": "new Date();",
+  };
+  for (const [name, source] of Object.entries(files)) {
+    const path = join(fixture.path, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, source);
+  }
+  const found = scanSdkClockBoundary(fixture.path).map((line) =>
+    relative(fixture.path, line).replaceAll("\\", "/"),
+  );
+  expect(found.sort()).toEqual([
+    "adapters/clock/ambient.ts:1: globalThis.Date",
+    "adapters/nested/ambient.ts:1: Date",
+    "app/nested/ambient.ts:1: Date",
+  ]);
 });

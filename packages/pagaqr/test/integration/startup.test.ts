@@ -207,6 +207,28 @@ test("requires an explicit approved CLABE in test too", async () => {
   expect(getBankAccount).not.toHaveBeenCalled();
 });
 
+test("aggregates a missing approval with other test configuration violations", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  await expect(
+    validate({
+      config: { ...production, environment: "test", approvedClabe: undefined, pushExpirationSeconds: 359 },
+      getBankAccount,
+    }),
+  ).resolves.toEqual([{ code: "expiration_too_short" }, { code: "clabe_not_approved" }]);
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("reports the production approval violation only once", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  await expect(
+    validate({
+      config: { ...production, approvedClabe: undefined, pushExpirationSeconds: 359 },
+      getBankAccount,
+    }),
+  ).resolves.toEqual([{ code: "clabe_not_approved" }, { code: "expiration_too_short" }]);
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
 test("accepts an active approved account from the authenticated endpoint", async () => {
   await withMock(async (mock, options) => {
     mock.prepareAccount(mock.bankAccountId, { clabe: APPROVED, codiStatus: "ACTIVE" });
