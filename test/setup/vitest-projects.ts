@@ -10,6 +10,11 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "pagaqr-tipos": "types",
   "pagaqr-integracion": "integration",
   "arch-mutants": "arch",
+  "check-pey-mock": "check-pey-mock",
+  "check-pey-contract": "check-pey-contract",
+  "check-pey-types": "check-pey-types",
+  "check-verification": "check-verification",
+  "check-mutants": "check-mutants",
 };
 
 /**
@@ -68,6 +73,53 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       },
     },
   ];
+  projects.push({
+    test: {
+      name: "check-pey-mock",
+      maxWorkers: workers("check-pey-mock"),
+      include: ["packages/check/test/integration/pey-mock-{acceptance,interface,http}.test.ts"],
+    },
+  });
+  projects.push({
+    test: {
+      name: "check-pey-types",
+      maxWorkers: workers("check-pey-types"),
+      include: ["packages/check/test/types/pey-mock.test-d.ts"],
+      typecheck: {
+        enabled: true,
+        only: true,
+        include: ["packages/check/test/types/pey-mock.test-d.ts"],
+        tsconfig: "packages/check/tsconfig.types.json",
+      },
+    },
+  });
+  projects.push({
+    test: {
+      name: "check-pey-contract",
+      maxWorkers: workers("check-pey-contract"),
+      include: [
+        "packages/check/test/contract/**/*.test.ts",
+        "packages/check/test/integration/pey-{protocol-acceptance,mock-failures,mock-webhooks}.test.ts",
+      ],
+    },
+  });
+  projects.push({
+    test: {
+      name: "check-verification",
+      maxWorkers: workers("check-verification"),
+      include: [
+        "packages/check/test/integration/{check-acceptance,check-cli,execution-profiles,manifest-verification}.test.ts",
+      ],
+      testTimeout: 30_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "check-mutants",
+      maxWorkers: workers("check-mutants"),
+      include: ["packages/check/test/integration/mutation-{attribution,restoration}.test.ts"],
+    },
+  });
   return projects.map((project, index) => ({
     ...project,
     test: { ...project.test, sequence: { groupOrder: index + 1 } },

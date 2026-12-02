@@ -6,7 +6,19 @@
 export const PROFILES = ["rapido", "eficiente", "ligero"] as const;
 export type Profile = (typeof PROFILES)[number];
 
-export const BATTERIES = ["repo", "unit", "types", "integration", "arch", "e2e"] as const;
+export const BATTERIES = [
+  "repo",
+  "unit",
+  "types",
+  "integration",
+  "arch",
+  "e2e",
+  "check-pey-mock",
+  "check-pey-contract",
+  "check-pey-types",
+  "check-verification",
+  "check-mutants",
+] as const;
 export type Battery = (typeof BATTERIES)[number];
 
 export const WORKERS: Record<Battery, Record<Profile, number>> = {
@@ -16,6 +28,11 @@ export const WORKERS: Record<Battery, Record<Profile, number>> = {
   integration: { rapido: 4, eficiente: 2, ligero: 1 },
   arch: { rapido: 2, eficiente: 1, ligero: 1 },
   e2e: { rapido: 4, eficiente: 2, ligero: 1 },
+  "check-pey-mock": { rapido: 4, eficiente: 2, ligero: 1 },
+  "check-pey-contract": { rapido: 4, eficiente: 2, ligero: 1 },
+  "check-pey-types": { rapido: 2, eficiente: 1, ligero: 1 },
+  "check-verification": { rapido: 4, eficiente: 2, ligero: 1 },
+  "check-mutants": { rapido: 1, eficiente: 1, ligero: 1 },
 };
 
 type Env = Record<string, string | undefined>;
