@@ -13,8 +13,15 @@
     "node": ">=24"
   },
   "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "bin": {
+    "pagaqr-check": "./dist/cli/bin.js"
+  },
   "files": [
     "dist",
+    "fixtures/pey-openapi.json",
     "README.md"
   ],
   "exports": {
@@ -36,6 +43,13 @@
     }
   },
   "peerDependencies": {
-    "pagaqr": "workspace:^"
+    "pagaqr": "workspace:^",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "ajv": "catalog:",
+    "ajv-formats": "catalog:",
+    "standardwebhooks": "catalog:",
+    "typescript": "catalog:"
   }
 }
