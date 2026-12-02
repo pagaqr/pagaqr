@@ -14,5 +14,8 @@
   "pey-capture-offline": 1,
   "repo-docker": 1,
   "repo-ci-tarball": 1,
-  "mcp": 1
+  "mcp": 1,
+  "demo-unit": 4,
+  "demo-tipos": 1,
+  "demo-integracion": 2
 }
