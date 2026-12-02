@@ -1,0 +1,23 @@
+# Postgres for the persistence batteries, nothing else. Each worktree runs its own
+# project on its own port, so two lanes never share state:
+#   main:     docker compose -f test/compose.postgres.yaml up -d --wait
+#   carril-b: PAGAQR_COMPOSE_PROJECT=pagaqr-carril-b PAGAQR_PG_PORT=55433 docker compose -f test/compose.postgres.yaml up -d --wait
+# The data lives in tmpfs: stopping the project discards it.
+name: ${PAGAQR_COMPOSE_PROJECT:-pagaqr-main}
+
+services:
+  postgres:
+    image: postgres:19.0
+    environment:
+      POSTGRES_USER: pagaqr
+      POSTGRES_PASSWORD: pagaqr-test
+      POSTGRES_DB: pagaqr_test
+    ports:
+      - "127.0.0.1:${PAGAQR_PG_PORT:-55432}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=pagaqr-test psql -h 127.0.0.1 -U pagaqr -d pagaqr_test -c 'SELECT 1'"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

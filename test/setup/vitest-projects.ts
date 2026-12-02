@@ -15,6 +15,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "check-pey-types": "check-pey-types",
   "check-verification": "check-verification",
   "check-mutants": "check-mutants",
+  "postgres-integracion": "postgres",
 };
 
 /**
@@ -118,6 +119,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       name: "check-mutants",
       maxWorkers: workers("check-mutants"),
       include: ["packages/check/test/integration/mutation-{attribution,restoration}.test.ts"],
+    },
+  });
+  projects.push({
+    test: {
+      name: "postgres-integracion",
+      maxWorkers: workers("postgres"),
+      include: ["packages/postgres/test/integration/**/*.test.ts"],
+      testTimeout: 60_000,
     },
   });
   return projects.map((project, index) => ({

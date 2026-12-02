@@ -24,6 +24,11 @@
     }
   },
   "peerDependencies": {
-    "pagaqr": "workspace:^"
+    "pagaqr": "workspace:^",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@types/pg": "catalog:",
+    "pg": "catalog:"
   }
 }
