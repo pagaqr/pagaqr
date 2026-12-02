@@ -1,31 +1,146 @@
 # pagaqr
 
-SDK de PagaQR. Se instala en el servidor de la tienda y contiene:
+SDK de PagaQR para cobrar con CoDi a través de pey desde el servidor de la
+tienda. La tienda aporta el pedido, su cuenta de pey y la persistencia.
 
-- el núcleo de decisión del pago;
-- los puertos, de entrada y de salida;
-- las fábricas de recorridos completos;
-- los adaptadores que solo usan estándares: HTTP con la API Fetch y la pasarela de pey.
+**Responsable** · carril A. [Ver carriles](../../docs/development/carriles.md).
 
-- **Responsable (ver `docs/development/carriles.md`):** carril A.
+- [Instalación](#instalación)
+- [Composición](#composición)
+- [Rutas HTTP](#rutas-http)
+- [Garantías del pago](#garantías-del-pago)
 
-## El núcleo
+## Instalación
 
-**Funciones puras:** no usan red, entorno ni reloj, y el tiempo entra como valor. Lo que se puede decidir y en qué orden está en [docs/architecture.md](../../docs/architecture.md#el-núcleo).
+Instala el SDK en un servidor Node.js 24 o posterior. El ejemplo usa PostgreSQL
+y Fetch.
 
-```ts
-import { decidePayment, parseCentavosLiteral, validateConfig } from "pagaqr";
-
-parseCentavosLiteral("100.00"); // { ok: true, value: 10000 }
-parseCentavosLiteral("0.001"); // { ok: false, reason: "sub_cent" }
-
-const decision = decidePayment(input, gatewayProfile);
-// { kind: "confirm", transactionId, amount, alerts }
-// { kind: "incident", reason: "amount_short", transactionId }
-// { kind: "pending", reason: "transaction_not_paid" }
-
-const config = validateConfig(rawConfig, gatewayProfile);
-if (!config.ok) throw new Error(config.violations.map((v) => v.code).join(", "));
+```bash
+pnpm add pagaqr @pagaqr/postgres pg
 ```
 
-**Las fábricas de recorridos completos encadenarán estas funciones** con la verificación de la firma y la persistencia atómica, para que no se pueda saltar ni desordenar un control. Están en desarrollo; mientras tanto, estas funciones son la superficie estable.
+Si tu tienda usa TypeScript, instala también `@types/pg` como dependencia de
+desarrollo.
+
+Aplica las migraciones con el rol dueño de las tablas antes de iniciar la
+tienda. Configura un pool con el rol de aplicación y prepara el adaptador de
+pedidos y la autorización de tu tienda. [Guía de PostgreSQL](../postgres/README.md).
+
+## Composición
+
+Arma estas dependencias en un módulo del servidor. Los cuatro bloques forman un
+solo ejemplo.
+
+```ts
+import { createSafeLogger, systemClock } from "pagaqr";
+import type { GatewayProfile, OrderSnapshotPort, PagaqrConfig, SafeLogEntry } from "pagaqr";
+import { createPagaqr } from "pagaqr/app";
+import { createFetchRoutes, createNoticeRoute, createNoticeVerifier } from "pagaqr/fetch";
+import type { AuthorizeOrderAccess } from "pagaqr/fetch";
+import { createPeyGateway } from "pagaqr/pey";
+import { createPostgresPersistence } from "@pagaqr/postgres";
+import type { Pool } from "pg";
+```
+
+```ts
+interface StoreDeps {
+  config: PagaqrConfig;
+  apiKey: string;
+  gatewayProfile: GatewayProfile;
+  apiKeyId: string;
+  pool: Pool;
+  orders: OrderSnapshotPort;
+  writeLog: (entry: SafeLogEntry) => void;
+  phoneKeySecret: string;
+  storeOrigin: string;
+  authorizeOrderAccess: AuthorizeOrderAccess;
+}
+```
+
+```ts
+export async function createStoreCheckout(store: StoreDeps) {
+  const { config, apiKey, apiKeyId, pool, orders, writeLog, phoneKeySecret } = store;
+  const { bankAccountId, gatewayBaseUrl, webhookSecrets } = config;
+  const logger = createSafeLogger(writeLog);
+  const deps = {
+    config,
+    startup: { apiKey, profile: store.gatewayProfile },
+    verifyNotice: createNoticeVerifier(webhookSecrets),
+    gateway: createPeyGateway({ baseUrl: gatewayBaseUrl, apiKey, bankAccountId }),
+    persistence: createPostgresPersistence(pool),
+    orders,
+    store: { bankAccountId, apiKeyId },
+    clock: systemClock,
+    logger,
+    phoneKeySecret,
+  };
+  const sdk = await createPagaqr(deps);
+```
+
+```ts
+  const routes = createFetchRoutes(sdk, {
+    storeOrigin: store.storeOrigin,
+    authorizeOrderAccess: store.authorizeOrderAccess,
+    logger,
+    clock: systemClock,
+  });
+  const notice = createNoticeRoute(sdk);
+  return { sdk, ...routes, notice };
+}
+```
+
+| Dependencia | Qué aporta |
+| --- | --- |
+| `config`, `startup` y `store` | Modo, expiraciones, cuenta, CLABE aprobada y los datos de la misma llave de pey que usa la pasarela |
+| `verifyNotice` y `gateway` | Verificación Standard Webhooks, creación de cobros y consultas autenticadas a pey |
+| `persistence` | Reserva, confirmación e historial atómicos mediante el pool de la tienda |
+| `orders` | Foto actual del pedido desde el servidor, con versión, estado de cancelación y total en centavos enteros |
+| `clock` y `logger` | Hora del servidor y diagnósticos con lista de campos permitidos por evento |
+| `phoneKeySecret` | Secreto de al menos 32 bytes para derivar la clave del teléfono que se guarda |
+| `limits` (opcional) | Límites de push y de tienda, y el interruptor de cobros nuevos. Por defecto se admiten tres push por teléfono cada diez minutos y 60 cobros por tienda cada hora |
+
+Completa el perfil de la pasarela con la URL oficial y las listas de CLABEs y
+secretos de prueba del proveedor. `PEY_PROFILE` de `pagaqr/pey` aporta los
+tipos de transacción para ese perfil. Configura las credenciales en el servidor. El arranque valida el runtime, la
+configuración, la cuenta activa y su CLABE. Ante una violación,
+`await createPagaqr(deps)` rechaza con `PagaqrStartupError` y su lista `codes`.
+Las opciones inválidas de composición, como un secreto corto para el hash del
+teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
+
+## Rutas HTTP
+
+Registra los manejadores en el servidor de la tienda. Configura
+`authorizeOrderAccess` para verificar quién puede acceder al pedido y devolver
+un identificador de la sesión verificada por el servidor.
+
+| Ruta de ejemplo | Manejador | Solicitud |
+| --- | --- | --- |
+| `POST /checkout/charge` | `charge(request)` | `Origin` exacto de la tienda, `orderId` y `channel`. Para `push` incluye `phone` de 10 dígitos. Para `qr` se omite. El SDK obtiene el monto del pedido en el servidor |
+| `GET /checkout/:orderId/status` | `status(request, orderId)` | Lee el estado guardado del pedido |
+| `GET /checkout/:orderId/qr` | `qr(request, orderId)` | Devuelve la imagen PNG del intento vigente |
+| `POST /webhooks/pey` | `notice(request)` | Entrega a la verificación el cuerpo crudo y las cabeceras de firma. Monta esta ruta antes de cualquier lector de JSON |
+
+Las rutas responden con `Cache-Control: private, no-store`. Un pedido ajeno y
+uno inexistente devuelven el mismo `404` en las rutas del comprador. La imagen
+se mantiene en memoria por instancia de forma predeterminada. Si varias
+instancias atienden el cobro y la descarga, suministra un `qrStore` compartido
+en las opciones de `createFetchRoutes`.
+
+## Garantías del pago
+
+- **Cobro y confirmación.** La reserva atómica admite un intento activo por
+  pedido. Si pey pudo haber creado el cobro, el intento bloquea otro hasta
+  resolverse o vencer. La base confirma una sola vez y guarda los pagos
+  adicionales como incidencias.
+- **Aviso.** La firma se verifica sobre los bytes originales antes de interpretar
+  el JSON. El SDK coteja el pago con la consulta autenticada de pey y aplica la
+  decisión en la base.
+- **Conciliación.** Ejecuta `await sdk.reconcile({})` desde un trabajo programado
+  en el servidor para recuperar pagos cuyo aviso no llegó.
+- **Entrega.** Retira pedidos pagados con `takeOrdersToFulfill(limit)`. Cada
+  concesión dura cinco minutos. Haz la entrega de forma idempotente por pedido
+  y, al terminar, llama a `acknowledgeFulfilled(orderId)`. Si la tienda no
+  acusa, el pedido puede salir de nuevo al vencer la concesión.
+
+Consulta las fronteras y el recorrido completo en la
+[arquitectura del SDK](../../docs/architecture.md).
