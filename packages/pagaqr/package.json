@@ -54,12 +54,14 @@
     "build": "tsdown"
   },
   "dependencies": {
+    "qrcode": "catalog:",
     "server-only": "catalog:",
     "standardwebhooks": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
+    "@types/qrcode": "catalog:",
     "fast-check": "catalog:",
     "rolldown": "catalog:",
     "tsdown": "catalog:",
