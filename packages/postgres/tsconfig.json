@@ -7,7 +7,8 @@
       "pagaqr/pey": ["../pagaqr/src/adapters/pey/index.ts"],
       "pagaqr/fetch": ["../pagaqr/src/adapters/fetch/index.ts"],
       "pagaqr/app": ["../pagaqr/src/app/index.ts"],
-      "@pagaqr/check/pey-mock": ["../check/src/pey-mock/index.ts"]
+      "@pagaqr/check/pey-mock": ["../check/src/pey-mock/index.ts"],
+      "@pagaqr/check/contracts/persistence": ["../check/src/contracts/persistence/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]

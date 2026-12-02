@@ -109,3 +109,44 @@ test("finds the attempt by its charge", async () => {
   });
   expect(await persistence.findAttempt({ chargeId: "unknown" })).toBeUndefined();
 });
+
+test("keeps a payment for an attempt that is no longer pending as a late payment", async () => {
+  const { persistence, attemptId } = await issuedAttempt();
+  await persistence.recordChargeFailed({ attemptId });
+  expect(
+    await persistence.applyNotice({
+      eventId: "msg-late",
+      receivedAt: new Date(),
+      attemptId,
+      decision: confirm,
+    }),
+  ).toBe("not_pending");
+  const incidents = await db.pool.query<{ reason: string; transaction_id: string }>(
+    "SELECT reason, transaction_id FROM pagaqr_incidents",
+  );
+  expect(incidents.rows).toEqual([{ reason: "late_payment", transaction_id: "tx-1" }]);
+});
+
+test("a connection lost inside a transaction leaves the pool and the next call works", async () => {
+  const { persistence, attemptId } = await issuedAttempt();
+  await db.pool.query(`
+    CREATE FUNCTION drop_connection() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); RETURN NEW; END $$;
+    CREATE TRIGGER drop_connection BEFORE INSERT ON pagaqr_events
+      FOR EACH ROW WHEN (NEW.event_id = 'msg-drop') EXECUTE FUNCTION drop_connection();
+  `);
+  await expect(
+    persistence.applyNotice({ eventId: "msg-drop", receivedAt: new Date(), attemptId, decision: confirm }),
+  ).rejects.toThrow();
+  for (let i = 0; i < 4; i++) {
+    expect(await persistence.confirmedTransactionId("ord-1" as OrderId)).toBeNull();
+  }
+  expect(
+    await persistence.applyNotice({
+      eventId: "msg-after",
+      receivedAt: new Date(),
+      attemptId,
+      decision: confirm,
+    }),
+  ).toBe("confirmed");
+});

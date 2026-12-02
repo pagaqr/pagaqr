@@ -5,9 +5,11 @@ import type {
   Centavos,
   Channel,
   ChargeAttempt,
+  FulfillmentOrder,
   OrderId,
   OrderSnapshot,
   PaymentState,
+  PersistencePort,
   ReserveChargeResult,
   SettlingDecision,
 } from "pagaqr";
@@ -43,66 +45,216 @@ const isUniqueViolation = (error: unknown) =>
 
 async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
+  // A connection lost while checked out is reported on the client as well as on the failed query.
+  // The query's rejection carries it; without this listener the event would crash the process.
+  const ignoreClientError = () => undefined;
+  client.on("error", ignoreClientError);
   try {
     await client.query("BEGIN");
     const result = await work(client);
     await client.query("COMMIT");
+    client.off("error", ignoreClientError);
     client.release();
     return result;
   } catch (error) {
     // A failed ROLLBACK must not hide the original error, and the broken client leaves the pool.
-    await client.query("ROLLBACK").catch(() => undefined);
-    client.release(error instanceof Error ? error : true);
+    const rolledBack = await client.query("ROLLBACK").then(
+      () => true,
+      () => false,
+    );
+    client.off("error", ignoreClientError);
+    client.release(rolledBack ? undefined : error instanceof Error ? error : true);
     throw error;
   }
-  client.release();
+}
+
+/**
+ * Confirms the attempt, or records the incident, inside the caller's transaction. A confirmation
+ * writes its fulfillment order in the same transaction. If another transaction already confirmed
+ * the order, this one is real money paid twice: it is kept as an incident, never lost.
+ */
+async function settle(
+  client: PoolClient,
+  attemptId: AttemptId,
+  decision: SettlingDecision,
+  at: Date,
+): Promise<ApplyResult> {
+  if (decision.kind === "incident") {
+    await client.query(
+      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, $3, $4)",
+      [attemptId, decision.transactionId ?? null, decision.reason, at],
+    );
+    return "incident";
+  }
+  // The savepoint undoes both confirmation writes, not the caller's earlier writes, if the order
+  // turns out to be confirmed already.
+  await client.query("SAVEPOINT confirmation");
+  const updated = await client.query<{ order_id: string }>(
+    `UPDATE pagaqr_attempts SET state = 'paid'
+     WHERE attempt_id = $1 AND state IN ('charge_issued', 'charge_uncertain') AND NOT cancelled
+     RETURNING order_id`,
+    [attemptId],
+  );
+  const orderId = updated.rows[0]?.order_id;
+  if (orderId !== undefined) {
+    try {
+      await client.query(
+        `INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [orderId, attemptId, decision.transactionId, decision.amount, at],
+      );
+      await client.query(
+        `INSERT INTO pagaqr_fulfillments (order_id, transaction_id, amount, created_at)
+         VALUES ($1, $2, $3, $4)`,
+        [orderId, decision.transactionId, decision.amount, at],
+      );
+      return "confirmed";
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+    }
+  }
+  await client.query("ROLLBACK TO SAVEPOINT confirmation");
+  const confirmed = await client.query<{ transaction_id: string }>(
+    `SELECT c.transaction_id FROM pagaqr_confirmations c
+     JOIN pagaqr_attempts a ON a.order_id = c.order_id WHERE a.attempt_id = $1`,
+    [attemptId],
+  );
+  const already = confirmed.rows[0]?.transaction_id;
+  if (already === undefined) {
+    // The attempt expired, failed or was cancelled, and the money arrived anyway: never discarded.
+    await client.query(
+      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'late_payment', $3)",
+      [attemptId, decision.transactionId, at],
+    );
+    return "not_pending";
+  }
+  if (already === decision.transactionId) return "already_confirmed";
+  await client.query(
+    "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'duplicate_payment', $3)",
+    [attemptId, decision.transactionId, at],
+  );
+  return "duplicate_payment";
 }
 
 /** The pagaqr persistence on the store's own Postgres pool. Every write is one atomic statement or transaction. */
-export function createPostgresPersistence(pool: Pool) {
+export function createPostgresPersistence(pool: Pool): PersistencePort {
   return {
-    /** Reserves the single attempt in flight for an order; a second one is refused by the unique index. */
-    async reserveCharge(input: {
+    reserveCharge(input: {
       readonly snapshot: OrderSnapshot;
       readonly channel: Channel;
+      readonly phoneKey?: string;
+      readonly pushLimit?: { readonly max: number; readonly windowMs: number };
       readonly expiresAt: Date;
       readonly now: Date;
     }): Promise<ReserveChargeResult> {
-      try {
-        const result = await pool.query<AttemptRow>(
-          `INSERT INTO pagaqr_attempts (attempt_id, order_id, order_version, amount, channel, state, expires_at, created_at)
-           VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7) RETURNING *`,
-          [
-            randomUUID(),
-            input.snapshot.orderId,
-            input.snapshot.version,
-            input.snapshot.total,
-            input.channel,
-            input.expiresAt,
-            input.now,
-          ],
-        );
-        const row = result.rows[0];
-        if (!row) throw new Error("Attempt was not stored");
-        return { reserved: true, attempt: toAttempt(row) };
-      } catch (error) {
-        if (isUniqueViolation(error)) return { reserved: false, reason: "active_attempt" };
-        throw error;
+      const { snapshot } = input;
+      const limit = input.channel === "push" ? input.pushLimit : undefined;
+      if (limit !== undefined) {
+        if (input.phoneKey === undefined)
+          return Promise.reject(new Error("A push limit needs the phone key it counts"));
+        if (
+          !Number.isSafeInteger(limit.max) ||
+          limit.max < 1 ||
+          !Number.isSafeInteger(limit.windowMs) ||
+          limit.windowMs < 1
+        )
+          return Promise.reject(new Error("A push limit needs a positive whole max and window"));
       }
+      return inTransaction(pool, async (client): Promise<ReserveChargeResult> => {
+        // A cancelled order, or a newer version of it, cancels the active attempt. These writes
+        // commit even when the reservation is refused below.
+        if (snapshot.cancelled) {
+          await client.query(
+            `UPDATE pagaqr_attempts SET state = 'cancelled', cancelled = true
+             WHERE order_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled`,
+            [snapshot.orderId],
+          );
+          return { reserved: false, reason: "order_cancelled" };
+        }
+        const paid = await client.query("SELECT 1 FROM pagaqr_confirmations WHERE order_id = $1", [
+          snapshot.orderId,
+        ]);
+        if (paid.rowCount) return { reserved: false, reason: "order_already_paid" };
+        await client.query(
+          `UPDATE pagaqr_attempts SET state = 'cancelled', cancelled = true
+           WHERE order_id = $1 AND order_version < $2
+             AND state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled`,
+          [snapshot.orderId, snapshot.version],
+        );
+        // An attempt past its expiry no longer blocks: the gateway no longer accepts its payment.
+        await client.query(
+          `UPDATE pagaqr_attempts SET state = 'expired'
+           WHERE order_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')
+             AND NOT cancelled AND expires_at <= $2`,
+          [snapshot.orderId, input.now],
+        );
+        // A refusal from here on undoes only the send count and the new attempt.
+        await client.query("SAVEPOINT reserve");
+        if (limit !== undefined) {
+          const windowStart = new Date(Math.floor(input.now.getTime() / limit.windowMs) * limit.windowMs);
+          const counted = await client.query<{ sends: number }>(
+            `INSERT INTO pagaqr_push_counters (phone_key, window_start, sends) VALUES ($1, $2, 1)
+             ON CONFLICT (phone_key, window_start) DO UPDATE SET sends = pagaqr_push_counters.sends + 1
+             RETURNING sends`,
+            [input.phoneKey, windowStart],
+          );
+          if ((counted.rows[0]?.sends ?? 0) > limit.max) {
+            await client.query("ROLLBACK TO SAVEPOINT reserve");
+            return { reserved: false, reason: "push_limit" };
+          }
+        }
+        try {
+          const result = await client.query<AttemptRow>(
+            `INSERT INTO pagaqr_attempts
+               (attempt_id, order_id, order_version, amount, channel, state, phone_key, expires_at, created_at)
+             VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8) RETURNING *`,
+            [
+              randomUUID(),
+              snapshot.orderId,
+              snapshot.version,
+              snapshot.total,
+              input.channel,
+              input.phoneKey ?? null,
+              input.expiresAt,
+              input.now,
+            ],
+          );
+          const row = result.rows[0];
+          if (!row) throw new Error("Attempt was not stored");
+          return { reserved: true, attempt: toAttempt(row) };
+        } catch (error) {
+          if (!isUniqueViolation(error)) throw error;
+          await client.query("ROLLBACK TO SAVEPOINT reserve");
+          return { reserved: false, reason: "active_attempt" };
+        }
+      });
     },
 
-    /** Records the charge pey accepted for a pending attempt. */
     async recordChargeIssued(input: {
       readonly attemptId: AttemptId;
       readonly chargeId: string;
     }): Promise<void> {
       await pool.query(
-        "UPDATE pagaqr_attempts SET state = 'charge_issued', charge_id = $2 WHERE attempt_id = $1 AND state = 'pending'",
+        "UPDATE pagaqr_attempts SET state = 'charge_issued', charge_id = $2 WHERE attempt_id = $1 AND state IN ('pending', 'charge_uncertain')",
         [input.attemptId, input.chargeId],
       );
     },
 
-    /** Read-only lookup of an attempt by its id, by the gateway's charge, or the latest of an order. */
+    async recordChargeUncertain(input: { readonly attemptId: AttemptId }): Promise<void> {
+      await pool.query(
+        "UPDATE pagaqr_attempts SET state = 'charge_uncertain' WHERE attempt_id = $1 AND state = 'pending'",
+        [input.attemptId],
+      );
+    },
+
+    /** A definite rejection: no charge exists, so the attempt ends and the order may be charged again. */
+    async recordChargeFailed(input: { readonly attemptId: AttemptId }): Promise<void> {
+      await pool.query(
+        "UPDATE pagaqr_attempts SET state = 'expired' WHERE attempt_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')",
+        [input.attemptId],
+      );
+    },
+
     async findAttempt(
       query:
         { readonly attemptId: AttemptId } | { readonly chargeId: string } | { readonly orderId: OrderId },
@@ -121,7 +273,14 @@ export function createPostgresPersistence(pool: Pool) {
       return row ? toAttempt(row) : undefined;
     },
 
-    /** The transaction that already confirmed the order, if any. */
+    async listAttemptsToReconcile(): Promise<readonly ChargeAttempt[]> {
+      const result = await pool.query<AttemptRow>(
+        `SELECT * FROM pagaqr_attempts
+         WHERE state IN ('charge_issued', 'charge_uncertain') AND NOT cancelled ORDER BY created_at`,
+      );
+      return result.rows.map(toAttempt);
+    },
+
     async confirmedTransactionId(orderId: OrderId): Promise<string | null> {
       const result = await pool.query<{ transaction_id: string }>(
         "SELECT transaction_id FROM pagaqr_confirmations WHERE order_id = $1",
@@ -130,12 +289,8 @@ export function createPostgresPersistence(pool: Pool) {
       return result.rows[0]?.transaction_id ?? null;
     },
 
-    /**
-     * Applies a decided notice in one transaction: the event is recorded once, and the confirmation
-     * or the incident is written with it. A replayed event changes nothing. A pending decision is
-     * never applied here; the reconciler decides it later with the authenticated query.
-     */
-    async applyNotice(input: {
+    /** The notice id is recorded once; a replay changes nothing. */
+    applyNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
       readonly attemptId: AttemptId;
@@ -147,55 +302,36 @@ export function createPostgresPersistence(pool: Pool) {
           [input.eventId, input.receivedAt],
         );
         if (event.rowCount === 0) return "duplicate";
-        const { decision } = input;
-        if (decision.kind === "incident") {
-          await client.query(
-            "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, $3, $4)",
-            [input.attemptId, decision.transactionId ?? null, decision.reason, input.receivedAt],
-          );
-          return "incident";
-        }
-        // The savepoint keeps the event while undoing both confirmation writes if the order
-        // was already confirmed by another transaction.
-        await client.query("SAVEPOINT confirmation");
-        const updated = await client.query<{ order_id: string }>(
-          `UPDATE pagaqr_attempts SET state = 'paid'
-           WHERE attempt_id = $1 AND state IN ('charge_issued', 'charge_uncertain') AND NOT cancelled
-           RETURNING order_id`,
-          [input.attemptId],
-        );
-        const orderId = updated.rows[0]?.order_id;
-        if (orderId !== undefined) {
-          try {
-            await client.query(
-              `INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)
-               VALUES ($1, $2, $3, $4, $5)`,
-              [orderId, input.attemptId, decision.transactionId, decision.amount, input.receivedAt],
-            );
-            return "confirmed";
-          } catch (error) {
-            if (!isUniqueViolation(error)) throw error;
-          }
-        }
-        await client.query("ROLLBACK TO SAVEPOINT confirmation");
-        // The order could not be confirmed by this transaction. If another transaction already
-        // confirmed it, this one is real money paid twice: it is kept as an incident, never lost.
-        const confirmed = await client.query<{ transaction_id: string }>(
-          `SELECT c.transaction_id FROM pagaqr_confirmations c
-           JOIN pagaqr_attempts a ON a.order_id = c.order_id WHERE a.attempt_id = $1`,
-          [input.attemptId],
-        );
-        const already = confirmed.rows[0]?.transaction_id;
-        if (already === undefined) return "not_pending";
-        if (already === decision.transactionId) return "already_confirmed";
-        await client.query(
-          "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'duplicate_payment', $3)",
-          [input.attemptId, decision.transactionId, input.receivedAt],
-        );
-        return "duplicate_payment";
+        return settle(client, input.attemptId, input.decision, input.receivedAt);
       });
+    },
+
+    applyReconciliation(input: {
+      readonly attemptId: AttemptId;
+      readonly decidedAt: Date;
+      readonly decision: SettlingDecision;
+    }): Promise<ApplyResult> {
+      return inTransaction(pool, (client) =>
+        settle(client, input.attemptId, input.decision, input.decidedAt),
+      );
+    },
+
+    async takeFulfillmentOrders(limit: number): Promise<readonly FulfillmentOrder[]> {
+      const result = await pool.query<{ order_id: string; transaction_id: string; amount: string }>(
+        `UPDATE pagaqr_fulfillments SET taken_at = now()
+         WHERE order_id IN (
+           SELECT order_id FROM pagaqr_fulfillments WHERE taken_at IS NULL
+           ORDER BY created_at, order_id LIMIT $1 FOR UPDATE SKIP LOCKED)
+         RETURNING order_id, transaction_id, amount`,
+        [limit],
+      );
+      return result.rows.map((row) => ({
+        orderId: row.order_id as OrderId,
+        transactionId: row.transaction_id,
+        amount: Number(row.amount) as Centavos,
+      }));
     },
   };
 }
 
-export type PostgresPersistence = ReturnType<typeof createPostgresPersistence>;
+export type PostgresPersistence = PersistencePort;
