@@ -12,6 +12,7 @@ test("pnpm itself discovers the publishable packages and private workspace membe
     [
       "@pagaqr/check",
       "@pagaqr/checkout-react",
+      "@pagaqr/compose-shop",
       "@pagaqr/demo",
       "@pagaqr/dynamodb",
       "@pagaqr/express",

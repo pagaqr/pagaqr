@@ -1,0 +1,22 @@
+{
+  "name": "@pagaqr/compose-shop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.postgres-build.json && tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "pagaqr": "workspace:*",
+    "@pagaqr/postgres": "workspace:*",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "typescript": "catalog:"
+  }
+}

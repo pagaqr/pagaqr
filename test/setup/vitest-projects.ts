@@ -18,6 +18,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "check-mutants": "check-mutants",
   "pey-capture": "pey-capture",
   "pey-capture-offline": "pey-capture-offline",
+  "repo-docker": "repo-docker",
   "postgres-integracion": "postgres",
 };
 
@@ -46,12 +47,16 @@ export const WORKSPACE_ALIASES = [
  */
 export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfiguration[] {
   const workers = (battery: Battery) => workersFor(battery, env, cpus);
+  const dockerTests = [
+    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
+  ];
   const projects: TestProjectInlineConfiguration[] = [
     {
       test: {
         name: "repo",
         maxWorkers: workers("repo"),
         include: ["test/repo/**/*.test.ts"],
+        exclude: dockerTests,
       },
     },
     {
@@ -165,6 +170,15 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
         "tools/pey-capture/test/integration/{campaign-acceptance,capture-campaign,redaction}.test.ts",
       ],
       testTimeout: 20_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "repo-docker",
+      maxWorkers: workers("repo-docker"),
+      include: dockerTests,
+      globalSetup: ["test/setup/docker-stack.ts"],
+      testTimeout: 120_000,
     },
   });
   return projects.map((project, index) => ({
