@@ -86,3 +86,68 @@ test("reports no transaction when pey does not know it", async () => {
   });
   expect(await gateway.getTransaction("01J0000000000000000000000Z")).toBeUndefined();
 });
+
+// Breaks with: reading the amount as a parsed number and writing it back as text.
+test("reads exact evidence and never turns a failure into a payment", async () => {
+  const gateway = createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+  });
+  const charge = await gateway.createQrCharge({
+    amount: centavosSinValidar(15000),
+    reference: "1",
+    expiresInSeconds: 600,
+  });
+  if (charge.kind !== "created") throw new Error("charge not created");
+  const ids: string[] = [];
+  for (let i = 0; i < 81; i++) ids.push(mock.pay(charge.chargeId).transactionId);
+
+  const first = await gateway.listAccountTransactions({ bankAccountId: mock.bankAccountId });
+  expect(first?.items).toHaveLength(80);
+  expect(first?.items[0]).toMatchObject({
+    bankAccountId: mock.bankAccountId,
+    chargeId: charge.chargeId,
+    amount: "150.00",
+  });
+  expect(first?.nextCursor).toEqual(expect.any(String));
+  const second = await gateway.listAccountTransactions({
+    bankAccountId: mock.bankAccountId,
+    cursor: first?.nextCursor ?? "",
+  });
+  expect(second?.items).toHaveLength(1);
+  expect(second?.nextCursor).toBeNull();
+
+  expect(await gateway.getBankAccount(mock.bankAccountId)).toEqual({
+    clabe: "000000000000000000",
+    active: true,
+  });
+
+  const id = ids[0] ?? "";
+  const body = await (
+    await fetch(`${mock.baseUrl}/transaction/${id}`, { headers: { authorization: `Bearer ${mock.apiKey}` } })
+  ).text();
+  mock.script("GET", `/transaction/${id}`, [
+    { kind: "raw-response", status: 200, body: body.replace('"amount":150.00', '"amount":"150.00"') },
+  ]);
+  expect(await gateway.getTransaction(id)).toBeUndefined();
+});
+
+test("never turns a malformed listing or account into evidence", async () => {
+  const gateway = createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+  });
+  const listing = `/transaction/bank-account/${mock.bankAccountId}`;
+  mock.script("GET", listing, [
+    { kind: "raw-response", status: 200, body: '{"items":"x","nextToken":null}' },
+    { kind: "raw-response", status: 200, body: '{"items":[{"id":"t"}],"nextToken":null}' },
+  ]);
+  expect(await gateway.listAccountTransactions({ bankAccountId: mock.bankAccountId })).toBeUndefined();
+  expect(await gateway.listAccountTransactions({ bankAccountId: mock.bankAccountId })).toBeUndefined();
+  mock.script("GET", `/bank-account/${mock.bankAccountId}`, [
+    { kind: "raw-response", status: 200, body: "{}" },
+  ]);
+  expect(await gateway.getBankAccount(mock.bankAccountId)).toBeUndefined();
+});

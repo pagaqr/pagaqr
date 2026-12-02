@@ -1,3 +1,4 @@
+import { loadPinnedPeyOpenApi } from "@pagaqr/check";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createPeyGateway } from "../../src/adapters/pey/index.js";
@@ -51,4 +52,104 @@ test("sends one cent as 0.01", async () => {
     expiresInSeconds: 600,
   });
   expect(mock.requests().at(-1)?.amountLiteral).toBe("0.01");
+});
+
+// Breaks with: treating a timeout after creation as a definite rejection.
+test("creates exact charges and tells a rejection from an uncertain answer", async () => {
+  const contract = loadPinnedPeyOpenApi();
+  const exchanges: Array<{ path: string; request: string; status: number; response: string }> = [];
+  const recording: typeof fetch = async (input, init) => {
+    const response = await fetch(input, init);
+    const text = await response.clone().text();
+    exchanges.push({
+      path: new URL(input instanceof Request ? input.url : input instanceof URL ? input.href : input)
+        .pathname,
+      request: typeof init?.body === "string" ? init.body : "",
+      status: response.status,
+      response: text,
+    });
+    return response;
+  };
+  const gateway = createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+    fetch: recording,
+  });
+  const push = await gateway.createPushCharge({
+    amount: centavosSinValidar(1),
+    phone: "5511110000",
+    reference: "4",
+    expiresInSeconds: 360,
+  });
+  expect(push).toMatchObject({ kind: "created" });
+  expect(mock.requests().at(-1)).toMatchObject({ path: "/codi/pn", amountLiteral: "0.01" });
+  const qr = await gateway.createQrCharge({
+    amount: centavosSinValidar(15000),
+    reference: "5",
+    expiresInSeconds: 600,
+  });
+  expect(qr).toMatchObject({ kind: "created" });
+  for (const exchange of exchanges) {
+    expect(contract.validateRequest("POST", exchange.path, exchange.request)).toMatchObject({ ok: true });
+    expect(
+      contract.validateResponse("POST", exchange.path, exchange.status, exchange.response),
+    ).toMatchObject({
+      ok: true,
+    });
+  }
+  const before = mock.requests().length;
+  expect(
+    await gateway.createQrCharge({
+      amount: centavosSinValidar(15000),
+      reference: "6",
+      expiresInSeconds: 359,
+    }),
+  ).toEqual({ kind: "rejected", status: 0 });
+  expect(mock.requests().length).toBe(before);
+  mock.script("POST", "/codi/qr", [{ kind: "hold-after-create" }]);
+  const held = gatewayWithTimeout(200).createQrCharge({
+    amount: centavosSinValidar(15000),
+    reference: "7",
+    expiresInSeconds: 600,
+  });
+  expect(await held).toEqual({ kind: "uncertain" });
+});
+
+function gatewayWithTimeout(ms: number) {
+  return createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+    timeoutMs: ms,
+  });
+}
+
+test("treats an accepted charge without its identifiers as uncertain", async () => {
+  const gateway = gatewayFor(mock);
+  mock.script("POST", "/codi/qr", [{ kind: "raw-response", status: 201, body: '{"qrString":"x"}' }]);
+  mock.script("POST", "/codi/pn", [{ kind: "raw-response", status: 200, body: "{}" }]);
+  expect(
+    await gateway.createQrCharge({
+      amount: centavosSinValidar(15000),
+      reference: "8",
+      expiresInSeconds: 600,
+    }),
+  ).toEqual({ kind: "uncertain" });
+  expect(
+    await gateway.createPushCharge({
+      amount: centavosSinValidar(100),
+      phone: "5511110000",
+      reference: "9",
+      expiresInSeconds: 600,
+    }),
+  ).toEqual({ kind: "uncertain" });
+  mock.script("POST", "/codi/qr", [{ kind: "raw-response", status: 201, body: '{"id":"q1"}' }]);
+  expect(
+    await gateway.createQrCharge({
+      amount: centavosSinValidar(15000),
+      reference: "10",
+      expiresInSeconds: 600,
+    }),
+  ).toEqual({ kind: "uncertain" });
 });

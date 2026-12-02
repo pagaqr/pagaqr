@@ -1,24 +1,18 @@
 // CoDi payment gateway adapter for the pey API.
 import type { Centavos } from "../../core/money.js";
 import type { DecisionProfile, VerifiedNotice } from "../../core/decision.js";
-import type { GatewayTransaction } from "../../ports/outbound.js";
+import type { CreateChargeResult, GatewayTransaction, PaymentGatewayPort } from "../../ports/outbound.js";
+
+export type { CreateChargeResult };
 
 export interface PeyGatewayOptions {
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly bankAccountId: string;
   readonly fetch?: typeof fetch;
+  /** How long to wait for pey before giving up; for a charge, giving up makes it uncertain. */
+  readonly timeoutMs?: number;
 }
-
-export type CreateChargeResult =
-  | {
-      readonly kind: "created";
-      readonly chargeId: string;
-      readonly qrString: string;
-      readonly qrImage?: string;
-    }
-  | { readonly kind: "rejected"; readonly status: number }
-  | { readonly kind: "uncertain" };
 
 /** pey's own vocabulary, which the core needs to recognise a CoDi payment of each channel. */
 export const PEY_PROFILE: DecisionProfile = {
@@ -55,7 +49,7 @@ const record = (value: unknown): Record<string, unknown> =>
     : {};
 
 /** The gateway transaction from pey's `GET /transaction/{id}` body, or undefined if a field is not what pey documents. */
-function toGatewayTransaction(body: unknown): GatewayTransaction | undefined {
+function toGatewayTransaction(body: unknown, bankAccountId?: string): GatewayTransaction | undefined {
   const tx = record(body);
   const id = text(tx["id"]);
   const breakdown = record(tx["amountBreakdown"]);
@@ -79,6 +73,7 @@ function toGatewayTransaction(body: unknown): GatewayTransaction | undefined {
     ...optional("fee", literal(breakdown["fee"])),
     ...optional("applicationFee", literal(tx["applicationFee"])),
     ...optional("chargeId", text(tx["payableId"])),
+    ...optional("bankAccountId", bankAccountId),
     ...(datePaid !== undefined && /^\d+$/.test(datePaid)
       ? { paidAt: new Date(Number(datePaid) * 1000) }
       : {}),
@@ -109,66 +104,135 @@ export function parsePeyNotice(body: string): VerifiedNotice | undefined {
 
 /** A request to pey that takes longer than this is given up; for a charge, that makes it uncertain. */
 const TIMEOUT_MS = 10_000;
+/** pey refuses a push that expires sooner; a QR is held to the same floor so it never lives forever. */
+const MIN_EXPIRATION_SECONDS = 360;
 
-export function createPeyGateway(options: PeyGatewayOptions) {
+export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort {
   const doFetch = options.fetch ?? fetch;
+  const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const base = options.baseUrl.replace(/\/+$/, "");
   const headers = { authorization: `Bearer ${options.apiKey}`, "content-type": "application/json" };
+
+  /**
+   * Sends a charge request. The body is written by hand so the amount keeps its exact literal.
+   * pey has no idempotency key: once the request may have reached it, only a definite rejection
+   * proves no charge exists. Anything else is uncertain and blocks a new charge until it expires.
+   */
+  async function create(
+    path: "/codi/qr" | "/codi/pn",
+    expected: 200 | 201,
+    input: { readonly amount: Centavos; readonly reference: string; readonly expiresInSeconds: number },
+    extra: Readonly<Record<string, string>>,
+  ): Promise<CreateChargeResult> {
+    if (!Number.isSafeInteger(input.expiresInSeconds) || input.expiresInSeconds < MIN_EXPIRATION_SECONDS) {
+      return { kind: "rejected", status: 0 };
+    }
+    const fields = Object.entries({
+      bankAccountId: options.bankAccountId,
+      concept: input.reference,
+      ...extra,
+    })
+      .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`)
+      .join(",");
+    const body = `{"amount":${amountLiteral(input.amount)},${fields},"expiration":${String(input.expiresInSeconds)}}`;
+    let created: { id?: unknown; transactionId?: unknown; qrString?: unknown; qrImage?: unknown };
+    try {
+      const response = await doFetch(`${base}${path}`, {
+        method: "POST",
+        headers,
+        body,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (response.status === 429 || response.status >= 500) return { kind: "uncertain" };
+      if (response.status !== expected) return { kind: "rejected", status: response.status };
+      created = JSON.parse(await response.text()) as typeof created;
+    } catch {
+      return { kind: "uncertain" };
+    }
+    // A QR is identified by its id; a push, by the transaction pey opens for it.
+    const chargeId = path === "/codi/qr" ? created.id : created.transactionId;
+    if (typeof chargeId !== "string") return { kind: "uncertain" };
+    if (path === "/codi/pn") return { kind: "created", chargeId };
+    if (typeof created.qrString !== "string") return { kind: "uncertain" };
+    return {
+      kind: "created",
+      chargeId,
+      qrString: created.qrString,
+      ...(typeof created.qrImage === "string" ? { qrImage: created.qrImage } : {}),
+    };
+  }
+
+  /** GET with pey's credentials and the timeout; any failure is undefined, never an exception. */
+  async function getJson(path: string): Promise<unknown> {
+    try {
+      const response = await doFetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      if (response.status !== 200) return undefined;
+      return parseWithLiterals(await response.text());
+    } catch {
+      return undefined;
+    }
+  }
 
   return {
     /** The gateway's vocabulary for the core, and how it reads its own notices. */
     profile: PEY_PROFILE,
     parseNotice: parsePeyNotice,
 
-    async createQrCharge(input: {
+    createQrCharge(input: {
       readonly amount: Centavos;
       readonly reference: string;
       readonly expiresInSeconds: number;
     }): Promise<CreateChargeResult> {
-      // The body is written by hand so the amount keeps its exact literal: JSON.stringify(150)
-      // would send `150`, and pey would read the same number, but the literal is the contract.
-      const body = `{"amount":${amountLiteral(input.amount)},"bankAccountId":${JSON.stringify(
-        options.bankAccountId,
-      )},"concept":${JSON.stringify(input.reference)},"expiration":${String(input.expiresInSeconds)}}`;
-      // pey has no idempotency key: once the request may have reached it, only a definite
-      // rejection proves no charge exists. Anything else is uncertain and blocks a new charge.
-      let response: Response;
-      let created: { id?: unknown; qrString?: unknown; qrImage?: unknown };
-      try {
-        response = await doFetch(`${base}/codi/qr`, {
-          method: "POST",
-          headers,
-          body,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (response.status === 429 || response.status >= 500) return { kind: "uncertain" };
-        if (response.status !== 201) return { kind: "rejected", status: response.status };
-        created = JSON.parse(await response.text()) as typeof created;
-      } catch {
-        return { kind: "uncertain" };
-      }
-      if (typeof created.id !== "string" || typeof created.qrString !== "string")
-        return { kind: "uncertain" };
-      return {
-        kind: "created",
-        chargeId: created.id,
-        qrString: created.qrString,
-        ...(typeof created.qrImage === "string" ? { qrImage: created.qrImage } : {}),
-      };
+      return create("/codi/qr", 201, input, {});
+    },
+
+    createPushCharge(input: {
+      readonly amount: Centavos;
+      readonly phone: string;
+      readonly reference: string;
+      readonly expiresInSeconds: number;
+    }): Promise<CreateChargeResult> {
+      return create("/codi/pn", 200, input, { phoneNumber: input.phone });
     },
 
     /** The authenticated query of one transaction; anything but a valid 200 is no evidence. */
     async getTransaction(transactionId: string): Promise<GatewayTransaction | undefined> {
-      try {
-        const response = await doFetch(`${base}/transaction/${encodeURIComponent(transactionId)}`, {
-          headers,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-        if (response.status !== 200) return undefined;
-        return toGatewayTransaction(parseWithLiterals(await response.text()));
-      } catch {
-        return undefined;
+      const body = await getJson(`/transaction/${encodeURIComponent(transactionId)}`);
+      return body === undefined ? undefined : toGatewayTransaction(body);
+    },
+
+    /** One page of the account's paid transactions; each carries the account it was queried by. */
+    async listAccountTransactions(input: {
+      readonly bankAccountId: string;
+      readonly cursor?: string;
+    }): Promise<
+      { readonly items: readonly GatewayTransaction[]; readonly nextCursor: string | null } | undefined
+    > {
+      const query = input.cursor === undefined ? "" : `?nextToken=${encodeURIComponent(input.cursor)}`;
+      const page = record(
+        await getJson(`/transaction/bank-account/${encodeURIComponent(input.bankAccountId)}${query}`),
+      );
+      const items = page["items"];
+      const next = page["nextToken"];
+      if (!Array.isArray(items) || (next !== null && typeof next !== "string")) return undefined;
+      const parsed: GatewayTransaction[] = [];
+      for (const item of items) {
+        const transaction = toGatewayTransaction(item, input.bankAccountId);
+        if (!transaction) return undefined;
+        parsed.push(transaction);
       }
+      return { items: parsed, nextCursor: next };
+    },
+
+    /** The bank account as pey knows it: its CLABE and whether CoDi is active on it. */
+    async getBankAccount(
+      bankAccountId: string,
+    ): Promise<{ readonly clabe: string; readonly active: boolean } | undefined> {
+      const account = record(await getJson(`/bank-account/${encodeURIComponent(bankAccountId)}`));
+      const clabe = text(account["clabe"]);
+      const status = text(account["codiStatus"]);
+      if (clabe === undefined || status === undefined) return undefined;
+      return { clabe, active: status === "ACTIVE" };
     },
   };
 }

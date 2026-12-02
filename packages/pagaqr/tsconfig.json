@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "@pagaqr/check/pey-mock": ["../check/src/pey-mock/index.ts"]
+      "@pagaqr/check/pey-mock": ["../check/src/pey-mock/index.ts"],
+      "@pagaqr/check": ["../check/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "tsdown.config.ts"]
