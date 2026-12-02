@@ -1,6 +1,7 @@
 import type { webcrypto } from "node:crypto";
 import { Pool } from "pg";
 import { createCaptureReceiver } from "./receiver.js";
+import { CAPTURE_ID } from "./protocol.js";
 import type { CaptureEvent } from "./protocol.js";
 import { postgresCaptureStore } from "./store.js";
 
@@ -23,54 +24,78 @@ export function writeCaptureEvent(event: CaptureEvent): void {
   process.stdout.write(JSON.stringify(event) + "\n");
 }
 
+export function capturePool(env: NodeJS.ProcessEnv): Pool | undefined {
+  const connectionString = env["DATABASE_URL"];
+  if (!connectionString) return undefined;
+  const database = new URL(connectionString);
+  if (!["postgres:", "postgresql:"].includes(database.protocol)) return undefined;
+  if (env["VERCEL"] === "1" || env["VERCEL_ENV"] !== undefined) {
+    const [sslMode, ...additional] = database.searchParams.getAll("sslmode");
+    if (sslMode !== "verify-full" || additional.length) return undefined;
+  }
+  const pool = new Pool({
+    connectionString,
+    max: 2,
+    connectionTimeoutMillis: 3000,
+    statement_timeout: 8000,
+    idleTimeoutMillis: 10000,
+  });
+  pool.on("error", () =>
+    writeCaptureEvent({
+      evento: "pey_capture",
+      resultado: "storage_error",
+      ms: 0,
+      error: { name: "CaptureStorageError" },
+    }),
+  );
+  return pool;
+}
+
+export function productionHost(env: NodeJS.ProcessEnv): string | undefined {
+  const host = env["CAPTURE_PUBLIC_HOST"];
+  return env["VERCEL_ENV"] === "production" && host && /^[a-z0-9][a-z0-9.-]+$/.test(host) ? host : undefined;
+}
+
 export async function receiverFromEnvironment(
   env: NodeJS.ProcessEnv,
 ): Promise<ReturnType<typeof createCaptureReceiver>> {
-  if (env["VERCEL"] === "1" && env["VERCEL_ENV"] !== "production") return createCaptureReceiver();
+  const deployed = env["VERCEL"] === "1" || env["VERCEL_ENV"] !== undefined;
+  const host = productionHost(env);
+  if (deployed && !host) return createCaptureReceiver();
   const campaignId = env["CAPTURE_CAMPAIGN_ID"];
-  const databaseUrl = env["DATABASE_URL"];
   const activeSecret = env["PEY_WEBHOOK_SECRET"];
+  const previous = env["PEY_PREVIOUS_WEBHOOK_SECRET"];
+  const previousUntil = env["PEY_PREVIOUS_SECRET_UNTIL"];
   const publicPem = env["CAPTURE_PUBLIC_KEY_PEM"];
   const fingerprintHex = env["CAPTURE_FINGERPRINT_KEY"];
   if (
     !campaignId ||
-    !databaseUrl ||
+    !CAPTURE_ID.test(campaignId) ||
     !activeSecret ||
     !publicPem ||
     !/^[a-f0-9]{64}$/i.test(fingerprintHex ?? "")
   )
     return createCaptureReceiver();
+  if (Boolean(previous) !== Boolean(previousUntil)) return createCaptureReceiver();
+  const deadline = previousUntil ? Date.parse(previousUntil) : undefined;
+  if (deadline !== undefined && (!Number.isFinite(deadline) || !previousUntil?.endsWith("Z")))
+    return createCaptureReceiver();
   try {
-    const database = new URL(databaseUrl);
-    if (!["postgres:", "postgresql:"].includes(database.protocol)) return createCaptureReceiver();
-    if (env["VERCEL"] === "1") {
-      const [sslMode, ...additional] = database.searchParams.getAll("sslmode");
-      if (sslMode !== "verify-full" || additional.length) return createCaptureReceiver();
-    }
     const publicKey = await importCampaignPublicKey(publicPem);
-    const pool = new Pool({
-      connectionString: databaseUrl,
-      max: 2,
-      connectionTimeoutMillis: 3000,
-      statement_timeout: 8000,
-      idleTimeoutMillis: 10000,
-    });
-    pool.on("error", () =>
-      writeCaptureEvent({
-        evento: "pey_capture",
-        resultado: "storage_error",
-        ms: 0,
-        error: { name: "CaptureStorageError" },
-      }),
-    );
-    return createCaptureReceiver({
+    const pool = capturePool(env);
+    if (!pool) return createCaptureReceiver();
+    const receive = createCaptureReceiver({
       campaignId,
       publicKey,
       fingerprintKey: Buffer.from(fingerprintHex ?? "", "hex"),
-      webhookSecrets: [activeSecret],
+      webhookSecrets: previous ? [activeSecret, previous] : [activeSecret],
+      ...(deadline === undefined ? {} : { previousSecretExpiresAt: deadline }),
       store: postgresCaptureStore(pool),
       log: writeCaptureEvent,
     });
+    if (!deployed) return receive;
+    return async (request) =>
+      new URL(request.url).hostname === host ? receive(request) : new Response(null, { status: 404 });
   } catch {
     return createCaptureReceiver();
   }

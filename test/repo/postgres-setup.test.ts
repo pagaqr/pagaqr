@@ -21,9 +21,7 @@ test("refuses a database that is not marked as a test database", () => {
 });
 
 test("refuses a host that is not the local machine", () => {
-  expect(() => assertTestTarget("postgres://pagaqr:x@db.example.com:5432/pagaqr_test")).toThrow(
-    /local/,
-  );
+  expect(() => assertTestTarget("postgres://pagaqr:x@db.example.com:5432/pagaqr_test")).toThrow(/local/);
   expect(() => assertTestTarget("postgres://pagaqr:x@10.0.0.5:5432/pagaqr_test")).toThrow(/local/);
 });
 

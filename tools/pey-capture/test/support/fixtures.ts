@@ -1,10 +1,11 @@
 import { createDecipheriv, constants, privateDecrypt } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { Webhook } from "standardwebhooks";
 import { isolatedDatabase } from "../../../../test/setup/postgres.js";
+import { openCampaign } from "../../src/campaign.js";
+import { migrateCapture } from "../../src/database.js";
 import { CAPTURE_PATH } from "../../src/protocol.js";
 import type { CaptureStore, ReceiverOptions } from "../../src/protocol.js";
 
@@ -54,7 +55,9 @@ export function notice(body = RAW, headers = signedHeaders(body)): Request {
 export async function database() {
   const db = await isolatedDatabase();
   try {
-    await db.pool.query(await readFile(new URL("../../migrations/001-capture.sql", import.meta.url), "utf8"));
+    await migrateCapture(db.pool);
+    const now = Date.now();
+    await openCampaign(db.pool, CAMPAIGN, new Date(now - 1000), new Date(now + 3_600_000));
     return db;
   } catch (cause) {
     await db.dispose();

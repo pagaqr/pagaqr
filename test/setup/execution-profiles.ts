@@ -19,6 +19,7 @@ export const BATTERIES = [
   "check-verification",
   "check-mutants",
   "pey-capture",
+  "pey-capture-offline",
   "postgres",
 ] as const;
 export type Battery = (typeof BATTERIES)[number];
@@ -36,6 +37,7 @@ export const WORKERS: Record<Battery, Record<Profile, number>> = {
   "check-verification": { rapido: 4, eficiente: 2, ligero: 1 },
   "check-mutants": { rapido: 1, eficiente: 1, ligero: 1 },
   "pey-capture": { rapido: 1, eficiente: 1, ligero: 1 },
+  "pey-capture-offline": { rapido: 1, eficiente: 1, ligero: 1 },
   postgres: { rapido: 2, eficiente: 2, ligero: 1 },
 };
 

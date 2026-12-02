@@ -5,6 +5,7 @@ export interface CapturePayload {
   signedHeaders: SignedHeaders;
   contentType: string | null;
   receivedAt: string;
+  expiresAt?: string;
 }
 
 export function envelopeAad(campaignId: string, webhookId: string): Uint8Array<ArrayBuffer> {

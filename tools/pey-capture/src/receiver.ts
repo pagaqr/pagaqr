@@ -1,10 +1,9 @@
 import { createHmac } from "node:crypto";
 import { Webhook } from "standardwebhooks";
 import { sealCapture } from "./envelope.js";
-import { CAPTURE_PATH, MAX_BODY_BYTES } from "./protocol.js";
+import { CAPTURE_ID, CAPTURE_PATH, MAX_BODY_BYTES } from "./protocol.js";
 import type { CaptureEvent, CaptureRecord, ReceiverOptions, SignedHeaders } from "./protocol.js";
 
-const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const SIGNATURE_WINDOW_SECONDS = 300;
 
 export function validWebhookSecret(value: string): boolean {
@@ -64,19 +63,24 @@ function verifies(candidates: readonly Webhook[], bytes: Buffer, headers: Signed
 }
 
 export function createCaptureReceiver(options?: ReceiverOptions): (request: Request) => Promise<Response> {
+  const clock = options?.clock ?? Date.now;
+  const deadline = options?.previousSecretExpiresAt;
   if (
     !options ||
-    !ID.test(options.campaignId) ||
+    !CAPTURE_ID.test(options.campaignId) ||
     options.fingerprintKey.byteLength !== 32 ||
     options.publicKey.type !== "public" ||
     options.publicKey.algorithm.name !== "RSA-OAEP" ||
     options.webhookSecrets.length === 0 ||
-    !options.webhookSecrets.every(validWebhookSecret)
+    options.webhookSecrets.length > 2 ||
+    !options.webhookSecrets.every(validWebhookSecret) ||
+    (options.webhookSecrets.length === 2) !== (deadline !== undefined) ||
+    (deadline !== undefined && (!Number.isFinite(deadline) || deadline - clock() > 300_000))
   ) {
     return () => Promise.resolve(new Response(null, { status: 503 }));
   }
-  const candidates = options.webhookSecrets.map((secret) => new Webhook(secret));
-  const clock = options.clock ?? Date.now;
+  const [active, previous] = options.webhookSecrets.map((secret) => new Webhook(secret));
+  if (!active) return () => Promise.resolve(new Response(null, { status: 503 }));
   const log = options.log ?? (() => undefined);
 
   return async (request) => {
@@ -110,11 +114,23 @@ export function createCaptureReceiver(options?: ReceiverOptions): (request: Requ
     if (!headers) return respond(401, "signature_missing");
     const id = headers["webhook-id"];
     const timestamp = headers["webhook-timestamp"];
-    if (!ID.test(id) || !/^(0|[1-9]\d{0,11})$/.test(timestamp)) return respond(401, "signature_invalid");
+    if (!CAPTURE_ID.test(id) || !/^(0|[1-9]\d{0,11})$/.test(timestamp))
+      return respond(401, "signature_invalid");
     if (Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > SIGNATURE_WINDOW_SECONDS)
       return respond(401, "signature_stale");
-    if (!verifies(candidates, bytes, headers)) return respond(401, "signature_invalid");
+    const permitted =
+      previous && deadline !== undefined && clock() < deadline ? [active, previous] : [active];
+    if (!verifies(permitted, bytes, headers)) return respond(401, "signature_invalid");
 
+    let expiresAt: Date | undefined;
+    if (options.store.campaignExpiry) {
+      try {
+        expiresAt = await options.store.campaignExpiry(options.campaignId);
+        if (!expiresAt) return respond(410, "closed", id);
+      } catch {
+        return respond(503, "storage_error", id, "CaptureStorageError");
+      }
+    }
     let record: CaptureRecord;
     try {
       const receivedAt = new Date(start);
@@ -123,6 +139,7 @@ export function createCaptureReceiver(options?: ReceiverOptions): (request: Requ
         signedHeaders: headers,
         contentType: request.headers.get("content-type"),
         receivedAt: receivedAt.toISOString(),
+        ...(expiresAt ? { expiresAt: expiresAt.toISOString() } : {}),
       });
       record = {
         campaignId: options.campaignId,

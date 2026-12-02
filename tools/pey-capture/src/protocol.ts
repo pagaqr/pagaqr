@@ -1,5 +1,6 @@
 export const CAPTURE_PATH = "/api/pey-capture";
 export const MAX_BODY_BYTES = 65_536;
+export const CAPTURE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export type SignedHeaders = Record<"webhook-id" | "webhook-timestamp" | "webhook-signature", string>;
 export type CaptureOutcome = "stored" | "duplicate" | "anomaly" | "closed";
@@ -13,6 +14,7 @@ export interface CaptureRecord {
 }
 
 export interface CaptureStore {
+  campaignExpiry?(campaignId: string): Promise<Date | undefined>;
   save(record: CaptureRecord): Promise<CaptureOutcome>;
 }
 
@@ -27,6 +29,7 @@ export interface CaptureEvent {
 export interface ReceiverOptions {
   campaignId: string;
   webhookSecrets: readonly string[];
+  previousSecretExpiresAt?: number;
   publicKey: CryptoKey;
   fingerprintKey: Buffer;
   store: CaptureStore;

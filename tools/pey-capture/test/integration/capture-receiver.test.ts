@@ -161,6 +161,15 @@ test("logs only the allowed fields on capture, failed signature and unavailable 
 test("keeps the private deployment out of the SDK and rejects preview invocations", async () => {
   const receiver = await receiverFromEnvironment({ VERCEL: "1", VERCEL_ENV: "preview" });
   expect((await receiver(notice())).status).toBe(503);
+  const api = (await import("../../api/pey-capture.js")).default;
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("CAPTURE_PUBLIC_HOST", "localhost");
+  try {
+    expect((await api.fetch(notice())).status).toBe(404);
+  } finally {
+    vi.unstubAllEnvs();
+  }
   const manifest = await readFile(new URL("../../package.json", import.meta.url), "utf8");
   expect(JSON.parse(manifest)).toHaveProperty("private", true);
   const sdk = await readFile(new URL("../../../../packages/pagaqr/package.json", import.meta.url), "utf8");
@@ -180,8 +189,8 @@ test("keeps the private deployment out of the SDK and rejects preview invocation
 test("requires a single certificate-verifying TLS mode for the deployed receiver", async () => {
   const spki = Buffer.from(await crypto.subtle.exportKey("spki", (await keys).publicKey)).toString("base64");
   const env = {
-    VERCEL: "1",
     VERCEL_ENV: "production",
+    CAPTURE_PUBLIC_HOST: "localhost",
     DATABASE_URL: "postgresql://test:synthetic@localhost/local?sslmode=verify-full&sslmode=disable",
     PEY_WEBHOOK_SECRET: TEST_SECRET,
     CAPTURE_CAMPAIGN_ID: "synthetic-campaign",

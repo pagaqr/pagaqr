@@ -16,6 +16,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "check-verification": "check-verification",
   "check-mutants": "check-mutants",
   "pey-capture": "pey-capture",
+  "pey-capture-offline": "pey-capture-offline",
   "postgres-integracion": "postgres",
 };
 
@@ -136,6 +137,16 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       maxWorkers: workers("pey-capture"),
       include: [
         "tools/pey-capture/test/integration/{receiver-acceptance,capture-receiver,capture-storage}.test.ts",
+      ],
+      testTimeout: 20_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "pey-capture-offline",
+      maxWorkers: workers("pey-capture-offline"),
+      include: [
+        "tools/pey-capture/test/integration/{campaign-acceptance,capture-campaign,redaction}.test.ts",
       ],
       testTimeout: 20_000,
     },
