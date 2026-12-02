@@ -17,7 +17,7 @@ pruebas aislada.
 | --- | --- | --- |
 | **A** (coordinación) | `d:\hackaton-codi-cdmx`, rama `main` | El recorrido crítico de seguridad: núcleo, persistencia atómica, cotejo del monto, auditoría contra los marcos y cobro real |
 | **B** | `d:\hackaton-codi-cdmx-carril-b`, rama `carril-b` | La infraestructura que demuestra la seguridad: Check, pey simulado, mutantes, sonda de captura, CI, despliegue e instalador |
-| **E** | Clon propio, una rama por plan, integración por pull request | La tienda de demo, el checkout del comprador y la amplitud de adaptadores y destinos |
+| **E** | Clon propio con una sola rama, integración por pull request | La tienda de demo, el checkout del comprador y la amplitud de adaptadores y destinos |
 
 ## Propiedad de rutas
 
