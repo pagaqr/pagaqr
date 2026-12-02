@@ -1,0 +1,10 @@
+# La verificación, el CI y las fronteras de la arquitectura requieren revisión
+# del dueño: un cambio que debilite un control no entra sin que alguien lo vea.
+/.github/                    @JorgeTato99
+/.dependency-cruiser.cjs     @JorgeTato99
+/eslint.config.ts            @JorgeTato99
+/vitest.config.ts            @JorgeTato99
+/test/setup/                 @JorgeTato99
+/tools/                      @JorgeTato99
+/packages/check/             @JorgeTato99
+/packages/pagaqr/src/core/   @JorgeTato99
