@@ -29,3 +29,14 @@
 | R-15 | Sin `publishConfig.access`, `prepack` ni *provenance* en los paquetes | Carril B (publicación) | No se publica |
 | R-16 | Rutas de máquina en `carriles.md`, `Template version` en `docs/README.md` y `minimumReleaseAge` implícito | Carril A | — |
 | R-17 | La primera receta de rotura del criterio del núcleo («quitar `type-only` del alcance») no aplica: la regla no filtra por tipo de dependencia | — | La otra receta (`tsPreCompilationDeps: false`) sí aplica y se midió |
+| R-18 | El puerto entrega `paidAt?: Date`, pero el núcleo exige `paidAtMs: number`. Un relleno `?? 0` en la orquestación reabriría el pago tardío; lo seguro es `paidAt?.getTime()`, porque el núcleo trata lo ausente como pendiente | Carril A (orquestación) | La orquestación no existe; cuando exista, su prueba de pago tardío sin hora debe dar pendiente |
+| R-19 | La cancelación del intento y la transacción que ya confirmó el pedido no tienen fuente en los puertos (`ChargeAttempt`, `OrderSnapshot` y `ConfirmResult`) | Carril A (persistencia y orquestación) | La orquestación no existe |
+| R-20 | `ConfigPort` y la configuración que valida el núcleo no coinciden. `peyApiKey` daría `unknown_key`, el identificador de la llave no tiene fuente y el puerto nombra al proveedor | Carril A | La configuración no se arma todavía desde un puerto |
+| R-21 | `PaymentGatewayPort` no tiene la consulta por cuenta bancaria, y el núcleo no distingue de dónde viene el `bankAccountId` de la evidencia | Carril A (adaptador de pey) | Ningún adaptador llena `bankAccountId` desde una consulta por identificador |
+| R-21b | `@fast-check/vitest` no lo importa nadie, y su versión está exenta de la antigüedad mínima de pnpm | Carril A | Se retira o se usa en el siguiente trabajo del núcleo |
+| R-22 | La sección de la decisión de `docs/architecture.md` no sitúa el pendiente «sin aviso ni cuenta en la consulta», que se evalúa tras la correspondencia | Carril A | — |
+| R-23 | Faltan casos propios para un vencimiento o una hora de pago `Infinity` o `-Infinity`, y para los literales `base` y `tip` inexactos. El código actual los trata bien | Carril A | El guardia sigue siendo `Number.isFinite` y la lista de literales no cambia |
+| R-24 | Faltan casos para un base64 con basura al final, una CLABE de 19 dígitos y una cuenta de solo espacios, y para la `key` de cada violación. El código actual los trata bien | Carril A | La expresión regular y los guardias no cambian |
+| R-25 | Tipar el total del pedido como `number` compilaría | Carril A | El total sigue siendo `Centavos` |
+| R-26 | La prueba de la mantisa enorme mide tiempo (500 ms) sin una cota en el código; puede ser frágil en un CI lento | Carril A | El CI la pasa; si falla una vez por tiempo, se quita la aserción de tiempo |
+| R-27 | El nombre de la prueba del `confirmedTransactionId` nulo dice «is not confirmed» y espera `confirm` (quiere decir que el pedido no cuenta como confirmado) | Carril A | — |
