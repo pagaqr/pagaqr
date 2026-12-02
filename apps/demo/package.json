@@ -1,0 +1,11 @@
+{
+  "name": "@pagaqr/demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Demo store that installs pagaqr end to end",
+  "engines": {
+    "node": ">=24"
+  }
+}

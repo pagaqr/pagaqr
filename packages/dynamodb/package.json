@@ -1,0 +1,29 @@
+{
+  "name": "@pagaqr/dynamodb",
+  "version": "0.0.0",
+  "description": "DynamoDB persistence adapter for pagaqr",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pagaqr/pagaqr.git",
+    "directory": "packages/dynamodb"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "peerDependencies": {
+    "pagaqr": "workspace:^"
+  }
+}

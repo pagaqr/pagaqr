@@ -1,0 +1,41 @@
+{
+  "name": "@pagaqr/check",
+  "version": "0.0.0",
+  "description": "Development-only verification for pagaqr integrations: risk tests, pey mock, mutants and manifest",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pagaqr/pagaqr.git",
+    "directory": "packages/check"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contracts/persistence": {
+      "types": "./dist/contracts/persistence/index.d.ts",
+      "default": "./dist/contracts/persistence/index.js"
+    },
+    "./pey-mock": {
+      "types": "./dist/pey-mock/index.d.ts",
+      "default": "./dist/pey-mock/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "default": "./dist/cli/index.js"
+    }
+  },
+  "peerDependencies": {
+    "pagaqr": "workspace:^"
+  }
+}
