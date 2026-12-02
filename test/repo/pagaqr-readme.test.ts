@@ -7,13 +7,15 @@ import { expect, test } from "vitest";
 const ROOT = join(import.meta.dirname, "..", "..");
 const TSC = createRequire(import.meta.url).resolve("typescript/bin/tsc");
 
-test("compiles the SDK README example with TypeScript", () => {
-  const readme = readFileSync(join(ROOT, "packages/pagaqr/README.md"), "utf8");
+test.each(["pagaqr", "postgres"])("compiles the %s README example with TypeScript", (pkg) => {
+  const readme = readFileSync(join(ROOT, "packages", pkg, "README.md"), "utf8");
   const snippets = [...readme.matchAll(/^```ts\r?\n([\s\S]+?)^```[ \t]*\r?$/gm)];
-  expect(snippets.length).toBeGreaterThan(0);
+  expect(snippets.length, "The README needs a TypeScript example").toBeGreaterThan(0);
+  const example = snippets.map(([, snippet]) => snippet).join("\n");
+  expect(example).toMatch(/\bcreatePagaqr\s*\(/);
 
   using fixture = mkdtempDisposableSync(join(ROOT, "node_modules", ".pagaqr-readme-"));
-  writeFileSync(join(fixture.path, "checkout.mts"), snippets.map(([, snippet]) => snippet).join("\n"));
+  writeFileSync(join(fixture.path, "checkout.mts"), example);
   const project = join(fixture.path, "tsconfig.json");
   writeFileSync(
     project,
