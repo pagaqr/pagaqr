@@ -35,6 +35,10 @@ export const WORKSPACE_ALIASES = [
   { find: /^pagaqr\/app$/, replacement: `${ROOT}packages/pagaqr/src/app/index.ts` },
   { find: /^@pagaqr\/postgres$/, replacement: `${ROOT}packages/postgres/src/index.ts` },
   { find: /^@pagaqr\/check$/, replacement: `${ROOT}packages/check/src/index.ts` },
+  {
+    find: /^@pagaqr\/check\/contracts\/persistence$/,
+    replacement: `${ROOT}packages/check/src/contracts/persistence/index.ts`,
+  },
   { find: /^@pagaqr\/check\/pey-mock$/, replacement: `${ROOT}packages/check/src/pey-mock/index.ts` },
 ];
 

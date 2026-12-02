@@ -1,0 +1,255 @@
+// The persistence contract every pagaqr adapter passes, ours or a third party's. It registers its
+// tests with Vitest; an adapter calls it from its own battery with a factory over a real database.
+import type {
+  AttemptId,
+  Centavos,
+  Channel,
+  OrderId,
+  OrderSnapshot,
+  PersistencePort,
+  SettlingDecision,
+} from "pagaqr";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+
+export interface PersistenceUnderTest {
+  readonly persistence: PersistencePort;
+  dispose(): Promise<void>;
+}
+
+const cents = (n: number) => n as Centavos;
+let sequence = 0;
+const order = (overrides: Partial<OrderSnapshot> = {}): OrderSnapshot => ({
+  orderId: `ord-${String(++sequence)}-${String(Date.now())}` as OrderId,
+  version: 1,
+  total: cents(15000),
+  cancelled: false,
+  ...overrides,
+});
+const confirm = (transactionId: string): SettlingDecision => ({
+  kind: "confirm",
+  transactionId,
+  amount: cents(15000),
+  alerts: [],
+});
+const minutes = (n: number) => n * 60_000;
+
+/**
+ * Registers the contract. Each guarantee is one test; the factory gives each test a fresh,
+ * migrated database, so no test sees another's rows.
+ */
+export function describePersistenceContract(
+  name: string,
+  factory: () => Promise<PersistenceUnderTest>,
+): void {
+  describe(`persistence contract: ${name}`, () => {
+    let subject: PersistenceUnderTest;
+    let port: PersistencePort;
+    beforeEach(async () => {
+      subject = await factory();
+      port = subject.persistence;
+    });
+    afterEach(async () => {
+      await subject.dispose();
+    });
+
+    const now = new Date("2026-12-02T12:00:00Z");
+    const reserve = (snapshot: OrderSnapshot, channel: Channel = "qr", extra: { phoneKey?: string } = {}) =>
+      port.reserveCharge({
+        snapshot,
+        channel,
+        expiresAt: new Date(now.getTime() + minutes(10)),
+        now,
+        ...extra,
+        ...(extra.phoneKey === undefined ? {} : { pushLimit: { max: 3, windowMs: minutes(10) } }),
+      });
+    async function issued(snapshot = order(), chargeId = `chg-${String(++sequence)}`) {
+      const reserved = await reserve(snapshot);
+      if (!reserved.reserved) throw new Error("not reserved");
+      await port.recordChargeIssued({ attemptId: reserved.attempt.attemptId, chargeId });
+      return { snapshot, attemptId: reserved.attempt.attemptId, chargeId };
+    }
+
+    test("keeps a single active attempt per order", async () => {
+      const snapshot = order();
+      expect(await reserve(snapshot)).toMatchObject({ reserved: true });
+      expect(await reserve(snapshot)).toEqual({ reserved: false, reason: "active_attempt" });
+    });
+
+    test("limits push sends to one phone inside the window", async () => {
+      for (let i = 0; i < 3; i++) {
+        expect(await reserve(order(), "push", { phoneKey: "phone-1" })).toMatchObject({ reserved: true });
+      }
+      expect(await reserve(order(), "push", { phoneKey: "phone-1" })).toEqual({
+        reserved: false,
+        reason: "push_limit",
+      });
+      expect(await reserve(order(), "push", { phoneKey: "phone-2" })).toMatchObject({ reserved: true });
+    });
+
+    test("refuses to charge a paid or a cancelled order", async () => {
+      const { snapshot, attemptId } = await issued();
+      await port.applyNotice({
+        eventId: "evt-paid",
+        receivedAt: now,
+        attemptId,
+        decision: confirm("tx-paid"),
+      });
+      expect(await reserve({ ...snapshot, version: 2 })).toEqual({
+        reserved: false,
+        reason: "order_already_paid",
+      });
+      expect(await reserve(order({ cancelled: true }))).toEqual({
+        reserved: false,
+        reason: "order_cancelled",
+      });
+    });
+
+    test("a newer version of the order cancels the older attempt", async () => {
+      const { snapshot, attemptId } = await issued();
+      const newer = await reserve({ ...snapshot, version: 2 });
+      expect(newer).toMatchObject({ reserved: true, attempt: { orderVersion: 2 } });
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ cancelled: true, state: "cancelled" });
+    });
+
+    test("applies a notice once, with the confirmation and the fulfillment order", async () => {
+      const { attemptId } = await issued();
+      const decision = confirm("tx-1");
+      expect(await port.applyNotice({ eventId: "evt-1", receivedAt: now, attemptId, decision })).toBe(
+        "confirmed",
+      );
+      expect(await port.applyNotice({ eventId: "evt-1", receivedAt: now, attemptId, decision })).toBe(
+        "duplicate",
+      );
+      expect(await port.takeFulfillmentOrders(10)).toEqual([
+        expect.objectContaining({ transactionId: "tx-1", amount: 15000 }),
+      ]);
+    });
+
+    test("confirms only a pending attempt", async () => {
+      const { attemptId } = await issued();
+      await port.recordChargeFailed({ attemptId });
+      expect(
+        await port.applyNotice({ eventId: "evt-2", receivedAt: now, attemptId, decision: confirm("tx-2") }),
+      ).toBe("not_pending");
+      expect(await port.takeFulfillmentOrders(10)).toEqual([]);
+    });
+
+    test("confirms an order only once and keeps a second payment as an incident", async () => {
+      const { attemptId } = await issued();
+      await port.applyNotice({ eventId: "evt-a", receivedAt: now, attemptId, decision: confirm("tx-a") });
+      expect(
+        await port.applyNotice({ eventId: "evt-b", receivedAt: now, attemptId, decision: confirm("tx-b") }),
+      ).toBe("duplicate_payment");
+      expect(await port.applyReconciliation({ attemptId, decidedAt: now, decision: confirm("tx-a") })).toBe(
+        "already_confirmed",
+      );
+      expect(await port.takeFulfillmentOrders(10)).toHaveLength(1);
+    });
+
+    test("records an incident without confirming", async () => {
+      const { snapshot, attemptId } = await issued();
+      const incident: SettlingDecision = { kind: "incident", reason: "amount_short", transactionId: "tx-i" };
+      expect(
+        await port.applyNotice({ eventId: "evt-i", receivedAt: now, attemptId, decision: incident }),
+      ).toBe("incident");
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBeNull();
+      expect(await port.takeFulfillmentOrders(10)).toEqual([]);
+    });
+
+    test("never confirms the attempt of an older version", async () => {
+      const { snapshot, attemptId } = await issued();
+      expect(await reserve({ ...snapshot, version: 2 })).toMatchObject({ reserved: true });
+      expect(
+        await port.applyNotice({
+          eventId: "evt-old",
+          receivedAt: now,
+          attemptId,
+          decision: confirm("tx-old"),
+        }),
+      ).toBe("not_pending");
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBeNull();
+    });
+
+    test("a cancelled order cancels its active attempt", async () => {
+      const { snapshot, attemptId } = await issued();
+      expect(await reserve({ ...snapshot, cancelled: true })).toEqual({
+        reserved: false,
+        reason: "order_cancelled",
+      });
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ cancelled: true });
+    });
+
+    test("a definite rejection lets the order be charged again", async () => {
+      const { snapshot, attemptId } = await issued();
+      await port.recordChargeFailed({ attemptId });
+      expect(await reserve(snapshot)).toMatchObject({ reserved: true });
+    });
+
+    test("a refused push send still cancels the attempt of the older version", async () => {
+      for (let i = 0; i < 3; i++) await reserve(order(), "push", { phoneKey: "phone-r" });
+      const { snapshot, attemptId } = await issued();
+      expect(await reserve({ ...snapshot, version: 2 }, "push", { phoneKey: "phone-r" })).toEqual({
+        reserved: false,
+        reason: "push_limit",
+      });
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ cancelled: true });
+    });
+
+    test("refuses a push limit it cannot count", async () => {
+      const limit = { max: 3, windowMs: minutes(10) };
+      const base = { channel: "push" as const, expiresAt: new Date(now.getTime() + minutes(10)), now };
+      await expect(port.reserveCharge({ ...base, snapshot: order(), pushLimit: limit })).rejects.toThrow();
+      await expect(
+        port.reserveCharge({ ...base, snapshot: order(), phoneKey: "p", pushLimit: { max: 3, windowMs: 0 } }),
+      ).rejects.toThrow();
+      await expect(
+        port.reserveCharge({ ...base, snapshot: order(), phoneKey: "p", pushLimit: { max: 0, windowMs: 1 } }),
+      ).rejects.toThrow();
+    });
+
+    test("records issued, uncertain and failed charges and finds the attempt each way", async () => {
+      const { snapshot, attemptId, chargeId } = await issued();
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "charge_issued", chargeId });
+      expect(await port.findAttempt({ chargeId })).toMatchObject({ attemptId });
+      expect(await port.findAttempt({ orderId: snapshot.orderId })).toMatchObject({ attemptId });
+      expect(await port.findAttempt({ attemptId: "missing" as AttemptId })).toBeUndefined();
+
+      const other = await reserve(order());
+      if (!other.reserved) throw new Error("not reserved");
+      await port.recordChargeUncertain({ attemptId: other.attempt.attemptId });
+      expect(await port.findAttempt({ attemptId: other.attempt.attemptId })).toMatchObject({
+        state: "charge_uncertain",
+      });
+      const reconcile = await port.listAttemptsToReconcile({ now });
+      expect(reconcile.map((a) => a.attemptId).sort()).toEqual([attemptId, other.attempt.attemptId].sort());
+    });
+
+    test("an uncertain attempt still blocks a new charge until it expires", async () => {
+      const snapshot = order();
+      const first = await reserve(snapshot);
+      if (!first.reserved) throw new Error("not reserved");
+      await port.recordChargeUncertain({ attemptId: first.attempt.attemptId });
+      expect(await reserve(snapshot)).toEqual({ reserved: false, reason: "active_attempt" });
+      const later = new Date(now.getTime() + minutes(11));
+      expect(
+        await port.reserveCharge({
+          snapshot,
+          channel: "qr",
+          expiresAt: new Date(later.getTime() + minutes(10)),
+          now: later,
+        }),
+      ).toMatchObject({ reserved: true });
+    });
+
+    test("hands out each fulfillment order exactly once", async () => {
+      for (const tx of ["tx-f1", "tx-f2", "tx-f3"]) {
+        const { attemptId } = await issued();
+        await port.applyNotice({ eventId: `evt-${tx}`, receivedAt: now, attemptId, decision: confirm(tx) });
+      }
+      const [a, b] = await Promise.all([port.takeFulfillmentOrders(2), port.takeFulfillmentOrders(2)]);
+      const taken = [...a, ...b].map((f) => f.transactionId).sort();
+      expect(taken).toEqual(["tx-f1", "tx-f2", "tx-f3"]);
+      expect(await port.takeFulfillmentOrders(10)).toEqual([]);
+    });
+  });
+}

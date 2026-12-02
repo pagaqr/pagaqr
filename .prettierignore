@@ -3,6 +3,7 @@
 temp/
 pnpm-lock.yaml
 **/dist/
+**/build/
 **/.next/
 **/coverage/
 # Artefactos de proveedor fijados por su SHA-256: se guardan byte a byte

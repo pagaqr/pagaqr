@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "@pagaqr/check/pey-mock": ["./src/pey-mock/index.ts"]
+      "@pagaqr/check/pey-mock": ["./src/pey-mock/index.ts"],
+      "pagaqr": ["../pagaqr/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]

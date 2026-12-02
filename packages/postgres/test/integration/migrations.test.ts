@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
-import { migrate } from "../../src/index.js";
+import { grantApplicationRole, migrate } from "../../src/index.js";
 
 let db: IsolatedDatabase;
 beforeEach(async () => {
@@ -37,4 +37,134 @@ test("applies each migration once", async () => {
   expect(await tables()).toEqual(before);
   const applied = await db.pool.query<{ n: number }>("SELECT count(*)::int AS n FROM pagaqr_migrations");
   expect(applied.rows[0]?.n).toBeGreaterThan(0);
+});
+
+// Breaks with: dropping the confirmation's unique order or granting UPDATE on the history.
+test("migrations build the schema with the guarantees in the database", async () => {
+  await migrate(db.pool);
+  const indexes = await db.pool.query<{ indexdef: string }>(
+    "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename LIKE 'pagaqr_%'",
+  );
+  const defs = indexes.rows.map((row) => row.indexdef).join("\n");
+  expect(defs).toMatch(
+    /UNIQUE INDEX pagaqr_attempts_one_active ON public\.pagaqr_attempts USING btree \(order_id\) WHERE/,
+  );
+  expect(defs).toMatch(/UNIQUE INDEX pagaqr_events_pkey ON public\.pagaqr_events USING btree \(event_id\)/);
+  expect(defs).toMatch(
+    /UNIQUE INDEX pagaqr_confirmations_pkey ON public\.pagaqr_confirmations USING btree \(order_id\)/,
+  );
+  expect(defs).toMatch(/UNIQUE INDEX pagaqr_confirmations_transaction_id_key/);
+
+  const columns = await db.pool.query<{ column_name: string }>(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name LIKE 'pagaqr_%'",
+  );
+  const names = columns.rows.map((row) => row.column_name);
+  expect(names.filter((name) => /clabe|phone(?!_key)|celular/i.test(name))).toEqual([]);
+
+  const role = `pagaqr_app_${String(Date.now())}`;
+  await db.pool.query(`CREATE ROLE ${role}`);
+  try {
+    await grantApplicationRole(db.pool, role);
+    const client = await db.pool.connect();
+    try {
+      await client.query(`SET ROLE ${role}`);
+      await client.query("INSERT INTO pagaqr_events (event_id, received_at) VALUES ('e1', now())");
+      await expect(client.query("UPDATE pagaqr_events SET received_at = now()")).rejects.toMatchObject({
+        code: "42501",
+      });
+      await expect(client.query("DELETE FROM pagaqr_incidents")).rejects.toMatchObject({ code: "42501" });
+      await expect(client.query("UPDATE pagaqr_confirmations SET amount = 1")).rejects.toMatchObject({
+        code: "42501",
+      });
+      await expect(client.query("UPDATE pagaqr_attempts SET amount = 1")).rejects.toMatchObject({
+        code: "42501",
+      });
+      await client.query("RESET ROLE");
+    } finally {
+      client.release();
+    }
+  } finally {
+    await db.pool.query(`DROP OWNED BY ${role}`);
+    await db.pool.query(`DROP ROLE ${role}`);
+  }
+});
+
+test("grants only to a named role, never to everyone", async () => {
+  await migrate(db.pool);
+  for (const role of ["public", "current_user", "session_user", "Pagaqr", "app; drop table x"]) {
+    await expect(grantApplicationRole(db.pool, role)).rejects.toThrow();
+  }
+});
+
+test("a grant that fails changes nothing", async () => {
+  await migrate(db.pool);
+  await expect(grantApplicationRole(db.pool, "pagaqr_role_that_does_not_exist")).rejects.toMatchObject({
+    code: "42704",
+  });
+});
+
+test("a failed migration leaves nothing half applied", async () => {
+  await db.pool.query("CREATE TABLE pagaqr_push_counters (clash integer)");
+  await expect(migrate(db.pool)).rejects.toMatchObject({ code: "42P07" });
+  const applied = async () =>
+    (await db.pool.query<{ name: string }>("SELECT name FROM pagaqr_migrations ORDER BY name")).rows.map(
+      (row) => row.name,
+    );
+  expect(await applied()).toEqual(["001_initial.sql"]);
+  const phoneKey = await db.pool.query(
+    "SELECT 1 FROM information_schema.columns WHERE table_name = 'pagaqr_attempts' AND column_name = 'phone_key'",
+  );
+  expect(phoneKey.rowCount).toBe(0);
+  const other = await db.pool.connect();
+  try {
+    const lock = await other.query<{ ok: boolean }>("SELECT pg_try_advisory_lock(4718201) AS ok");
+    expect(lock.rows[0]?.ok).toBe(true);
+    await other.query("SELECT pg_advisory_unlock(4718201)");
+  } finally {
+    other.release();
+  }
+  await db.pool.query("DROP TABLE pagaqr_push_counters");
+  await migrate(db.pool);
+  expect(await applied()).toEqual(["001_initial.sql", "002_lifecycle.sql"]);
+});
+
+test("a migration that loses its connection reports it and frees the lock", async () => {
+  await db.pool.query(`
+    CREATE FUNCTION drop_migration() RETURNS event_trigger LANGUAGE plpgsql AS $$
+    BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); END $$;
+    CREATE EVENT TRIGGER drop_migration ON ddl_command_end WHEN TAG IN ('CREATE TABLE')
+      EXECUTE FUNCTION drop_migration();
+  `);
+  await expect(migrate(db.pool)).rejects.toThrow();
+  await db.pool.query("DROP EVENT TRIGGER drop_migration");
+  for (let i = 0; i < 4; i++) {
+    const lock = await db.pool.query<{ ok: boolean }>("SELECT pg_try_advisory_lock(4718201) AS ok");
+    expect(lock.rows[0]?.ok).toBe(true);
+    await db.pool.query("SELECT pg_advisory_unlock(4718201)");
+  }
+  await migrate(db.pool);
+  const applied = await db.pool.query<{ n: number }>("SELECT count(*)::int AS n FROM pagaqr_migrations");
+  expect(applied.rows[0]?.n).toBe(2);
+});
+
+test("a grant that loses its connection reports it and leaves the pool usable", async () => {
+  await migrate(db.pool);
+  const role = `pagaqr_app_${String(Date.now())}`;
+  await db.pool.query(`CREATE ROLE ${role}`);
+  await db.pool.query(`
+    CREATE FUNCTION drop_grant() RETURNS event_trigger LANGUAGE plpgsql AS $$
+    BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); END $$;
+    CREATE EVENT TRIGGER drop_grant ON ddl_command_end WHEN TAG IN ('GRANT')
+      EXECUTE FUNCTION drop_grant();
+  `);
+  try {
+    await expect(grantApplicationRole(db.pool, role)).rejects.toThrow();
+    for (let i = 0; i < 4; i++) {
+      expect((await db.pool.query<{ one: number }>("SELECT 1 AS one")).rows[0]?.one).toBe(1);
+    }
+  } finally {
+    await db.pool.query("DROP EVENT TRIGGER drop_grant");
+    await db.pool.query(`DROP OWNED BY ${role}`);
+    await db.pool.query(`DROP ROLE ${role}`);
+  }
 });
