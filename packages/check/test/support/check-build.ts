@@ -7,7 +7,7 @@ export function buildCheck(): string {
   const require = createRequire(import.meta.url);
   const compiled = spawnSync(
     process.execPath,
-    [require.resolve("typescript/bin/tsc"), "-p", "tsconfig.build.json"],
+    [require.resolve("typescript/bin/tsc"), "-b", "tsconfig.build.json"],
     { cwd: packageDir, encoding: "utf8" },
   );
   if (compiled.status !== 0) {

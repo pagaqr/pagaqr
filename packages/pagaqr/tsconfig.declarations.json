@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "build/declarations",
+    "tsBuildInfoFile": "build/declarations.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"]
+}
