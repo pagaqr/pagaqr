@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 
-test("pnpm itself discovers the nine publishable packages and the demo as workspace members", () => {
+test("pnpm itself discovers the publishable packages and private workspace members", () => {
   // A single command string: on Windows pnpm is a .cmd shim that needs a shell.
   const output = execSync("pnpm -r ls --depth -1 --json", { cwd: ROOT, encoding: "utf8" });
   const names = (JSON.parse(output) as Array<{ name: string }>).map((m) => m.name).sort();
@@ -18,6 +18,7 @@ test("pnpm itself discovers the nine publishable packages and the demo as worksp
       "@pagaqr/mcp",
       "@pagaqr/mongodb",
       "@pagaqr/mysql",
+      "@pagaqr/pey-capture",
       "@pagaqr/postgres",
       "pagaqr",
       "pagaqr-monorepo",

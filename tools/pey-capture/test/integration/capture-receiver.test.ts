@@ -1,0 +1,202 @@
+import { execSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { expect, test, vi } from "vitest";
+import { createCaptureReceiver } from "../../src/receiver.js";
+import { CAPTURE_PATH, MAX_BODY_BYTES } from "../../src/protocol.js";
+import { receiverFromEnvironment, writeCaptureEvent } from "../../src/runtime.js";
+import type { CaptureEvent, CaptureRecord } from "../../src/protocol.js";
+import {
+  keys,
+  notice,
+  openForTest,
+  options,
+  RAW,
+  signedHeaders,
+  TEST_SECRET,
+  WEBHOOK_ID,
+} from "../support/fixtures.js";
+
+async function fixture() {
+  const records: CaptureRecord[] = [];
+  const events: CaptureEvent[] = [];
+  const config = await options({
+    save(record) {
+      records.push(record);
+      return Promise.resolve("stored");
+    },
+  });
+  const receive = createCaptureReceiver({ ...config, log: (event) => events.push(event) });
+  return { config, receive, records, events };
+}
+
+test("accepts only the capture route and bounds both declared and streamed bytes", async () => {
+  const { receive, records } = await fixture();
+  expect((await receive(new Request("http://localhost/other", { method: "POST" }))).status).toBe(404);
+  expect((await receive(new Request("http://localhost" + CAPTURE_PATH))).status).toBe(405);
+  const boundary = Buffer.alloc(MAX_BODY_BYTES, "a");
+  const over = Buffer.concat([boundary, Buffer.from("a")]);
+  expect(notice(over).headers.has("content-length")).toBe(false);
+  expect((await receive(notice(over))).status).toBe(413);
+  const headers = signedHeaders(boundary);
+  headers.set("content-length", String(MAX_BODY_BYTES + 1));
+  expect((await receive(notice(boundary, headers))).status).toBe(413);
+  expect(records).toHaveLength(0);
+  expect((await receive(notice(boundary))).status).toBe(204);
+  expect(records).toHaveLength(1);
+  expect(await openForTest(records[0]?.envelope ?? Buffer.alloc(0))).toMatchObject({
+    body: boundary.toString("base64"),
+  });
+});
+
+test("fails closed without configuration and accepts only fresh signatures over raw bytes", async () => {
+  const { receive, records, events, config } = await fixture();
+  expect((await createCaptureReceiver()(notice())).status).toBe(503);
+  expect((await createCaptureReceiver({ ...config, webhookSecrets: [] })(notice())).status).toBe(503);
+  const headers = signedHeaders(RAW, "private-header-canary");
+  const missing = new Headers(headers);
+  missing.delete("webhook-signature");
+  expect((await receive(notice(RAW, missing))).status).toBe(401);
+  expect((await receive(notice(Buffer.from("{}"), headers))).status).toBe(401);
+  const stale = signedHeaders(RAW, "private-header-canary", undefined, new Date(Date.now() - 302_000));
+  expect((await receive(notice(RAW, stale))).status).toBe(401);
+  expect(events.map(({ resultado }) => resultado)).toEqual([
+    "signature_missing",
+    "signature_invalid",
+    "signature_stale",
+  ]);
+  expect(JSON.stringify(events)).not.toContain("private-header-canary");
+  expect(records).toHaveLength(0);
+  expect((await receive(notice(Buffer.from("signed but not JSON")))).status).toBe(204);
+});
+
+test("persists an encrypted envelope without storing cleartext", async () => {
+  const { receive, records } = await fixture();
+  const headers = signedHeaders(RAW);
+  expect((await receive(notice(RAW, headers))).status).toBe(204);
+  expect((await receive(notice(RAW, headers))).status).toBe(204);
+  expect(records).toHaveLength(2);
+  const first = records[0];
+  if (!first) throw new Error("Capture record missing");
+  expect(Object.keys(first).sort()).toEqual([
+    "campaignId",
+    "envelope",
+    "fingerprint",
+    "receivedAt",
+    "webhookId",
+  ]);
+  expect(first.envelope.includes(RAW)).toBe(false);
+  expect(first.envelope.toString("utf8")).not.toContain(headers.get("webhook-signature"));
+  expect(first.envelope.equals(records[1]?.envelope ?? Buffer.alloc(0))).toBe(false);
+  expect(await openForTest(first.envelope)).toEqual({
+    body: RAW.toString("base64"),
+    contentType: "application/json",
+    receivedAt: first.receivedAt.toISOString(),
+    signedHeaders: {
+      "webhook-id": WEBHOOK_ID,
+      "webhook-timestamp": headers.get("webhook-timestamp"),
+      "webhook-signature": headers.get("webhook-signature"),
+    },
+  });
+  await expect(openForTest(first.envelope, "different-campaign")).rejects.toThrow();
+  await expect(openForTest(first.envelope, undefined, "different-notice")).rejects.toThrow();
+  const modified = JSON.parse(first.envelope.toString("utf8")) as { data: string };
+  const ciphertext = Buffer.from(modified.data, "base64");
+  ciphertext.writeUInt8(ciphertext.readUInt8(0) ^ 1, 0);
+  modified.data = ciphertext.toString("base64");
+  await expect(openForTest(Buffer.from(JSON.stringify(modified)))).rejects.toThrow();
+});
+
+test("logs only the allowed fields on capture, failed signature and unavailable storage", async () => {
+  let available = true;
+  const config = await options({
+    save: () =>
+      available
+        ? Promise.resolve("stored")
+        : Promise.reject(new Error("postgres://app:private-db-canary@example.invalid")),
+  });
+  const receive = createCaptureReceiver({ ...config, log: writeCaptureEvent });
+  let printed = "";
+  const out = vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => {
+    printed += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+    return true;
+  });
+  const err = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  try {
+    expect((await receive(notice())).status).toBe(204);
+    expect(
+      (await receive(notice(RAW, signedHeaders(Buffer.from("bad"), "untrusted-header-canary")))).status,
+    ).toBe(401);
+    available = false;
+    expect((await receive(notice())).status).toBe(503);
+    expect(err).not.toHaveBeenCalled();
+  } finally {
+    out.mockRestore();
+    err.mockRestore();
+  }
+  const events = printed
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line) as CaptureEvent);
+  expect(
+    events.map(({ ms, ...event }) => {
+      expect(ms).toBeGreaterThanOrEqual(0);
+      return event;
+    }),
+  ).toEqual([
+    { evento: "pey_capture", resultado: "stored", webhook_id: WEBHOOK_ID },
+    { evento: "pey_capture", resultado: "signature_invalid" },
+    {
+      evento: "pey_capture",
+      resultado: "storage_error",
+      webhook_id: WEBHOOK_ID,
+      error: { name: "CaptureStorageError" },
+    },
+  ]);
+  for (const canary of ["private-db-canary", "private-body-canary", "untrusted-header-canary", "whsec_"]) {
+    expect(printed).not.toContain(canary);
+  }
+});
+
+test("keeps the private deployment out of the SDK and rejects preview invocations", async () => {
+  const receiver = await receiverFromEnvironment({ VERCEL: "1", VERCEL_ENV: "preview" });
+  expect((await receiver(notice())).status).toBe(503);
+  const api = (await import("../../api/pey-capture.js")).default;
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("CAPTURE_PUBLIC_HOST", "localhost");
+  try {
+    expect((await api.fetch(notice())).status).toBe(404);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  const manifest = await readFile(new URL("../../package.json", import.meta.url), "utf8");
+  expect(JSON.parse(manifest)).toHaveProperty("private", true);
+  const sdk = await readFile(new URL("../../../../packages/pagaqr/package.json", import.meta.url), "utf8");
+  expect(sdk).not.toMatch(/pey-capture|capture_notices/);
+  expect(JSON.parse(sdk)).toHaveProperty("files", ["dist", "README.md"]);
+  const packed = JSON.parse(
+    execSync("npm pack --dry-run --ignore-scripts --json", {
+      cwd: fileURLToPath(new URL("../../../../packages/pagaqr/", import.meta.url)),
+      encoding: "utf8",
+      windowsHide: true,
+    }),
+  ) as { files: { path: string }[] }[];
+  expect(packed[0]?.files.length).toBeGreaterThan(0);
+  expect(packed[0]?.files.some(({ path }) => /pey-capture|capture_notices/.test(path))).toBe(false);
+});
+
+test("requires a single certificate-verifying TLS mode for the deployed receiver", async () => {
+  const spki = Buffer.from(await crypto.subtle.exportKey("spki", (await keys).publicKey)).toString("base64");
+  const env = {
+    VERCEL_ENV: "production",
+    CAPTURE_PUBLIC_HOST: "localhost",
+    DATABASE_URL: "postgresql://test:synthetic@localhost/local?sslmode=verify-full&sslmode=disable",
+    PEY_WEBHOOK_SECRET: TEST_SECRET,
+    CAPTURE_CAMPAIGN_ID: "synthetic-campaign",
+    CAPTURE_PUBLIC_KEY_PEM: "-----BEGIN PUBLIC KEY-----\n" + spki + "\n-----END PUBLIC KEY-----",
+    CAPTURE_FINGERPRINT_KEY: "ab".repeat(32),
+  };
+  const receive = await receiverFromEnvironment(env);
+  expect((await receive(new Request("http://localhost" + CAPTURE_PATH))).status).toBe(503);
+});
