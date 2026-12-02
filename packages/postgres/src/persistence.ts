@@ -61,6 +61,14 @@ const ORDER_LOCK_SPACE = 4_718_202;
 // time. Always taken after the order's lock and in this order, so no two reservations deadlock.
 const PHONE_LOCK_SPACE = 4_718_203;
 const STORE_LOCK_SPACE = 4_718_204;
+// One transaction's money: confirming it and keeping it aside as an unknown charge never interleave.
+const TRANSACTION_LOCK_SPACE = 4_718_206;
+async function lockTransaction(client: PoolClient, transactionId: string): Promise<void> {
+  await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [
+    TRANSACTION_LOCK_SPACE,
+    transactionId,
+  ]);
+}
 async function lockOrder(client: PoolClient, orderId: string): Promise<void> {
   await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [ORDER_LOCK_SPACE, orderId]);
 }
@@ -115,6 +123,7 @@ async function settle(
   // The savepoint undoes both confirmation writes, not the caller's earlier writes, if the order
   // turns out to be confirmed already.
   await lockOrderOf(client, attemptId);
+  await lockTransaction(client, decision.transactionId);
   await client.query("SAVEPOINT confirmation");
   const updated = await client.query<{ order_id: string }>(
     `UPDATE pagaqr_attempts SET state = 'paid'
@@ -384,8 +393,13 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
         );
         if (event.rowCount === 0) return "duplicate";
         if (input.incident !== undefined) {
+          // Money already confirmed is not the store's to refund, even if the notice found no attempt.
+          await lockTransaction(client, input.incident.transactionId);
           const kept = await client.query(
-            "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES (NULL, $1, $2, $3) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
+            `INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at)
+             SELECT NULL, $1, $2, $3
+             WHERE NOT EXISTS (SELECT 1 FROM pagaqr_confirmations WHERE transaction_id = $1)
+             ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING`,
             [input.incident.transactionId, input.incident.reason, input.receivedAt],
           );
           if (kept.rowCount === 0) return "duplicate";

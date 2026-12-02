@@ -88,8 +88,9 @@ export function createPostgresPhoneCounter(pool: Pool, secret: string): SessionP
         const count = async () =>
           (
             await client.query<{ n: number }>(
-              "SELECT count(*)::int AS n FROM pagaqr_session_phones WHERE session_key = $1",
-              [session],
+              // Only the last hour: older rows another prune still holds are not this session's now.
+              "SELECT count(*)::int AS n FROM pagaqr_session_phones WHERE session_key = $1 AND observed_at > $2",
+              [session, new Date(observedAtMs - HOUR_MS)],
             )
           ).rows[0]?.n ?? 0;
         const before = await count();

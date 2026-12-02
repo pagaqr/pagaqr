@@ -132,3 +132,27 @@ test("stores only keyed hashes of sessions and phones", async () => {
   expect(stored).not.toContain("session-visible");
   expect(() => createPostgresPhoneCounter(app, "short")).toThrow(/secret/);
 });
+
+test("counts only the last hour while another prune holds older rows", async () => {
+  const counter = createPostgresPhoneCounter(app, SECRET);
+  // Three phones of the session from two hours ago.
+  for (let i = 0; i < 3; i++) {
+    await counter.observe({
+      sessionId: "session-old",
+      phone: `557777000${String(i)}`,
+      observedAtMs: nowMs - 7_200_000,
+    });
+  }
+  // Another session's prune holds them, so this observation's prune skips them.
+  const barrier = await db.pool.connect();
+  try {
+    await barrier.query("BEGIN");
+    await barrier.query("SELECT 1 FROM pagaqr_session_phones FOR UPDATE");
+    expect(
+      await counter.observe({ sessionId: "session-old", phone: "5577770099", observedAtMs: nowMs }),
+    ).toBe(false);
+  } finally {
+    await barrier.query("ROLLBACK").catch(() => undefined);
+    barrier.release();
+  }
+});
