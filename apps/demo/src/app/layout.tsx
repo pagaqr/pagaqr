@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CartCount } from "./cart-count";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Tienda de demostración de PagaQR" };
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/#cafe">Café</Link>
               <Link href="/#tueste">Tueste</Link>
               <Link href="/carrito" className="boxed">
-                Carrito
+                Carrito <CartCount />
               </Link>
             </nav>
           </div>

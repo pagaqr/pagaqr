@@ -9,6 +9,8 @@ export interface CartLine {
 }
 
 const KEY = "pagaqr-demo-cart";
+/** Fired on window after every write, so the header count can follow the cart. */
+export const CART_CHANGED = "pagaqr-demo-cart-changed";
 // Mirrors the server limits; the server still validates every order.
 export const MAX_QUANTITY = 10;
 export const MAX_LINES = 20;
@@ -41,6 +43,7 @@ export function readCart(): CartLine[] {
 export function writeCart(lines: readonly CartLine[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(lines));
+    window.dispatchEvent(new Event(CART_CHANGED));
   } catch {
     // Storage may be unavailable (private mode or full); the cart simply does not persist.
   }
@@ -58,4 +61,9 @@ export function addToCart(productId: string): void {
   } else if (lines.length < MAX_LINES) {
     writeCart([...lines, { productId, quantity: 1 }]);
   }
+}
+
+/** Total pieces in the cart, for the header count. */
+export function cartCount(): number {
+  return readCart().reduce((sum, line) => sum + line.quantity, 0);
 }

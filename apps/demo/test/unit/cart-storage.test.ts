@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { addToCart, readCart, writeCart } from "../../src/app/cart-storage.js";
+import { addToCart, cartCount, readCart, writeCart } from "../../src/app/cart-storage.js";
 
 const KEY = "pagaqr-demo-cart";
 let stored: Map<string, string>;
@@ -68,5 +68,15 @@ describe("browser cart", () => {
   test("does not throw when storage refuses the write", () => {
     failWrites = true;
     expect(() => writeCart([{ productId: "a", quantity: 1 }])).not.toThrow();
+  });
+
+  test("counts every piece in the cart for the header", () => {
+    expect(cartCount()).toBe(0);
+    seed([
+      { productId: "a", quantity: 2 },
+      { productId: "b", quantity: 3 },
+      { productId: "c", quantity: 99 },
+    ]);
+    expect(cartCount()).toBe(5);
   });
 });
