@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import ProductPage, { generateStaticParams } from "../../src/app/producto/[productId]/page";
 import { catalog } from "../../src/store/catalog";
+import { formatMXN } from "../../src/store/money";
 
 const render = async (productId: string) =>
   renderToStaticMarkup(await ProductPage({ params: Promise.resolve({ productId }) }));
@@ -28,6 +29,13 @@ describe("product page", () => {
   test("answers not found for an unknown product", async () => {
     expect(await notFoundOf("cafe-marte")).toMatch(/404/);
     expect(await notFoundOf("../etc")).toMatch(/404/);
+  });
+
+  test("takes every price from the server catalog", async () => {
+    for (const product of catalog.products)
+      expect(await render(product.id)).toContain(formatMXN(product.priceCentavos));
+    const details = readFileSync(join(import.meta.dirname, "../../src/app/product-details.ts"), "utf8");
+    expect(details).not.toMatch(/\b\w*(price|centavos)\w*\s*:|\$\s?\d/i);
   });
 
   test("builds one page per catalog product", () => {
