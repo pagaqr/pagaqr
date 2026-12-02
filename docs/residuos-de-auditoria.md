@@ -4,7 +4,7 @@
 > tiene un ID estable, un responsable y la condición que lo sostiene. Un
 > residuo cuya condición deja de cumplirse se reclasifica con el mismo ID.
 >
-> **Última actualización:** 2026-12-01
+> **Última actualización:** 2026-12-02
 
 ---
 
@@ -40,3 +40,13 @@
 | R-25 | Tipar el total del pedido como `number` compilaría | Carril A | El total sigue siendo `Centavos` |
 | R-26 | La prueba de la mantisa enorme mide tiempo (500 ms) sin una cota en el código; puede ser frágil en un CI lento | Carril A | El CI la pasa; si falla una vez por tiempo, se quita la aserción de tiempo |
 | R-27 | El nombre de la prueba del `confirmedTransactionId` nulo dice «is not confirmed» y espera `confirm` (quiere decir que el pedido no cuenta como confirmado) | Carril A | — |
+| R-28 | `configuredReceiver` es pública en `@pagaqr/check/pey-mock` sin criterio ni documentación | Carril B | Se decide al congelar la API del simulador |
+| R-29 | Los schemas del OpenAPI de pey no traen `required` ni `additionalProperties`: Ajv acepta un `{}` como respuesta; algunas aserciones de tipo de `script` son siempre verdaderas | Carril B | La validación de transporte solo atrapa tipos erróneos; las reglas suplementarias cubren los campos esenciales |
+| R-30 | La prueba de tipos del simulador compara `startPeyMock` con sus propios tipos y resuelve por `paths` a `src/`, no por `exports.types` | Carril B | La prueba del paquete instalado (fase 7 del carril B) cubre la entrada publicada |
+| R-31 | Ninguna prueba del repo detecta que falte un proyecto `check-*` o que un `*.test.ts` nuevo quede sin batería | Coordinación | Las globs enumeran ficheros; un fichero nuevo se agrega a mano |
+| R-32 | El detector de modificadores no ve `(test as any).skip`, `test!.skip`, `const { skip } = test` ni `global.it.skip` | Carril B | La spec pide alias y corchetes; el runner atrapa el salto si es el caso nombrado |
+| R-33 | `.editorconfig` aplica `insert_final_newline` al OpenAPI fijado, que termina sin salto: guardarlo en un editor rompe su huella | Coordinación | `.gitattributes` con `eol=lf` protege el checkout; la huella fijada detecta cualquier cambio |
+| R-34 | La regla `produccion-sin-check` no cubre `apps/` | Coordinación | La demo todavía no importa Check |
+| R-35 | `docs/architecture.md`, `docs/development/carriles.md`, `test/README.md` y `CLAUDE.md` no describen del todo a Check (dependencias, entrada raíz, baterías `check-*`) | Coordinación | Se actualizan en la fase de documentación del bloque del SDK |
+| R-36 | Las copias de mutación y los reportes quedan en el directorio temporal; `child.kill()` no termina procesos nietos en Windows; la ruta de la copia no se canoniza | Carril B | En esta máquina no se reproduce un fallo; acumula ficheros temporales |
+| R-37 | Con el reloj fijo, el orden de los listados del simulador desempata por inserción; un guion de falla no registra el monto literal en `requests()` | Carril B | Las pruebas no dependen de esos casos |
