@@ -1,7 +1,7 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { expect, test, vi } from "vitest";
 import * as sdk from "../../src/index.js";
-import { createPagaqr } from "../../src/app/index.js";
+import { createPagaqr } from "../../src/entry/app.js";
 import { createPeyGateway } from "../../src/adapters/pey/index.js";
 
 const APPROVED = "002180000118359710";
