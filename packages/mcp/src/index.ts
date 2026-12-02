@@ -1,6 +1,8 @@
 import { Server } from "@modelcontextprotocol/server";
 import type { Tool } from "@modelcontextprotocol/server";
+import { catalogue } from "./catalogue.js";
 import { diagnoseInstallation } from "./diagnose.js";
+import { bindTemplate, TEMPLATE_DIRECTORY } from "./template.js";
 import { canonicalWebhookUrl } from "./webhook.js";
 
 const EMPTY_INPUT = { type: "object", properties: {}, additionalProperties: false } as const;
@@ -25,6 +27,32 @@ const tools: Tool[] = [
   },
 ];
 
+const captureTool: Tool = {
+  name: "local_key_capture",
+  description: "Indica el comando que el operador ejecuta en la terminal local con entrada oculta.",
+  inputSchema: EMPTY_INPUT,
+  annotations,
+};
+
+const catalogueTool: Tool = {
+  name: "installation_catalog",
+  description: "Lista las combinaciones publicadas y el perfil de preparación local.",
+  inputSchema: EMPTY_INPUT,
+  annotations,
+};
+
+const templateTool: Tool = {
+  name: "apply_installation_template",
+  description: "Genera el scaffold local del perfil indicado en un directorio nuevo de la tienda.",
+  inputSchema: {
+    type: "object",
+    properties: { profile: { type: "string", enum: [catalogue.preview.profile] } },
+    required: ["profile"],
+    additionalProperties: false,
+  },
+  annotations: { ...annotations, readOnlyHint: false },
+};
+
 function data(result: Record<string, unknown>) {
   return {
     structuredContent: result,
@@ -35,19 +63,40 @@ function data(result: Record<string, unknown>) {
 interface LaunchOptions {
   projectDirectory: string;
   webhookUrl?: string;
+  install?: boolean;
 }
 
 export function createDiagnosticServer(options: LaunchOptions): Server {
   const webhook = options.webhookUrl === undefined ? undefined : canonicalWebhookUrl(options.webhookUrl);
   if (options.webhookUrl !== undefined && webhook === undefined) throw new Error("Invalid webhook endpoint");
   const diagnose = diagnoseInstallation(options.projectDirectory);
+  const installerEnabled = options.install === true;
+  const applyTemplate = installerEnabled ? bindTemplate(options.projectDirectory) : undefined;
   const server = new Server({ name: "pagaqr-mcp", version: "1.0.0" }, { capabilities: { tools: {} } });
   server.setRequestHandler("tools/list", () => {
-    return { tools };
+    return { tools: installerEnabled ? [...tools, captureTool, catalogueTool, templateTool] : tools };
   });
   server.setRequestHandler("tools/call", ({ params }) => {
+    if (applyTemplate && params.name === "apply_installation_template") {
+      const args = params.arguments ?? {};
+      if (Object.keys(args).length !== 1 || args["profile"] !== catalogue.preview.profile) {
+        return { ...data({ error: "invalid_profile" }), isError: true };
+      }
+      const status = applyTemplate();
+      if (status !== "prepared") return { ...data({ error: status }), isError: true };
+      return data({ status, directory: TEMPLATE_DIRECTORY, checkout: catalogue.preview.checkout });
+    }
     if (Object.keys(params.arguments ?? {}).length > 0) {
       return { ...data({ error: "arguments_not_allowed" }), isError: true };
+    }
+    if (installerEnabled && params.name === "installation_catalog") return data(catalogue);
+    if (installerEnabled && params.name === "local_key_capture") {
+      return data({
+        status: "terminal_required",
+        command: "pagaqr-capture",
+        instruction:
+          "Ejecuta el comando en la raíz de la tienda. Escribe el valor en la terminal local con entrada oculta.",
+      });
     }
     switch (params.name) {
       case "diagnose_installation":

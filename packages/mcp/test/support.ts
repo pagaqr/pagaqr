@@ -86,6 +86,8 @@ export async function requestMcp(
     installedRoot?: string;
     launchDirectory?: string;
     useCwd?: boolean;
+    installer?: boolean;
+    templateWrite?: boolean;
   } = {},
 ) {
   const cwd = options.launchDirectory ?? project;
@@ -94,11 +96,13 @@ export async function requestMcp(
     [
       "--permission",
       `--allow-fs-read=${project}`,
+      ...(options.templateWrite ? [`--allow-fs-write=${project}`] : []),
       ...(cwd === project ? [] : [`--allow-fs-read=${cwd}`]),
       `--allow-fs-read=${options.installedRoot ?? PACKAGE}`,
       `--allow-fs-read=${join(WORKSPACE, "node_modules")}`,
       entry,
       ...(options.useCwd ? [] : ["--project", project]),
+      ...(options.installer ? ["--install"] : []),
       ...(options.webhookUrl ? ["--webhook-url", options.webhookUrl] : []),
     ],
     {

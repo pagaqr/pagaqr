@@ -55,6 +55,11 @@ test("runs the diagnostic tools from the installed standalone MCP", async () => 
   const installed = install(consumer.path);
   const shim = process.platform === "win32" ? "pagaqr-mcp.cmd" : "pagaqr-mcp";
   expect(existsSync(join(consumer.path, "node_modules", ".bin", shim))).toBe(true);
+  const captureShim = process.platform === "win32" ? "pagaqr-capture.cmd" : "pagaqr-capture";
+  expect(existsSync(join(consumer.path, "node_modules", ".bin", captureShim))).toBe(true);
+  expect(launchError(join(installed, "dist/capture-cli.js"), [])).toBe(
+    "Abre una terminal local interactiva para capturar.\n",
+  );
   expect(existsSync(join(consumer.path, "node_modules", "pagaqr"))).toBe(false);
   expect(manifest(installed)).toMatchObject({ name: "@pagaqr/mcp", bin: { "pagaqr-mcp": "./" + BIN } });
   expect(manifest(installed).peerDependencies?.["pagaqr"]).toBeUndefined();

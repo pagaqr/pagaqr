@@ -37,7 +37,12 @@ function readManifest(path: string, boundary: string, allowPackageDirectoryLink:
     const fd = openSync(resolved, flags);
     try {
       const info = fstatSync(fd);
-      if (!info.isFile() || info.size > MAX_MANIFEST_BYTES) return UNAVAILABLE;
+      if (
+        !info.isFile() ||
+        (!allowPackageDirectoryLink && info.nlink !== 1) ||
+        info.size > MAX_MANIFEST_BYTES
+      )
+        return UNAVAILABLE;
       const buffer = Buffer.alloc(info.size + 1);
       const size = readSync(fd, buffer, 0, buffer.length, 0);
       if (size !== info.size) return UNAVAILABLE;
@@ -51,8 +56,12 @@ function readManifest(path: string, boundary: string, allowPackageDirectoryLink:
   }
 }
 
+export function readProjectManifest(root: string): Metadata {
+  return readManifest(join(root, "package.json"), root, false);
+}
+
 function report(root: string) {
-  const project = readManifest(join(root, "package.json"), root, false);
+  const project = readProjectManifest(root);
   if (project.status !== "found") return { project: project.status, packages: [] };
   const modules = join(root, "node_modules");
   const packages = PACKAGES.flatMap((name) => {
