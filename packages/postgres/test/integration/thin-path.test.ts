@@ -1,5 +1,5 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import { centavos, type Centavos, type OrderId, type OrderSnapshot } from "pagaqr";
+import { createSafeLogger, centavos, type Centavos, type OrderId, type OrderSnapshot } from "pagaqr";
 import { createNoticeHandler } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
@@ -51,6 +51,7 @@ async function arrange(orderTotal: number) {
   if (charge.kind !== "created") throw new Error("charge not created");
   await persistence.recordChargeIssued({ attemptId: reserved.attempt.attemptId, chargeId: charge.chargeId });
   const handler = createNoticeHandler({
+    logger: createSafeLogger(() => undefined),
     verifyNotice: createNoticeVerifier([mock.webhookSecret]),
     gateway,
     persistence,
@@ -89,6 +90,7 @@ test("never confirms a cancelled order", async () => {
   });
   const cancelled = { orderId: ORDER, version: 1, total: money(15000), cancelled: true };
   const handler = createNoticeHandler({
+    logger: createSafeLogger(() => undefined),
     verifyNotice: createNoticeVerifier([mock.webhookSecret]),
     gateway,
     persistence,
@@ -151,6 +153,7 @@ test("answers 401 to a bad signature without touching the database", async () =>
     bankAccountId: mock.bankAccountId,
   });
   const handler = createNoticeHandler({
+    logger: createSafeLogger(() => undefined),
     verifyNotice: createNoticeVerifier([mock.webhookSecret]),
     gateway,
     persistence: spied,

@@ -1,10 +1,16 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import { centavosSinValidar, type LoggerPort, type OrderId, type OrderSnapshot } from "pagaqr";
-import { createNoticeHandler } from "pagaqr/app";
+import {
+  centavosSinValidar,
+  createSafeLogger,
+  type OrderId,
+  type OrderSnapshot,
+  type SafeLogEntry,
+} from "pagaqr";
+import { createNoticeHandler, type NoticeHandlerDeps } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
 
@@ -33,10 +39,7 @@ function sign(secret: string, id: string, body: string) {
   return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` };
 }
 
-interface LoggedEvent {
-  readonly name: string;
-  readonly fields: Readonly<Record<string, string | number | boolean>>;
-}
+const digest = (id: string) => createHash("sha256").update(id).digest("hex");
 
 async function arrange() {
   const persistence = createPostgresPersistence(db.pool);
@@ -51,8 +54,8 @@ async function arrange() {
       };
     },
   });
-  const logged: LoggedEvent[] = [];
-  const logger: LoggerPort = { event: (name, fields) => logged.push({ name, fields }) };
+  const logged: SafeLogEntry[] = [];
+  const logger = createSafeLogger((entry) => logged.push(entry));
   const gateway = createPeyGateway({
     baseUrl: mock.baseUrl,
     apiKey: mock.apiKey,
@@ -78,7 +81,7 @@ async function arrange() {
   });
   if (charge.kind !== "created") throw new Error("charge not created");
   await persistence.recordChargeIssued({ attemptId: reserved.attempt.attemptId, chargeId: charge.chargeId });
-  const handler = createNoticeHandler({
+  const handlerOptions: NoticeHandlerDeps = {
     verifyNotice: createNoticeVerifier([mock.webhookSecret]),
     gateway,
     persistence: counted,
@@ -86,10 +89,11 @@ async function arrange() {
     store: { bankAccountId: mock.bankAccountId, apiKeyId: mock.apiKeyId },
     clock: { now: () => new Date() },
     logger,
-  });
+  };
+  const handler = createNoticeHandler(handlerOptions);
   const send = (body: string, headers: Readonly<Record<string, string>>) =>
     handler({ rawBody: new TextEncoder().encode(body), headers });
-  return { send, calls, logged, chargeId: charge.chargeId };
+  return { send, calls, logged, chargeId: charge.chargeId, handlerOptions };
 }
 
 const recorded = async () =>
@@ -117,7 +121,7 @@ test("rejects a bad signature without touching the persistence and logs a securi
   calls.length = 0;
   expect(await send(`${paid.body} `, paid.headers)).toEqual({ status: 401 });
   expect(calls).toEqual([]);
-  expect(logged).toEqual([{ name: "notice_signature_invalid", fields: {} }]);
+  expect(logged).toEqual([{ event: "notice_signature_invalid", fields: {} }]);
 });
 
 test("refuses an oversized notice before touching anything", async () => {
@@ -126,7 +130,7 @@ test("refuses an oversized notice before touching anything", async () => {
   const big = "x".repeat(65_537);
   expect(await send(big, sign(mock.webhookSecret, "msg_big", big))).toEqual({ status: 413 });
   expect(calls).toEqual([]);
-  expect(logged).toEqual([{ name: "notice_too_large", fields: {} }]);
+  expect(logged).toEqual([{ event: "notice_too_large", fields: {} }]);
 });
 
 test("records an authentic notice it cannot settle and answers 200", async () => {
@@ -138,8 +142,8 @@ test("records an authentic notice it cannot settle and answers 200", async () =>
   expect(await recorded()).toEqual(["msg_unknown"]);
   expect(calls).toEqual(["recordNotice", "recordNotice"]);
   expect(logged).toEqual([
-    { name: "notice_unrecognized", fields: { eventId: "msg_unknown" } },
-    { name: "notice_unrecognized", fields: { eventId: "msg_unknown" } },
+    { event: "notice_unrecognized", fields: { eventIdHash: digest("msg_unknown") } },
+    { event: "notice_unrecognized", fields: { eventIdHash: digest("msg_unknown") } },
   ]);
   const attempts = await db.pool.query<{ state: string }>("SELECT state FROM pagaqr_attempts");
   expect(attempts.rows).toEqual([{ state: "charge_issued" }]);
@@ -157,5 +161,15 @@ test("records a notice for a charge this store does not know and answers 200", a
   });
   expect(await send(foreign, sign(mock.webhookSecret, "msg_foreign", foreign))).toEqual({ status: 200 });
   expect(await recorded()).toEqual(["msg_foreign"]);
-  expect(logged).toEqual([{ name: "notice_unmatched", fields: { eventId: "msg_foreign" } }]);
+  expect(logged).toEqual([{ event: "notice_unmatched", fields: { eventIdHash: digest("msg_foreign") } }]);
+});
+
+test("keeps the validated logger when notice handler options change", async () => {
+  const { send, logged, handlerOptions } = await arrange();
+  const event = vi.fn();
+  Object.assign(handlerOptions, { logger: { event } });
+  const id = "msg-bound-logger";
+  expect(await send(UNKNOWN, sign(mock.webhookSecret, id, UNKNOWN))).toEqual({ status: 200 });
+  expect(event).not.toHaveBeenCalled();
+  expect(logged).toEqual([{ event: "notice_unrecognized", fields: { eventIdHash: digest(id) } }]);
 });

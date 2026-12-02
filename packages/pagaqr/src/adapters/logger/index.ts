@@ -1,13 +1,16 @@
 import { createHash } from "node:crypto";
-import type { LoggerPort } from "../../ports/outbound.js";
+import type { DiagnosticLoggerPort } from "../../ports/diagnostics.js";
 
 export interface SafeLogEntry {
   readonly event: string;
   readonly fields: Readonly<Record<string, string>>;
 }
 
-export interface SafeLogger extends LoggerPort {
-  error(cause: unknown): void;
+const SAFE_LOGGER: unique symbol = Symbol("pagaqr.safeLogger");
+const issuedLoggers = new WeakSet<object>();
+
+export interface SafeLogger extends DiagnosticLoggerPort {
+  readonly [SAFE_LOGGER]: true;
 }
 
 const ERROR_NAMES = new Set([
@@ -50,11 +53,22 @@ const fieldsByEvent = new Map<string, readonly (keyof typeof fieldsByName)[]>([
   ["notice_unmatched", ["eventId"]],
   ["push_limit", ["phone"]],
   ["multiple_phones_in_session", ["phone"]],
+  ["reconcile_listing_unavailable", []],
   ["sdk_error", ["errorName"]],
 ]);
 
-export function createSafeLogger(write: (entry: SafeLogEntry) => void): SafeLogger {
-  const event: LoggerPort["event"] = (name, fields) => {
+export function assertSafeLogger(logger: unknown): asserts logger is SafeLogger {
+  if (typeof logger !== "object" || logger === null || !issuedLoggers.has(logger)) {
+    throw new TypeError("logger is required and must come from createSafeLogger");
+  }
+}
+
+/** The destination may write synchronously or return a promise. Its result is ignored. */
+export function createSafeLogger(destination: (entry: SafeLogEntry) => unknown): SafeLogger {
+  const write = (entry: SafeLogEntry) => {
+    void Promise.resolve(destination(entry)).catch(() => undefined);
+  };
+  const event: DiagnosticLoggerPort["event"] = (name, fields) => {
     const allowed = fieldsByEvent.get(name);
     if (!allowed) return;
     const safeFields: Record<string, string> = {};
@@ -65,12 +79,25 @@ export function createSafeLogger(write: (entry: SafeLogEntry) => void): SafeLogg
       const encoded = encode(value);
       if (encoded !== undefined) safeFields[output] = encoded;
     }
-    write({ event: name, fields: safeFields });
+    try {
+      write({ event: name, fields: safeFields });
+    } catch {
+      // A failed log destination cannot change a payment outcome.
+    }
   };
-  return {
+  const logger: SafeLogger = Object.freeze({
+    [SAFE_LOGGER]: true as const,
     event,
-    error(cause) {
-      event("sdk_error", { errorName: cause instanceof Error ? cause.name : "Error" });
+    error(cause: unknown) {
+      let name = "Error";
+      try {
+        if (cause instanceof Error) name = cause.name;
+      } catch {
+        // A custom error accessor cannot replace the safety response.
+      }
+      event("sdk_error", { errorName: name });
     },
-  };
+  });
+  issuedLoggers.add(logger);
+  return logger;
 }

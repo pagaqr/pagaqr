@@ -1,13 +1,22 @@
+import { createHash, createHmac } from "node:crypto";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import { centavosSinValidar, type LoggerPort, type OrderId, type OrderSnapshot } from "pagaqr";
+import {
+  centavosSinValidar,
+  createSafeLogger,
+  type OrderId,
+  type OrderSnapshot,
+  type SafeLogEntry,
+  type SafeLogger,
+} from "pagaqr";
 import { createPagaqr } from "pagaqr/app";
 import * as fetchSdk from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createInstanceQrStore } from "../../../pagaqr/src/adapters/fetch/qr-store.js";
 import { createInstancePhoneCounter } from "../../../pagaqr/src/adapters/fetch/session-phones.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
+import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 
 const ORIGIN = "https://shop.example.test";
 const ORDER = "order-1";
@@ -17,11 +26,13 @@ const SESSION = "synthetic-session";
 let db: IsolatedDatabase | undefined;
 let mock: PeyMock | undefined;
 let nowMs: number;
+const startupOffsets = new Set<number>();
 let events: { name: string; fields: Readonly<Record<string, string | number | boolean>> }[];
 
 beforeEach(async () => {
   nowMs = Date.parse("2026-12-02T12:00:00Z");
   events = [];
+  startupOffsets.clear();
   db = await isolatedDatabase();
   await migrate(db.pool);
   mock = await startPeyMock({ clock: () => nowMs });
@@ -42,26 +53,36 @@ function gatewayMock() {
   return mock;
 }
 
+function operationRequests() {
+  return gatewayMock()
+    .requests()
+    .filter((_request, index) => !startupOffsets.has(index));
+}
+
 function order(id: string, version = 1): OrderSnapshot {
   return { orderId: id as OrderId, version, total: centavosSinValidar(15000), cancelled: false };
 }
 
-function setup(
+async function setup(
   overrides: Partial<fetchSdk.FetchRoutesOptions> = {},
   snapshots = new Map([ORDER, OTHER].map((id) => [id, order(id)])),
-  settings: { chargesEnabled?: boolean; transport?: typeof fetch } = {},
+  settings: { chargesEnabled?: boolean; transport?: typeof fetch; sdkLogger?: SafeLogger } = {},
 ) {
   expect(typeof fetchSdk.createFetchRoutes).toBe("function");
   const pey = gatewayMock();
   if (!db) throw new Error("The database fixture was not opened");
-  const logger: LoggerPort = { event: (name, fields) => events.push({ name, fields }) };
+  const logger =
+    settings.sdkLogger ?? createSafeLogger(({ event, fields }) => events.push({ name: event, fields }));
   const clock = { now: () => new Date(nowMs) };
-  const pagaqr = createPagaqr({
+  const startupOffset = pey.requests().length;
+  const pagaqr = await createPagaqr({
+    startup: fixtureStartup(pey),
     config: {
       environment: "test",
       gatewayBaseUrl: pey.baseUrl,
       webhookSecrets: [pey.webhookSecret],
       bankAccountId: pey.bankAccountId,
+      approvedClabe: MOCK_APPROVED_CLABE,
       qrExpirationSeconds: 600,
       pushExpirationSeconds: 600,
     },
@@ -80,6 +101,10 @@ function setup(
     phoneKeySecret: "synthetic-phone-hmac-fixture-key-1234567890",
     limits: { chargesEnabled: settings.chargesEnabled ?? true },
   });
+  expect(pey.requests().slice(startupOffset)).toEqual([
+    { method: "GET", path: "/bank-account/" + pey.bankAccountId },
+  ]);
+  startupOffsets.add(startupOffset);
   const routes = fetchSdk.createFetchRoutes(pagaqr, {
     storeOrigin: ORIGIN,
     authorizeOrderAccess: () => ({ sessionId: SESSION }),
@@ -101,28 +126,28 @@ function chargeRequest(body: unknown = QR_CHARGE, origin: string | null = ORIGIN
 }
 
 test("rejects a charge without the store origin", async () => {
-  const response = await setup().charge(chargeRequest(QR_CHARGE, null));
+  const response = await (await setup()).charge(chargeRequest(QR_CHARGE, null));
   expect(response.status).toBe(403);
-  expect(gatewayMock().requests()).toEqual([]);
+  expect(operationRequests()).toEqual([]);
 });
 
 test("accepts only POST from the exact store origin", async () => {
-  const routes = setup();
+  const routes = await setup();
   const wrongMethod = await routes.charge(chargeRequest(QR_CHARGE, ORIGIN, "GET"));
   expect(wrongMethod.status).toBe(405);
   expect(wrongMethod.headers.get("Allow")).toBe("POST");
   for (const origin of ["https://another.example.test", ORIGIN + ".evil.example.test", "null"]) {
     expect((await routes.charge(chargeRequest(QR_CHARGE, origin))).status).toBe(403);
   }
-  expect(gatewayMock().requests()).toEqual([]);
+  expect(operationRequests()).toEqual([]);
   const accepted = await routes.charge(chargeRequest());
   expect(accepted.status).toBe(201);
   expect(await accepted.json()).toMatchObject({ kind: "qr" });
-  expect(gatewayMock().requests()).toEqual([{ method: "POST", path: "/codi/qr", amountLiteral: "150.00" }]);
+  expect(operationRequests()).toEqual([{ method: "POST", path: "/codi/qr", amountLiteral: "150.00" }]);
 });
 
 test("rejects the amount and unknown fields before the gateway", async () => {
-  const routes = setup();
+  const routes = await setup();
   for (const body of [
     { ...QR_CHARGE, amount: 100 },
     { ...QR_CHARGE, arbitrary: true },
@@ -143,7 +168,7 @@ test("rejects the amount and unknown fields before the gateway", async () => {
     );
     expect(response.status).toBe(400);
   }
-  expect(gatewayMock().requests()).toEqual([]);
+  expect(operationRequests()).toEqual([]);
 });
 
 function query(kind: "status" | "qr" = "status", method = "GET") {
@@ -152,7 +177,7 @@ function query(kind: "status" | "qr" = "status", method = "GET") {
 
 test("keeps unauthorized orders indistinguishable from missing orders", async () => {
   let otherAuthorized = false;
-  const routes = setup({
+  const routes = await setup({
     authorizeOrderAccess: (_request, orderId) =>
       orderId !== OTHER || otherAuthorized ? { sessionId: SESSION } : false,
   });
@@ -161,7 +186,7 @@ test("keeps unauthorized orders indistinguishable from missing orders", async ()
   expect(deniedCharge.status).toBe(404);
   expect(missingCharge.status).toBe(404);
   expect(await deniedCharge.text()).toBe(await missingCharge.text());
-  expect(gatewayMock().requests()).toEqual([]);
+  expect(operationRequests()).toEqual([]);
 
   expect(typeof routes.status).toBe("function");
   otherAuthorized = true;
@@ -176,24 +201,24 @@ test("keeps unauthorized orders indistinguishable from missing orders", async ()
   expect(await (await routes.status(query(), " ")).json()).toEqual({ error: "order_not_found" });
 
   expect((await routes.charge(chargeRequest())).status).toBe(201);
-  const reads = gatewayMock().requests();
+  const reads = operationRequests();
   expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "charge_issued" });
   const post = await routes.status(query("status", "POST"), ORDER);
   expect(post.status).toBe(405);
   expect(post.headers.get("Allow")).toBe("GET");
-  expect(gatewayMock().requests()).toEqual(reads);
+  expect(operationRequests()).toEqual(reads);
 });
 
-test("requires the store authorization callback when building the routes", () => {
-  expect(() =>
+test("requires the store authorization callback when building the routes", async () => {
+  await expect(
     setup({ authorizeOrderAccess: undefined as unknown as fetchSdk.AuthorizeOrderAccess }),
-  ).toThrow("authorizeOrderAccess is required");
+  ).rejects.toThrow("authorizeOrderAccess is required");
 });
 
 test("marks successful and unsuccessful responses private and uncached", async () => {
-  const routes = setup();
-  const withoutAccess = setup({ authorizeOrderAccess: () => false });
-  const broken = setup({
+  const routes = await setup();
+  const withoutAccess = await setup({ authorizeOrderAccess: () => false });
+  const broken = await setup({
     authorizeOrderAccess: () => {
       throw new Error("private fixture error");
     },
@@ -227,7 +252,7 @@ test("serves the PNG returned by the gateway through the authenticated route", a
       body: JSON.stringify({ id: "fixture-i1", qrString: "alternative text", qrImage: VENDOR_PNG }),
     },
   ]);
-  const routes = setup();
+  const routes = await setup();
   const charge = await routes.charge(chargeRequest());
   expect(charge.status).toBe(201);
   const result: unknown = await charge.json();
@@ -236,18 +261,18 @@ test("serves the PNG returned by the gateway through the authenticated route", a
   expect(result).not.toHaveProperty("chargeId");
 
   expect(typeof routes.qr).toBe("function");
-  const requests = gatewayMock().requests();
+  const requests = operationRequests();
   const image = await routes.qr(query("qr"), ORDER);
   expect(image.status).toBe(200);
   expect(image.headers.get("Content-Type")).toBe("image/png");
   expect(image.headers.get("Cache-Control")).toBe("private, no-store");
   expect(image.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(Buffer.from(await image.arrayBuffer())).toEqual(Buffer.from(VENDOR_PNG, "base64"));
-  expect(gatewayMock().requests()).toEqual(requests);
+  expect(operationRequests()).toEqual(requests);
 });
 
 test("draws distinct PNGs from distinct gateway payloads", async () => {
-  const routes = setup();
+  const routes = await setup();
   // The plain-text image is never served; the safe payload is still renderable.
   gatewayMock().script("POST", "/codi/qr", [
     {
@@ -278,8 +303,8 @@ test("draws distinct PNGs from distinct gateway payloads", async () => {
 
 async function replaceQr(advanceMs: number) {
   const snapshots = new Map([[ORDER, order(ORDER)]]);
-  const previous = setup({}, snapshots);
-  const fresh = setup({}, snapshots);
+  const previous = await setup({}, snapshots);
+  const fresh = await setup({}, snapshots);
   expect((await previous.charge(chargeRequest())).status).toBe(201);
   expect((await previous.qr(query("qr"), ORDER)).status).toBe(200);
   snapshots.set(ORDER, order(ORDER, 2));
@@ -297,9 +322,13 @@ test("matches the replacement QR even when attempts share a creation timestamp",
   await replaceQr(0);
 });
 
+test("keeps the replacement QR when the clock moves backwards", async () => {
+  await replaceQr(-1);
+});
+
 test("uses the same QR response for unauthorized, absent and expired images", async () => {
   let allowed = true;
-  const routes = setup({
+  const routes = await setup({
     authorizeOrderAccess: (_request, orderId) =>
       !allowed && orderId === ORDER ? false : { sessionId: SESSION },
   });
@@ -323,7 +352,7 @@ test("uses the same QR response for unauthorized, absent and expired images", as
 test("reports the fourth distinct phone and keeps sessions separate", async () => {
   const names = ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "b1"];
   const snapshots = new Map(names.map((id) => [id, order(id)]));
-  const routes = setup(
+  const routes = await setup(
     {
       authorizeOrderAccess: (_request, orderId) => ({
         sessionId: orderId.startsWith("b") ? "session-b" : "session-a",
@@ -364,7 +393,7 @@ test("reports the fourth distinct phone and keeps sessions separate", async () =
 
 test("passes the verified session to the supplied phone counter", async () => {
   const observed: fetchSdk.SessionPhoneObservation[] = [];
-  const routes = setup({
+  const routes = await setup({
     authorizeOrderAccess: () => ({ sessionId: "verified-session" }),
     phoneSessions: {
       observe: (input) => {
@@ -381,7 +410,7 @@ test("passes the verified session to the supplied phone counter", async () => {
 });
 
 test("rejects a large cloned body while its other branch stays open", async () => {
-  const routes = setup();
+  const routes = await setup();
   let control: ReadableStreamDefaultController<Uint8Array> | undefined;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -404,7 +433,7 @@ test("rejects a large cloned body while its other branch stays open", async () =
     });
     const response = await Promise.race([charge, timeout]);
     expect(response?.status).toBe(400);
-    expect(gatewayMock().requests()).toEqual([]);
+    expect(operationRequests()).toEqual([]);
   } finally {
     clearTimeout(timer);
     control?.close();
@@ -414,7 +443,7 @@ test("rejects a large cloned body while its other branch stays open", async () =
 });
 
 test("accepts a valid charge body at the byte limit", async () => {
-  const routes = setup();
+  const routes = await setup();
   const request = new Request(ORIGIN + "/api/pagaqr/charge", {
     method: "POST",
     headers: { Origin: ORIGIN },
@@ -424,7 +453,7 @@ test("accepts a valid charge body at the byte limit", async () => {
 });
 
 test("conceals a missing order when the store is paused", async () => {
-  const routes = setup(
+  const routes = await setup(
     { authorizeOrderAccess: (_request, id) => (id === OTHER ? false : { sessionId: SESSION }) },
     undefined,
     {
@@ -436,15 +465,15 @@ test("conceals a missing order when the store is paused", async () => {
   expect(denied.status).toBe(404);
   expect(absent.status).toBe(404);
   expect(await denied.text()).toBe(await absent.text());
-  expect(gatewayMock().requests()).toEqual([]);
+  expect(operationRequests()).toEqual([]);
 });
 
 test("does not charge an existing order while paused", async () => {
-  const routes = setup({}, undefined, { chargesEnabled: false });
+  const routes = await setup({}, undefined, { chargesEnabled: false });
   const response = await routes.charge(chargeRequest());
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ error: "charges_disabled" });
-  expect(gatewayMock().requests()).toEqual([]);
+  expect(operationRequests()).toEqual([]);
 });
 
 test("renders the payload when the provider PNG has a damaged chunk", async () => {
@@ -461,7 +490,7 @@ test("renders the payload when the provider PNG has a damaged chunk", async () =
       }),
     },
   ]);
-  const routes = setup();
+  const routes = await setup();
   expect((await routes.charge(chargeRequest())).status).toBe(201);
   const response = await routes.qr(query("qr"), ORDER);
   expect(response.status).toBe(200);
@@ -477,14 +506,14 @@ test("keeps the new QR when the earlier provider response arrives last", async (
   let first = true;
   const transport: typeof fetch = async (request, options) => {
     const response = await fetch(request, options);
-    if (first) {
+    if (first && options?.method === "POST") {
       first = false;
       received.resolve();
       await release.promise;
     }
     return response;
   };
-  const routes = setup({}, snapshots, { transport });
+  const routes = await setup({}, snapshots, { transport });
   const oldCharge = routes.charge(chargeRequest());
   try {
     await received.promise;
@@ -501,7 +530,7 @@ test("keeps the new QR when the earlier provider response arrives last", async (
 test("does not send a QR that expires while it is being resolved", async () => {
   let material: fetchSdk.FetchQrMaterial | undefined;
   let checks = 0;
-  const routes = setup({
+  const routes = await setup({
     clock: { now: () => new Date(nowMs + (checks++ === 0 ? 0 : 600_000)) },
     qrStore: {
       put: (_orderId, value) => {
@@ -517,10 +546,10 @@ test("does not send a QR that expires while it is being resolved", async () => {
 });
 
 test("covers routing and QR failures without storing or disclosing invalid data", async () => {
-  expect(() => setup({ storeOrigin: ORIGIN + "/page" })).toThrow("storeOrigin must be");
-  expect(() => setup({ logger: undefined as unknown as LoggerPort })).toThrow("logger is required");
+  await expect(setup({ storeOrigin: ORIGIN + "/page" })).rejects.toThrow("storeOrigin must be");
+  await expect(setup({ logger: undefined as unknown as SafeLogger })).rejects.toThrow("logger is required");
   let stored = false;
-  const routes = setup({
+  const routes = await setup({
     qrStore: {
       put: () => {
         stored = true;
@@ -548,7 +577,7 @@ test("covers routing and QR failures without storing or disclosing invalid data"
 test("never serves a stored QR after payment", async () => {
   // Standard Webhooks validates freshness against the host clock.
   nowMs = Date.now();
-  const routes = setup();
+  const routes = await setup();
   expect((await routes.charge(chargeRequest())).status).toBe(201);
   const [charge] = gatewayMock().creations();
   if (!charge) throw new Error("Expected a synthetic charge");
@@ -583,4 +612,169 @@ test("bounds the local QR and phone session stores", async () => {
   expect(await phones.observe({ sessionId: "session-0", phone: "5511110005", observedAtMs: nowMs })).toBe(
     true,
   );
+});
+
+test("emits every security event through the store logger", async () => {
+  nowMs = Date.now();
+  const entries: SafeLogEntry[] = [];
+  const logger = createSafeLogger((entry) => entries.push(entry));
+  const orders = new Map(["event-a", "event-b", "event-c", "event-d"].map((id) => [id, order(id)]));
+  const mock = gatewayMock();
+  const phone = "5511223300";
+  const traps = [mock.apiKey, mock.webhookSecret, MOCK_APPROVED_CLABE, phone];
+  let failAuthorization = false;
+  const routes = await setup(
+    {
+      logger,
+      authorizeOrderAccess: () => {
+        if (failAuthorization) throw new TypeError(mock.apiKey);
+        return { sessionId: SESSION };
+      },
+    },
+    orders,
+    { sdkLogger: logger },
+  );
+  const key = Buffer.from(mock.webhookSecret.slice("whsec_".length), "base64");
+  const send = (id: string, body: string, signed = body) => {
+    const timestamp = String(Math.floor(nowMs / 1000));
+    const signature = createHmac("sha256", key).update(`${id}.${timestamp}.${signed}`).digest("base64");
+    return routes.pagaqr.handlePaymentNotice({
+      rawBody: new TextEncoder().encode(body),
+      headers: {
+        "webhook-id": id,
+        "webhook-signature": "v1," + signature,
+        "webhook-timestamp": timestamp,
+        authorization: `Bearer ${mock.apiKey}`,
+      },
+    });
+  };
+  const digest = (id: string) => createHash("sha256").update(id).digest("hex");
+  const consoleWrites = [
+    vi.spyOn(console, "error").mockImplementation(() => undefined),
+    vi.spyOn(console, "log").mockImplementation(() => undefined),
+    vi.spyOn(console, "warn").mockImplementation(() => undefined),
+    vi.spyOn(console, "info").mockImplementation(() => undefined),
+  ];
+  try {
+    const unknown = JSON.stringify({ type: "unrecognized-fixture", diagnostics: traps });
+    expect(await send("msg-invalid", unknown + " ", unknown)).toMatchObject({ status: 401 });
+    expect(await send("msg-unknown", unknown)).toMatchObject({ status: 200 });
+    const unmatched = JSON.stringify({
+      type: "codi.qr.payment_received",
+      transactionId: "missing-fixture-tx",
+      codiQrId: "missing-fixture-qr",
+      apiKeyId: mock.apiKeyId,
+      bankAccountId: mock.bankAccountId,
+      amount: 150,
+      diagnostics: traps,
+    });
+    expect(await send("msg-unmatched", unmatched)).toMatchObject({ status: 200 });
+
+    for (const [index, orderId] of Array.from(orders.keys()).entries()) {
+      expect(
+        (
+          await routes.charge(
+            chargeRequest({
+              orderId,
+              channel: "push",
+              phone: `551122330${index}`,
+            }),
+          )
+        ).status,
+      ).toBe(202);
+    }
+    mock.script("GET", "/transaction/bank-account/" + mock.bankAccountId, [{ kind: "respond", status: 503 }]);
+    expect(await routes.pagaqr.reconcile({})).toHaveLength(4);
+    failAuthorization = true;
+    expect((await routes.status(query(), "event-a")).status).toBe(503);
+    expect(entries).toEqual([
+      { event: "notice_signature_invalid", fields: {} },
+      { event: "notice_unrecognized", fields: { eventIdHash: digest("msg-unknown") } },
+      { event: "notice_unmatched", fields: { eventIdHash: digest("msg-unmatched") } },
+      { event: "multiple_phones_in_session", fields: {} },
+      { event: "reconcile_listing_unavailable", fields: {} },
+      { event: "sdk_error", fields: { errorName: "TypeError" } },
+    ]);
+    expect(JSON.stringify(entries)).not.toContain(unknown);
+    expect(JSON.stringify(entries)).not.toContain(unmatched);
+    for (const trap of traps) expect(JSON.stringify(entries)).not.toContain(trap);
+    for (const output of consoleWrites) expect(output).not.toHaveBeenCalled();
+  } finally {
+    for (const output of consoleWrites) output.mockRestore();
+  }
+});
+
+test("rejects an unfiltered logger before exposing Fetch routes", async () => {
+  const logger = { event: () => undefined } as unknown as SafeLogger;
+  await expect(setup({ logger })).rejects.toThrow(/createSafeLogger/);
+});
+
+test("preserves the HTTP safety response when the log destination fails", async () => {
+  const logger = createSafeLogger(() => {
+    throw new Error("private output failure");
+  });
+  const routes = await setup({
+    logger,
+    authorizeOrderAccess: () => {
+      throw new TypeError("private authorization failure");
+    },
+  });
+  const response = routes.status(query(), ORDER);
+  await expect(response).resolves.toMatchObject({ status: 503 });
+  expect(await (await response).json()).toEqual({ error: "unavailable" });
+});
+
+test("rejects a copied logger with an unfiltered event method", async () => {
+  const filtered = createSafeLogger(() => undefined);
+  const logger = { ...filtered, event: () => undefined };
+  await expect(setup({ logger })).rejects.toThrow(/createSafeLogger/);
+});
+
+test("accepts an intact SDK logger when wiring routes", async () => {
+  const logger = createSafeLogger(() => undefined);
+  await expect(setup({ logger }, undefined, { sdkLogger: logger })).resolves.toHaveProperty(
+    "charge",
+    expect.any(Function),
+  );
+});
+
+test("handles an async destination rejection without replacing the HTTP error", async () => {
+  const destination = Promise.withResolvers<void>();
+  const handled = vi.spyOn(destination.promise, "catch");
+  const logger = createSafeLogger(() => {
+    destination.reject(new Error("private async output failure"));
+    return destination.promise;
+  });
+  const routes = await setup({
+    logger,
+    authorizeOrderAccess: () => {
+      throw new TypeError("private authorization failure");
+    },
+  });
+  try {
+    await expect(routes.status(query(), ORDER)).resolves.toMatchObject({ status: 503 });
+    expect(handled).toHaveBeenCalledTimes(1);
+  } finally {
+    destination.resolve();
+    await Promise.allSettled([destination.promise]);
+    handled.mockRestore();
+  }
+});
+
+test("preserves the HTTP error if reading an error name throws", async () => {
+  const entries: SafeLogEntry[] = [];
+  const logger = createSafeLogger((entry) => entries.push(entry));
+  const error = Object.defineProperty(new Error("private cause"), "name", {
+    get() {
+      throw new Error("private getter failure");
+    },
+  });
+  const routes = await setup({
+    logger,
+    authorizeOrderAccess: () => {
+      throw error;
+    },
+  });
+  await expect(routes.status(query(), ORDER)).resolves.toMatchObject({ status: 503 });
+  expect(entries).toEqual([{ event: "sdk_error", fields: { errorName: "Error" } }]);
 });

@@ -3,6 +3,7 @@ import type {
   ChargeAttempt,
   ClockPort,
   GatewayTransaction,
+  LoggerPort,
   OrderId,
   OrderSnapshotPort,
   PaymentGatewayPort,
@@ -24,6 +25,7 @@ export interface ReconcilerDeps {
   readonly orders: OrderSnapshotPort;
   readonly store: StoreAccount;
   readonly clock: ClockPort;
+  readonly logger: LoggerPort;
 }
 
 interface Page {
@@ -48,7 +50,10 @@ export function createReconciler(deps: ReconcilerDeps) {
         bankAccountId: deps.store.bankAccountId,
         ...(cursor === undefined ? {} : { cursor }),
       });
-      if (!page) break;
+      if (!page) {
+        deps.logger.event("reconcile_listing_unavailable", {});
+        break;
+      }
       pages.push(page);
       if (page.nextCursor === null || seen.has(page.nextCursor)) break;
       seen.add(page.nextCursor);

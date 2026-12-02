@@ -1,11 +1,12 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import { centavosSinValidar, type LoggerPort, type OrderId, type OrderSnapshot } from "pagaqr";
+import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot } from "pagaqr";
 import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
+import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 
 // The reconciler finds a payment whose notice was lost, with the authenticated listing of the
 // store's account. Without a verifiable match, the order stays pending.
@@ -24,7 +25,7 @@ afterEach(async () => {
   await db.dispose();
 });
 
-const silent: LoggerPort = { event: () => undefined };
+const silent = createSafeLogger(() => undefined);
 const order = (id: string): OrderSnapshot => ({
   orderId: id as OrderId,
   version: 1,
@@ -32,13 +33,15 @@ const order = (id: string): OrderSnapshot => ({
   cancelled: false,
 });
 
-function arrange(clock = { now: () => new Date() }, timeoutMs?: number) {
+async function arrange(clock = { now: () => new Date() }, timeoutMs?: number) {
   const deps: CreatePagaqrDeps = {
+    startup: fixtureStartup(mock),
     config: {
       environment: "test",
       gatewayBaseUrl: mock.baseUrl,
       webhookSecrets: [mock.webhookSecret],
       bankAccountId: mock.bankAccountId,
+      approvedClabe: MOCK_APPROVED_CLABE,
       pushExpirationSeconds: 600,
       qrExpirationSeconds: 600,
     },
@@ -56,10 +59,10 @@ function arrange(clock = { now: () => new Date() }, timeoutMs?: number) {
     logger: silent,
     phoneKeySecret: SECRET,
   };
-  return { pagaqr: createPagaqr(deps), deps };
+  return { pagaqr: await createPagaqr(deps), deps };
 }
 
-async function charged(pagaqr: ReturnType<typeof createPagaqr>, id: string) {
+async function charged(pagaqr: Awaited<ReturnType<typeof createPagaqr>>, id: string) {
   const started = await pagaqr.startCharge({ orderId: id as OrderId, channel: "qr" });
   if (started.kind !== "qr") throw new Error(`not charged: ${started.kind}`);
   const row = await db.pool.query<{ charge_id: string }>(
@@ -73,7 +76,7 @@ const confirmed = async (id: string) =>
   (await db.pool.query("SELECT 1 FROM pagaqr_confirmations WHERE order_id = $1", [id])).rowCount ?? 0;
 
 test("matches the lost payment by its charge", async () => {
-  const { pagaqr } = arrange();
+  const { pagaqr } = await arrange();
   await charged(pagaqr, "ord-a");
   const other = await charged(pagaqr, "ord-b");
   mock.pay(other);
@@ -85,7 +88,7 @@ test("matches the lost payment by its charge", async () => {
 });
 
 test("identifies an uncertain attempt without a charge by its reference", async () => {
-  const { pagaqr } = arrange(undefined, 200);
+  const { pagaqr } = await arrange(undefined, 200);
   mock.script("POST", "/codi/qr", [{ kind: "hold-after-create" }]);
   expect(await pagaqr.startCharge({ orderId: "ord-u" as OrderId, channel: "qr" })).toMatchObject({
     kind: "uncertain",
@@ -101,14 +104,14 @@ test("identifies an uncertain attempt without a charge by its reference", async 
 });
 
 test("keeps an order pending when the listing has no match", async () => {
-  const { pagaqr } = arrange();
+  const { pagaqr } = await arrange();
   await charged(pagaqr, "ord-p");
   expect(await pagaqr.reconcile({})).toEqual([expect.objectContaining({ kind: "pending" })]);
   expect(await confirmed("ord-p")).toBe(0);
 });
 
 test("leaves what was already decided untouched", async () => {
-  const { pagaqr, deps } = arrange();
+  const { pagaqr, deps } = await arrange();
   const chargeId = await charged(pagaqr, "ord-i");
   const attempt = await deps.persistence.findAttempt({ chargeId });
   if (!attempt) throw new Error("no attempt");
@@ -125,7 +128,7 @@ test("leaves what was already decided untouched", async () => {
 });
 
 test("walks every page and stops at a cursor that does not advance", async () => {
-  const { pagaqr, deps } = arrange();
+  const { pagaqr, deps } = await arrange();
   // The lost payment is the oldest of 81, so the listing shows it on its second page.
   const target = await charged(pagaqr, "ord-w");
   mock.pay(target);
@@ -139,7 +142,7 @@ test("walks every page and stops at a cursor that does not advance", async () =>
   }
   expect(await pagaqr.reconcile({})).toEqual([expect.objectContaining({ kind: "confirm" })]);
 
-  const { pagaqr: second } = arrange();
+  const { pagaqr: second } = await arrange();
   await charged(second, "ord-x");
   const listing = `/transaction/bank-account/${mock.bankAccountId}`;
   const stuck = JSON.stringify({ items: [], nextToken: "c1" });
@@ -158,7 +161,7 @@ test("walks every page and stops at a cursor that does not advance", async () =>
 test("keeps a payment made in time after its attempt expired", async () => {
   let now = Date.now();
   const clock = { now: () => new Date(now) };
-  const { pagaqr } = arrange(clock);
+  const { pagaqr } = await arrange(clock);
   const chargeId = await charged(pagaqr, "ord-e");
   mock.pay(chargeId);
   // The notice is lost; the buyer comes back after the expiry and a new checkout expires the old attempt.
@@ -172,7 +175,7 @@ test("keeps a payment made in time after its attempt expired", async () => {
 });
 
 test("finds the current attempt of an order when two share a millisecond", async () => {
-  const { deps } = arrange();
+  const { deps } = await arrange();
   const at = new Date();
   const reserve = (version: number) =>
     deps.persistence.reserveCharge({

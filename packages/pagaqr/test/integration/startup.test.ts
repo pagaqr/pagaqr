@@ -1,6 +1,7 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { expect, test, vi } from "vitest";
 import * as sdk from "../../src/index.js";
+import { createPagaqr } from "../../src/app/index.js";
 import { createPeyGateway } from "../../src/adapters/pey/index.js";
 
 const APPROVED = "002180000118359710";
@@ -44,6 +45,33 @@ function input(options: Partial<sdk.StartupValidationInput> = {}): sdk.StartupVa
 function validate(options: Partial<sdk.StartupValidationInput> = {}) {
   expect(typeof sdk.validateStartup).toBe("function");
   return sdk.validateStartup(input(options));
+}
+
+function construct(options: sdk.StartupValidationInput) {
+  const gateway = createPeyGateway({
+    baseUrl: "http://127.0.0.1:1",
+    apiKey: options.apiKey,
+    bankAccountId: "fixture-only",
+  });
+  const persistence = new Proxy({} as sdk.PersistencePort, {
+    get() {
+      throw new Error("Startup must not call persistence");
+    },
+  });
+  return Promise.resolve().then(() =>
+    createPagaqr({
+      config: options.config as unknown as sdk.PagaqrConfig,
+      startup: { profile: options.profile, apiKey: options.apiKey },
+      verifyNotice: () => ({ ok: false, status: 401 }),
+      gateway: { ...gateway, getBankAccount: options.getBankAccount },
+      persistence,
+      orders: { getOrderSnapshot: () => Promise.reject(new Error("Startup must not read orders")) },
+      store: { bankAccountId: "fixture-only", apiKeyId: "fixture-key-id" },
+      clock: sdk.systemClock,
+      logger: sdk.createSafeLogger(() => undefined),
+      phoneKeySecret: "X".repeat(32),
+    }),
+  );
 }
 
 async function withMock(check: (mock: PeyMock, options: sdk.StartupValidationInput) => Promise<void>) {
@@ -249,9 +277,100 @@ test("refuses an inactive account from the simulator", async () => {
 test("refuses to start with an unexpected CLABE", async () => {
   await withMock(async (mock, options) => {
     mock.prepareAccount(mock.bankAccountId, { clabe: DIFFERENT, codiStatus: "ACTIVE" });
-    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_clabe_mismatch" }]);
+    await expect(construct(options)).rejects.toMatchObject({
+      name: "PagaqrStartupError",
+      codes: ["bank_account_clabe_mismatch"],
+    });
     expect(mock.requests()).toEqual([{ method: "GET", path: "/bank-account/" + mock.bankAccountId }]);
   });
+});
+
+test("rejects local startup violations before contacting the gateway", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  for (const [code, change] of Object.entries(configCases)) {
+    await expect(
+      construct(input({ config: { ...production, ...change }, getBankAccount })),
+    ).rejects.toMatchObject({ name: "PagaqrStartupError", codes: [code] });
+  }
+  await expect(
+    construct(
+      input({
+        config: { ...production, pushExpirationSeconds: 359, bankAccountId: "" },
+        getBankAccount,
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: ["missing_bank_account", "expiration_too_short"] });
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("rejects secrets exposed by the actual process environment", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  try {
+    for (const value of [API_KEY, CURRENT, PREVIOUS, `Bearer ${API_KEY}`]) {
+      vi.stubEnv("NEXT_PUBLIC_WIDGET", value);
+      await expect(construct(input({ getBankAccount }))).rejects.toMatchObject({
+        codes: ["public_secret"],
+        message: "Pagaqr startup refused: public_secret",
+      });
+    }
+    vi.unstubAllEnvs();
+    for (const key of ["NEXT_PUBLIC_PEY_CLIENT_KEY", "NEXT_PUBLIC_PEY_HOOK_SECRET"]) {
+      vi.stubEnv(key, "placeholder");
+      await expect(construct(input({ getBankAccount }))).rejects.toMatchObject({ codes: ["public_secret"] });
+      vi.unstubAllEnvs();
+    }
+    expect(getBankAccount).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("refuses to start in Edge even with a Node version", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  vi.stubGlobal("EdgeRuntime", "edge");
+  try {
+    await expect(construct(input({ getBankAccount }))).rejects.toMatchObject({
+      codes: ["unsupported_runtime"],
+    });
+    expect(getBankAccount).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("refuses an inactive account through the factory", async () => {
+  await withMock(async (mock, options) => {
+    mock.prepareAccount(mock.bankAccountId, { clabe: APPROVED, codiStatus: "PENDING" });
+    await expect(construct(options)).rejects.toMatchObject({ codes: ["bank_account_inactive"] });
+    expect(mock.requests()).toEqual([{ method: "GET", path: "/bank-account/" + mock.bankAccountId }]);
+  });
+});
+
+test("reports account failures through codes without disclosing their cause", async () => {
+  for (const getBankAccount of [() => Promise.resolve(undefined), () => Promise.reject(new Error(API_KEY))]) {
+    await expect(construct(input({ getBankAccount }))).rejects.toMatchObject({
+      codes: ["bank_account_unavailable"],
+      message: "Pagaqr startup refused: bank_account_unavailable",
+    });
+  }
+});
+
+test("publishes no SDK port until the authenticated account check completes", async () => {
+  const account = Promise.withResolvers<{ clabe: string; active: boolean }>();
+  const getBankAccount = vi.fn(() => account.promise);
+  let published = false;
+  const creating = construct(input({ getBankAccount })).then((port) => {
+    published = true;
+    return port;
+  });
+  try {
+    await Promise.resolve();
+    expect(getBankAccount).toHaveBeenCalledExactlyOnceWith(production.bankAccountId);
+    expect(published).toBe(false);
+  } finally {
+    account.resolve({ clabe: APPROVED, active: true });
+  }
+  expect(await creating).toHaveProperty("startCharge", expect.any(Function));
 });
 
 test("reports both account violations when the simulator returns them together", async () => {

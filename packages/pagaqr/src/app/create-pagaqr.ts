@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import type { PagaqrConfig } from "../core/config.js";
 import type { StoreAccount } from "../core/decision.js";
+import type { DiagnosticLoggerPort } from "../ports/diagnostics.js";
 import type { PagaqrInboundPort, StartChargeResult } from "../ports/inbound.js";
 import type {
   Channel,
   ClockPort,
-  LoggerPort,
   NoticeVerifierPort,
   OrderId,
   OrderSnapshotPort,
@@ -37,7 +37,7 @@ export const DEFAULT_LIMITS: PagaqrLimits = {
   chargesEnabled: true,
 };
 
-export interface CreatePagaqrDeps {
+export interface PagaqrDeps {
   readonly config: PagaqrConfig;
   readonly verifyNotice: NoticeVerifierPort;
   readonly gateway: PaymentGatewayPort;
@@ -45,7 +45,7 @@ export interface CreatePagaqrDeps {
   readonly orders: OrderSnapshotPort;
   readonly store: StoreAccount;
   readonly clock: ClockPort;
-  readonly logger: LoggerPort;
+  readonly logger: DiagnosticLoggerPort;
   /** The store's secret for the keyed hash of a phone number; at least 32 bytes. */
   readonly phoneKeySecret: string;
   readonly limits?: {
@@ -79,7 +79,7 @@ function checkLimit(name: string, limit: RateLimit): void {
  * Builds what a store calls for every payment, wired in an order it cannot change. Every
  * guarantee lives in the adapters it receives; this only composes them.
  */
-export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
+export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
   if (new TextEncoder().encode(deps.phoneKeySecret).byteLength < MIN_SECRET_BYTES) {
     throw new Error(`The phone key secret needs at least ${String(MIN_SECRET_BYTES)} bytes`);
   }

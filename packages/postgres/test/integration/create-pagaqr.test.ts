@@ -1,11 +1,12 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import { centavosSinValidar, type LoggerPort, type OrderId, type OrderSnapshot } from "pagaqr";
+import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot } from "pagaqr";
 import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
+import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 
 // The composition root: what a store builds once and calls for every payment.
 
@@ -24,7 +25,7 @@ afterEach(async () => {
   await db.dispose();
 });
 
-const silent: LoggerPort = { event: () => undefined };
+const silent = createSafeLogger(() => undefined);
 
 function deps(overrides: Partial<CreatePagaqrDeps> = {}): CreatePagaqrDeps {
   const snapshot: OrderSnapshot = {
@@ -34,11 +35,13 @@ function deps(overrides: Partial<CreatePagaqrDeps> = {}): CreatePagaqrDeps {
     cancelled: false,
   };
   return {
+    startup: fixtureStartup(mock),
     config: {
       environment: "test",
       gatewayBaseUrl: mock.baseUrl,
       webhookSecrets: [mock.webhookSecret],
       bankAccountId: mock.bankAccountId,
+      approvedClabe: MOCK_APPROVED_CLABE,
       pushExpirationSeconds: 600,
       qrExpirationSeconds: 600,
     },
@@ -82,7 +85,7 @@ async function issuedQr(d: CreatePagaqrDeps) {
 
 test("reads the order status from storage only", async () => {
   const d = deps();
-  const pagaqr = createPagaqr(d);
+  const pagaqr = await createPagaqr(d);
   expect(await pagaqr.getOrderStatus(ORDER)).toBeUndefined();
   const chargeId = await issuedQr(d);
   const before = mock.requests().length;
@@ -102,17 +105,19 @@ test("reads the order status from storage only", async () => {
   expect(mock.requests().length).toBe(afterNotice);
 });
 
-test("refuses options it cannot enforce", () => {
-  expect(() => createPagaqr(deps({ phoneKeySecret: "" }))).toThrow(/phone key secret/);
-  expect(() => createPagaqr(deps({ phoneKeySecret: "too-short" }))).toThrow(/phone key secret/);
-  expect(() => createPagaqr(deps({ limits: { push: { max: 0, windowMs: 600_000 } } }))).toThrow(/limit/);
-  expect(() => createPagaqr(deps({ limits: { store: { max: 10, windowMs: 0 } } }))).toThrow(/limit/);
-  expect(() => createPagaqr(deps())).not.toThrow();
+test("refuses options it cannot enforce", async () => {
+  await expect(createPagaqr(deps({ phoneKeySecret: "" }))).rejects.toThrow(/phone key secret/);
+  await expect(createPagaqr(deps({ phoneKeySecret: "too-short" }))).rejects.toThrow(/phone key secret/);
+  await expect(createPagaqr(deps({ limits: { push: { max: 0, windowMs: 600_000 } } }))).rejects.toThrow(
+    /limit/,
+  );
+  await expect(createPagaqr(deps({ limits: { store: { max: 10, windowMs: 0 } } }))).rejects.toThrow(/limit/);
+  await expect(createPagaqr(deps())).resolves.toHaveProperty("startCharge", expect.any(Function));
 });
 
 test("handles a payment notice through the full notice path", async () => {
   const d = deps();
-  const pagaqr = createPagaqr(d);
+  const pagaqr = await createPagaqr(d);
   const chargeId = await issuedQr(d);
   const { transactionId } = mock.pay(chargeId);
   const notice = await mock.prepareWebhook(transactionId);

@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createPostgresPersistence, migrate } from "@pagaqr/postgres";
-import { centavos } from "pagaqr";
+import { createSafeLogger, centavos } from "pagaqr";
 import type { OrderId, OrderSnapshot } from "pagaqr";
 import { createNoticeHandler } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
@@ -79,6 +79,7 @@ async function main(): Promise<void> {
     fetch: (input, init) => fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(3000) }),
   });
   const notice = createNoticeHandler({
+    logger: createSafeLogger(() => undefined),
     verifyNotice: createNoticeVerifier([secret]),
     gateway,
     persistence,

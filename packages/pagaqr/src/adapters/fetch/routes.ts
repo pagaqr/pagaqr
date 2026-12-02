@@ -2,8 +2,9 @@ import { crc32 } from "node:zlib";
 import QRCode from "qrcode";
 import { z } from "zod";
 import type { PagaqrInboundPort, StartChargeResult } from "../../ports/inbound.js";
-import type { ClockPort, LoggerPort, OrderId } from "../../ports/outbound.js";
+import type { ClockPort, OrderId } from "../../ports/outbound.js";
 import { systemClock } from "../clock/index.js";
+import { assertSafeLogger, type SafeLogger } from "../logger/index.js";
 import { createInstanceQrStore } from "./qr-store.js";
 import type { FetchQrStore } from "./qr-store.js";
 import { createInstancePhoneCounter } from "./session-phones.js";
@@ -17,7 +18,7 @@ export type AuthorizeOrderAccess = (
 export interface FetchRoutesOptions {
   readonly storeOrigin: string;
   readonly authorizeOrderAccess: AuthorizeOrderAccess;
-  readonly logger: LoggerPort;
+  readonly logger: SafeLogger;
   readonly clock?: ClockPort;
   readonly qrStore?: FetchQrStore;
   readonly phoneSessions?: SessionPhoneCounter;
@@ -141,7 +142,7 @@ const rejectionStatuses: Record<Extract<StartChargeResult, { kind: "rejected" }>
 export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoutesOptions) {
   const { storeOrigin, authorizeOrderAccess, logger, clock = systemClock } = options;
   if (typeof authorizeOrderAccess !== "function") throw new TypeError("authorizeOrderAccess is required");
-  if (typeof logger?.event !== "function") throw new TypeError("logger is required");
+  assertSafeLogger(logger);
   const parsedOrigin = new URL(storeOrigin);
   if (parsedOrigin.origin !== storeOrigin || !["https:", "http:"].includes(parsedOrigin.protocol)) {
     throw new TypeError("storeOrigin must be a canonical HTTP or HTTPS origin");
@@ -196,7 +197,8 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
         });
       }
       return json({ kind: result.kind, expiresAt: result.expiresAt }, result.kind === "qr" ? 201 : 202);
-    } catch {
+    } catch (cause) {
+      logger.error(cause);
       return unavailable();
     }
   }
@@ -210,7 +212,8 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
       if (!(await access(request, order))) return notFound();
       const current = await pagaqr.getOrderStatus(order);
       return current === undefined ? notFound() : json({ state: current.state });
-    } catch {
+    } catch (cause) {
+      logger.error(cause);
       return unavailable();
     }
   }
@@ -230,7 +233,8 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
       const bytes = supplied ?? new Uint8Array(await toBuffer(material.payload, { type: "png" }));
       if (material.expiresAtMs <= clock.now().getTime()) return notFound();
       return respond(bytes, 200, { "Content-Type": "image/png", "X-Content-Type-Options": "nosniff" });
-    } catch {
+    } catch (cause) {
+      logger.error(cause);
       return unavailable();
     }
   }

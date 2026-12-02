@@ -4,9 +4,9 @@ import {
   type StoreAccount,
   type VerifiedNotice,
 } from "../core/decision.js";
+import type { DiagnosticLoggerPort } from "../ports/diagnostics.js";
 import type {
   ClockPort,
-  LoggerPort,
   NoticeVerifierPort,
   OrderSnapshotPort,
   PaymentGatewayPort,
@@ -30,8 +30,8 @@ export interface NoticeHandlerDeps {
   readonly orders: OrderSnapshotPort;
   readonly store: StoreAccount;
   readonly clock: ClockPort;
-  /** Security and unrecognised-notice events. Optional until the logger adapter exists. */
-  readonly logger?: LoggerPort;
+  /** Security and unrecognised-notice events. */
+  readonly logger: DiagnosticLoggerPort;
 }
 
 export interface NoticeRequest {
@@ -51,9 +51,10 @@ export interface NoticeResponse {
  * does not settle anything gets a 2xx, because the money has already moved and a 4xx would make
  * the gateway retry forever. A storage failure gets a 503 so the gateway retries.
  */
-export function createNoticeHandler(deps: NoticeHandlerDeps) {
+export function createNoticeHandler(input: NoticeHandlerDeps) {
+  const deps = { ...input };
   const log = (name: string, fields: Readonly<Record<string, string>> = {}) =>
-    deps.logger?.event(name, fields);
+    deps.logger.event(name, fields);
 
   /** An authentic notice that settles nothing: its id is recorded once and the answer is a 2xx (D9). */
   /**
@@ -135,7 +136,8 @@ export function createNoticeHandler(deps: NoticeHandlerDeps) {
         };
       }
       return { status: 200, decision };
-    } catch {
+    } catch (cause) {
+      deps.logger.error(cause);
       return { status: 503 };
     }
   };

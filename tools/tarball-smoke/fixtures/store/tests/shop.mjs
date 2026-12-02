@@ -1,4 +1,4 @@
-import { centavos } from "pagaqr";
+import { createSafeLogger, centavos } from "pagaqr";
 import { createNoticeHandler } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
@@ -37,6 +37,7 @@ export async function issueOrder(persistence, mock) {
   if (charge.kind !== "created") throw new Error("Synthetic charge was not issued");
   await persistence.recordChargeIssued({ attemptId: reserved.attempt.attemptId, chargeId: charge.chargeId });
   const handler = createNoticeHandler({
+    logger: createSafeLogger(() => undefined),
     verifyNotice: createNoticeVerifier([mock.webhookSecret]),
     gateway,
     persistence,
