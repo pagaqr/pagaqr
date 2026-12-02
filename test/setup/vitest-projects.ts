@@ -1,4 +1,5 @@
 import type { TestProjectInlineConfiguration } from "vitest/config";
+import { fileURLToPath } from "node:url";
 import { type Battery, workersFor } from "./execution-profiles.js";
 
 type Env = Record<string, string | undefined>;
@@ -17,6 +18,20 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "check-mutants": "check-mutants",
   "postgres-integracion": "postgres",
 };
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+
+/**
+ * Workspace packages resolve to their sources in tests, so a package can test against another
+ * without building it first. Publishing still goes through each package's `exports` and `dist`.
+ */
+export const WORKSPACE_ALIASES = [
+  { find: /^pagaqr$/, replacement: `${ROOT}packages/pagaqr/src/index.ts` },
+  { find: /^pagaqr\/(pey|fetch)$/, replacement: `${ROOT}packages/pagaqr/src/adapters/$1/index.ts` },
+  { find: /^pagaqr\/app$/, replacement: `${ROOT}packages/pagaqr/src/app/index.ts` },
+  { find: /^@pagaqr\/postgres$/, replacement: `${ROOT}packages/postgres/src/index.ts` },
+  { find: /^@pagaqr\/check\/pey-mock$/, replacement: `${ROOT}packages/check/src/pey-mock/index.ts` },
+];
 
 /**
  * One Vitest project per package and battery, with the workers of the active profile.
@@ -131,6 +146,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
   });
   return projects.map((project, index) => ({
     ...project,
+    resolve: { alias: WORKSPACE_ALIASES },
     test: { ...project.test, sequence: { groupOrder: index + 1 } },
   }));
 }

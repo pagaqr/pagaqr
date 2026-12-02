@@ -33,7 +33,9 @@
     "build": "tsdown"
   },
   "dependencies": {
-    "server-only": "catalog:"
+    "server-only": "catalog:",
+    "standardwebhooks": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",

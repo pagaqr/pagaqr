@@ -15,6 +15,7 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "migrations",
     "README.md"
   ],
   "exports": {
@@ -28,7 +29,9 @@
     "pg": "catalog:"
   },
   "devDependencies": {
+    "@pagaqr/check": "workspace:*",
     "@types/pg": "catalog:",
+    "pagaqr": "workspace:*",
     "pg": "catalog:"
   }
 }

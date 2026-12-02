@@ -40,7 +40,8 @@ module.exports = {
       comment: "El código de producción solo importa dependencias declaradas como de producción o peer.",
       severity: "error",
       from: { path: "^packages/[^/]+/src/" },
-      to: { dependencyTypes: ["npm-dev", "npm-no-pkg", "npm-unknown"] },
+      // A peer the package also lists as a dev dependency (to test against it) is still a peer.
+      to: { dependencyTypes: ["npm-dev", "npm-no-pkg", "npm-unknown"], dependencyTypesNot: ["npm-peer"] },
     },
     {
       name: "produccion-dentro-de-src",
