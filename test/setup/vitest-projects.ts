@@ -21,6 +21,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "repo-docker": "repo-docker",
   "repo-ci-tarball": "repo-ci-tarball",
   "postgres-integracion": "postgres",
+  mcp: "mcp",
 };
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -198,6 +199,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       maxWorkers: workers("repo-ci-tarball"),
       include: deliveryTests,
       testTimeout: 180_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "mcp",
+      maxWorkers: workers("mcp"),
+      include: ["packages/mcp/test/**/*.test.ts"],
+      testTimeout: 30_000,
     },
   });
   return projects.map((project, index) => ({

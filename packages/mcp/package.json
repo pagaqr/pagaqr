@@ -1,7 +1,7 @@
 {
   "name": "@pagaqr/mcp",
   "version": "0.0.0",
-  "description": "Local MCP installer for pagaqr",
+  "description": "Local read-only MCP diagnostics for pagaqr",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -23,7 +23,16 @@
       "default": "./dist/index.js"
     }
   },
-  "peerDependencies": {
-    "pagaqr": "workspace:^"
+  "bin": {
+    "pagaqr-mcp": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
   }
 }

@@ -13,5 +13,6 @@
   "pey-capture": 1,
   "pey-capture-offline": 1,
   "repo-docker": 1,
-  "repo-ci-tarball": 1
+  "repo-ci-tarball": 1,
+  "mcp": 1
 }
