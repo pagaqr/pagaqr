@@ -1,0 +1,106 @@
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import type { RiskControl } from "./index.js";
+import { jsonObject } from "./files.js";
+
+export type CaseStatus = "passed" | "assertion" | "unrelated" | "missing" | "timeout" | "setup";
+export interface CaseResult {
+  code: number | null;
+  status: CaseStatus;
+  assertion: string;
+  command?: readonly string[];
+}
+export type CaseRunner = (root: string, test: RiskControl["test"]) => Promise<CaseResult>;
+
+const require = createRequire(import.meta.url);
+
+function empty(status: CaseStatus, code: number | null = null): CaseResult {
+  return { code, status, assertion: "" };
+}
+
+function samePath(a: string, b: string): boolean {
+  const normalize = (value: string) => {
+    const absolute = resolve(value);
+    return process.platform === "win32" ? absolute.toLowerCase() : absolute;
+  };
+  return normalize(a) === normalize(b);
+}
+
+export function classifyReport(
+  data: unknown,
+  testFile: string,
+  testName: string,
+  code: number | null,
+): CaseResult {
+  const report = jsonObject(data, "test report");
+  if (!Array.isArray(report["testResults"])) return empty("setup", code);
+  const named: Record<string, unknown>[] = [];
+  let otherFailed = false;
+  for (const entry of report["testResults"]) {
+    const group = jsonObject(entry, "file result");
+    const selectedFile = typeof group["name"] === "string" && samePath(group["name"], testFile);
+    if (!Array.isArray(group["assertionResults"])) return empty("setup", code);
+    if (group["status"] === "failed" && group["assertionResults"].length === 0) return empty("setup", code);
+    for (const row of group["assertionResults"]) {
+      const item = jsonObject(row, "assertion result");
+      if (selectedFile && item["fullName"] === testName) named.push(item);
+      else if (item["status"] === "failed") otherFailed = true;
+    }
+  }
+  if (otherFailed) return empty("unrelated", code);
+  const current = named.length === 1 ? named[0] : undefined;
+  if (!current) return empty("missing", code);
+  if (current["status"] === "passed" && code === 0) return empty("passed", code);
+  if (current["status"] !== "failed" || code === 0 || code === null) return empty("missing", code);
+  const messages: unknown[] = Array.isArray(current["failureMessages"]) ? current["failureMessages"] : [];
+  const assertion = messages
+    .flatMap((message) => (typeof message === "string" ? message.split(/\r?\n/) : []))
+    .find((line) => /\bAssertionError:/.test(line));
+  return assertion ? { code, status: "assertion", assertion } : empty("unrelated", code);
+}
+
+export function createVitestRunner(env: NodeJS.ProcessEnv = process.env): CaseRunner {
+  return async (root, test) => {
+    const runner = join(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
+    const output = join(mkdtempSync(join(tmpdir(), "pagaqr-report-")), "report.json");
+    const testFile = join(root, test.path);
+    const pattern = `^${test.name.replace(/[.*+?^$\u007B\u007D()|[\]\\]/g, "\\$&")}$`;
+    const args = [
+      runner,
+      "run",
+      "--root",
+      root,
+      "--reporter",
+      "json",
+      "--outputFile",
+      output,
+      testFile,
+      "-t",
+      pattern,
+    ];
+    const command = [process.execPath, ...args];
+    const child = spawn(process.execPath, args, { cwd: root, env, stdio: "ignore", windowsHide: true });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, 20_000);
+    const code = await new Promise<number | null>((done) => {
+      child.once("error", () => done(null));
+      child.once("close", done);
+    }).finally(() => clearTimeout(timer));
+    if (timedOut) return { ...empty("timeout", code), command };
+    if (code === null || !existsSync(output)) return { ...empty("setup", code), command };
+    try {
+      return {
+        ...classifyReport(JSON.parse(readFileSync(output, "utf8")), testFile, test.name, code),
+        command,
+      };
+    } catch {
+      return { ...empty("setup", code), command };
+    }
+  };
+}
