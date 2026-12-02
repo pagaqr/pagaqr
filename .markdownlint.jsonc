@@ -1,0 +1,52 @@
+// Configuracion de reglas de markdownlint
+// Documentacion: https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md
+//
+// Usa "extends": "markdownlint/style/prettier" como base para desactivar
+// automaticamente las reglas que conflictuan con Prettier.
+// Ver: https://github.com/DavidAnson/markdownlint/blob/main/doc/Prettier.md
+{
+  "extends": "markdownlint/style/prettier",
+
+  // === Reglas semanticas (no conflictuan con Prettier) ===
+
+  // Headers
+  "heading-increment": true, // MD001 - Headers deben incrementar de uno en uno
+  "first-heading-h1": false, // MD041 - Permitimos archivos sin H1 al inicio
+  "no-duplicate-heading": { "siblings_only": true }, // MD024 - Solo entre siblings
+
+  // Listas
+  "ul-style": { "style": "dash" }, // MD004 - Usar - para listas
+
+  // Links
+  "no-bare-urls": true, // MD034 - URLs deben estar en formato [text](url)
+  "no-space-in-links": true, // MD039 - No espacios en [links]
+
+  // Codigo
+  "fenced-code-language": true, // MD040 - Bloques de codigo deben tener lenguaje
+  "code-block-style": { "style": "fenced" }, // MD046 - Usar ``` no indentacion
+  "code-fence-style": { "style": "backtick" }, // MD048 - Usar backticks, no tildes
+
+  // Formato
+  "no-space-in-emphasis": true, // MD037 - No espacios en *emphasis*
+  "single-trailing-newline": true, // MD047 - Archivo termina con newline
+  // MD049: Prettier escribe la cursiva con guion bajo (_x_). "consistent" acepta
+  // su salida y sigue detectando estilos mezclados en un mismo archivo.
+  "emphasis-style": { "style": "consistent" }, // MD049 - Consistencia en cursiva
+  "strong-style": { "style": "asterisk" }, // MD050 - Consistencia en **bold**
+
+  // Referencias e imagenes
+  "reference-links-images": true, // MD052 - Labels de referencia deben estar definidos
+  "link-image-reference-definitions": true, // MD053 - Definiciones de referencia deben usarse
+
+  // Tablas
+  "table-pipe-style": { "style": "leading_and_trailing" }, // MD055 - Pipes al inicio y final
+  "blanks-around-tables": true, // MD058 - Lineas en blanco alrededor de tablas
+
+  // === Reglas desactivadas ===
+  "no-inline-html": false, // MD033 - Permitir HTML inline (badges, details, etc.)
+  "no-emphasis-as-heading": false, // MD036 - Permitir **bold** como pseudo-headers
+  "link-fragments": false, // MD051 - Anchors con emojis dan falsos positivos
+  "table-column-count": false, // MD056 - Demasiado estricto para tablas con merge
+  "descriptive-link-text": false, // MD059 - Muchos falsos positivos en templates
+  "table-column-style": false, // MD060 - Alineacion de tablas existentes muy variable
+}

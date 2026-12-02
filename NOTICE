@@ -1,0 +1,9 @@
+PagaQR
+Copyright 2026 Jorge Hernández Montero y Erasmo Rodríguez Gómez
+
+Este producto incluye software desarrollado por los autores de PagaQR,
+distribuido bajo la Licencia Apache, versión 2.0 (ver LICENSE).
+
+PagaQR se integra con el API de pey (https://pey.mx) y con CoDi de Banco de
+México. "pey" y "CoDi" son marcas de sus respectivos titulares; PagaQR no es un
+producto oficial de pey ni de Banco de México.

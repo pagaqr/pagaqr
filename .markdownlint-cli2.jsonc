@@ -1,0 +1,15 @@
+// Configuracion del runner markdownlint-cli2
+// Documentacion: https://github.com/DavidAnson/markdownlint-cli2
+{
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/main/schema/markdownlint-cli2-config-schema.json",
+
+  // Carpetas excluidas del linting
+  // Adaptar segun la estructura del proyecto
+  "ignores": ["node_modules/**", "temp/**", ".github/**"],
+
+  // Respetar .gitignore automaticamente
+  "gitignore": true,
+
+  // Soporte para YAML front matter (Hugo, Jekyll, etc.)
+  "frontMatter": "^---\\s*$[\\s\\S]*?^---\\s*$",
+}

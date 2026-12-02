@@ -1,0 +1,61 @@
+# Documentación - PagaQR
+
+> Índice central de la documentación técnica de PagaQR.
+>
+> **Template version:** 1.0
+
+> **Nota:** Este archivo documenta la **carpeta `docs/`**
+> (estructura, decisiones, guías). Para instalar, desarrollar o
+> probar el proyecto, ver el [README.md de la raíz](../README.md).
+
+---
+
+## Rutas Rápidas
+
+| Necesito...                         | Ir a                                                  |
+| ----------------------------------- | ----------------------------------------------------- |
+| Ver la arquitectura del sistema     | [Arquitectura](architecture.md)                       |
+| Consultar una variable de entorno   | [Variables de entorno](env-reference.md)              |
+| Entender una decisión de diseño     | [Decisiones](decisions/README.md)                     |
+| Saber quién trabaja qué y dónde     | [Carriles de desarrollo](development/carriles.md)     |
+| Ver las versiones fijadas           | [Versiones](development/versiones.md)                 |
+| Escribir o correr pruebas           | [Pruebas](../test/README.md)                          |
+| Escribir documentación correcta     | [Guía de Estilo](writing-style-guide.md)              |
+| Conocer las convenciones de `docs/` | [Estructura](documentation-structure.md)              |
+
+---
+
+## Documentación del Proyecto
+
+| Documento                            | Descripción                                   |
+| ------------------------------------ | --------------------------------------------- |
+| [architecture.md](architecture.md)   | Visión arquitectónica: hexagonal con núcleo funcional, paquetes y fronteras |
+| [env-reference.md](env-reference.md) | Variables de entorno del repositorio y del SDK |
+| [residuos-de-auditoria.md](residuos-de-auditoria.md) | Lo que las auditorías de cierre registraron sin bloquear, con su responsable |
+
+---
+
+## Carpetas
+
+| Sección                                       | Contenido                                     |
+| --------------------------------------------- | --------------------------------------------- |
+| [decisions/](decisions/README.md)             | Decisiones arquitectónicas (ADRs, MADR 3.0)   |
+| [development/](development/carriles.md)       | Cómo se trabaja en el repositorio: carriles y versiones |
+| [troubleshooting/](troubleshooting/README.md) | Base de conocimiento de problemas (TSBs)      |
+| [modules/](modules/README.md)                 | Documentación de módulos complejos            |
+
+---
+
+## Guías del Framework
+
+El framework de documentación se adoptó completo desde su paquete exportable y
+se adapta sobre la marcha. Su README original vive en
+[\_framework-readme.md](_framework-readme.md) y su guía de adopción en
+[bootstrap-guide.md](bootstrap-guide.md).
+
+- [writing-style-guide.md](writing-style-guide.md) - Formato, redacción y
+  convenciones de escritura
+- [documentation-structure.md](documentation-structure.md) - Organización de
+  archivos, naming y herramientas
+- [fundamentacion-documentacion.md](fundamentacion-documentacion.md) - Marco
+  teórico del framework

@@ -1,0 +1,44 @@
+# Perfiles de ejecución
+
+> Cuántos workers usa cada batería de pruebas. Varios agentes comparten la
+> máquina, así que el perfil por defecto es `ligero`.
+>
+> **Última actualización:** 2026-12-01
+
+---
+
+## Qué perfil usar
+
+`TEST_PROFILE` elige el perfil; sin ella, `ligero`.
+
+| Perfil | Cuándo |
+| --- | --- |
+| `ligero` (por defecto) | Siempre en local: hay otro trabajo en la máquina |
+| `eficiente` | El CI (lo fija `.github/workflows/ci.yml`) |
+| `rapido` | Solo con autorización explícita, con la máquina dedicada a las pruebas |
+
+Un nombre inexacto falla y dice cuáles valen. `VITEST_MAX_WORKERS` gana al
+perfil en todas las baterías, y también se acota.
+
+## Los workers de cada perfil
+
+La tabla vive en [setup/execution-profiles.ts](setup/execution-profiles.ts)
+(`WORKERS`), y esta es su copia:
+
+| Batería | `rapido` | `eficiente` | `ligero` |
+| --- | ---: | ---: | ---: |
+| `repo` | 4 | 2 | 1 |
+| `unit` | 8 | 4 | 2 |
+| `types` | 2 | 1 | 1 |
+| `integration` | 4 | 2 | 1 |
+| `arch` | 2 | 1 | 1 |
+| `e2e` | 4 | 2 | 1 |
+
+Cada valor, también el de `VITEST_MAX_WORKERS`, se acota a núcleos − 1 (nunca
+menos de 1). `vitest.config.ts` le pasa a Vitest el override ya acotado.
+
+## Procesos que el perfil no controla
+
+El perfil limita los workers de Vitest. Las cargas que no pasan por él
+(`docker build`, `next build`, instalar *tarballs*, levantar bases con Compose)
+se corren de una en una y nunca a la vez que otra corrida de pruebas.
