@@ -219,3 +219,13 @@ test("does not return an export whose transaction reaches the cutoff", async () 
     await db.dispose();
   }
 });
+test("rejects a rotation window longer than five minutes", async () => {
+  const now = Date.now();
+  const previous = "whsec_" + Buffer.alloc(32, 38).toString("base64");
+  const base = await options({ save: () => Promise.resolve("stored") });
+  const shared = { ...base, clock: () => now, webhookSecrets: [TEST_SECRET, previous] };
+  const accepted = createCaptureReceiver({ ...shared, previousSecretExpiresAt: now + 300_000 });
+  const invalid = createCaptureReceiver({ ...shared, previousSecretExpiresAt: now + 300_001 });
+  expect((await accepted(notice())).status).toBe(204);
+  expect((await invalid(notice())).status).toBe(503);
+});

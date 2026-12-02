@@ -1,6 +1,4 @@
-import { execSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { expect, test, vi } from "vitest";
 import { createCaptureReceiver } from "../../src/receiver.js";
 import { CAPTURE_PATH, MAX_BODY_BYTES } from "../../src/protocol.js";
@@ -16,6 +14,25 @@ import {
   TEST_SECRET,
   WEBHOOK_ID,
 } from "../support/fixtures.js";
+import { inspectPublicArchives } from "../support/public-archives.js";
+
+async function deployedEnvironment(sslMode = "verify-full", deployment = "production") {
+  const spki = Buffer.from(await crypto.subtle.exportKey("spki", (await keys).publicKey)).toString("base64");
+  return {
+    VERCEL_ENV: deployment,
+    CAPTURE_PUBLIC_HOST: "localhost",
+    DATABASE_URL: "postgresql://test:synthetic@localhost/local?sslmode=" + sslMode,
+    PEY_WEBHOOK_SECRET: TEST_SECRET,
+    CAPTURE_CAMPAIGN_ID: "synthetic-campaign",
+    CAPTURE_PUBLIC_KEY_PEM: "-----BEGIN PUBLIC KEY-----\n" + spki + "\n-----END PUBLIC KEY-----",
+    CAPTURE_FINGERPRINT_KEY: "ab".repeat(32),
+  };
+}
+
+async function routeStatus(env: NodeJS.ProcessEnv): Promise<number> {
+  const receive = await receiverFromEnvironment(env);
+  return (await receive(new Request("http://localhost" + CAPTURE_PATH))).status;
+}
 
 async function fixture() {
   const records: CaptureRecord[] = [];
@@ -159,12 +176,13 @@ test("logs only the allowed fields on capture, failed signature and unavailable 
 });
 
 test("keeps the private deployment out of the SDK and rejects preview invocations", async () => {
-  const receiver = await receiverFromEnvironment({ VERCEL: "1", VERCEL_ENV: "preview" });
-  expect((await receiver(notice())).status).toBe(503);
+  const production = await deployedEnvironment();
+  const preview = { ...production, VERCEL_ENV: "preview" };
+  expect(await routeStatus(production)).toBe(405);
+  expect(await routeStatus(preview)).toBe(503);
   const api = (await import("../../api/pey-capture.js")).default;
   vi.stubEnv("VERCEL", undefined);
-  vi.stubEnv("VERCEL_ENV", "preview");
-  vi.stubEnv("CAPTURE_PUBLIC_HOST", "localhost");
+  for (const [name, value] of Object.entries(preview)) vi.stubEnv(name, value);
   try {
     expect((await api.fetch(notice())).status).toBe(404);
   } finally {
@@ -172,31 +190,25 @@ test("keeps the private deployment out of the SDK and rejects preview invocation
   }
   const manifest = await readFile(new URL("../../package.json", import.meta.url), "utf8");
   expect(JSON.parse(manifest)).toHaveProperty("private", true);
-  const sdk = await readFile(new URL("../../../../packages/pagaqr/package.json", import.meta.url), "utf8");
-  expect(sdk).not.toMatch(/pey-capture|capture_notices/);
-  expect(JSON.parse(sdk)).toHaveProperty("files", ["dist", "README.md"]);
-  const packed = JSON.parse(
-    execSync("npm pack --dry-run --ignore-scripts --json", {
-      cwd: fileURLToPath(new URL("../../../../packages/pagaqr/", import.meta.url)),
-      encoding: "utf8",
-      windowsHide: true,
-    }),
-  ) as { files: { path: string }[] }[];
-  expect(packed[0]?.files.length).toBeGreaterThan(0);
-  expect(packed[0]?.files.some(({ path }) => /pey-capture|capture_notices/.test(path))).toBe(false);
 });
 
+test("keeps capture code and migrations out of every public tarball", () => {
+  const archives = inspectPublicArchives();
+  const names = archives.map(({ name }) => name);
+  expect(names).toContain("pagaqr");
+  expect(names).toContain("@pagaqr/postgres");
+  expect(names).toContain("@pagaqr/check");
+  for (const archive of archives) {
+    expect(archive.files, archive.name).toBeGreaterThan(0);
+    expect(archive.contamination, archive.name).toEqual([]);
+  }
+}, 120_000);
+
 test("requires a single certificate-verifying TLS mode for the deployed receiver", async () => {
-  const spki = Buffer.from(await crypto.subtle.exportKey("spki", (await keys).publicKey)).toString("base64");
-  const env = {
-    VERCEL_ENV: "production",
-    CAPTURE_PUBLIC_HOST: "localhost",
-    DATABASE_URL: "postgresql://test:synthetic@localhost/local?sslmode=verify-full&sslmode=disable",
-    PEY_WEBHOOK_SECRET: TEST_SECRET,
-    CAPTURE_CAMPAIGN_ID: "synthetic-campaign",
-    CAPTURE_PUBLIC_KEY_PEM: "-----BEGIN PUBLIC KEY-----\n" + spki + "\n-----END PUBLIC KEY-----",
-    CAPTURE_FINGERPRINT_KEY: "ab".repeat(32),
-  };
-  const receive = await receiverFromEnvironment(env);
-  expect((await receive(new Request("http://localhost" + CAPTURE_PATH))).status).toBe(503);
+  expect(await routeStatus(await deployedEnvironment("verify-full&sslmode=disable"))).toBe(503);
+});
+
+test("rejects TLS require without certificate verification", async () => {
+  expect(await routeStatus(await deployedEnvironment())).toBe(405);
+  expect(await routeStatus(await deployedEnvironment("require"))).toBe(503);
 });

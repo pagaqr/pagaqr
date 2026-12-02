@@ -99,3 +99,26 @@ test("deduplicates concurrent deliveries and records a different body without re
     await db.dispose();
   }
 });
+test("advances the last receipt timestamp on redelivery", async () => {
+  const db = await database();
+  const first = Date.now();
+  let now = first;
+  const clock = () => now;
+  try {
+    const config = await options(postgresCaptureStore(db.pool, clock));
+    const receive = createCaptureReceiver({ ...config, clock });
+    expect((await receive(notice())).status).toBe(204);
+    now += 1000;
+    expect((await receive(notice())).status).toBe(204);
+    const { rows } = await db.pool.query<{
+      first_received_at: Date;
+      last_received_at: Date;
+      delivery_count: number;
+    }>("SELECT first_received_at, last_received_at, delivery_count FROM capture_notices");
+    expect(rows).toEqual([
+      { first_received_at: new Date(first), last_received_at: new Date(now), delivery_count: 2 },
+    ]);
+  } finally {
+    await db.dispose();
+  }
+});

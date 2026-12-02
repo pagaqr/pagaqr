@@ -40,6 +40,8 @@ La tabla vive en [setup/execution-profiles.ts](setup/execution-profiles.ts)
 | `check-mutants` | 1 | 1 | 1 |
 | `pey-capture` | 1 | 1 | 1 |
 | `pey-capture-offline` | 1 | 1 | 1 |
+| `repo-docker` | 1 | 1 | 1 |
+| `repo-ci-tarball` | 1 | 1 | 1 |
 | `postgres` | 2 | 2 | 1 |
 
 Cada valor, también el de `VITEST_MAX_WORKERS`, se acota a núcleos − 1 (nunca

@@ -40,7 +40,7 @@ function ciJobs(): Record<string, Job> {
 }
 
 test("the CI runs lint, typecheck, tests and architecture as separate jobs", () => {
-  expect(Object.keys(ciJobs()).sort()).toEqual(["arquitectura", "lint", "test", "typecheck"]);
+  expect(Object.keys(ciJobs()).sort()).toEqual(["arquitectura", "lint", "required", "test", "typecheck"]);
 });
 
 // Breaks with: limiting `push` to some branches (`branches: [main]`), or dropping `pull_request`.
@@ -107,6 +107,6 @@ test("pnpm verify runs the same checks as the CI", () => {
 });
 
 test("the CI reproduces the local verification", () => {
-  expect(Object.keys(ciJobs()).sort()).toEqual(["arquitectura", "lint", "test", "typecheck"]);
+  expect(Object.keys(ciJobs()).sort()).toEqual(["arquitectura", "lint", "required", "test", "typecheck"]);
   expect(ciJobs()["test"]?.env?.["TEST_PROFILE"]).toBe("eficiente");
 });

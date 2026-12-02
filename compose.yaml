@@ -1,0 +1,156 @@
+name: ${PAGAQR_STACK_PROJECT:?Set PAGAQR_STACK_PROJECT to a project unique to this worktree}
+
+services:
+  postgres:
+    profiles: [postgres]
+    extends:
+      file: test/compose.postgres.yaml
+      service: postgres
+    environment:
+      POSTGRES_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+    ports: !override
+      - "127.0.0.1:${PAGAQR_STACK_PG_PORT:-0}:5432"
+    tmpfs: !reset []
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc "SELECT 1"',
+        ]
+    networks: [laboratory]
+
+  shop:
+    profiles: [postgres]
+    image: ${PAGAQR_STACK_SHOP_IMAGE:-pagaqr-compose-shop:local}
+    pull_policy: never
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: pagaqr_test
+      PGUSER: pagaqr
+      PGPASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      PEY_TEST_URL: ${PAGAQR_STACK_PEY_URL-http://pey:3001}
+      PEY_TEST_API_KEY: ${PAGAQR_STACK_PEY_API_KEY:-pagaqr-local-test-key}
+      PEY_TEST_BANK_ACCOUNT_ID: "01ARZ3NDEKTSV4RRFFQ69G5FAX"
+      PEY_TEST_KEY_ID: "01ARZ3NDEKTSV4RRFFQ69G5FAW"
+      PEY_TEST_WEBHOOK_SECRET: ${PAGAQR_STACK_WEBHOOK_SECRET:-whsec_UVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVE=}
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_SHOP_PORT:-0}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pey:
+        condition: service_healthy
+    init: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+    networks: [laboratory]
+
+  pey:
+    profiles: [postgres]
+    image: ${PAGAQR_STACK_MOCK_IMAGE:-pagaqr-compose-pey:local}
+    pull_policy: never
+    environment:
+      PEY_TEST_RECEIVER: ${PAGAQR_STACK_RECEIVER-http://shop:3000/webhook}
+      PEY_TEST_CONTROL_TOKEN: ${PAGAQR_STACK_CONTROL_TOKEN:-pagaqr-synthetic-control}
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_CONTROL_PORT:-0}:3002"
+    init: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+    networks: [laboratory]
+
+  mysql:
+    profiles: [mysql]
+    image: mysql:9.7.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      MYSQL_DATABASE: pagaqr_test
+      MYSQL_USER: pagaqr
+      MYSQL_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_MYSQL_PORT:-0}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -NB -e "SELECT 1"',
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [laboratory]
+
+  mongo:
+    profiles: [mongodb]
+    image: mongo:9.0.8
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_MONGO_PORT:-0}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - "mongodb://127.0.0.1:27017/admin?directConnection=true"
+        - --eval
+        - 'const h = db.hello(); if (h.setName === "rs0" && h.isWritablePrimary) quit(0); if (!h.setName) db.adminCommand({replSetInitiate:{_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}}); quit(1);'
+      interval: 2s
+      timeout: 5s
+      retries: 40
+    networks: [laboratory]
+
+  dynamodb:
+    profiles: [dynamodb]
+    image: amazon/dynamodb-local:3.3.2
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb", "-disableTelemetry"]
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_DYNAMO_PORT:-0}:8000"
+    networks: [laboratory]
+
+  dynamodb-ready:
+    profiles: [dynamodb]
+    image: node:26.14.0-bookworm-slim
+    command: ["node", "-e", "setInterval(() => {}, 60000)"]
+    volumes:
+      - ./tools/compose-shop/dev/dynamo-ready.mjs:/probe.mjs:ro
+    depends_on: [dynamodb]
+    healthcheck:
+      test: ["CMD", "node", "/probe.mjs"]
+      interval: 2s
+      timeout: 5s
+      retries: 25
+    networks: [laboratory]
+
+networks:
+  laboratory:
+    driver: bridge
+
+volumes:
+  postgres-data: {}
+  mysql-data: {}
+  mongo-data: {}

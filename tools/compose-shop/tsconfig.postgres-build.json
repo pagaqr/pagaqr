@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": "../../packages/postgres/src",
+    "outDir": "../../packages/postgres/dist",
+    "noEmit": false,
+    "declaration": true
+  },
+  "include": ["../../packages/postgres/src/**/*.ts"]
+}

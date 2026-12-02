@@ -1,0 +1,110 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { parse } from "yaml";
+import { requireGreenJobs, REQUIRED_JOBS, verifyEvidence } from "../../tools/ci-required.js";
+import inventory from "../setup/ci-inventory.json" with { type: "json" };
+import { workersFor } from "../setup/execution-profiles.js";
+import { PROJECT_BATTERIES } from "../setup/vitest-projects.js";
+
+const ROOT = join(import.meta.dirname, "..", "..");
+const WORKFLOWS = join(ROOT, ".github", "workflows");
+const SHA = "a".repeat(40);
+
+interface Job {
+  name?: string;
+  env?: Record<string, unknown>;
+  steps?: { run?: string; env?: Record<string, unknown> }[];
+  if?: string;
+  needs?: string[];
+  outputs?: Record<string, string>;
+}
+
+function load(file: string) {
+  return parse(readFileSync(join(WORKFLOWS, file), "utf8")) as {
+    on: Record<string, unknown>;
+    jobs: Record<string, Job>;
+  };
+}
+
+function evidence() {
+  return {
+    sha: SHA,
+    job: "test",
+    profile: "eficiente",
+    node: readFileSync(join(ROOT, ".node-version"), "utf8").trim(),
+    processors: 4,
+    status: "success",
+    batteries: Object.entries(inventory).map(([name, limit]) => ({
+      name,
+      workers: Math.min(limit, 3),
+      count: 1,
+    })),
+  };
+}
+
+function needs(report: unknown = evidence()) {
+  return {
+    arquitectura: { result: "success" },
+    lint: { result: "success" },
+    test: { result: "success", outputs: { evidence: JSON.stringify(report) } },
+    typecheck: { result: "success" },
+  };
+}
+
+test("rejects results from a different commit", () => {
+  expect(() => requireGreenJobs(needs(), SHA)).not.toThrow();
+  expect(() => requireGreenJobs(needs({ ...evidence(), sha: "b".repeat(40) }), SHA)).toThrow(
+    "different commit",
+  );
+});
+
+test("rejects missing, failed, cancelled or skipped jobs before any green result", () => {
+  for (const result of ["failure", "cancelled", "skipped"]) {
+    for (const job of REQUIRED_JOBS) {
+      expect(() => requireGreenJobs({ ...needs(), [job]: { result } }, SHA)).toThrow(job);
+    }
+  }
+  const { lint, ...missing } = needs();
+  expect(lint.result).toBe("success");
+  expect(() => requireGreenJobs(missing, SHA)).toThrow("required CI jobs");
+  expect(() => requireGreenJobs({ ...needs(), test: { result: "success", outputs: {} } }, SHA)).toThrow(
+    "no evidence",
+  );
+});
+
+test("rejects a missing or repeated battery, no executed case and a displaced worker budget", () => {
+  const report = evidence();
+  const [first, ...rest] = report.batteries;
+  if (!first) throw new Error("The CI inventory is empty");
+  for (const batteries of [
+    rest,
+    [...rest, first, first],
+    [...rest, { ...first, count: 0 }],
+    [...rest, { ...first, workers: 8 }],
+  ]) {
+    expect(() => verifyEvidence({ ...report, batteries }, SHA)).toThrow();
+  }
+  expect(() => verifyEvidence({ ...report, profile: "ligero" }, SHA)).toThrow("profile");
+});
+
+test("requires the explicit CI execution profile", () => {
+  const { jobs } = load("ci.yml");
+  const job = jobs["test"];
+  expect(job?.env?.["TEST_PROFILE"]).toBe("eficiente");
+  expect(job?.env?.["VITEST_MAX_WORKERS"]).toBeUndefined();
+  expect(job?.steps?.some((step) => step.run?.includes("ci-evidence.ts"))).toBe(true);
+  for (const step of job?.steps ?? []) {
+    if (step.run?.includes("pnpm test")) {
+      expect(step.run).not.toMatch(/--maxWorkers|VITEST_MAX_WORKERS|TEST_PROFILE=/);
+      expect(step.env?.["TEST_PROFILE"] ?? job?.env?.["TEST_PROFILE"]).toBe("eficiente");
+      expect(step.env?.["VITEST_MAX_WORKERS"]).toBeUndefined();
+    }
+  }
+  expect(Object.keys(inventory).sort()).toEqual(Object.keys(PROJECT_BATTERIES).sort());
+  for (const [name, battery] of Object.entries(PROJECT_BATTERIES)) {
+    expect(inventory[name as keyof typeof inventory], name).toBe(
+      workersFor(battery, { TEST_PROFILE: "eficiente" }, 64),
+    );
+  }
+});

@@ -7,6 +7,7 @@
     "test/repo/**/*.ts",
     "test/setup/**/*.ts",
     "tools/arch-mutants/**/*.ts",
+    "tools/tarball-smoke/test/**/*.ts",
     "vitest.config.ts",
     "eslint.config.ts"
   ]
