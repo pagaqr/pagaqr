@@ -106,19 +106,29 @@ services:
   mongo:
     profiles: [mongodb]
     image: mongo:9.0.8
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: pagaqr
+      MONGO_INITDB_ROOT_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        umask 077
+        openssl rand -base64 48 > /tmp/pagaqr-rs-key
+        chown mongodb:mongodb /tmp/pagaqr-rs-key
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/pagaqr-rs-key
     ports:
       - "127.0.0.1:${PAGAQR_STACK_MONGO_PORT:-0}:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
       test:
-        - CMD
-        - mongosh
-        - --quiet
-        - "mongodb://127.0.0.1:27017/admin?directConnection=true"
-        - --eval
-        - 'const h = db.hello(); if (h.setName === "rs0" && h.isWritablePrimary) quit(0); if (!h.setName) db.adminCommand({replSetInitiate:{_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}}); quit(1);'
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host 127.0.0.1
+          --username "$$MONGO_INITDB_ROOT_USERNAME" --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval 'const h = db.hello(); if (h.setName === "rs0" && h.isWritablePrimary) quit(0); if (!h.setName) db.adminCommand({replSetInitiate:{_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}}); quit(1);'
       interval: 2s
       timeout: 5s
       retries: 40

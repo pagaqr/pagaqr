@@ -18,6 +18,8 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm lint:arch && pnpm check:catalog && pnpm test"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "catalog:",
+    "@changesets/cli": "catalog:",
     "@eslint/js": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
@@ -27,6 +29,8 @@
     "globals": "catalog:",
     "jiti": "catalog:",
     "markdownlint-cli2": "catalog:",
+    "mongodb": "catalog:",
+    "mysql2": "catalog:",
     "pg": "catalog:",
     "prettier": "catalog:",
     "rolldown": "catalog:",

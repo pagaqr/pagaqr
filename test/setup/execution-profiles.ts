@@ -23,6 +23,9 @@ export const BATTERIES = [
   "repo-docker",
   "repo-ci-tarball",
   "postgres",
+  "mysql",
+  "mongodb",
+  "dynamodb",
   "mcp",
 ] as const;
 export type Battery = (typeof BATTERIES)[number];
@@ -44,6 +47,9 @@ export const WORKERS: Record<Battery, Record<Profile, number>> = {
   "repo-docker": { rapido: 1, eficiente: 1, ligero: 1 },
   "repo-ci-tarball": { rapido: 1, eficiente: 1, ligero: 1 },
   postgres: { rapido: 2, eficiente: 2, ligero: 1 },
+  mysql: { rapido: 1, eficiente: 1, ligero: 1 },
+  mongodb: { rapido: 1, eficiente: 1, ligero: 1 },
+  dynamodb: { rapido: 1, eficiente: 1, ligero: 1 },
   mcp: { rapido: 1, eficiente: 1, ligero: 1 },
 };
 

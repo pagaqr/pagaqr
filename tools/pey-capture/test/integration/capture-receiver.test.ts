@@ -195,6 +195,7 @@ test("keeps the private deployment out of the SDK and rejects preview invocation
 test("keeps capture code and migrations out of every public tarball", () => {
   const archives = inspectPublicArchives();
   const names = archives.map(({ name }) => name);
+  console.info("Packed and checked public archives: " + names.sort().join(", "));
   expect(names).toContain("pagaqr");
   expect(names).toContain("@pagaqr/postgres");
   expect(names).toContain("@pagaqr/check");

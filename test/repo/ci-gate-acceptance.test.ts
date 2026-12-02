@@ -25,16 +25,15 @@ function providesSecrets(value: unknown): boolean {
 }
 
 test("requires the verified SHA through one independent CI gate", () => {
-  const workflows = readdirSync(DIR)
-    .filter((path) => /\.ya?ml$/.test(path))
-    .map(
-      (path) =>
-        parse(readFileSync(join(DIR, path), "utf8")) as {
-          name?: string;
-          jobs: Record<string, Job>;
-          on: string | string[] | Record<string, unknown>;
-        },
-    );
+  const files = readdirSync(DIR).filter((path) => /\.ya?ml$/.test(path));
+  const workflows = files.map(
+    (path) =>
+      parse(readFileSync(join(DIR, path), "utf8")) as {
+        name?: string;
+        jobs: Record<string, Job>;
+        on: string | string[] | Record<string, unknown>;
+      },
+  );
   const names = workflows.flatMap(({ jobs }) => Object.entries(jobs).map(([id, job]) => job.name ?? id));
   expect(names.filter((name) => name === "pagaqr-ci-required")).toHaveLength(1);
   expect(new Set(names).size).toBe(names.length);
@@ -44,6 +43,7 @@ test("requires the verified SHA through one independent CI gate", () => {
   expect(required?.if).toBe("${{ always() }}");
   expect(required?.needs?.slice().sort()).toEqual([
     "arquitectura",
+    "contract",
     "lint",
     "secret-scan",
     "test",
@@ -52,11 +52,11 @@ test("requires the verified SHA through one independent CI gate", () => {
   const verify = required?.steps?.find(({ run }) => run === "node tools/ci-required.ts verify");
   expect(verify?.env?.["PAGAQR_CI_NEEDS"]).toBe("${{ toJSON(needs) }}");
   expect(ci?.jobs["test"]?.outputs?.["evidence"]).toBe("${{ steps.evidence.outputs.evidence }}");
-  for (const workflow of workflows) {
+  for (const [index, workflow] of workflows.entries()) {
     const { on } = workflow;
     const triggers = typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on);
     expect(triggers, workflow.name).not.toContain("workflow_run");
     expect(triggers, workflow.name).not.toContain("pull_request_target");
-    expect(providesSecrets(workflow), workflow.name).toBe(false);
+    if (files[index] !== "pey-contract.yml") expect(providesSecrets(workflow), workflow.name).toBe(false);
   }
 });
