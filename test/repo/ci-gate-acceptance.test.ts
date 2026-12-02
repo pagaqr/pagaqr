@@ -13,6 +13,17 @@ interface Job {
 
 const DIR = join(import.meta.dirname, "..", "..", ".github", "workflows");
 
+function providesSecrets(value: unknown): boolean {
+  if (typeof value === "string") {
+    return /\$\{\{(?:(?!\}\})[\s\S])*?\bsecrets\b/i.test(value);
+  }
+  if (Array.isArray(value)) return value.some(providesSecrets);
+  if (value === null || typeof value !== "object") return false;
+  return Object.entries(value).some(
+    ([key, entry]) => key.toLowerCase() === "secrets" || providesSecrets(entry),
+  );
+}
+
 test("requires the verified SHA through one independent CI gate", () => {
   const workflows = readdirSync(DIR)
     .filter((path) => /\.ya?ml$/.test(path))
@@ -21,7 +32,7 @@ test("requires the verified SHA through one independent CI gate", () => {
         parse(readFileSync(join(DIR, path), "utf8")) as {
           name?: string;
           jobs: Record<string, Job>;
-          on: Record<string, unknown>;
+          on: string | string[] | Record<string, unknown>;
         },
     );
   const names = workflows.flatMap(({ jobs }) => Object.entries(jobs).map(([id, job]) => job.name ?? id));
@@ -41,5 +52,11 @@ test("requires the verified SHA through one independent CI gate", () => {
   const verify = required?.steps?.find(({ run }) => run === "node tools/ci-required.ts verify");
   expect(verify?.env?.["PAGAQR_CI_NEEDS"]).toBe("${{ toJSON(needs) }}");
   expect(ci?.jobs["test"]?.outputs?.["evidence"]).toBe("${{ steps.evidence.outputs.evidence }}");
-  expect(JSON.stringify(ci?.jobs)).not.toMatch(/secrets\.|workflow_run|pull_request_target/);
+  for (const workflow of workflows) {
+    const { on } = workflow;
+    const triggers = typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on);
+    expect(triggers, workflow.name).not.toContain("workflow_run");
+    expect(triggers, workflow.name).not.toContain("pull_request_target");
+    expect(providesSecrets(workflow), workflow.name).toBe(false);
+  }
 });

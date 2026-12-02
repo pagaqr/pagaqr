@@ -2,7 +2,9 @@
 
 El smoke compila y empaqueta `pagaqr`, `@pagaqr/postgres` y `@pagaqr/check`. Instala los tarballs en dos tiendas temporales fuera del workspace y verifica su procedencia, integridad y licencias.
 
-La tienda de desarrollo ejecuta el contrato público de persistencia con una base local nueva por caso. El contrato usa el adaptador instalado con el rol de aplicación. La orden del [workflow de ejemplo](fixtures/store/.github/workflows/pagaqr-check.yml) ejecuta el CLI instalado y comprueba que dos entregas del aviso dejan una sola confirmación. El workflow supone que la tienda tiene su propio lockfile, inventario y manifiesto de Check.
+La tienda de desarrollo ejecuta el contrato público de persistencia con una base local nueva por caso. El contrato usa el adaptador instalado con el rol de aplicación. La orden del [workflow de ejemplo](fixtures/store/.github/workflows/pagaqr-check.yml) ejecuta el CLI instalado y comprueba que dos entregas del aviso dejan una sola confirmación.
+
+Para usar la plantilla, copia el contenido de [la tienda de ejemplo](fixtures/store) a la raíz del proyecto consumidor, incluidos los archivos ocultos. La plantilla incluye el manifiesto, el inventario y el mutante que usa Check. El workflow ejecuta `npm ci` con el lockfile del proyecto consumidor. Si modificas un artefacto declarado, actualiza su SHA-256 en el manifiesto.
 
 La tienda de producción instala el SDK, el adaptador y el driver de PostgreSQL. `npm audit signatures` verifica las dependencias de registro en ambas tiendas y el smoke compara su conteo con los paquetes de registro instalados. Durante esa orden, un `overrides` temporal apunta los peers locales a sus tarballs. El manifiesto se restaura por bytes. Para los tarballs locales, el smoke verifica SHA-256 y la integridad SHA-512 del lockfile de npm.
 

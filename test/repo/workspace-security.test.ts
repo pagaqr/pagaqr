@@ -44,6 +44,13 @@ test("pins both supply-chain settings in the workspace", () => {
   const settings = parse(readFileSync(join(ROOT, "pnpm-workspace.yaml"), "utf8")) as Record<string, unknown>;
   expect(settings["minimumReleaseAge"]).toBe(1440);
   expect(settings["strictDepBuilds"]).toBe(true);
+  expect(settings["dangerouslyAllowAllBuilds"]).toBeUndefined();
+  const exclusions = settings["minimumReleaseAgeExclude"] ?? [];
+  expect(exclusions).toEqual(expect.any(Array));
+  if (!Array.isArray(exclusions)) throw new Error("Expected an array of release-age exclusions");
+  for (const exclusion of exclusions as unknown[]) {
+    expect(exclusion).toMatch(/^(?:@[\w.-]+\/)?[\w.-]+@(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+  }
 });
 
 test("allows payment dependencies only from real workspace packages", () => {

@@ -18,7 +18,7 @@ export interface ComposeConfig {
 }
 
 export function stack(overrides: NodeJS.ProcessEnv = {}) {
-  const project = "pagaqr-carril-b-f6-" + randomUUID().slice(0, 8);
+  const project = "pagaqr-carril-b-isolation-" + randomUUID().slice(0, 8);
   const images = inject("stackImages");
   const password = project + "-synthetic-db";
   const control = project + "-synthetic-control";

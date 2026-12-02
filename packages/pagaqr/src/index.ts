@@ -42,5 +42,13 @@ export {
   type GatewayProfile,
   type PagaqrConfig,
 } from "./core/config.js";
+export { systemClock } from "./adapters/clock/index.js";
+export {
+  validateStartup,
+  type StartupRuntime,
+  type StartupValidationInput,
+  type StartupViolation,
+} from "./adapters/config/index.js";
+export { createSafeLogger, type SafeLogEntry, type SafeLogger } from "./adapters/logger/index.js";
 export type * from "./ports/outbound.js";
 export type * from "./ports/inbound.js";
