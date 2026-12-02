@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Taza de barro">
+<rect width="320" height="320" fill="#f4f4f2"/>
+<g fill="none" stroke="#0d0d0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="160" cy="236" rx="86" ry="12"/>
+<path d="M104 134 h112 v52 a44 40 0 0 1 -44 40 h-24 a44 40 0 0 1 -44 -40 z" fill="#fff"/>
+<ellipse cx="160" cy="134" rx="56" ry="9" fill="#0d0d0d"/>
+<path d="M216 148 a22 22 0 0 1 0 44"/>
+<path d="M146 108 q8 -12 0 -24 M166 108 q8 -12 0 -24" stroke-width="1.5"/>
+</g>
+</svg>

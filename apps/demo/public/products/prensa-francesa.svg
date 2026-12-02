@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Prensa francesa">
+<rect width="320" height="320" fill="#f4f4f2"/>
+<g fill="none" stroke="#0d0d0d" stroke-width="2" stroke-linejoin="round">
+<circle cx="160" cy="46" r="8" fill="#0d0d0d"/>
+<line x1="160" y1="54" x2="160" y2="84"/>
+<rect x="114" y="84" width="92" height="12" fill="#fff"/>
+<rect x="118" y="96" width="84" height="164" fill="#fff"/>
+<rect x="118" y="178" width="84" height="82" fill="#0d0d0d"/>
+<rect x="112" y="260" width="96" height="8" fill="#fff"/>
+<path d="M202 112 h16 a8 8 0 0 1 8 8 v88 a8 8 0 0 1 -8 8 h-16"/>
+</g>
+</svg>
