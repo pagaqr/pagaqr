@@ -132,12 +132,7 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
-- **Las incidencias, como lista de trabajo de la tienda:** `listIncidents({ limit })` devuelve las pendientes y `resolveIncident(incidentId)` las marca resueltas (migración `007_incident_worklist.sql`); cada una emite el evento `payment_incident` con su motivo. pey no tiene operación de devolución, así que el comercio devuelve desde su banco ([README de pagaqr](packages/pagaqr/README.md#garantías-del-pago)).
-- **Almacenes compartidos para *serverless* y varias instancias:** `createPostgresQrStore` y `createPostgresPhoneCounter` en `@pagaqr/postgres`, con la migración `006_shared_route_stores.sql` ([README de @pagaqr/postgres](packages/postgres/README.md)).
-
 ### 🔄 Changed
-
-- **⚠️ BREAKING:** `PaymentGatewayPort` exige `isCredential(candidate)`, `PersistencePort` exige `listIncidents` y `resolveIncident`, y `ChargeAttempt` gana `createdAt`. Un adaptador propio los implementa y pasa la suite de contrato.
 
 ### ⚠️ Deprecated
 
@@ -145,12 +140,66 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🐛 Fixed
 
+### 🔒 Security
+
+---
+
+## [0.4.0] - 2026-12-02 - 📌 Residuos del SDK cerrados, y la matriz de CI, la sonda y la publicación listas para operar
+
+### 🎯 Resumen
+
+**Tipo de release**: Feature con breaking changes.
+- **El SDK cierra los residuos de su auditoría:** las incidencias se vuelven la lista de trabajo de la tienda, y la demo puede correr en varias instancias o en *serverless*.
+- **La infraestructura queda lista para operar,** a falta solo de las cuentas: la matriz de CI con los cuatro motores, la sonda de captura de pey y la publicación por etapas.
+
+**Cómo se acreditó:**
+- **Pruebas:** 578, sobre el árbol integrado.
+- **El verificador independiente:** tres pasadas. Encontró cinco defectos y dos carreras estrechas, todos corregidos con su prueba.
+- **Las mutaciones:** 118 de 120 muerden, con atribución correcta. Las otras dos tienen su motivo registrado: una equivalencia, y una guarda que hoy sostiene `lint:arch`.
+
+---
+
+### ✨ Added
+
+- **Las incidencias, como lista de trabajo de la tienda** ([README de pagaqr](packages/pagaqr/README.md#garantías-del-pago)):
+  - `listIncidents({ limit })` devuelve las pendientes en el orden en que se registraron;
+  - `resolveIncident(incidentId)` las marca resueltas;
+  - cada una emite el evento `payment_incident` con su motivo.
+
+  pey no tiene operación de devolución: el comercio devuelve desde su banco y luego la marca resuelta. Las resoluciones viven en su propia tabla, de solo inserción (migración `007_incident_worklist.sql`).
+- **Almacenes compartidos para *serverless* y varias instancias:** `createPostgresQrStore` y `createPostgresPhoneCounter` en `@pagaqr/postgres` (migración `006_shared_route_stores.sql`). El contador guarda solo claves derivadas y olvida lo que tiene más de una hora ([README de @pagaqr/postgres](packages/postgres/README.md)).
+- **La matriz de CI con los cuatro motores** (Postgres, MySQL, MongoDB y DynamoDB Local) en Node 24 y 26, con sondas autenticadas de cada servicio. El gate coteja las ocho salidas por SHA ([infraestructura de CI](docs/development/infraestructura-ci.md)).
+- **La publicación por etapas, sin publicar todavía:**
+  - Changesets y procedencia en los nueve paquetes;
+  - `release.yml`, que valida el gate de su SHA antes de subir el mismo tarball a la etapa de npm.
+
+  La aprobación queda en npm, con 2FA ([publicar paquetes](docs/runbooks/publicar-paquetes.md)).
+- **Los runbooks de operación** ([índice](docs/runbooks/README.md)):
+  - la campaña de captura de pey, con su aviso de privacidad y su despliegue aislado en Vercel;
+  - el contraste de CI por SHA;
+  - el contrato con pey real.
+- **La cadena de suministro:** una prueba que recorre los manifiestos del workspace y se pone en rojo ante una dependencia `*pagaqr*` o de pago fuera de la lista permitida.
+
+### 🔄 Changed
+
+- **⚠️ BREAKING:** los puertos ganan miembros obligatorios:
+  - `PaymentGatewayPort` exige `isCredential(candidate)`;
+  - `PersistencePort` exige `listIncidents` y `resolveIncident`;
+  - `ChargeAttempt` gana `createdAt`.
+
+  Un adaptador propio los implementa y pasa la suite de contrato.
+- **`CODEOWNERS` cubre todo el repositorio con los dos dueños,** y `pnpm install` activa el hook de pre-commit.
+
+### 🐛 Fixed
+
 - **Una misma transacción podía quedar como dos incidencias** si la veían el conciliador y después el aviso tardío, y la tienda la habría devuelto dos veces. Ahora es una sola, y se anuncia una vez.
-- **Un intento que nadie pagó se conciliaba para siempre.** Ahora sale de la conciliación cuando pasaron su vencimiento y la gracia, y el listado de la cuenta cubre toda su vida; mientras no la cubra, se sigue conciliando.
+- **Un pago que primero llegó como cobro desconocido y luego se confirmó quedaba entregado y, a la vez, en la lista de devoluciones.** Confirmarlo resuelve su incidencia, también si los dos caminos ocurren a la vez.
+- **Un intento que nadie pagó se conciliaba para siempre.** Ahora sale de la conciliación cuando pasaron su vencimiento y la gracia, y el listado de la cuenta cubre toda su vida, con un margen para la deriva entre el reloj de pey y el de la tienda.
+- **El contador de celulares por sesión podía dar una alerta falsa,** por contar filas de hace más de una hora que otra sesión aún no borraba.
 
 ### 🔒 Security
 
-- **La llave con la que el arranque busca fugas en `NEXT_PUBLIC_*` tiene que ser la de la pasarela:** si difiere, se niega con `gateway_credential_mismatch`.
+- **La llave con la que el arranque busca fugas en `NEXT_PUBLIC_*` tiene que ser la de la pasarela:** si difiere, se niega con `gateway_credential_mismatch`. La pasarela la compara en tiempo constante, sin exponer la suya.
 
 ---
 
