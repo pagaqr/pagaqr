@@ -26,7 +26,7 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
     return (
       <div className="empty">
         <p>Tu carrito está vacío.</p>
-        <a className="btn" href="/#productos">
+        <a className="btn" href="/#cafe">
           Ver productos
         </a>
       </div>
