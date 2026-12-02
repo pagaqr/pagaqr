@@ -36,6 +36,8 @@
     "server-only": "catalog:"
   },
   "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "fast-check": "catalog:",
     "rolldown": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
