@@ -1,0 +1,35 @@
+import type { PaymentDecision } from "../core/decision.js";
+import type { PaymentState } from "../core/payment.js";
+import type { Channel, OrderId } from "./outbound.js";
+
+// Inbound ports: what a store asks of pagaqr. Framework adapters (Fetch,
+// Express) translate HTTP into these calls; the store never calls the core directly.
+
+export type StartChargeResult =
+  | { readonly kind: "qr"; readonly qrPayload: string; readonly expiresAt: Date }
+  | { readonly kind: "push_sent"; readonly expiresAt: Date }
+  | {
+      readonly kind: "rejected";
+      readonly reason: "active_attempt" | "push_limit" | "order_already_paid" | "order_not_found";
+    };
+
+export interface PagaqrInboundPort {
+  /** Starts a charge for an order; the amount always comes from the server-side snapshot. */
+  startCharge(input: {
+    readonly orderId: OrderId;
+    readonly channel: Channel;
+    readonly phone?: string;
+  }): Promise<StartChargeResult>;
+
+  /** Handles a payment notice whose raw body and headers are exactly as received. */
+  handlePaymentNotice(input: {
+    readonly rawBody: Uint8Array;
+    readonly headers: Readonly<Record<string, string>>;
+  }): Promise<{ readonly status: 200 | 204 | 401 | 413 | 503; readonly decision?: PaymentDecision }>;
+
+  /** Reconciles attempts whose notice may have been lost, using authenticated queries only. */
+  reconcile(input: { readonly orderId?: OrderId }): Promise<readonly PaymentDecision[]>;
+
+  /** Reads the state of an order's payment from storage, without calling the gateway. */
+  getOrderStatus(orderId: OrderId): Promise<{ readonly state: PaymentState } | undefined>;
+}
