@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { checkout } from "./client.js";
 
 const ROLE = /^[a-z_][a-z0-9_]{0,62}$/;
 // Names that GRANT reads as everyone or as the caller, never as the application's own role.
@@ -13,7 +14,7 @@ const RESERVED = new Set(["public", "current_user", "session_user", "current_rol
 export async function grantApplicationRole(pool: Pool, role: string): Promise<void> {
   if (!ROLE.test(role) || RESERVED.has(role))
     throw new Error("The application role must be a plain lowercase name of its own");
-  const client = await pool.connect();
+  const { client, done } = await checkout(pool);
   const to = client.escapeIdentifier(role);
   try {
     await client.query("BEGIN");
@@ -30,9 +31,12 @@ export async function grantApplicationRole(pool: Pool, role: string): Promise<vo
     await client.query(`GRANT USAGE, SELECT ON SEQUENCE pagaqr_incidents_incident_id_seq TO ${to}`);
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
+    const rolledBack = await client.query("ROLLBACK").then(
+      () => true,
+      () => false,
+    );
+    done(!rolledBack);
     throw error;
-  } finally {
-    client.release();
   }
+  done();
 }
