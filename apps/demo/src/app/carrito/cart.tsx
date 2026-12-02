@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { readCart, writeCart, type CartLine } from "../cart-storage";
 import { CartLines, type CartProduct } from "./cart-lines";
 import { submitOrder } from "./submit-order";
+import { formatMXN } from "../../store/money";
 
 export type { CartProduct } from "./cart-lines";
 
@@ -45,8 +46,11 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
     window.location.assign(`/pedido/${encodeURIComponent(result.orderId)}`);
   };
 
+  const pieces = rows.reduce((sum, row) => sum + row.quantity, 0);
+  const estimate = rows.reduce((sum, row) => sum + row.product.priceCentavos * row.quantity, 0);
+
   return (
-    <>
+    <div className="cart-layout">
       <CartLines
         rows={rows}
         onQuantity={(productId, quantity) =>
@@ -54,17 +58,38 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
         }
         onRemove={(productId) => update(lines.filter((l) => l.productId !== productId))}
       />
-      <p className="note">El total final lo calcula la tienda al crear tu pedido.</p>
-      <div className="actions">
+      <aside className="cart-summary" aria-labelledby="resumen">
+        <h2 id="resumen">Resumen</h2>
+        <dl className="leaders">
+          <div>
+            <dt>Piezas</dt>
+            <dd>{pieces}</dd>
+          </div>
+          <div>
+            <dt>Envío</dt>
+            <dd>No aplica</dd>
+          </div>
+        </dl>
+        <div className="cart-total">
+          <span>Total estimado</span>
+          <strong>{formatMXN(estimate)}</strong>
+        </div>
+        <p className="note">El total final lo calcula la tienda al crear tu pedido.</p>
         {error ? (
           <p role="alert" className="error">
             {error}
           </p>
         ) : null}
-        <button type="button" className="btn-solid" disabled={sending} onClick={() => void submit()}>
+        <button
+          type="button"
+          className="btn-solid cart-submit"
+          disabled={sending}
+          onClick={() => void submit()}
+        >
           {sending ? "Creando pedido…" : "Crear pedido"}
         </button>
-      </div>
-    </>
+        <p className="cart-pay">Pagas en el siguiente paso con CoDi, desde la app de tu banco.</p>
+      </aside>
+    </div>
   );
 }

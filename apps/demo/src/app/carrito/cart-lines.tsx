@@ -5,6 +5,7 @@ export interface CartProduct {
   readonly id: string;
   readonly name: string;
   readonly priceCentavos: number;
+  readonly image?: string;
 }
 
 export interface CartRow {
@@ -19,51 +20,58 @@ interface Props {
   onRemove: (productId: string) => void;
 }
 
-/** The cart table; every control carries the product name for assistive technology. */
+const clamp = (value: number) => Math.max(1, Math.min(MAX_QUANTITY, value));
+
+/** The cart lines; every control carries the product name for assistive technology. */
 export function CartLines({ rows, onQuantity, onRemove }: Props) {
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>Producto</th>
-          <th className="num">Cantidad</th>
-          <th className="num hide-sm">Precio</th>
-          <th>
-            <span className="visually-hidden">Acciones</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ productId, quantity, product }) => (
-          <tr key={productId}>
-            <td>{product.name}</td>
-            <td className="num">
-              <input
-                type="number"
-                min={1}
-                max={MAX_QUANTITY}
-                value={quantity}
-                aria-label={`Cantidad de ${product.name}`}
-                onChange={(event) => {
-                  const value = Math.trunc(Number(event.target.value)) || 1;
-                  onQuantity(productId, Math.max(1, Math.min(MAX_QUANTITY, value)));
-                }}
-              />
-            </td>
-            <td className="num hide-sm">{formatMXN(product.priceCentavos)}</td>
-            <td>
-              <button
-                type="button"
-                className="secondary"
-                aria-label={`Quitar ${product.name}`}
-                onClick={() => onRemove(productId)}
-              >
-                Quitar
-              </button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ul className="cart-lines">
+      {rows.map(({ productId, quantity, product }) => (
+        <li key={productId} className="cart-line">
+          <div className="cart-thumb">
+            {product.image ? <img src={product.image} alt="" width={96} height={96} /> : null}
+          </div>
+          <div className="cart-name">
+            <a href={`/producto/${productId}`}>{product.name}</a>
+            <span>{formatMXN(product.priceCentavos)} c/u</span>
+          </div>
+          <div className="stepper">
+            <button
+              type="button"
+              aria-label={`Uno menos de ${product.name}`}
+              disabled={quantity <= 1}
+              onClick={() => onQuantity(productId, clamp(quantity - 1))}
+            >
+              −
+            </button>
+            <input
+              type="number"
+              min={1}
+              max={MAX_QUANTITY}
+              value={quantity}
+              aria-label={`Cantidad de ${product.name}`}
+              onChange={(event) => onQuantity(productId, clamp(Math.trunc(Number(event.target.value)) || 1))}
+            />
+            <button
+              type="button"
+              aria-label={`Uno más de ${product.name}`}
+              disabled={quantity >= MAX_QUANTITY}
+              onClick={() => onQuantity(productId, clamp(quantity + 1))}
+            >
+              +
+            </button>
+          </div>
+          <div className="cart-sub">{formatMXN(product.priceCentavos * quantity)}</div>
+          <button
+            type="button"
+            className="cart-remove"
+            aria-label={`Quitar ${product.name}`}
+            onClick={() => onRemove(productId)}
+          >
+            Quitar
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
