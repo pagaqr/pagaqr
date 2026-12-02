@@ -10,6 +10,7 @@
 !packages/*/
 !packages/*/package.json
 !packages/*/README.md
+!packages/*/LICENSE
 !packages/*/tsconfig*.json
 !packages/*/tsdown.config.ts
 !packages/*/src/
