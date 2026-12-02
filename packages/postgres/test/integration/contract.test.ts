@@ -19,10 +19,11 @@ describePersistenceContract("postgres as the application role", async () => {
   const role = `pagaqr_app_${randomBytes(6).toString("hex")}`;
   await db.pool.query(`CREATE ROLE ${role}`);
   await grantApplicationRole(db.pool, role);
-  const appPool = new pg.Pool({ connectionString: db.url, max: 4 });
-  appPool.on("connect", (client) => {
-    void client.query(`SET ROLE ${role}`);
-  });
+  // Every connection starts as the application role, before its first query.
+  const appPool = new pg.Pool({ connectionString: db.url, max: 4, options: `-c role=${role}` });
+  const user = await appPool.query<{ current_user: string }>("SELECT current_user");
+  if (user.rows[0]?.current_user !== role)
+    throw new Error("The pool is not connected as the application role");
   return {
     persistence: createPostgresPersistence(appPool),
     dispose: async () => {

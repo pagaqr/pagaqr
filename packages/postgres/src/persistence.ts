@@ -14,6 +14,7 @@ import type {
   SettlingDecision,
 } from "pagaqr";
 import type { Pool, PoolClient } from "pg";
+import { checkout } from "./client.js";
 
 interface AttemptRow {
   attempt_id: string;
@@ -43,18 +44,26 @@ const UNIQUE_VIOLATION = "23505";
 const isUniqueViolation = (error: unknown) =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === UNIQUE_VIOLATION;
 
+// Serializes what reads or writes one order: a reservation and a confirmation of the same order
+// never interleave. The two-key form keeps it apart from the migration's single-key session lock.
+const ORDER_LOCK_SPACE = 4_718_202;
+async function lockOrder(client: PoolClient, orderId: string): Promise<void> {
+  await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [ORDER_LOCK_SPACE, orderId]);
+}
+async function lockOrderOf(client: PoolClient, attemptId: AttemptId): Promise<void> {
+  await client.query(
+    "SELECT pg_advisory_xact_lock($1, hashtext(order_id)) FROM pagaqr_attempts WHERE attempt_id = $2",
+    [ORDER_LOCK_SPACE, attemptId],
+  );
+}
+
 async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  // A connection lost while checked out is reported on the client as well as on the failed query.
-  // The query's rejection carries it; without this listener the event would crash the process.
-  const ignoreClientError = () => undefined;
-  client.on("error", ignoreClientError);
+  const { client, done } = await checkout(pool);
   try {
     await client.query("BEGIN");
     const result = await work(client);
     await client.query("COMMIT");
-    client.off("error", ignoreClientError);
-    client.release();
+    done();
     return result;
   } catch (error) {
     // A failed ROLLBACK must not hide the original error, and the broken client leaves the pool.
@@ -62,8 +71,7 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
       () => true,
       () => false,
     );
-    client.off("error", ignoreClientError);
-    client.release(rolledBack ? undefined : error instanceof Error ? error : true);
+    done(!rolledBack);
     throw error;
   }
 }
@@ -88,6 +96,7 @@ async function settle(
   }
   // The savepoint undoes both confirmation writes, not the caller's earlier writes, if the order
   // turns out to be confirmed already.
+  await lockOrderOf(client, attemptId);
   await client.query("SAVEPOINT confirmation");
   const updated = await client.query<{ order_id: string }>(
     `UPDATE pagaqr_attempts SET state = 'paid'
@@ -161,6 +170,7 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
           return Promise.reject(new Error("A push limit needs a positive whole max and window"));
       }
       return inTransaction(pool, async (client): Promise<ReserveChargeResult> => {
+        await lockOrder(client, snapshot.orderId);
         // A cancelled order, or a newer version of it, cancels the active attempt. These writes
         // commit even when the reservation is refused below.
         if (snapshot.cancelled) {

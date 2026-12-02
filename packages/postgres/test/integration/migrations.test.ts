@@ -102,3 +102,69 @@ test("a grant that fails changes nothing", async () => {
     code: "42704",
   });
 });
+
+test("a failed migration leaves nothing half applied", async () => {
+  await db.pool.query("CREATE TABLE pagaqr_push_counters (clash integer)");
+  await expect(migrate(db.pool)).rejects.toMatchObject({ code: "42P07" });
+  const applied = async () =>
+    (await db.pool.query<{ name: string }>("SELECT name FROM pagaqr_migrations ORDER BY name")).rows.map(
+      (row) => row.name,
+    );
+  expect(await applied()).toEqual(["001_initial.sql"]);
+  const phoneKey = await db.pool.query(
+    "SELECT 1 FROM information_schema.columns WHERE table_name = 'pagaqr_attempts' AND column_name = 'phone_key'",
+  );
+  expect(phoneKey.rowCount).toBe(0);
+  const other = await db.pool.connect();
+  try {
+    const lock = await other.query<{ ok: boolean }>("SELECT pg_try_advisory_lock(4718201) AS ok");
+    expect(lock.rows[0]?.ok).toBe(true);
+    await other.query("SELECT pg_advisory_unlock(4718201)");
+  } finally {
+    other.release();
+  }
+  await db.pool.query("DROP TABLE pagaqr_push_counters");
+  await migrate(db.pool);
+  expect(await applied()).toEqual(["001_initial.sql", "002_lifecycle.sql"]);
+});
+
+test("a migration that loses its connection reports it and frees the lock", async () => {
+  await db.pool.query(`
+    CREATE FUNCTION drop_migration() RETURNS event_trigger LANGUAGE plpgsql AS $$
+    BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); END $$;
+    CREATE EVENT TRIGGER drop_migration ON ddl_command_end WHEN TAG IN ('CREATE TABLE')
+      EXECUTE FUNCTION drop_migration();
+  `);
+  await expect(migrate(db.pool)).rejects.toThrow();
+  await db.pool.query("DROP EVENT TRIGGER drop_migration");
+  for (let i = 0; i < 4; i++) {
+    const lock = await db.pool.query<{ ok: boolean }>("SELECT pg_try_advisory_lock(4718201) AS ok");
+    expect(lock.rows[0]?.ok).toBe(true);
+    await db.pool.query("SELECT pg_advisory_unlock(4718201)");
+  }
+  await migrate(db.pool);
+  const applied = await db.pool.query<{ n: number }>("SELECT count(*)::int AS n FROM pagaqr_migrations");
+  expect(applied.rows[0]?.n).toBe(2);
+});
+
+test("a grant that loses its connection reports it and leaves the pool usable", async () => {
+  await migrate(db.pool);
+  const role = `pagaqr_app_${String(Date.now())}`;
+  await db.pool.query(`CREATE ROLE ${role}`);
+  await db.pool.query(`
+    CREATE FUNCTION drop_grant() RETURNS event_trigger LANGUAGE plpgsql AS $$
+    BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); END $$;
+    CREATE EVENT TRIGGER drop_grant ON ddl_command_end WHEN TAG IN ('GRANT')
+      EXECUTE FUNCTION drop_grant();
+  `);
+  try {
+    await expect(grantApplicationRole(db.pool, role)).rejects.toThrow();
+    for (let i = 0; i < 4; i++) {
+      expect((await db.pool.query<{ one: number }>("SELECT 1 AS one")).rows[0]?.one).toBe(1);
+    }
+  } finally {
+    await db.pool.query("DROP EVENT TRIGGER drop_grant");
+    await db.pool.query(`DROP OWNED BY ${role}`);
+    await db.pool.query(`DROP ROLE ${role}`);
+  }
+});
