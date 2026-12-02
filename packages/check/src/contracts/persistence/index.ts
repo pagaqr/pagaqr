@@ -241,6 +241,16 @@ export function describePersistenceContract(
       ).toMatchObject({ reserved: true });
     });
 
+    test("records a notice that settles nothing once, and consumes its id", async () => {
+      expect(await port.recordNotice({ eventId: "evt-n", receivedAt: now })).toBe("recorded");
+      expect(await port.recordNotice({ eventId: "evt-n", receivedAt: now })).toBe("duplicate");
+      const { attemptId } = await issued();
+      expect(
+        await port.applyNotice({ eventId: "evt-n", receivedAt: now, attemptId, decision: confirm("tx-n") }),
+      ).toBe("duplicate");
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "charge_issued" });
+    });
+
     test("hands out each fulfillment order exactly once", async () => {
       for (const tx of ["tx-f1", "tx-f2", "tx-f3"]) {
         const { attemptId } = await issued();

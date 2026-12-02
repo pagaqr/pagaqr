@@ -60,6 +60,7 @@ describe("shared contracts", () => {
       | "recordChargeUncertain"
       | "recordChargeFailed"
       | "findAttempt"
+      | "recordNotice"
       | "listAttemptsToReconcile"
       | "confirmedTransactionId"
       | "applyNotice"
