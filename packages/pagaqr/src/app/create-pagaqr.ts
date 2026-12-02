@@ -1,10 +1,13 @@
+import { createHmac } from "node:crypto";
 import type { PagaqrConfig } from "../core/config.js";
 import type { StoreAccount } from "../core/decision.js";
-import type { PagaqrInboundPort } from "../ports/inbound.js";
+import type { PagaqrInboundPort, StartChargeResult } from "../ports/inbound.js";
 import type {
+  Channel,
   ClockPort,
   LoggerPort,
   NoticeVerifierPort,
+  OrderId,
   OrderSnapshotPort,
   PaymentGatewayPort,
   PersistencePort,
@@ -53,6 +56,10 @@ export interface CreatePagaqrDeps {
 
 const MIN_SECRET_BYTES = 32;
 
+/** The phone becomes a keyed hash before it reaches storage; the number itself is never stored. */
+const phoneKeyOf = (secret: string, phone: string) =>
+  createHmac("sha256", secret).update(phone.replace(/\D/g, "")).digest("hex");
+
 function checkLimit(name: string, limit: RateLimit): void {
   if (
     !Number.isSafeInteger(limit.max) ||
@@ -86,8 +93,66 @@ export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
     logger: deps.logger,
   });
 
+  /**
+   * Charges an order for the amount of its snapshot on the server, never one the caller sends.
+   * The attempt is reserved in the database before the gateway is called, so a second charge
+   * never goes out while the first is unresolved, whatever instance handles the request.
+   */
+  async function startCharge(input: {
+    readonly orderId: OrderId;
+    readonly channel: Channel;
+    readonly phone?: string;
+  }): Promise<StartChargeResult> {
+    if (!limits.chargesEnabled) return { kind: "rejected", reason: "charges_disabled" };
+    const phone = input.channel === "push" ? input.phone : undefined;
+    if (input.channel === "push" && (phone === undefined || phone === "")) {
+      throw new Error("A push charge needs the buyer's phone");
+    }
+    const snapshot = await deps.orders.getOrderSnapshot(input.orderId);
+    if (!snapshot) return { kind: "rejected", reason: "order_not_found" };
+    if (snapshot.cancelled) return { kind: "rejected", reason: "order_cancelled" };
+    if (!Number.isSafeInteger(snapshot.total) || snapshot.total < 1) {
+      return { kind: "rejected", reason: "invalid_total" };
+    }
+    const amount = snapshot.total;
+    const expiresInSeconds =
+      input.channel === "push" ? deps.config.pushExpirationSeconds : deps.config.qrExpirationSeconds;
+    const now = deps.clock.now();
+    const expiresAt = new Date(now.getTime() + expiresInSeconds * 1000);
+    const phoneKey = phone === undefined ? undefined : phoneKeyOf(deps.phoneKeySecret, phone);
+    const reserved = await deps.persistence.reserveCharge({
+      snapshot,
+      channel: input.channel,
+      ...(phoneKey === undefined ? {} : { phoneKey, pushLimit: limits.push }),
+      storeLimit: limits.store,
+      expiresAt,
+      now,
+    });
+    if (!reserved.reserved) return { kind: "rejected", reason: reserved.reason };
+    const { attemptId } = reserved.attempt;
+    // The attempt id travels as the charge's concept and comes back in the query.
+    const reference: string = attemptId;
+    const charge =
+      phone === undefined
+        ? await deps.gateway.createQrCharge({ amount, reference, expiresInSeconds })
+        : await deps.gateway.createPushCharge({ amount, phone, reference, expiresInSeconds });
+    if (charge.kind === "rejected") {
+      await deps.persistence.recordChargeFailed({ attemptId });
+      return { kind: "rejected", reason: "gateway_rejected" };
+    }
+    if (charge.kind === "uncertain") {
+      await deps.persistence.recordChargeUncertain({ attemptId });
+      return { kind: "uncertain", expiresAt };
+    }
+    await deps.persistence.recordChargeIssued({ attemptId, chargeId: charge.chargeId });
+    if (phone !== undefined) return { kind: "push_sent", expiresAt };
+    // The adapter answers uncertain for a QR without its payload; this keeps the type honest.
+    if (charge.qrString === undefined) return { kind: "uncertain", expiresAt };
+    return { kind: "qr", qrPayload: charge.qrString, expiresAt };
+  }
+
   return {
-    startCharge: () => Promise.reject(new Error("startCharge is not wired yet")),
+    startCharge,
     handlePaymentNotice: (input) => handleNotice(input),
     reconcile: () => Promise.reject(new Error("reconcile is not wired yet")),
     /** Read from storage only: a status page never reaches the gateway. */

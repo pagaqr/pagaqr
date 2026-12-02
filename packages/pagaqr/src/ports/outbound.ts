@@ -46,7 +46,8 @@ export type ReserveChargeResult =
   | { readonly reserved: true; readonly attempt: ChargeAttempt }
   | {
       readonly reserved: false;
-      readonly reason: "active_attempt" | "push_limit" | "order_already_paid" | "order_cancelled";
+      readonly reason:
+        "active_attempt" | "push_limit" | "store_limit" | "order_already_paid" | "order_cancelled";
     };
 
 /** What applying a decided notice or reconciliation did, in one transaction. */
@@ -78,6 +79,8 @@ export interface PersistencePort {
      * epoch. A push with a limit needs its `phoneKey`; a limit it cannot count is an error.
      */
     readonly pushLimit?: { readonly max: number; readonly windowMs: number };
+    /** At most `max` charges for the whole store per fixed window of `windowMs`. */
+    readonly storeLimit?: { readonly max: number; readonly windowMs: number };
     readonly expiresAt: Date;
     readonly now: Date;
   }): Promise<ReserveChargeResult>;

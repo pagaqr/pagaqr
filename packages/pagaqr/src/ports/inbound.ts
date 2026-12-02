@@ -8,9 +8,20 @@ import type { Channel, OrderId } from "./outbound.js";
 export type StartChargeResult =
   | { readonly kind: "qr"; readonly qrPayload: string; readonly expiresAt: Date }
   | { readonly kind: "push_sent"; readonly expiresAt: Date }
+  /** The gateway may have created the charge: nothing new is sent until this one expires. */
+  | { readonly kind: "uncertain"; readonly expiresAt: Date }
   | {
       readonly kind: "rejected";
-      readonly reason: "active_attempt" | "push_limit" | "order_already_paid" | "order_not_found";
+      readonly reason:
+        | "active_attempt"
+        | "push_limit"
+        | "store_limit"
+        | "charges_disabled"
+        | "order_already_paid"
+        | "order_not_found"
+        | "order_cancelled"
+        | "invalid_total"
+        | "gateway_rejected";
     };
 
 export interface PagaqrInboundPort {

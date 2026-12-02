@@ -86,6 +86,34 @@ export function describePersistenceContract(
       expect(await reserve(order(), "push", { phoneKey: "phone-2" })).toMatchObject({ reserved: true });
     });
 
+    test("limits the charges of the whole store inside the window", async () => {
+      const limited = (snapshot: OrderSnapshot) =>
+        port.reserveCharge({
+          snapshot,
+          channel: "qr",
+          storeLimit: { max: 2, windowMs: minutes(60) },
+          expiresAt: new Date(now.getTime() + minutes(10)),
+          now,
+        });
+      expect(await limited(order())).toMatchObject({ reserved: true });
+      expect(await limited(order())).toMatchObject({ reserved: true });
+      expect(await limited(order())).toEqual({ reserved: false, reason: "store_limit" });
+      // A refused reservation does not use up the window.
+      expect(await limited(order())).toEqual({ reserved: false, reason: "store_limit" });
+    });
+
+    test("refuses a store limit it cannot count", async () => {
+      await expect(
+        port.reserveCharge({
+          snapshot: order(),
+          channel: "qr",
+          storeLimit: { max: 0, windowMs: minutes(60) },
+          expiresAt: new Date(now.getTime() + minutes(10)),
+          now,
+        }),
+      ).rejects.toThrow(/store limit/);
+    });
+
     test("refuses to charge a paid or a cancelled order", async () => {
       const { snapshot, attemptId } = await issued();
       await port.applyNotice({

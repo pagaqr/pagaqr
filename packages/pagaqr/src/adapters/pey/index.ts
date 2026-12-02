@@ -108,6 +108,13 @@ export function parsePeyNotice(body: string): VerifiedNotice | undefined {
 
 /** A request to pey that takes longer than this is given up; for a charge, that makes it uncertain. */
 const TIMEOUT_MS = 10_000;
+/**
+ * Only a client error proves pey refused the charge. A timeout or a rate limit is not a refusal,
+ * and an unexpected success may have created the charge: neither frees the order.
+ */
+const isDefiniteRejection = (status: number) =>
+  status >= 400 && status < 500 && status !== 408 && status !== 429;
+
 /** pey refuses a push that expires sooner; a QR is held to the same floor so it never lives forever. */
 const MIN_EXPIRATION_SECONDS = 360;
 
@@ -128,6 +135,8 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
     input: { readonly amount: Centavos; readonly reference: string; readonly expiresInSeconds: number },
     extra: Readonly<Record<string, string>>,
   ): Promise<CreateChargeResult> {
+    // An amount of zero is an open-amount QR in pey: the payer would choose what to pay.
+    if (!Number.isSafeInteger(input.amount) || input.amount < 1) return { kind: "rejected", status: 0 };
     if (!Number.isSafeInteger(input.expiresInSeconds) || input.expiresInSeconds < MIN_EXPIRATION_SECONDS) {
       return { kind: "rejected", status: 0 };
     }
@@ -147,8 +156,11 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
         body,
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (response.status === 429 || response.status >= 500) return { kind: "uncertain" };
-      if (response.status !== expected) return { kind: "rejected", status: response.status };
+      if (response.status !== expected) {
+        return isDefiniteRejection(response.status)
+          ? { kind: "rejected", status: response.status }
+          : { kind: "uncertain" };
+      }
       created = JSON.parse(await response.text()) as typeof created;
     } catch {
       return { kind: "uncertain" };

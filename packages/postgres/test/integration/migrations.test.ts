@@ -1,6 +1,12 @@
+import { readdirSync } from "node:fs";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { grantApplicationRole, migrate } from "../../src/index.js";
+
+// Every migration file, derived from the folder the runner reads: a new one needs no test edit.
+const MIGRATIONS = readdirSync(new URL("../../migrations/", import.meta.url))
+  .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name))
+  .sort();
 
 let db: IsolatedDatabase;
 beforeEach(async () => {
@@ -148,7 +154,7 @@ test("a failed migration leaves nothing half applied", async () => {
   }
   await db.pool.query("DROP TABLE pagaqr_push_counters");
   await migrate(db.pool);
-  expect(await applied()).toEqual(["001_initial.sql", "002_lifecycle.sql"]);
+  expect(await applied()).toEqual(MIGRATIONS);
 });
 
 test("a migration that loses its connection reports it and frees the lock", async () => {
@@ -167,7 +173,7 @@ test("a migration that loses its connection reports it and frees the lock", asyn
   }
   await migrate(db.pool);
   const applied = await db.pool.query<{ n: number }>("SELECT count(*)::int AS n FROM pagaqr_migrations");
-  expect(applied.rows[0]?.n).toBe(2);
+  expect(applied.rows[0]?.n).toBe(MIGRATIONS.length);
 });
 
 test("a grant that loses its connection reports it and leaves the pool usable", async () => {

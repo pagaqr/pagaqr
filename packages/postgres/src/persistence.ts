@@ -40,6 +40,12 @@ const toAttempt = (row: AttemptRow): ChargeAttempt => ({
   cancelled: row.cancelled,
 });
 
+const isWholeLimit = (limit: { readonly max: number; readonly windowMs: number }) =>
+  Number.isSafeInteger(limit.max) &&
+  limit.max >= 1 &&
+  Number.isSafeInteger(limit.windowMs) &&
+  limit.windowMs >= 1;
+
 const UNIQUE_VIOLATION = "23505";
 const isUniqueViolation = (error: unknown) =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === UNIQUE_VIOLATION;
@@ -153,6 +159,7 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       readonly channel: Channel;
       readonly phoneKey?: string;
       readonly pushLimit?: { readonly max: number; readonly windowMs: number };
+      readonly storeLimit?: { readonly max: number; readonly windowMs: number };
       readonly expiresAt: Date;
       readonly now: Date;
     }): Promise<ReserveChargeResult> {
@@ -161,14 +168,12 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       if (limit !== undefined) {
         if (input.phoneKey === undefined)
           return Promise.reject(new Error("A push limit needs the phone key it counts"));
-        if (
-          !Number.isSafeInteger(limit.max) ||
-          limit.max < 1 ||
-          !Number.isSafeInteger(limit.windowMs) ||
-          limit.windowMs < 1
-        )
+        if (!isWholeLimit(limit))
           return Promise.reject(new Error("A push limit needs a positive whole max and window"));
       }
+      const storeLimit = input.storeLimit;
+      if (storeLimit !== undefined && !isWholeLimit(storeLimit))
+        return Promise.reject(new Error("A store limit needs a positive whole max and window"));
       return inTransaction(pool, async (client): Promise<ReserveChargeResult> => {
         await lockOrder(client, snapshot.orderId);
         // A cancelled order, or a newer version of it, cancels the active attempt. These writes
@@ -211,6 +216,21 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
           if ((counted.rows[0]?.sends ?? 0) > limit.max) {
             await client.query("ROLLBACK TO SAVEPOINT reserve");
             return { reserved: false, reason: "push_limit" };
+          }
+        }
+        if (storeLimit !== undefined) {
+          const windowStart = new Date(
+            Math.floor(input.now.getTime() / storeLimit.windowMs) * storeLimit.windowMs,
+          );
+          const counted = await client.query<{ charges: number }>(
+            `INSERT INTO pagaqr_store_counters (window_start, charges) VALUES ($1, 1)
+             ON CONFLICT (window_start) DO UPDATE SET charges = pagaqr_store_counters.charges + 1
+             RETURNING charges`,
+            [windowStart],
+          );
+          if ((counted.rows[0]?.charges ?? 0) > storeLimit.max) {
+            await client.query("ROLLBACK TO SAVEPOINT reserve");
+            return { reserved: false, reason: "store_limit" };
           }
         }
         try {

@@ -169,3 +169,24 @@ test("carries the attempt reference to the charge and back", async () => {
   expect(transaction?.reference).toBe("intento-42");
   expect(transaction?.chargeId).toBe(charge.chargeId);
 });
+
+test("treats an unexpected success status as uncertain", async () => {
+  const gateway = gatewayFor(mock);
+  mock.script("POST", "/codi/qr", [{ kind: "respond", status: 200 }]);
+  expect(
+    await gateway.createQrCharge({
+      amount: centavosSinValidar(15000),
+      reference: "11",
+      expiresInSeconds: 600,
+    }),
+  ).toEqual({ kind: "uncertain" });
+});
+
+test("refuses an amount below one cent without calling", async () => {
+  const gateway = gatewayFor(mock);
+  const before = mock.requests().length;
+  expect(
+    await gateway.createQrCharge({ amount: centavosSinValidar(0), reference: "12", expiresInSeconds: 600 }),
+  ).toEqual({ kind: "rejected", status: 0 });
+  expect(mock.requests().length).toBe(before);
+});
