@@ -1,0 +1,7 @@
+# El formato de Markdown lo vigila markdownlint-cli2
+*.md
+temp/
+pnpm-lock.yaml
+**/dist/
+**/.next/
+**/coverage/

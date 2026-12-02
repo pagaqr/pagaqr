@@ -1,0 +1,83 @@
+# Versiones de dependencias
+
+> Fuente de las versiones que fija el catálogo de `pnpm-workspace.yaml`.
+> `tools/check-catalog.mjs` exige que ambos coincidan.
+
+---
+
+## Criterio
+
+Se usa la **versión estable más reciente**. Donde el proyecto distingue una
+línea de soporte largo (LTS), se elige esa. Si la más reciente es incompatible
+con otra pieza del stack, se usa la más reciente compatible y se anota cuándo
+subir. Las versiones se verificaron contra el registro de npm, Docker Hub y las
+publicaciones oficiales el 2026-12-01.
+
+## Runtime y herramientas
+
+| Paquete | Versión | Nota |
+| --- | --- | --- |
+| `typescript` | 6.0.3 | La 7 aún no la admite `typescript-eslint` (exige `<6.1.0`) |
+| `@types/node` | 26.6.11 | |
+| `eslint` | 10.16.0 | |
+| `@eslint/js` | 10.0.1 | |
+| `typescript-eslint` | 8.74.0 | |
+| `globals` | 17.15.0 | |
+| `jiti` | 2.7.0 | Carga `eslint.config.ts` |
+| `dependency-cruiser` | 18.9.0 | Fronteras de la arquitectura |
+| `eslint-plugin-boundaries` | 7.4.5 | Respaldo de las fronteras |
+| `prettier` | 3.10.1 | |
+| `markdownlint-cli2` | 0.24.2 | |
+| `tsdown` | 0.23.7 | Compilación de las librerías |
+| `rolldown` | 1.3.4 | El mismo bundler que usa `tsdown`; las pruebas empaquetan `pagaqr` para el navegador como lo haría una tienda |
+| `@changesets/cli` | 3.1.0 | Versionado y publicación |
+| `yaml` | 2.9.1 | Lectura de YAML en herramientas y pruebas |
+
+Node.js 26.14.0 LTS (`.node-version`) en desarrollo y CI; los paquetes
+publicables declaran `engines.node >=24`. Gestor: pnpm 12.25.1.
+
+## Producto y adaptadores
+
+| Paquete | Versión | Nota |
+| --- | --- | --- |
+| `standardwebhooks` | 1.3.0 | |
+| `zod` | 4.6.7 | |
+| `pg` | 8.23.1 | |
+| `@types/pg` | 8.23.1 | |
+| `mysql2` | 3.26.0 | |
+| `mongodb` | 7.9.1 | Driver |
+| `@aws-sdk/client-dynamodb` | 3.1183.0 | |
+| `@aws-sdk/lib-dynamodb` | 3.1183.0 | |
+| `express` | 5.3.0 | |
+| `@types/express` | 5.0.6 | |
+| `@modelcontextprotocol/server` | 2.4.0 | SDK v2 |
+| `next` | 16.4.6 | |
+| `react` | 19.3.1 | |
+| `react-dom` | 19.3.1 | |
+| `@vercel/functions` | 3.12.0 | |
+| `@netlify/plugin-nextjs` | 5.16.10 | |
+| `server-only` | 0.0.1 | |
+
+## Pruebas
+
+| Paquete | Versión | Nota |
+| --- | --- | --- |
+| `vitest` | 5.1.2 | |
+| `@vitest/coverage-v8` | 5.1.2 | |
+| `fast-check` | 4.11.0 | |
+| `@fast-check/vitest` | 0.6.1 | |
+| `@playwright/test` | 1.65.2 | |
+| `@stryker-mutator/core` | 10.1.1 | |
+| `@stryker-mutator/vitest-runner` | 10.1.1 | |
+| `@stryker-mutator/typescript-checker` | 10.1.1 | |
+| `ajv` | 8.20.0 | |
+| `ajv-formats` | 3.0.1 | |
+
+## Bases de datos (imágenes de Docker y servicios del CI)
+
+| Motor | Versión | Nota |
+| --- | --- | --- |
+| PostgreSQL | 19.0 | |
+| MySQL | 9.7.4 LTS | La 26.x es la línea de innovación, de soporte corto |
+| MongoDB | 9.0.8 | |
+| DynamoDB Local | 3.3.2 | Solo para pruebas |

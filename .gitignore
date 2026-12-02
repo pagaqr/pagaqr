@@ -1,0 +1,35 @@
+# Trabajo local y privado: nunca se versiona
+/temp/
+
+# Dependencias y artefactos de compilación
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+reports/
+*.tsbuildinfo
+.turbo/
+.vercel/
+.netlify/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Mutantes temporales de las pruebas de arquitectura
+**/__arch_mutant__*
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+*.log

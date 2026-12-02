@@ -1,0 +1,35 @@
+{
+  "name": "pagaqr-monorepo",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": "^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --workspace-concurrency=4 exec tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "lint:arch": "depcruise packages --config .dependency-cruiser.cjs && tsc --noEmit -p packages/pagaqr/tsconfig.core.json",
+    "lint:md": "markdownlint-cli2 \"**/*.md\"",
+    "format": "prettier --check .",
+    "check:catalog": "node tools/check-catalog.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm lint:arch && pnpm check:catalog && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "eslint": "catalog:",
+    "globals": "catalog:",
+    "jiti": "catalog:",
+    "markdownlint-cli2": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}
