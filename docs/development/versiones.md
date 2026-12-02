@@ -57,6 +57,8 @@ publicables declaran `engines.node >=24`. Gestor: pnpm 12.25.1.
 | `@vercel/functions` | 3.12.0 | |
 | `@netlify/plugin-nextjs` | 5.16.10 | |
 | `server-only` | 0.0.1 | |
+| `qrcode` | 1.5.4 | Codificador PNG de las rutas Fetch, publicado el 2024-08-05 |
+| `@types/qrcode` | 1.5.6 | Tipos del codificador, publicados el 2025-10-24 |
 
 ## Pruebas
 

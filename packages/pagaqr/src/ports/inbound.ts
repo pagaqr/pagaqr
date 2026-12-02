@@ -6,7 +6,13 @@ import type { Channel, FulfillmentOrder, OrderId } from "./outbound.js";
 // Express) translate HTTP into these calls; the store never calls the core directly.
 
 export type StartChargeResult =
-  | { readonly kind: "qr"; readonly qrPayload: string; readonly expiresAt: Date }
+  | {
+      readonly kind: "qr";
+      readonly chargeId: string;
+      readonly qrPayload: string;
+      readonly qrImage?: string;
+      readonly expiresAt: Date;
+    }
   | { readonly kind: "push_sent"; readonly expiresAt: Date }
   /** The gateway may have created the charge: nothing new is sent until this one expires. */
   | { readonly kind: "uncertain"; readonly expiresAt: Date }
@@ -48,5 +54,8 @@ export interface PagaqrInboundPort {
   acknowledgeFulfilled(orderId: OrderId): Promise<void>;
 
   /** Reads the state of an order's payment from storage, without calling the gateway. */
-  getOrderStatus(orderId: OrderId): Promise<{ readonly state: PaymentState } | undefined>;
+  getOrderStatus(
+    orderId: OrderId,
+    selection?: { readonly chargeId: string },
+  ): Promise<{ readonly state: PaymentState } | undefined>;
 }
