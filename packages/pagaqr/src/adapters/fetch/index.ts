@@ -4,7 +4,10 @@ import type { NoticeVerifierPort } from "../../ports/outbound.js";
 
 export type VerifyNoticeResult =
   | { readonly ok: true; readonly eventId: string; readonly body: string }
-  | { readonly ok: false; readonly status: 401 };
+  | { readonly ok: false; readonly status: 401 | 413 };
+
+/** A pey notice is a few hundred bytes; anything past this is refused before any work on it. */
+const MAX_NOTICE_BYTES = 65_536;
 
 /**
  * Verifies a Standard Webhooks signature over the bytes exactly as received, with the official
@@ -16,6 +19,7 @@ export function verifyNotice(input: {
   readonly headers: Readonly<Record<string, string>>;
   readonly secrets: readonly string[];
 }): VerifyNoticeResult {
+  if (input.rawBody.byteLength > MAX_NOTICE_BYTES) return { ok: false, status: 413 };
   // Header names are case-insensitive in HTTP; the library lowercases them too.
   const headers = Object.fromEntries(Object.entries(input.headers).map(([k, v]) => [k.toLowerCase(), v]));
   const eventId = headers["webhook-id"];

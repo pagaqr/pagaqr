@@ -1,3 +1,4 @@
+import { Webhook } from "standardwebhooks";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { verifyNotice } from "../../src/adapters/fetch/index.js";
 import { parsePeyNotice } from "../../src/adapters/pey/index.js";
@@ -65,4 +66,75 @@ test("reads the pey notice with its exact amount literal and its charge", () => 
     bankAccountId: "01ARZ3NDEKTSV4RRFFQ69G5FAX",
     amount: "150.00",
   });
+});
+
+/** Signs a body with the fixture secret at `offsetSeconds` from the fake clock. */
+function signed(body: string, offsetSeconds = 0) {
+  const id = "msg_pagaqr_signed";
+  const at = new Date(1_800_000_000_000 + offsetSeconds * 1000);
+  return {
+    "webhook-id": id,
+    "webhook-timestamp": String(Math.floor(at.getTime() / 1000)),
+    "webhook-signature": new Webhook(SECRET).sign(id, at, body),
+  };
+}
+
+test("refuses a body over 64 KiB before verifying", () => {
+  const limit = "x".repeat(65_536);
+  expect(verifyNotice({ rawBody: bytes(limit), headers: signed(limit), secrets: [SECRET] })).toMatchObject({
+    ok: true,
+  });
+  const over = "x".repeat(65_537);
+  expect(verifyNotice({ rawBody: bytes(over), headers: signed(over), secrets: [SECRET] })).toEqual({
+    ok: false,
+    status: 413,
+  });
+});
+
+test("rejects a signature outside the five-minute tolerance", () => {
+  for (const offset of [-301, 301]) {
+    expect(verifyNotice({ rawBody: bytes(BODY), headers: signed(BODY, offset), secrets: [SECRET] })).toEqual({
+      ok: false,
+      status: 401,
+    });
+  }
+  expect(
+    verifyNotice({ rawBody: bytes(BODY), headers: signed(BODY, -299), secrets: [SECRET] }),
+  ).toMatchObject({
+    ok: true,
+  });
+});
+
+test("rejects incomplete headers", () => {
+  for (const missing of ["webhook-id", "webhook-timestamp", "webhook-signature"] as const) {
+    const headers: Record<string, string> = { ...HEADERS };
+    delete headers[missing];
+    expect(verifyNotice({ rawBody: bytes(BODY), headers, secrets: [SECRET] })).toEqual({
+      ok: false,
+      status: 401,
+    });
+  }
+});
+
+test("reads a push notice with the transaction as its charge", () => {
+  const push = BODY.replace(
+    '"type": "codi.qr.payment_received"',
+    '"type": "codi.pn.payment_received"',
+  ).replace(' "codiQrId": "abcd1234ef",', "");
+  expect(parsePeyNotice(push)).toMatchObject({ chargeId: "01ARZ3NDEKTSV4RRFFQ69G5FAV", amount: "150.00" });
+});
+
+test("gives no notice for a body that is not a complete pey notice", () => {
+  expect(parsePeyNotice("not json")).toBeUndefined();
+  expect(parsePeyNotice(BODY.replace(' "amount": 150.00,', ""))).toBeUndefined();
+  expect(parsePeyNotice("[1, 2]")).toBeUndefined();
+});
+
+test("gives no notice for a type pey does not document", () => {
+  expect(parsePeyNotice(BODY.replace("codi.qr.payment_received", "codi.qr.refund_issued"))).toBeUndefined();
+  expect(parsePeyNotice(BODY.replace(' "type": "codi.qr.payment_received",', ""))).toBeUndefined();
+});
+
+test("gives no notice for a QR payment without its QR", () => {
+  expect(parsePeyNotice(BODY.replace(' "codiQrId": "abcd1234ef",', ""))).toBeUndefined();
 });
