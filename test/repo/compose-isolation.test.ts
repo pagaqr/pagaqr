@@ -7,9 +7,24 @@ test("keeps each worktree's stored state isolated", async () => {
   const b = stack();
   const aConfig = a.parse();
   const bConfig = b.parse();
-  expect(aConfig.volumes["postgres-data"]?.name).not.toBe(bConfig.volumes["postgres-data"]?.name);
-  expect(aConfig.networks["laboratory"]?.name).not.toBe(bConfig.networks["laboratory"]?.name);
-  expect(aConfig.networks["laboratory"]).toMatchObject({ name: a.project + "_laboratory", driver: "bridge" });
+  for (const resource of ["volumes", "networks"] as const) {
+    const namesA = Object.values(aConfig[resource]).map(({ name }) => name);
+    const namesB = Object.values(bConfig[resource]).map(({ name }) => name);
+    expect(Object.keys(aConfig[resource]).sort(), resource).toEqual(Object.keys(bConfig[resource]).sort());
+    for (const names of [namesA, namesB]) {
+      expect(names.length, resource).toBeGreaterThan(0);
+      expect(new Set(names).size, resource).toBe(names.length);
+      expect(
+        names.every((name) => name.length > 0),
+        resource,
+      ).toBe(true);
+    }
+    expect(
+      namesA.filter((name) => namesB.includes(name)),
+      resource,
+    ).toEqual([]);
+  }
+  expect(aConfig.networks["laboratory"]?.driver).toBe("bridge");
   try {
     for (const site of [a, b]) {
       site.run("--profile", "postgres", "up", "-d", "--wait", "--wait-timeout", "60", "postgres");

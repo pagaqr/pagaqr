@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "controls": [
+    {
+      "id": "confirm-synthetic-order-once",
+      "references": ["CWE-362"],
+      "test": {
+        "path": "tests/payment.test.mjs",
+        "name": "confirms the synthetic order once after two authenticated deliveries",
+        "sha256": "a2555eb4e7c53ec6530908da48c30cb69f8655cd5eb271ccdac8b4e7c595b7db"
+      },
+      "mutant": {
+        "path": "payment-mutant.json",
+        "sha256": "d27daa31abe0732577846d9ddaaf5cd8ead6fd74e36ea31c09042842c81721ef"
+      }
+    }
+  ]
+}

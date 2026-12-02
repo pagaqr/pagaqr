@@ -1,0 +1,4 @@
+{
+  "requiredControls": ["confirm-synthetic-order-once"],
+  "artifacts": ["tests/payment.test.mjs", "payment-mutant.json"]
+}

@@ -16,15 +16,19 @@ const INSTALL_ACTION = "gacts/gitleaks@cefb14c48dd747562cb3de7727c1fdb4001839ec"
 type Trigger = string | string[] | Record<string, unknown>;
 
 interface Step {
+  id?: string;
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
+  env?: Record<string, string>;
+  "continue-on-error"?: unknown;
 }
 
 interface Job {
   permissions?: unknown;
   needs?: string[];
   steps?: Step[];
+  "continue-on-error"?: unknown;
 }
 
 function workflows() {
@@ -105,14 +109,19 @@ test("runs a commit-pinned scanner over the full history as a required job", () 
     "fetch-depth": 0,
     "persist-credentials": false,
   });
-  expect(job?.steps?.find((step) => step.uses === INSTALL_ACTION)?.with).toMatchObject({
-    version: "8.30.1",
-    run: "false",
+  expect(job?.steps?.find((step) => step.uses === INSTALL_ACTION)).toMatchObject({
+    id: "gitleaks",
+    with: { version: "8.30.1", run: "false" },
   });
-  const run = job?.steps?.find((step) => step.run?.includes("GITLEAKS_BIN"))?.run;
-  expect(run).toContain("--log-opts='--all --full-history -m'");
-  expect(run).toContain("--redact=100");
-  expect(run).toContain("--ignore-gitleaks-allow");
+  const scanner = job?.steps?.find((step) => step.run?.includes("GITLEAKS_BIN"));
+  expect(scanner?.run?.trim()).toBe(
+    '"$GITLEAKS_BIN" git --config=.gitleaks.toml --redact=100 --no-banner ' +
+      "--ignore-gitleaks-allow --log-opts='--all --full-history -m' .",
+  );
+  expect(scanner?.env?.["GITLEAKS_BIN"]).toBe("${{ steps.gitleaks.outputs.gitleaks-bin }}");
+  for (const scope of [job, ...(job?.steps ?? [])]) {
+    expect([undefined, false]).toContain(scope?.["continue-on-error"]);
+  }
   expect(ci?.jobs["required"]?.needs).toContain("secret-scan");
   expect(REQUIRED_JOBS).toContain("secret-scan");
 });
@@ -122,7 +131,13 @@ test("finds a synthetic pey signing secret in earlier branch history", () => {
   try {
     const cwd = scratch.path;
     git(cwd, "init", "--quiet", "--initial-branch=main");
-    copyFileSync(join(ROOT, ".gitleaks.toml"), join(cwd, ".gitleaks.toml"));
+    const scannerConfig = join(ROOT, ".gitleaks.toml");
+    const directives = readFileSync(scannerConfig, "utf8")
+      .split(/\r?\n/)
+      .filter((line) => !line.trimStart().startsWith("#"))
+      .join("\n");
+    expect(directives).not.toMatch(/\ballowlists?\b/i);
+    copyFileSync(scannerConfig, join(cwd, ".gitleaks.toml"));
     writeFileSync(join(cwd, "marker.txt"), "ordinary fixture marker\n");
     git(cwd, "add", "--", "marker.txt");
     fixtureCommit(cwd);
@@ -146,9 +161,14 @@ test("finds a synthetic pey signing secret in earlier branch history", () => {
       "whsec",
       createHash("sha256").update("deterministic scanner fixture").digest("base64"),
     ].join("_");
+    const defaultProbe = [
+      "ghp",
+      createHash("sha256").update("default rule fixture").digest("hex").slice(0, 36),
+    ].join("_");
     git(cwd, "switch", "--quiet", "-c", "history-fixture");
     writeFileSync(join(cwd, "marker.txt"), "material " + secret + "\n");
-    git(cwd, "add", "--", "marker.txt");
+    writeFileSync(join(cwd, "default-marker.txt"), "material " + defaultProbe + "\n");
+    git(cwd, "add", "--", "marker.txt", "default-marker.txt");
     fixtureCommit(cwd);
     git(cwd, "switch", "--quiet", "main");
     expect(readFileSync(join(cwd, "marker.txt"), "utf8")).not.toContain(secret);
@@ -159,7 +179,11 @@ test("finds a synthetic pey signing secret in earlier branch history", () => {
     expect(entries.some((item) => item.RuleID === "pey-webhook-secret" && item.File === "marker.txt")).toBe(
       true,
     );
+    expect(entries.some((item) => item.RuleID === "github-pat" && item.File === "default-marker.txt")).toBe(
+      true,
+    );
     expect(report + leaked.stdout + leaked.stderr).not.toContain(secret);
+    expect(report + leaked.stdout + leaked.stderr).not.toContain(defaultProbe);
 
     writeFileSync(join(cwd, "prepared.txt"), "material " + secret + "\n");
     const staged = [...common, "--pre-commit", "--staged", "."];
@@ -172,6 +196,12 @@ test("finds a synthetic pey signing secret in earlier branch history", () => {
     scratch.remove();
   }
 }, 160_000);
+
+test("keeps the pre-commit hook executable in the Git index", () => {
+  expect(git(ROOT, "ls-files", "--stage", "--", ".githooks/pre-commit")).toMatch(
+    /^100755 [a-f0-9]+ 0\t\.githooks\/pre-commit$/,
+  );
+});
 
 function shell(): string {
   if (process.platform !== "win32") return "/bin/sh";

@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdtempDisposableSync,
@@ -45,10 +45,6 @@ let env: NodeJS.ProcessEnv;
 
 function json<T>(file: string): T {
   return JSON.parse(readFileSync(file, "utf8")) as T;
-}
-
-function writeJson(file: string, value: unknown): void {
-  writeFileSync(file, JSON.stringify(value));
 }
 
 beforeAll(() => {
@@ -164,25 +160,20 @@ test("confirms one order through the workflow command and installed Check", () =
     ),
   ).toBe(true);
   const path = "tests/payment.test.mjs";
-  const mutant = "payment-mutant.json";
-  writeJson(join(store, mutant), {
-    files: ["package.json", "vitest.config.mjs", path, "tests/database.mjs", "tests/shop.mjs"],
-    edits: [{ path: "tests/shop.mjs", before: "total: money(15_000)", after: "total: money(15_001)" }],
-  });
+  for (const artifact of ["pagaqr.check.json", "pagaqr.inventory.json", "payment-mutant.json"]) {
+    expect(existsSync(join(store, artifact)), "Missing shipped Check artifact: " + artifact).toBe(true);
+  }
   const id = "confirm-synthetic-order-once";
-  writeJson(join(store, "pagaqr.inventory.json"), { requiredControls: [id], artifacts: [path, mutant] });
-  writeJson(join(store, "pagaqr.check.json"), {
-    version: 1,
-    controls: [
-      {
-        id,
-        references: ["CWE-362"],
-        test: { path, name: PAYMENT, sha256: sha(join(store, path)) },
-        mutant: { path: mutant, sha256: sha(join(store, mutant)) },
-      },
-    ],
+  const execution = spawnSync(command, {
+    cwd: store,
+    env,
+    shell: true,
+    windowsHide: true,
+    encoding: "utf8",
+    timeout: 120_000,
   });
-  const report = JSON.parse(run(command, store, env)) as unknown;
+  expect(execution.status, execution.stdout + execution.stderr).toBe(0);
+  const report: unknown = JSON.parse(execution.stdout);
   expect(report).toMatchObject({
     command: "verify",
     ok: true,
