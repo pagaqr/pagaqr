@@ -22,7 +22,7 @@ Guía del repositorio para agentes de IA y personas que trabajan en PagaQR.
 | --- | --- |
 | `pnpm install --frozen-lockfile` | Instala exactamente el lockfile |
 | `pnpm verify` | Lo mismo que el CI: lint, tipos, fronteras, catálogo y pruebas |
-| `pnpm vitest run --project <nombre>` | Solo una batería (`repo`, `pagaqr-unit`, `pagaqr-tipos`, `pagaqr-integracion`, `arch-mutants`) |
+| `pnpm vitest run --project <nombre>` | Solo un proyecto del [índice de baterías](test/README.md#dónde-viven) |
 | `pnpm lint:arch` | Fronteras de la arquitectura (`dependency-cruiser` y el núcleo aislado) |
 | `pnpm check:catalog` | Catálogo de versiones contra `docs/development/versiones.md` |
 | `pnpm lint:md` | Markdown |

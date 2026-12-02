@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { createServer, type Server } from "node:http";
+import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot } from "pagaqr";
@@ -10,6 +10,7 @@ import { createPeyGateway } from "pagaqr/pey";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
+import { createFetchTestServer, withAttemptBarrier } from "./support/e2e-fixtures.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 
 // End to end, over real HTTP: the simulator delivers its signed notices to a Node server that runs
@@ -35,27 +36,9 @@ let noticeUrl: string;
 
 /** A Node HTTP server that hands each request, bytes untouched, to the current Fetch route. */
 function serve(): Promise<string> {
-  server = createServer((req, res) => {
-    const chunks: Buffer[] = [];
-    req.on("data", (chunk: Buffer) => chunks.push(chunk));
-    req.on("end", () => {
-      const headers = new Headers();
-      for (const [name, value] of Object.entries(req.headers)) {
-        if (typeof value === "string") headers.set(name, value);
-      }
-      const request = new Request(`http://127.0.0.1${req.url ?? "/"}`, {
-        method: req.method ?? "GET",
-        headers,
-        ...(req.method === "POST" ? { body: Buffer.concat(chunks) } : {}),
-      });
-      void (route ? route(request) : Promise.resolve(new Response(null, { status: 503 }))).then(
-        async (response) => {
-          res.writeHead(response.status, Object.fromEntries(response.headers));
-          res.end(Buffer.from(await response.arrayBuffer()));
-        },
-      );
-    });
-  });
+  server = createFetchTestServer(
+    (request) => route?.(request) ?? Promise.resolve(new Response(null, { status: 503 })),
+  );
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => {
       resolve(`http://127.0.0.1:${String((server.address() as AddressInfo).port)}/notice`);
@@ -135,21 +118,29 @@ async function waitingOnLocks(n: number): Promise<boolean> {
   }
 }
 
+// Keep in-flight operations observed even if a lock assertion fails before we await their result.
+function observed<T>(operation: Promise<T>): Promise<T> {
+  void operation.catch(() => undefined);
+  return operation;
+}
+
 test("confirms once when notice, redelivery and reconciler race", async () => {
   const { pagaqr } = await arrange();
   const { attemptId, transactionId } = await chargedAndPaid(pagaqr);
   // A barrier holds the attempt's row: every path reaches the database and waits there.
-  const barrier = await db.pool.connect();
-  await barrier.query("BEGIN");
-  await barrier.query("SELECT 1 FROM pagaqr_attempts WHERE attempt_id = $1 FOR UPDATE", [attemptId]);
-  const notice = mock.deliverWebhook(transactionId, 15_000);
-  expect(await waitingOnLocks(1)).toBe(true);
-  const redelivery = mock.deliverWebhook(transactionId, 15_000);
-  const reconciled = pagaqr.reconcile({});
-  // Until the first decision is stored, the redelivery is not acknowledged: it waits as well.
-  expect(await waitingOnLocks(3)).toBe(true);
-  await barrier.query("COMMIT");
-  barrier.release();
+  const { notice, redelivery, reconciled } = await withAttemptBarrier(
+    await db.pool.connect(),
+    attemptId,
+    async () => {
+      const notice = observed(mock.deliverWebhook(transactionId, 15_000));
+      expect(await waitingOnLocks(1)).toBe(true);
+      const redelivery = observed(mock.deliverWebhook(transactionId, 15_000));
+      const reconciled = observed(pagaqr.reconcile({}));
+      // Until the first decision is stored, the redelivery is not acknowledged: it waits as well.
+      expect(await waitingOnLocks(3)).toBe(true);
+      return { notice, redelivery, reconciled };
+    },
+  );
   expect((await notice).status).toBe(200);
   expect((await redelivery).status).toBe(200);
   await reconciled;
@@ -162,19 +153,19 @@ test("keeps a second payment that races the first as an incident", async () => {
   const { chargeId, attemptId, transactionId: first } = await chargedAndPaid(pagaqr);
   // The same QR paid twice: two real transactions for one order.
   const second = mock.pay(chargeId).transactionId;
-  const barrier = await db.pool.connect();
-  await barrier.query("BEGIN");
-  await barrier.query("SELECT 1 FROM pagaqr_attempts WHERE attempt_id = $1 FOR UPDATE", [attemptId]);
-  // Both notices read "nothing confirmed yet" before the barrier: only the database tells them apart.
-  const answers = Promise.all(
-    [first, second].map(async (transactionId) => {
-      const { body, headers } = await mock.prepareWebhook(transactionId);
-      return pagaqr.handlePaymentNotice({ rawBody: new TextEncoder().encode(body), headers });
-    }),
-  );
-  expect(await waitingOnLocks(2)).toBe(true);
-  await barrier.query("COMMIT");
-  barrier.release();
+  const { answers } = await withAttemptBarrier(await db.pool.connect(), attemptId, async () => {
+    // Both notices read "nothing confirmed yet" before the barrier: only the database tells them apart.
+    const answers = observed(
+      Promise.all(
+        [first, second].map(async (transactionId) => {
+          const { body, headers } = await mock.prepareWebhook(transactionId);
+          return pagaqr.handlePaymentNotice({ rawBody: new TextEncoder().encode(body), headers });
+        }),
+      ),
+    );
+    expect(await waitingOnLocks(2)).toBe(true);
+    return { answers };
+  });
   const decisions = (await answers).map((answer) => answer.decision);
   expect(decisions.map((decision) => decision?.kind).sort()).toEqual(["confirm", "incident"]);
   expect(decisions.find((decision) => decision?.kind === "incident")).toMatchObject({

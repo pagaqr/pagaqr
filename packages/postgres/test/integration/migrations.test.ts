@@ -4,8 +4,9 @@ import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/
 import { grantApplicationRole, migrate } from "../../src/index.js";
 
 // Every migration file, derived from the folder the runner reads: a new one needs no test edit.
-const MIGRATIONS = readdirSync(new URL("../../migrations/", import.meta.url))
-  .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name))
+const MIGRATIONS = readdirSync(new URL("../../migrations/", import.meta.url), { withFileTypes: true })
+  .filter((entry) => !entry.isDirectory() && entry.name.toLowerCase().endsWith(".sql"))
+  .map(({ name }) => name)
   .sort();
 
 let db: IsolatedDatabase;
@@ -41,8 +42,8 @@ test("applies each migration once", async () => {
   const before = await tables();
   await migrate(db.pool);
   expect(await tables()).toEqual(before);
-  const applied = await db.pool.query<{ n: number }>("SELECT count(*)::int AS n FROM pagaqr_migrations");
-  expect(applied.rows[0]?.n).toBeGreaterThan(0);
+  const applied = await db.pool.query<{ name: string }>("SELECT name FROM pagaqr_migrations ORDER BY name");
+  expect(applied.rows.map(({ name }) => name)).toEqual(MIGRATIONS);
 });
 
 // Breaks with: dropping the confirmation's unique order or granting UPDATE on the history.
