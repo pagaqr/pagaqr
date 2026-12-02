@@ -129,7 +129,7 @@ test("migrates and passes the persistence contract using installed packages", ()
   }>(join(store, file));
   const cases = report.testResults.flatMap((suite) => suite.assertionResults);
   const migration = cases.find(
-    ({ title }) => title === "applies both shipped migrations using the installed adapter",
+    ({ title }) => title === "applies every shipped migration using the installed adapter",
   );
   expect(migration?.status, migration?.failureMessages?.join("\n")).toBe("passed");
   if (failure !== undefined) throw failure;
