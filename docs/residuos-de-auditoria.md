@@ -64,7 +64,7 @@
 | R-49 | El aviso podía informar una confirmación que la base no aplicó | Coordinación (orquestación del SDK) | **Resuelto (2026-12-02).** La respuesta refleja la decisión que la persistencia pudo aplicar. `answers with what the database decided, not with what it asked for` |
 | R-50 | La tienda *fixture* no registra los cobros fallidos o inciertos, y calcula por separado el vencimiento del intento y el del cobro | Carril B | Es una *fixture* de pruebas, no la demo |
 | R-51 | La caída por clave duplicada de la confirmación no se alcanza, y etiquetaría como pago tardío una transacción reutilizada entre pedidos | Coordinación | El núcleo ata cada transacción a su cobro |
-| R-52 | En la suite de persistencia, el límite de push inválido se acepta con cualquier rechazo, y la entrega «a la vez» depende del tiempo | Coordinación | La base respalda el rechazo (`phone_key NOT NULL`), y `SKIP LOCKED` tiene su prueba de concurrencia |
+| R-52 | En la suite de persistencia, el límite de push inválido se acepta con cualquier rechazo, y la entrega «a la vez» depende del tiempo | Coordinación | La ventana deslizante ya tiene pruebas de borde y concurrencia para push y tienda en la suite de contrato. El caso de límite inválido acepta cualquier rechazo. `SKIP LOCKED` conserva su prueba de concurrencia |
 | R-53 | «Sin CLABE ni celular» se comprueba por nombre de columna, y el HMAC de `phoneKey` lo calcula la orquestación | Coordinación (orquestación del SDK) | La persistencia nunca recibe el número |
 | R-54 | Las *peers* declaradas con `catalog:` (`pg` en `@pagaqr/postgres`, `vitest` en Check) se publican como versiones exactas | Carril B (publicación) | Nada se publica todavía |
 | R-55 | `lint:arch` puede no resolver los paquetes del workspace en el CI, que no construye `dist` | Coordinación | Las reglas del núcleo no dependen de esa resolución |
@@ -82,3 +82,23 @@
 | R-67 | El *smoke* del *tarball* reconstruye `dist/` dentro del árbol compartido, y no afirma el resultado del mutante de Check | Carril B | Las baterías que construyen no se solapan |
 | R-68 | Imágenes de Compose fijadas solo por etiqueta; la versión de pnpm duplicada en el `Dockerfile`; la red de laboratorio no es interna; el *smoke* no conserva su lockfile | Carril B | La imagen de producción sí va por *digest* |
 | R-69 | `CODEOWNERS` no cubre la configuración del escáner, el hook, `pnpm-workspace.yaml` ni `SECURITY.md`, y el hook de pre-commit se activa a mano | Jorge (configuración del repositorio) | La protección de `main` aún no exige la revisión del dueño |
+| R-70 | `reconcile` devuelve la decisión del núcleo, no la de la base | Coordinación | Nadie actúa sobre la decisión devuelta; la entrega sale de `takeOrdersToFulfill` |
+| R-71 | El guardia «la orquestación no importa adaptadores» busca un literal | Carril B | **Resuelto (2026-12-02).** La regla del grafo rechaza el alcance por barril, imports dinámicos literales y tipos. ESLint impide destinos calculados. `rejects app reaching adapters through the package barrel` y `rejects app reaching composition through a dynamic import` |
+| R-72 | `startup.apiKey` no se ata a la llave de la pasarela | Coordinación | Solo alimenta la búsqueda de secretos en `NEXT_PUBLIC_*`, que también mira el nombre |
+| R-73 | El acuse de la entrega usa `now()` de la base, no el reloj inyectado | Coordinación | La concesión se mide con el reloj inyectado |
+| R-74 | Los intentos abandonados se listan en cada pasada del conciliador | Coordinación | La lista la acotan la gracia y `MAX_PAGES` |
+| R-75 | Las incidencias no se leen por el puerto ni se emiten por el logger | Coordinación | El dinero queda en la base; falta la operación de devolución |
+| R-76 | El tarball y la tienda Compose no ejercían `createPagaqr` ni `createNoticeRoute` | Carril B | **Resuelto (2026-12-02).** `confirms one order through the workflow command and installed Check` y `runs a synthetic checkout through the two container images and confirms exactly once` |
+| R-77 | La imagen del QR y el contador de celulares viven en la memoria de cada instancia | Carril B | El SDK corre en una sola instancia, o la tienda inyecta sus almacenes |
+| R-78 | Defectos menores del aparato de pruebas (abajo) | Carril B | Ninguno oculta un rojo que hoy se espere |
+| R-79 | La pasarela relee `bankAccountId` de sus opciones en cada cobro, y `createPagaqr` no copia `store`: cambiarlos tras arrancar burla el cotejo de cuentas | Coordinación | Solo el integrador muta sus propias opciones |
+| R-80 | El arranque no coteja la `baseUrl` de la pasarela con la validada | Coordinación | La pasarela se construye desde la misma configuración |
+| R-81 | La migración 005 retira tablas: una instancia vieja falla cerrada durante un despliegue escalonado, y el código no vuelve atrás tras ella | Coordinación | No hay despliegue escalonado ni versión publicada |
+| R-82 | Dos guardias de cierre de Codex no corrieron sobre el árbol commiteado (el import de `startup.test.ts` y el alias de `tsconfig`) | Carril B | **Resuelto (2026-12-02).** El cierre ejecuta `pnpm verify` sobre el índice congelado. `git write-tree` antes y después de las pruebas y `git rev-parse HEAD^{tree}` después del commit comprueban que se trata del mismo árbol |
+
+## Defectos del aparato de pruebas
+
+R-78 reúne la enumeración manual de eventos, el aviso grande omitido, la
+observación de `.catch`, la limpieza de las barreras y del servidor HTTP de
+pruebas, la enumeración de migraciones y el índice incompleto de proyectos
+de Vitest.

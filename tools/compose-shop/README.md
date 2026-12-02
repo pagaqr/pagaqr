@@ -39,8 +39,9 @@ docker compose logs --tail 20 shop
 docker compose --profile postgres down
 ```
 
-El servidor espera `createPagaqr` con la cuenta del simulador y monta las
-rutas de cobro y aviso de Fetch. Envía al checkout el origen sintético y un
+El servidor espera `createPagaqr` con la cuenta del simulador en la
+configuración, la pasarela y la tienda. Luego monta las rutas de cobro y aviso
+de Fetch. Envía al checkout el origen sintético y un
 pedido de la fixture. La respuesta del SDK contiene el estado y la expiración.
 
 ```powershell

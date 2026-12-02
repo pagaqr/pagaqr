@@ -1,7 +1,8 @@
-import { centavosSinValidar, type OrderId, type PaymentDecision } from "pagaqr";
+import { centavosSinValidar, type AttemptId, type OrderId, type PaymentDecision } from "pagaqr";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
-import { createPostgresPersistence, migrate } from "../../src/index.js";
+import pg from "pg";
+import { createPostgresPersistence, migrate, type PostgresPersistence } from "../../src/index.js";
 
 let db: IsolatedDatabase;
 beforeEach(async () => {
@@ -150,3 +151,160 @@ test("a connection lost inside a transaction leaves the pool and the next call w
     }),
   ).toBe("confirmed");
 });
+
+/** A pool whose sessions default to repeatable read, as a server may be configured. */
+async function repeatableReadPool(): Promise<pg.Pool> {
+  await db.pool.query(`ALTER DATABASE ${db.name} SET default_transaction_isolation = 'repeatable read'`);
+  const pool = new pg.Pool({ connectionString: db.url, max: 8 });
+  const level = await pool.query<{ level: string }>(
+    "SELECT current_setting('default_transaction_isolation') AS level",
+  );
+  expect(level.rows[0]?.level).toBe("repeatable read");
+  return pool;
+}
+
+// pg_locks spans the whole cluster, where other batteries run at the same time: every condition
+// below names this database.
+const WAITING_ON_A_ROW_HERE =
+  "locktype = 'transactionid' AND NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())";
+
+/** Waits until `n` sessions of this database are blocked on a lock of the given SQL condition. */
+async function blocked(n: number, condition: string): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    const result = await db.pool.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_locks WHERE ${condition}`,
+    );
+    if ((result.rows[0]?.n ?? 0) >= n) return;
+    if (Date.now() > deadline) throw new Error(`expected ${String(n)} sessions blocked`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+test("limits concurrent push sends when the database defaults to repeatable read", async () => {
+  // Every reservation takes its order's lock, then waits behind a barrier on the phone's: under a
+  // snapshot level each would count the rows as they were before the wait.
+  const pool = await repeatableReadPool();
+  const barrier = await db.pool.connect();
+  try {
+    await barrier.query("BEGIN");
+    await barrier.query("SELECT pg_advisory_xact_lock(4718203, hashtext('phone-rr'))");
+    const persistence = createPostgresPersistence(pool);
+    const now = new Date();
+    const pending = Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        persistence.reserveCharge({
+          snapshot: {
+            orderId: `ord-rr-${String(i)}` as OrderId,
+            version: 1,
+            total: centavosSinValidar(15000),
+            cancelled: false,
+          },
+          channel: "push",
+          phoneKey: "phone-rr",
+          pushLimit: { max: 3, windowMs: 600_000 },
+          expiresAt: new Date(now.getTime() + 600_000),
+          now,
+        }),
+      ),
+    );
+    await blocked(
+      8,
+      "locktype = 'advisory' AND NOT granted AND classid = 4718203 AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+    );
+    await barrier.query("COMMIT");
+    const results = await pending;
+    expect(results.filter((result) => result.reserved)).toHaveLength(3);
+  } finally {
+    await barrier.query("ROLLBACK").catch(() => undefined);
+    barrier.release();
+    await pool.end();
+  }
+});
+
+test("acknowledges an order whose lease another worker renews, under repeatable read", async () => {
+  const { persistence, attemptId } = await issuedAttempt();
+  await persistence.applyNotice({ eventId: "msg-ack", receivedAt: new Date(), attemptId, decision: confirm });
+  expect(await persistence.takeFulfillmentOrders({ limit: 1, leaseMs: 1, now: new Date() })).toHaveLength(1);
+  const pool = await repeatableReadPool();
+  const barrier = await db.pool.connect();
+  try {
+    // Another worker renews the lease of the same row while the acknowledgement waits on it.
+    await barrier.query("BEGIN");
+    await barrier.query("UPDATE pagaqr_fulfillments SET lease_until = now() WHERE order_id = 'ord-1'");
+    const acknowledged = createPostgresPersistence(pool).acknowledgeFulfillment("ord-1" as OrderId);
+    await blocked(1, WAITING_ON_A_ROW_HERE);
+    await barrier.query("COMMIT");
+    await expect(acknowledged).resolves.toBeUndefined();
+    const row = await db.pool.query<{ acknowledged: boolean }>(
+      "SELECT acknowledged_at IS NOT NULL AS acknowledged FROM pagaqr_fulfillments WHERE order_id = 'ord-1'",
+    );
+    expect(row.rows[0]?.acknowledged).toBe(true);
+  } finally {
+    await barrier.query("ROLLBACK").catch(() => undefined);
+    barrier.release();
+    await pool.end();
+  }
+});
+
+const recordings = [
+  {
+    name: "recordChargeIssued",
+    from: "pending",
+    to: "charge_issued",
+    record: (p: PostgresPersistence, attemptId: AttemptId) =>
+      p.recordChargeIssued({ attemptId, chargeId: "chg-rr" }),
+  },
+  {
+    name: "recordChargeUncertain",
+    from: "pending",
+    to: "charge_uncertain",
+    record: (p: PostgresPersistence, attemptId: AttemptId) => p.recordChargeUncertain({ attemptId }),
+  },
+  {
+    name: "recordChargeFailed",
+    from: "charge_issued",
+    to: "expired",
+    record: (p: PostgresPersistence, attemptId: AttemptId) => p.recordChargeFailed({ attemptId }),
+  },
+] as const;
+
+test.each(recordings)(
+  "$name records over a row another session touches, under repeatable read",
+  async (case_) => {
+    const persistence = createPostgresPersistence(db.pool);
+    const reserved = await persistence.reserveCharge({
+      snapshot: {
+        orderId: "ord-rec" as OrderId,
+        version: 1,
+        total: centavosSinValidar(15000),
+        cancelled: false,
+      },
+      channel: "qr",
+      expiresAt: new Date(Date.now() + 600_000),
+      now: new Date(),
+    });
+    if (!reserved.reserved) throw new Error("not reserved");
+    const attemptId = reserved.attempt.attemptId;
+    if (case_.from === "charge_issued")
+      await persistence.recordChargeIssued({ attemptId, chargeId: "chg-0" });
+    const pool = await repeatableReadPool();
+    const barrier = await db.pool.connect();
+    try {
+      // Another session rewrites the same row, without changing its state, while the write waits.
+      await barrier.query("BEGIN");
+      await barrier.query("UPDATE pagaqr_attempts SET cancelled = cancelled WHERE attempt_id = $1", [
+        attemptId,
+      ]);
+      const recorded = case_.record(createPostgresPersistence(pool), attemptId);
+      await blocked(1, WAITING_ON_A_ROW_HERE);
+      await barrier.query("COMMIT");
+      await expect(recorded).resolves.toBeUndefined();
+      expect(await persistence.findAttempt({ attemptId })).toMatchObject({ state: case_.to });
+    } finally {
+      await barrier.query("ROLLBACK").catch(() => undefined);
+      barrier.release();
+      await pool.end();
+    }
+  },
+);

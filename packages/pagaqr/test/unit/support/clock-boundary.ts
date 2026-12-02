@@ -69,11 +69,10 @@ export function wallClockReads(file: string, text: string): string[] {
 
 export function scanSdkClockBoundary(src: string): string[] {
   const clock = join("adapters", "clock", "index.ts");
-  const files = ["app", "adapters"].flatMap((directory) =>
-    readdirSync(join(src, directory), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile() && /\.[cm]?[jt]sx?$/.test(entry.name))
-      .map((entry) => join(entry.parentPath, entry.name)),
-  );
+  // Every source file, whatever folder it lives in: a folder added later is walked too.
+  const files = readdirSync(src, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.[cm]?[jt]sx?$/.test(entry.name))
+    .map((entry) => join(entry.parentPath, entry.name));
   return files
     .filter((file) => file !== join(src, clock))
     .flatMap((file) => wallClockReads(file, readFileSync(file, "utf8")));

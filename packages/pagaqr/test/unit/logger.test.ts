@@ -191,6 +191,9 @@ test("keeps wall-clock reads inside the clock adapter", () => {
     "adapters/nested/ambient.ts": "new Date();",
     "adapters/clock/ambient.ts": "globalThis.Date.now();",
     "adapters/clock/index.ts": "new Date();",
+    // A folder nobody listed is walked as well, and so is the root of the source.
+    "composition/nested/ambient.ts": "Date.now();",
+    "ambient.ts": "Date.now();",
   };
   for (const [name, source] of Object.entries(files)) {
     const path = join(fixture.path, name);
@@ -203,6 +206,8 @@ test("keeps wall-clock reads inside the clock adapter", () => {
   expect(found.sort()).toEqual([
     "adapters/clock/ambient.ts:1: globalThis.Date",
     "adapters/nested/ambient.ts:1: Date",
+    "ambient.ts:1: Date",
     "app/nested/ambient.ts:1: Date",
+    "composition/nested/ambient.ts:1: Date",
   ]);
 });

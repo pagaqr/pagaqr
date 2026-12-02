@@ -24,11 +24,26 @@ export class PagaqrStartupError extends Error {
   }
 }
 
+/**
+ * The account startup validates must be the one the store accepts payments into and the one the
+ * gateway charges to; otherwise money would go to an account whose CLABE nobody checked. A config
+ * without a valid account is already refused by its own check.
+ */
+function accountWiring(deps: CreatePagaqrDeps): StartupViolation[] {
+  const validated: unknown = deps.config.bankAccountId;
+  if (typeof validated !== "string" || validated === "") return [];
+  const violations: StartupViolation[] = [];
+  if (deps.store.bankAccountId !== validated) violations.push({ code: "store_account_mismatch" });
+  if (deps.gateway.bankAccountId !== validated) violations.push({ code: "gateway_account_mismatch" });
+  return violations;
+}
+
 /** Publishes the application port only after the configured account and host pass startup. */
 export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInboundPort> {
   const deps = { ...input, config: { ...input.config } };
   assertSafeLogger(deps.logger);
   const port = createPagaqrPort(deps);
+  const wiring = accountWiring(deps);
   const runtimeProcess = globalThis.process;
   const nodeVersion = runtimeProcess?.versions?.node;
   const violations = await validateStartup({
@@ -42,6 +57,6 @@ export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInbou
     },
     getBankAccount: (id) => deps.gateway.getBankAccount(id),
   });
-  if (violations.length > 0) throw new PagaqrStartupError(violations);
+  if (wiring.length + violations.length > 0) throw new PagaqrStartupError([...wiring, ...violations]);
   return port;
 }

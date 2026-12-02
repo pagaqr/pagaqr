@@ -128,3 +128,27 @@ test("handles a payment notice through the full notice path", async () => {
   expect(answer).toMatchObject({ status: 200, decision: { kind: "confirm" } });
   expect(await d.persistence.confirmedTransactionId(ORDER)).toBe(transactionId);
 });
+
+test("lends an order to fulfil through the port until it is acknowledged", async () => {
+  let at = Date.now();
+  const pagaqr = await createPagaqr(deps({ clock: { now: () => new Date(at) } }));
+  expect(await pagaqr.startCharge({ orderId: ORDER, channel: "qr" })).toMatchObject({ kind: "qr" });
+  const issued = await db.pool.query<{ charge_id: string }>("SELECT charge_id FROM pagaqr_attempts");
+  const { body, headers } = await mock.prepareWebhook(
+    mock.pay(issued.rows[0]?.charge_id ?? "").transactionId,
+  );
+  expect(
+    await pagaqr.handlePaymentNotice({ rawBody: new TextEncoder().encode(body), headers }),
+  ).toMatchObject({
+    status: 200,
+  });
+  expect(await pagaqr.takeOrdersToFulfill(10)).toHaveLength(1);
+  // Never acknowledged: lent for five minutes, then handed out again.
+  at += 5 * 60_000 - 1;
+  expect(await pagaqr.takeOrdersToFulfill(10)).toEqual([]);
+  at += 1;
+  expect(await pagaqr.takeOrdersToFulfill(10)).toHaveLength(1);
+  await pagaqr.acknowledgeFulfilled(ORDER);
+  at += 60 * 60_000;
+  expect(await pagaqr.takeOrdersToFulfill(10)).toEqual([]);
+});

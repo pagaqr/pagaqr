@@ -92,18 +92,21 @@ export async function createStoreCheckout(store: StoreDeps) {
 | Dependencia | Qué aporta |
 | --- | --- |
 | `config`, `startup` y `store` | Modo, expiraciones, cuenta, CLABE aprobada y los datos de la misma llave de pey que usa la pasarela |
-| `verifyNotice` y `gateway` | Verificación Standard Webhooks, creación de cobros y consultas autenticadas a pey |
+| `verifyNotice` y `gateway` | Verificación Standard Webhooks, creación de cobros y consultas autenticadas a pey. La cuenta de la pasarela coincide con la de `config` y `store` |
 | `persistence` | Reserva, confirmación e historial atómicos mediante el pool de la tienda |
 | `orders` | Foto actual del pedido desde el servidor, con versión, estado de cancelación y total en centavos enteros |
 | `clock` y `logger` | Hora del servidor y diagnósticos con lista de campos permitidos por evento |
 | `phoneKeySecret` | Secreto de al menos 32 bytes para derivar la clave del teléfono que se guarda |
-| `limits` (opcional) | Límites de push y de tienda, y el interruptor de cobros nuevos. Por defecto se admiten tres push por teléfono cada diez minutos y 60 cobros por tienda cada hora |
+| `limits` (opcional) | Límites de push y de tienda, y el interruptor de cobros nuevos. Por defecto se admiten tres intentos de push por teléfono en los últimos diez minutos y 60 intentos por tienda en la última hora. Ambos límites usan ventanas deslizantes |
 
 Completa el perfil de la pasarela con la URL oficial y las listas de CLABEs y
 secretos de prueba del proveedor. `PEY_PROFILE` de `pagaqr/pey` aporta los
-tipos de transacción para ese perfil. Configura las credenciales en el servidor. El arranque valida el runtime, la
-configuración, la cuenta activa y su CLABE. Ante una violación,
-`await createPagaqr(deps)` rechaza con `PagaqrStartupError` y su lista `codes`.
+tipos de transacción para ese perfil. Configura las credenciales en el servidor.
+El arranque valida el runtime, la configuración, la cuenta activa y su CLABE.
+`await createPagaqr(deps)` rechaza con `PagaqrStartupError` y su lista `codes`
+ante una violación. Si la cuenta de `store` o de la pasarela difiere de
+`config.bankAccountId`, devuelve `store_account_mismatch` o
+`gateway_account_mismatch`, respectivamente.
 Las opciones inválidas de composición, como un secreto corto para el hash del
 teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
 
@@ -128,6 +131,10 @@ en las opciones de `createFetchRoutes`.
 
 ## Garantías del pago
 
+- **Arranque.** La cuenta de la tienda y `PaymentGatewayPort.bankAccountId`
+  coinciden con `config.bankAccountId`. El puerto de pasarela expone ese
+  identificador como `readonly`. Si una cuenta difiere, el arranque se niega
+  con `store_account_mismatch` o `gateway_account_mismatch`.
 - **Cobro y confirmación.** La reserva atómica admite un intento activo por
   pedido. Si pey pudo haber creado el cobro, el intento bloquea otro hasta
   resolverse o vencer. La base confirma una sola vez y guarda los pagos

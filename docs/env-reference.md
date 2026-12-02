@@ -26,13 +26,13 @@ fábrica. Comprueba el runtime con `process.versions.node` y rechaza Edge.
 | --- | --- |
 | `config.environment` | `production` o `test`. Es una opción del SDK |
 | `config.gatewayBaseUrl` | En producción, la URL oficial exacta del perfil de la pasarela. En pruebas, la URL del simulador que use la tienda |
-| `config.bankAccountId`, `store.bankAccountId` | Mismo identificador de la cuenta bancaria activa, cadena sin quedar vacía al quitar espacios |
+| `config.bankAccountId`, `store.bankAccountId`, `gateway.bankAccountId` | Los tres identifican la misma cuenta bancaria activa con una cadena no vacía. El arranque informa `store_account_mismatch` o `gateway_account_mismatch` si el correspondiente difiere de la configuración |
 | `config.approvedClabe`, `config.clabe` | `approvedClabe` tiene 18 dígitos y coincide con la devuelta por la pasarela. En producción, `clabe` tiene dígito de control válido, coincide con la aprobada y queda fuera de la lista de prueba |
 | `config.webhookSecrets` | Uno o más secretos `whsec_` con 24 a 64 bytes en base64 cada uno. En producción quedan fuera los secretos de prueba del perfil |
 | `config.pushExpirationSeconds`, `config.qrExpirationSeconds` | Enteros de al menos 360 segundos |
 | `startup.apiKey`, `store.apiKeyId` | Llave privada que usa el adaptador y el identificador que pey asignó a esa misma llave |
 | `phoneKeySecret` | Cadena privada de al menos 32 bytes en UTF-8 |
-| `limits.push`, `limits.store` | `max` y `windowMs` enteros seguros positivos. Predeterminados de 3 por teléfono en 600 000 ms y 60 por tienda en 3 600 000 ms |
+| `limits.push`, `limits.store` | `max` y `windowMs` enteros seguros positivos. Ventanas deslizantes de 600 000 ms por teléfono y 3 600 000 ms por tienda, con máximos predeterminados de 3 y 60 intentos |
 | `limits.chargesEnabled` | Booleano, `true` por defecto |
 | `storeOrigin` | Origen canónico HTTP o HTTPS, con puerto si corresponde y sin ruta ni barra final |
 

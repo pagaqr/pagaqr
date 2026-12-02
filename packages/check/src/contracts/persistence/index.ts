@@ -86,6 +86,73 @@ export function describePersistenceContract(
       expect(await reserve(order(), "push", { phoneKey: "phone-2" })).toMatchObject({ reserved: true });
     });
 
+    // A limit counts the window that ends at each reservation: crossing a multiple of the window
+    // does not reset it.
+    const edge = now.getTime() + minutes(10);
+    const pushAt = (ms: number, phoneKey = "phone-edge") => {
+      const when = new Date(edge + ms);
+      return port.reserveCharge({
+        snapshot: order(),
+        channel: "push",
+        phoneKey,
+        pushLimit: { max: 3, windowMs: minutes(10) },
+        expiresAt: new Date(when.getTime() + minutes(10)),
+        now: when,
+      });
+    };
+
+    test("limits push sends across a window boundary", async () => {
+      for (let i = 0; i < 3; i++) expect(await pushAt(-1)).toMatchObject({ reserved: true });
+      expect(await pushAt(1)).toEqual({ reserved: false, reason: "push_limit" });
+    });
+
+    test("lets a push through once the window has passed", async () => {
+      for (let i = 0; i < 3; i++) expect(await pushAt(0)).toMatchObject({ reserved: true });
+      expect(await pushAt(minutes(10) - 1)).toEqual({ reserved: false, reason: "push_limit" });
+      expect(await pushAt(minutes(10))).toMatchObject({ reserved: true });
+    });
+
+    test("limits concurrent push sends to one phone", async () => {
+      const results = await Promise.all(Array.from({ length: 8 }, () => pushAt(0, "phone-race")));
+      expect(results.filter((result) => result.reserved)).toHaveLength(3);
+    });
+
+    test("limits the store across a window boundary", async () => {
+      // The store's own window is an hour: its edge is a multiple of that, not of the push window.
+      const storeEdge = now.getTime() + minutes(60);
+      const storeAt = (ms: number) => {
+        const when = new Date(storeEdge + ms);
+        return port.reserveCharge({
+          snapshot: order(),
+          channel: "qr",
+          storeLimit: { max: 2, windowMs: minutes(60) },
+          expiresAt: new Date(when.getTime() + minutes(10)),
+          now: when,
+        });
+      };
+      expect(await storeAt(-1)).toMatchObject({ reserved: true });
+      expect(await storeAt(-1)).toMatchObject({ reserved: true });
+      expect(await storeAt(1)).toEqual({ reserved: false, reason: "store_limit" });
+      // A charge exactly one window after them no longer counts them.
+      expect(await storeAt(minutes(60) - 1)).toMatchObject({ reserved: true });
+      expect(await storeAt(minutes(60))).toMatchObject({ reserved: true });
+    });
+
+    test("limits concurrent store charges", async () => {
+      const results = await Promise.all(
+        Array.from({ length: 8 }, () =>
+          port.reserveCharge({
+            snapshot: order(),
+            channel: "qr",
+            storeLimit: { max: 3, windowMs: minutes(60) },
+            expiresAt: new Date(now.getTime() + minutes(10)),
+            now,
+          }),
+        ),
+      );
+      expect(results.filter((result) => result.reserved)).toHaveLength(3);
+    });
+
     test("limits the charges of the whole store inside the window", async () => {
       const limited = (snapshot: OrderSnapshot) =>
         port.reserveCharge({
@@ -289,6 +356,24 @@ export function describePersistenceContract(
         await port.applyNotice({ eventId: "evt-n", receivedAt: now, attemptId, decision: confirm("tx-n") }),
       ).toBe("duplicate");
       expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "charge_issued" });
+    });
+
+    test("leaves an attempt expired beyond the grace out of reconciliation", async () => {
+      const { snapshot, attemptId } = await issued();
+      const expiry = now.getTime() + minutes(10);
+      // A new checkout after the expiry retires the first attempt as expired.
+      await port.reserveCharge({
+        snapshot,
+        channel: "qr",
+        expiresAt: new Date(expiry + minutes(20)),
+        now: new Date(expiry + 1),
+      });
+      const listed = async (ms: number) =>
+        (await port.listAttemptsToReconcile({ now: new Date(expiry + ms), graceMs: minutes(30) })).map(
+          (attempt) => attempt.attemptId,
+        );
+      expect(await listed(minutes(29))).toContain(attemptId);
+      expect(await listed(minutes(31))).not.toContain(attemptId);
     });
 
     test("hands out an unacknowledged order again after its lease", async () => {

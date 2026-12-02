@@ -1,7 +1,7 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { expect, test, vi } from "vitest";
 import * as sdk from "../../src/index.js";
-import { createPagaqr } from "../../src/app/index.js";
+import { createPagaqr } from "../../src/entry/app.js";
 import { createPeyGateway } from "../../src/adapters/pey/index.js";
 
 const APPROVED = "002180000118359710";
@@ -47,11 +47,17 @@ function validate(options: Partial<sdk.StartupValidationInput> = {}) {
   return sdk.validateStartup(input(options));
 }
 
-function construct(options: sdk.StartupValidationInput) {
+/** Wires the store and the gateway to the configured account, unless a test points one elsewhere. */
+function construct(
+  options: sdk.StartupValidationInput,
+  accounts: { readonly gateway?: string; readonly store?: string } = {},
+) {
+  const configured: unknown = (options.config as { bankAccountId?: unknown }).bankAccountId;
+  const account = typeof configured === "string" ? configured : "fixture-only";
   const gateway = createPeyGateway({
     baseUrl: "http://127.0.0.1:1",
     apiKey: options.apiKey,
-    bankAccountId: "fixture-only",
+    bankAccountId: accounts.gateway ?? account,
   });
   const persistence = new Proxy({} as sdk.PersistencePort, {
     get() {
@@ -66,7 +72,7 @@ function construct(options: sdk.StartupValidationInput) {
       gateway: { ...gateway, getBankAccount: options.getBankAccount },
       persistence,
       orders: { getOrderSnapshot: () => Promise.reject(new Error("Startup must not read orders")) },
-      store: { bankAccountId: "fixture-only", apiKeyId: "fixture-key-id" },
+      store: { bankAccountId: accounts.store ?? account, apiKeyId: "fixture-key-id" },
       clock: sdk.systemClock,
       logger: sdk.createSafeLogger(() => undefined),
       phoneKeySecret: "X".repeat(32),
@@ -282,6 +288,21 @@ test("refuses to start with an unexpected CLABE", async () => {
       codes: ["bank_account_clabe_mismatch"],
     });
     expect(mock.requests()).toEqual([{ method: "GET", path: "/bank-account/" + mock.bankAccountId }]);
+  });
+});
+
+test("refuses to start when the gateway charges another account", async () => {
+  // The CLABE was checked for the configured account; a charge to any other skips that check.
+  await expect(construct(input(), { gateway: "another-account" })).rejects.toMatchObject({
+    name: "PagaqrStartupError",
+    codes: ["gateway_account_mismatch"],
+  });
+});
+
+test("refuses to start when the store expects another account", async () => {
+  await expect(construct(input(), { store: "another-account" })).rejects.toMatchObject({
+    name: "PagaqrStartupError",
+    codes: ["store_account_mismatch"],
   });
 });
 
