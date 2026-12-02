@@ -93,4 +93,21 @@ describe("conditional entry points", () => {
     const serverEntry = readFileSync(join(PACKAGE_DIR, "dist", "index.js"), "utf8");
     expect(serverEntry).not.toContain("server-only");
   });
+
+  // Breaks with: dropping the browser condition of one subpath from package.json exports.
+  test("refuses every server entry in a client bundle", async () => {
+    for (const entry of ["pagaqr/pey", "pagaqr/fetch", "pagaqr/app"]) {
+      const load = `await import('${entry}'); process.stdout.write('loaded');`;
+      expect(runNode(["--input-type=module", "-e", load]).stdout, entry).toBe("loaded");
+      expect(runNode(["--conditions=react-server", "--input-type=module", "-e", load]).stdout, entry).toBe(
+        "loaded",
+      );
+      const browser = runNode(["--conditions=browser", "--input-type=module", "-e", load]);
+      expect(browser.status, entry).not.toBe(0);
+      expect(browser.stderr, entry).toContain("pagaqr: este módulo solo corre en el servidor");
+      expect(await bundleForBrowser(`import '${entry}';\n`), entry).toContain(
+        "pagaqr: este módulo solo corre en el servidor",
+      );
+    }
+  });
 });

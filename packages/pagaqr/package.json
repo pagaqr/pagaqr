@@ -27,6 +27,27 @@
       "browser": "./dist/browser-guard.js",
       "node": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./pey": {
+      "types": "./dist/pey.d.ts",
+      "react-server": "./dist/pey.js",
+      "browser": "./dist/browser-guard.js",
+      "node": "./dist/pey.js",
+      "default": "./dist/pey.js"
+    },
+    "./fetch": {
+      "types": "./dist/fetch.d.ts",
+      "react-server": "./dist/fetch.js",
+      "browser": "./dist/browser-guard.js",
+      "node": "./dist/fetch.js",
+      "default": "./dist/fetch.js"
+    },
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "react-server": "./dist/app.js",
+      "browser": "./dist/browser-guard.js",
+      "node": "./dist/app.js",
+      "default": "./dist/app.js"
     }
   },
   "scripts": {
