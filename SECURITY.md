@@ -5,17 +5,32 @@ cualquier reporte.
 
 ## Cómo reportar una vulnerabilidad
 
-**No abras un issue público.** Usa el
-[reporte privado de vulnerabilidades de GitHub](https://github.com/pagaqr/pagaqr/security/advisories/new)
-o escribe a `pagarqr@gmail.com` con:
+**Reporta en privado** con el
+[reporte privado de vulnerabilidades de GitHub](https://github.com/pagaqr/pagaqr/security/advisories/new).
+Si el formulario no está disponible, escribe a `pagarqr@gmail.com`. Incluye
+lo siguiente y usa datos sintéticos para reproducir el problema.
 
-- la versión o el commit afectado;
-- los pasos para reproducirlo;
-- el impacto que observas (por ejemplo, un pedido confirmado sin pago, una
-  doble entrega o una llave expuesta).
+- La versión o el commit afectado.
+- Los pasos para reproducirlo.
+- El impacto que observas. Por ejemplo, un pedido confirmado sin pago, una
+  doble entrega o una llave expuesta.
 
 Respondemos en un máximo de 72 horas y te mantenemos al tanto hasta la
 corrección.
+
+## Escaneo al contribuir
+
+Instala Gitleaks y, desde tu repositorio Git, habilita el hook versionado.
+Si ya configuraste hooks propios, integra el escaneo con ellos antes de
+cambiar esta ruta.
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+El hook escanea los cambios preparados. Si Gitleaks falta, Git recibe un
+aviso y permite continuar. El job `secret-scan` escanea en CI todo el
+historial accesible y queda incluido en `pagaqr-ci-required`.
 
 ## Alcance
 

@@ -81,3 +81,26 @@ publicables declaran `engines.node >=24`. Gestor: pnpm 12.25.1.
 | MySQL | 9.7.4 LTS | La 26.x es la línea de innovación, de soporte corto |
 | MongoDB | 9.0.8 | |
 | DynamoDB Local | 3.3.2 | Solo para pruebas |
+
+## Seguridad del repositorio
+
+Estas herramientas quedan fuera del catálogo de npm. Versiones y referencias
+verificadas el 2026-12-02 en las publicaciones de sus mantenedores.
+
+| Herramienta | Versión | Referencia |
+| --- | --- | --- |
+| Gitleaks CLI | 8.30.1 | [Publicación oficial](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) |
+| Gitleaks Action del fabricante | v3.0.0 | [Publicación oficial](https://github.com/gitleaks/gitleaks-action/releases/tag/v3.0.0), commit `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` |
+| Acción de instalación de Gitleaks en el CI | v1.4.0 | [Publicación de gacts/gitleaks](https://github.com/gacts/gitleaks/releases/tag/v1.4.0), commit `cefb14c48dd747562cb3de7727c1fdb4001839ec` |
+
+La acción de instalación entrega la versión fijada del CLI. El job ejecuta
+el escaneo completo en el checkout de Actions. El wrapper del fabricante
+limita los eventos push y pull request al primer padre y requiere una
+licencia para organizaciones. [Argumentos del wrapper fijado](https://github.com/gitleaks/gitleaks-action/blob/e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e/src/gitleaks.js#L92-L121).
+
+La política de pnpm fija `minimumReleaseAge` en 1440 minutos. Da un día para
+reaccionar ante publicaciones problemáticas y mantiene las excepciones
+por versión exacta. `strictDepBuilds: true` exige una decisión explícita
+antes de ejecutar un script de instalación de terceros.
+[Resolución de dependencias](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)
+· [Scripts de instalación](https://pnpm.io/settings/build#strictdepbuilds).

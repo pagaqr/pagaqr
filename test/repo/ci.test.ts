@@ -9,7 +9,7 @@ const WORKFLOWS = join(ROOT, ".github", "workflows");
 interface Step {
   uses?: string;
   run?: string;
-  with?: Record<string, string>;
+  with?: Record<string, unknown>;
 }
 interface Job {
   name?: string;
@@ -40,7 +40,14 @@ function ciJobs(): Record<string, Job> {
 }
 
 test("the CI runs lint, typecheck, tests and architecture as separate jobs", () => {
-  expect(Object.keys(ciJobs()).sort()).toEqual(["arquitectura", "lint", "required", "test", "typecheck"]);
+  expect(Object.keys(ciJobs()).sort()).toEqual([
+    "arquitectura",
+    "lint",
+    "required",
+    "secret-scan",
+    "test",
+    "typecheck",
+  ]);
 });
 
 // Breaks with: limiting `push` to some branches (`branches: [main]`), or dropping `pull_request`.
@@ -52,18 +59,19 @@ test("the CI runs on every push and on every pull request", () => {
   expect(push["branches-ignore"]).toBeUndefined();
 });
 
-test("every CI job runs on Ubuntu with the pinned Node and pnpm", () => {
+test("CI jobs run on Ubuntu and application jobs pin Node and pnpm", () => {
   for (const [id, job] of Object.entries(ciJobs())) {
     expect(job["runs-on"], id).toBe("ubuntu-latest");
     const steps = job.steps ?? [];
+    expect(
+      steps.some((s) => s.uses === "actions/checkout@v7.0.1" && s.with?.["persist-credentials"] === false),
+      id,
+    ).toBe(true);
+    if (id === "secret-scan") continue;
     const setupNode = steps.find((s) => s.uses?.startsWith("actions/setup-node@"));
     expect(setupNode?.with?.["node-version-file"], id).toBe(".node-version");
     expect(
       steps.some((s) => s.uses === "pnpm/action-setup@v6.1.1"),
-      id,
-    ).toBe(true);
-    expect(
-      steps.some((s) => s.uses === "actions/checkout@v7.0.1"),
       id,
     ).toBe(true);
   }
@@ -107,6 +115,13 @@ test("pnpm verify runs the same checks as the CI", () => {
 });
 
 test("the CI reproduces the local verification", () => {
-  expect(Object.keys(ciJobs()).sort()).toEqual(["arquitectura", "lint", "required", "test", "typecheck"]);
+  expect(Object.keys(ciJobs()).sort()).toEqual([
+    "arquitectura",
+    "lint",
+    "required",
+    "secret-scan",
+    "test",
+    "typecheck",
+  ]);
   expect(ciJobs()["test"]?.env?.["TEST_PROFILE"]).toBe("eficiente");
 });

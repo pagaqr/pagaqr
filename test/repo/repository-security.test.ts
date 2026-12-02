@@ -1,0 +1,256 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdtempDisposableSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { parse } from "yaml";
+import { REQUIRED_JOBS } from "../../tools/ci-required.js";
+
+const ROOT = join(import.meta.dirname, "..", "..");
+const WORKFLOWS = join(ROOT, ".github", "workflows");
+const IMAGE =
+  "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f";
+const INSTALL_ACTION = "gacts/gitleaks@cefb14c48dd747562cb3de7727c1fdb4001839ec";
+
+type Trigger = string | string[] | Record<string, unknown>;
+
+interface Step {
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+}
+
+interface Job {
+  permissions?: unknown;
+  needs?: string[];
+  steps?: Step[];
+}
+
+function workflows() {
+  return readdirSync(WORKFLOWS)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => ({
+      file: name,
+      ...(parse(readFileSync(join(WORKFLOWS, name), "utf8")) as {
+        permissions?: unknown;
+        on: Trigger;
+        jobs: Record<string, Job>;
+      }),
+    }));
+}
+
+function triggerNames(trigger: Trigger): string[] {
+  return typeof trigger === "string" ? [trigger] : Array.isArray(trigger) ? trigger : Object.keys(trigger);
+}
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true }).trim();
+}
+
+function fixtureCommit(cwd: string): void {
+  git(
+    cwd,
+    "-c",
+    "user.name=Scanner Fixture",
+    "-c",
+    "user.email=scanner@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+    "-c",
+    "core.hooksPath=.git/hooks",
+    "commit",
+    "--quiet",
+    "-m",
+    "Add a scanner fixture",
+  );
+}
+
+function scan(cwd: string, args: string[]) {
+  const binary = process.env["PAGAQR_TEST_GITLEAKS"];
+  const common = { cwd, encoding: "utf8" as const, windowsHide: true, timeout: 90_000 };
+  if (binary) {
+    expect(spawnSync(binary, ["version"], common).stdout.trim()).toBe("8.30.1");
+    return spawnSync(binary, args, common);
+  }
+  return spawnSync(
+    "docker",
+    [
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "--env",
+      "GIT_CONFIG_COUNT=1",
+      "--env",
+      "GIT_CONFIG_KEY_0=safe.directory",
+      "--env",
+      "GIT_CONFIG_VALUE_0=/repository",
+      "--mount",
+      "type=bind,source=" + cwd + ",target=/repository",
+      "--workdir",
+      "/repository",
+      IMAGE,
+      ...args,
+    ],
+    common,
+  );
+}
+
+test("runs a commit-pinned scanner over the full history as a required job", () => {
+  const ci = workflows().find(({ file }) => file === "ci.yml");
+  const job = ci?.jobs["secret-scan"];
+  expect(job).toBeDefined();
+  expect(job?.steps?.find((step) => step.uses?.startsWith("actions/checkout@"))?.with).toMatchObject({
+    "fetch-depth": 0,
+    "persist-credentials": false,
+  });
+  expect(job?.steps?.find((step) => step.uses === INSTALL_ACTION)?.with).toMatchObject({
+    version: "8.30.1",
+    run: "false",
+  });
+  const run = job?.steps?.find((step) => step.run?.includes("GITLEAKS_BIN"))?.run;
+  expect(run).toContain("--log-opts='--all --full-history -m'");
+  expect(run).toContain("--redact=100");
+  expect(run).toContain("--ignore-gitleaks-allow");
+  expect(ci?.jobs["required"]?.needs).toContain("secret-scan");
+  expect(REQUIRED_JOBS).toContain("secret-scan");
+});
+
+test("finds a synthetic pey signing secret in earlier branch history", () => {
+  const scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-leak-probe-"));
+  try {
+    const cwd = scratch.path;
+    git(cwd, "init", "--quiet", "--initial-branch=main");
+    copyFileSync(join(ROOT, ".gitleaks.toml"), join(cwd, ".gitleaks.toml"));
+    writeFileSync(join(cwd, "marker.txt"), "ordinary fixture marker\n");
+    git(cwd, "add", "--", "marker.txt");
+    fixtureCommit(cwd);
+    const common = [
+      "git",
+      "--config=.gitleaks.toml",
+      "--redact=100",
+      "--no-banner",
+      "--ignore-gitleaks-allow",
+    ];
+    const all = [
+      ...common,
+      "--log-opts=--all --full-history -m",
+      "--report-format=json",
+      "--report-path=report.json",
+      ".",
+    ];
+    const clean = scan(cwd, all);
+    expect(clean.status, clean.error?.message ?? clean.stderr).toBe(0);
+    const secret = [
+      "whsec",
+      createHash("sha256").update("deterministic scanner fixture").digest("base64"),
+    ].join("_");
+    git(cwd, "switch", "--quiet", "-c", "history-fixture");
+    writeFileSync(join(cwd, "marker.txt"), "material " + secret + "\n");
+    git(cwd, "add", "--", "marker.txt");
+    fixtureCommit(cwd);
+    git(cwd, "switch", "--quiet", "main");
+    expect(readFileSync(join(cwd, "marker.txt"), "utf8")).not.toContain(secret);
+    const leaked = scan(cwd, all);
+    expect(leaked.status, leaked.error?.message ?? leaked.stderr).toBe(1);
+    const report = readFileSync(join(cwd, "report.json"), "utf8");
+    const entries = JSON.parse(report) as { RuleID: string; File: string }[];
+    expect(entries.some((item) => item.RuleID === "pey-webhook-secret" && item.File === "marker.txt")).toBe(
+      true,
+    );
+    expect(report + leaked.stdout + leaked.stderr).not.toContain(secret);
+
+    writeFileSync(join(cwd, "prepared.txt"), "material " + secret + "\n");
+    const staged = [...common, "--pre-commit", "--staged", "."];
+    expect(scan(cwd, staged).status).toBe(0);
+    git(cwd, "add", "--", "prepared.txt");
+    const prepared = scan(cwd, staged);
+    expect(prepared.status).toBe(1);
+    expect(prepared.stdout + prepared.stderr).not.toContain(secret);
+  } finally {
+    scratch.remove();
+  }
+}, 160_000);
+
+function shell(): string {
+  if (process.platform !== "win32") return "/bin/sh";
+  const gitCore = git(ROOT, "--exec-path");
+  return join(gitCore, "..", "..", "..", "usr", "bin", "sh.exe");
+}
+
+function hook(cwd: string) {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (key.toLowerCase() === "path") delete env[key];
+  env["PATH"] = cwd;
+  return spawnSync(shell(), [join(ROOT, ".githooks", "pre-commit")], {
+    cwd,
+    env,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+}
+
+test("warns and lets Git proceed when gitleaks is missing", () => {
+  const scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-hook-missing-"));
+  try {
+    const result = hook(scratch.path);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toContain("Gitleaks no está instalado");
+  } finally {
+    scratch.remove();
+  }
+});
+
+test("passes only staged Git content to the hook scanner and propagates its result", () => {
+  const scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-hook-present-"));
+  try {
+    writeFileSync(join(scratch.path, "gitleaks"), '#!/bin/sh\nprintf "%s\\n" "$@"\nexit 7\n', {
+      mode: 0o755,
+    });
+    const result = hook(scratch.path);
+    expect(result.status, result.stderr).toBe(7);
+    expect(result.stdout.trim().split(/\r?\n/)).toEqual([
+      "git",
+      "--config=.gitleaks.toml",
+      "--pre-commit",
+      "--staged",
+      "--redact=100",
+      "--ignore-gitleaks-allow",
+      "--no-banner",
+      ".",
+    ]);
+  } finally {
+    scratch.remove();
+  }
+});
+
+test("uses least privileges at workflow and job level", () => {
+  const definitions = workflows();
+  expect(definitions.length).toBeGreaterThan(0);
+  for (const workflow of definitions) {
+    expect(workflow.permissions, workflow.file).toEqual({});
+    for (const [id, job] of Object.entries(workflow.jobs)) {
+      const needsCheckout = job.steps?.some((step) => step.uses?.startsWith("actions/checkout@"));
+      expect(job.permissions, workflow.file + "/" + id).toEqual(needsCheckout ? { contents: "read" } : {});
+    }
+  }
+});
+
+test("forbids pull_request_target in every workflow", () => {
+  expect(triggerNames("pull_request_target")).toContain("pull_request_target");
+  expect(triggerNames(["push", "pull_request_target"])).toContain("pull_request_target");
+  expect(triggerNames({ pull_request_target: { types: ["opened"] } })).toContain("pull_request_target");
+  const definitions = workflows();
+  expect(definitions.length).toBeGreaterThan(0);
+  for (const workflow of definitions) {
+    expect(triggerNames(workflow.on), workflow.file).not.toContain("pull_request_target");
+  }
+});
+
+test("directs vulnerability reports to the private repository advisory", () => {
+  const security = readFileSync(join(ROOT, "SECURITY.md"), "utf8");
+  expect(security).toContain(
+    "[reporte privado de vulnerabilidades de GitHub](https://github.com/pagaqr/pagaqr/security/advisories/new)",
+  );
+});

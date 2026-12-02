@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import expectedWorkers from "../test/setup/ci-inventory.json" with { type: "json" };
 
-export const REQUIRED_JOBS = ["arquitectura", "lint", "test", "typecheck"];
+export const REQUIRED_JOBS = ["arquitectura", "lint", "secret-scan", "test", "typecheck"];
 const NODE = readFileSync(new URL("../.node-version", import.meta.url), "utf8").trim();
 
 interface BatteryReport {

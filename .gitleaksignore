@@ -1,0 +1,31 @@
+# Verified historical false positives. Keep entries tied to their exact commit, path, rule and line.
+
+# Official OpenAPI cursors and the published artifact digest
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/check/fixtures/pey-openapi.json:generic-api-key:2860
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/check/fixtures/pey-openapi.json:generic-api-key:3166
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/check/fixtures/pey-openapi.json:generic-api-key:3548
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/check/src/contracts/pey-openapi.ts:generic-api-key:7
+933a487309fa10e4837171de385c35dfe08f35fb:packages/check/fixtures/pey-openapi.json:generic-api-key:2860
+933a487309fa10e4837171de385c35dfe08f35fb:packages/check/fixtures/pey-openapi.json:generic-api-key:3166
+933a487309fa10e4837171de385c35dfe08f35fb:packages/check/fixtures/pey-openapi.json:generic-api-key:3548
+933a487309fa10e4837171de385c35dfe08f35fb:packages/check/src/contracts/pey-openapi.ts:generic-api-key:7
+
+# Deterministic webhook vectors and configuration test fixtures
+3bd073bd0ed8004e4389ab5ff2d2e85feb821387:packages/pagaqr/test/integration/notice-receiver.test.ts:generic-api-key:6
+3bd073bd0ed8004e4389ab5ff2d2e85feb821387:packages/pagaqr/test/integration/notice-receiver.test.ts:pey-webhook-secret:6
+5a13be49984f8f7b610ef40bb3528149cbb7383e:packages/pagaqr/test/unit/config.test.ts:generic-api-key:5
+5a13be49984f8f7b610ef40bb3528149cbb7383e:packages/pagaqr/test/unit/config.test.ts:generic-api-key:6
+5a13be49984f8f7b610ef40bb3528149cbb7383e:packages/pagaqr/test/unit/config.test.ts:generic-api-key:7
+5a13be49984f8f7b610ef40bb3528149cbb7383e:packages/pagaqr/test/unit/config.test.ts:pey-webhook-secret:5
+5a13be49984f8f7b610ef40bb3528149cbb7383e:packages/pagaqr/test/unit/config.test.ts:pey-webhook-secret:7
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/check/test/integration/pey-mock-webhooks.test.ts:generic-api-key:61
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/check/test/integration/pey-mock-webhooks.test.ts:pey-webhook-secret:61
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/pagaqr/test/unit/config.test.ts:generic-api-key:5
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/pagaqr/test/unit/config.test.ts:generic-api-key:6
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/pagaqr/test/unit/config.test.ts:generic-api-key:7
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/pagaqr/test/unit/config.test.ts:pey-webhook-secret:5
+72065e7c2c821104db32a56d4ae29d67d081417c:packages/pagaqr/test/unit/config.test.ts:pey-webhook-secret:7
+933a487309fa10e4837171de385c35dfe08f35fb:packages/check/test/integration/pey-mock-webhooks.test.ts:generic-api-key:61
+933a487309fa10e4837171de385c35dfe08f35fb:packages/check/test/integration/pey-mock-webhooks.test.ts:pey-webhook-secret:61
+ff61c55e20e03c2d34844b2c347dc22f7c00b194:packages/pagaqr/test/integration/notice-receiver.test.ts:generic-api-key:6
+ff61c55e20e03c2d34844b2c347dc22f7c00b194:packages/pagaqr/test/integration/notice-receiver.test.ts:pey-webhook-secret:6
