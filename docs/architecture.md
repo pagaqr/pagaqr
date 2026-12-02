@@ -3,7 +3,7 @@
 > Visión arquitectónica del sistema completo: contexto, patrón, estructura,
 > fronteras y despliegue.
 >
-> **Última actualización:** 2026-12-01
+> **Última actualización:** 2026-12-02
 
 ---
 
@@ -41,10 +41,10 @@ HTTP (Fetch, Express)          pey · PostgreSQL · MySQL · MongoDB · DynamoDB
 - **Puertos** (`packages/pagaqr/src/ports/`): de entrada (iniciar un cobro,
   procesar un aviso, conciliar, consultar el estado) y de salida (pasarela CoDi,
   persistencia atómica, foto del pedido, reloj, logs y configuración).
-- **Persistencia atómica:** el puerto no ofrece "leer y guardar"; cada operación
-  se nombra por la garantía que da (`reserveCharge`, `recordEventOnce`,
-  `confirmIfPending`, `recordIncident`, `findAttempt`, `countPushWithinWindow`).
-  La confirmación única vive en la base de datos, no en memoria.
+- **Persistencia atómica:** el puerto no ofrece «leer y luego guardar»; cada
+  operación se nombra por la garantía que da y es una sola transacción. Las
+  garantías viven en la base de datos, no en memoria (ver
+  [La persistencia](#la-persistencia)).
 
 ## El núcleo
 
@@ -99,8 +99,9 @@ al comercio (`applicationFee`) confirma igual, con la alerta
 ### Estados y configuración
 
 - **`nextPaymentState`** ([payment.ts](../packages/pagaqr/src/core/payment.ts))
-  solo admite transiciones que avanzan; `fulfillment_queued` y `expired` no
-  tienen salida.
+  solo admite transiciones que avanzan. Un intento pendiente, emitido o incierto
+  puede cancelarse; `fulfillment_queued`, `expired` y `cancelled` no tienen
+  salida.
 - **`validateConfig`** ([config.ts](../packages/pagaqr/src/core/config.ts))
   devuelve todas las violaciones a la vez.
   - **Siempre:** rechaza claves desconocidas (no existe una bandera para saltarse
@@ -109,6 +110,68 @@ al comercio (`applicationFee`) confirma igual, con la alerta
   - **En producción**, además, exige la URL oficial de la pasarela y la CLABE
     aprobada con su dígito de control, y rechaza los secretos y las CLABEs de
     prueba del proveedor.
+
+## El aviso de pago
+
+`createNoticeHandler` ([notice-handler.ts](../packages/pagaqr/src/app/notice-handler.ts))
+recorre el aviso en un orden que la tienda no puede alterar:
+
+1. **Tamaño:** un cuerpo de más de 64 KiB recibe `413` antes de cualquier otra
+   cosa.
+2. **Firma:** `verifyNotice` ([fetch](../packages/pagaqr/src/adapters/fetch/index.ts))
+   la comprueba con la librería oficial de Standard Webhooks sobre los bytes tal
+   como llegaron, con la lista de secretos para que una rotación se solape. Una
+   firma inválida recibe `401`, no toca la persistencia y emite el evento
+   `notice_signature_invalid`, sin el id que eligió el remitente.
+3. **Lectura:** el adaptador de pey solo reconoce los dos tipos de pago que pey
+   documenta y conserva el monto como su literal exacto.
+4. **Consulta:** la decisión se toma con la consulta autenticada de la
+   pasarela, hecha antes de abrir la transacción.
+5. **Aplicación:** el aviso, la confirmación o la incidencia, y la orden de
+   entrega se escriben en una sola transacción.
+
+**Un aviso auténtico que no liquida nada recibe `2xx`.** Así ocurre con una
+forma desconocida o un cobro que la tienda no conoce: su id queda registrado una
+vez y no hay transición. Un `4xx` haría que pey reintentara sin fin, y el dinero
+ya llegó. Solo un fallo de almacenamiento recibe `503`, para que pey reintente.
+
+## La persistencia
+
+El puerto ([outbound.ts](../packages/pagaqr/src/ports/outbound.ts)) solo tiene
+operaciones atómicas. `@pagaqr/postgres` las implementa
+([persistence.ts](../packages/postgres/src/persistence.ts)), y cada una se
+sostiene con una restricción de la base:
+
+| Garantía | Dónde vive |
+| --- | --- |
+| Un solo intento activo por pedido | Índice único parcial sobre los intentos pendientes, emitidos o inciertos y no cancelados |
+| Un aviso se aplica una vez | Clave primaria del id del aviso; `recordNotice` y `applyNotice` lo consumen igual |
+| Un pedido se confirma una vez, y una transacción confirma un solo pedido | Clave primaria del pedido y `UNIQUE` de la transacción en las confirmaciones |
+| La confirmación y su orden de entrega van juntas | La misma transacción; la orden se entrega una sola vez con `FOR UPDATE SKIP LOCKED` |
+| Una reserva y una confirmación del mismo pedido no se intercalan | Un candado de transacción por pedido (`pg_advisory_xact_lock`) |
+
+Otras reglas que la base hace cumplir:
+
+- **La reserva** se niega con el motivo exacto: intento activo, límite de push,
+  pedido pagado o pedido cancelado. Una versión nueva del pedido, o su
+  cancelación, cancela el intento activo aunque la reserva se rechace.
+- **Un intento vencido ya no bloquea.** Uno incierto sí, hasta su vencimiento,
+  porque el cobro pudo llegar a la pasarela.
+- **El límite de push** se cuenta dentro de la transacción que reserva, por
+  ventana fija y por clave del teléfono. La base nunca recibe el número, solo esa
+  clave derivada.
+- **El dinero nunca se pierde:** un segundo pago del pedido es la incidencia
+  `duplicate_payment`, y un pago sobre un intento que ya no está pendiente es
+  `late_payment`.
+- **La historia es de solo inserción para la aplicación.**
+  `grantApplicationRole` concede al rol con que conecta la tienda solo lo que el
+  adaptador usa: inserción en avisos, incidencias y confirmaciones, y
+  actualización únicamente de las columnas del ciclo de vida. Las migraciones
+  corren con el dueño de las tablas.
+
+**La suite de contrato** (`@pagaqr/check/contracts/persistence`) fija estas
+garantías para cualquier adaptador. `@pagaqr/postgres` la pasa como dueño y como
+rol de aplicación, y la concurrencia se prueba con conexiones reales intercaladas.
 
 ## Paquetes
 
@@ -124,7 +187,8 @@ Ver [ADR 0002](decisions/0002-empaquetado-hibrido.md).
 | `@pagaqr/mcp` | Instalador para asistentes | — |
 
 `pagaqr` expone entradas por condición: el código real para Node y
-`react-server`, y un guardián que lanza un error en el navegador.
+`react-server`, y un guardián que lanza un error en el navegador. Las subrutas
+`pagaqr/pey`, `pagaqr/fetch` y `pagaqr/app` siguen la misma regla.
 
 ## Fronteras que se hacen cumplir
 
