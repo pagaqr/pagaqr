@@ -297,17 +297,28 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
             ? ["charge_id = $1", query.chargeId]
             : ["order_id = $1", query.orderId];
       const result = await pool.query<AttemptRow>(
-        `SELECT * FROM pagaqr_attempts WHERE ${where} ORDER BY created_at DESC LIMIT 1`,
+        // Two attempts can share a millisecond (a newer version cancels the older one at once):
+        // the current one wins the tie.
+        `SELECT * FROM pagaqr_attempts WHERE ${where}
+         ORDER BY created_at DESC, (state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled) DESC, order_version DESC
+         LIMIT 1`,
         [value],
       );
       const row = result.rows[0];
       return row ? toAttempt(row) : undefined;
     },
 
-    async listAttemptsToReconcile(): Promise<readonly ChargeAttempt[]> {
+    async listAttemptsToReconcile(input: {
+      readonly now: Date;
+      readonly graceMs: number;
+    }): Promise<readonly ChargeAttempt[]> {
       const result = await pool.query<AttemptRow>(
-        `SELECT * FROM pagaqr_attempts
-         WHERE state IN ('charge_issued', 'charge_uncertain') AND NOT cancelled ORDER BY created_at`,
+        `SELECT a.* FROM pagaqr_attempts a
+         WHERE NOT a.cancelled
+           AND (a.state IN ('charge_issued', 'charge_uncertain') OR (a.state = 'expired' AND a.expires_at <= $2 AND a.expires_at > $1))
+           AND NOT EXISTS (SELECT 1 FROM pagaqr_incidents i WHERE i.attempt_id = a.attempt_id)
+         ORDER BY a.created_at`,
+        [new Date(input.now.getTime() - input.graceMs), input.now],
       );
       return result.rows.map(toAttempt);
     },

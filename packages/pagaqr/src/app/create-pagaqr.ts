@@ -13,6 +13,7 @@ import type {
   PersistencePort,
 } from "../ports/outbound.js";
 import { createNoticeHandler } from "./notice-handler.js";
+import { createReconciler } from "./reconciler.js";
 
 /** A cap of `max` events per fixed window of `windowMs`. */
 export interface RateLimit {
@@ -160,7 +161,7 @@ export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
     takeOrdersToFulfill: (limit) =>
       deps.persistence.takeFulfillmentOrders({ limit, leaseMs: FULFILLMENT_LEASE_MS, now: deps.clock.now() }),
     acknowledgeFulfilled: (orderId) => deps.persistence.acknowledgeFulfillment(orderId),
-    reconcile: () => Promise.reject(new Error("reconcile is not wired yet")),
+    reconcile: createReconciler(deps),
     /** Read from storage only: a status page never reaches the gateway. */
     async getOrderStatus(orderId) {
       const confirmed = await deps.persistence.confirmedTransactionId(orderId);

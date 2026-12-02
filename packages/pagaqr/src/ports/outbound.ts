@@ -97,8 +97,14 @@ export interface PersistencePort {
     query: { readonly attemptId: AttemptId } | { readonly chargeId: string } | { readonly orderId: OrderId },
   ): Promise<ChargeAttempt | undefined>;
 
-  /** Attempts whose notice may have been lost: issued or uncertain, not yet settled. */
-  listAttemptsToReconcile(input: { readonly now: Date }): Promise<readonly ChargeAttempt[]>;
+  /**
+   * Attempts whose notice may have been lost: issued or uncertain and not cancelled, plus those
+   * that expired less than `graceMs` ago. One that already has an incident is never listed again.
+   */
+  listAttemptsToReconcile(input: {
+    readonly now: Date;
+    readonly graceMs: number;
+  }): Promise<readonly ChargeAttempt[]>;
 
   /** The transaction that already confirmed the order, if any. */
   confirmedTransactionId(orderId: OrderId): Promise<string | null>;

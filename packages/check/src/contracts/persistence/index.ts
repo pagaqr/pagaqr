@@ -260,7 +260,7 @@ export function describePersistenceContract(
       await port.recordChargeFailed({ attemptId: failed.attemptId });
       const replaced = await issued();
       await reserve({ ...replaced.snapshot, version: 2 });
-      const reconcile = await port.listAttemptsToReconcile({ now });
+      const reconcile = await port.listAttemptsToReconcile({ now, graceMs: minutes(30) });
       expect(reconcile.map((a) => a.attemptId).sort()).toEqual([attemptId, other.attempt.attemptId].sort());
     });
 
