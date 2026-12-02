@@ -56,6 +56,19 @@ function Sheets({ products }: { products: readonly Product[] }) {
 const coffee = catalog.products.filter((p) => productDetails[p.id]?.roast);
 const goods = catalog.products.filter((p) => !productDetails[p.id]?.roast);
 
+const FACTS = [
+  ["Lote", "48"],
+  ["Tostado", "Martes y viernes"],
+  ["Orígenes", "Chiapas · Veracruz · Oaxaca"],
+  ["Pago", "CoDi desde tu banco"],
+] as const;
+
+const STEPS = [
+  ["Elige", "Arma tu carrito con el café y lo que necesites para prepararlo."],
+  ["Crea tu pedido", "La tienda calcula el total con sus propios precios y te da un enlace a tu pedido."],
+  ["Paga con CoDi", "Escaneas el código o aceptas el cobro en la app de tu banco. Sin tarjeta."],
+] as const;
+
 export default function CatalogPage() {
   return (
     <main>
@@ -68,20 +81,17 @@ export default function CatalogPage() {
             <span>sierra</span>
             <span>taza</span>
           </div>
-          <div className="hero-foot">
-            <p>
-              Tostamos martes y viernes, en lotes de 12 kg, café de tres cooperativas de Chiapas, Veracruz y
-              Oaxaca.
-            </p>
-            <img className="hero-art" src="/products/cafe-chiapas.svg" alt="" width={320} height={320} />
-            <p>
-              Pides hoy, pagas con CoDi desde tu banco
-              <br />
-              <a className="btn" href="#cafe">
-                Ver el café
-              </a>
-            </p>
-          </div>
+        </div>
+      </section>
+
+      <section className="facts" aria-label="Este lote">
+        <div className="container facts-grid">
+          {FACTS.map(([label, value]) => (
+            <div key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -106,6 +116,24 @@ export default function CatalogPage() {
               Ir al carrito
             </a>
           </div>
+        </div>
+      </section>
+
+      <section className="steps" aria-labelledby="pasos-titulo">
+        <div className="container">
+          <div className="section-head">
+            <h2 id="pasos-titulo">Cómo compras</h2>
+            <p>Sin tarjeta y sin cuenta</p>
+          </div>
+          <ol className="steps-grid">
+            {STEPS.map(([title, text], index) => (
+              <li key={title}>
+                <span className="step-num">{String(index + 1).padStart(2, "0")}</span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
