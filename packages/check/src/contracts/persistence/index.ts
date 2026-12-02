@@ -385,7 +385,7 @@ export function describePersistenceContract(
       expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "fulfillment_queued" });
       expect(await take(500)).toEqual([]);
       expect(await take(1_500)).toEqual([expect.objectContaining({ transactionId: "tx-l" })]);
-      await port.acknowledgeFulfillment(snapshot.orderId);
+      await port.acknowledgeFulfillment({ orderId: snapshot.orderId, now: at(1_600) });
       expect(await take(10_000)).toEqual([]);
     });
 

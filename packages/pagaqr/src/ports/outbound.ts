@@ -151,8 +151,8 @@ export interface PersistencePort {
     readonly leaseMs: number;
     readonly now: Date;
   }): Promise<readonly FulfillmentOrder[]>;
-  /** Closes an order once the store has fulfilled it: it is never handed out again. */
-  acknowledgeFulfillment(orderId: OrderId): Promise<void>;
+  /** Closes an order at the time provided by the caller. Repeated acknowledgements leave it closed. */
+  acknowledgeFulfillment(input: { readonly orderId: OrderId; readonly now: Date }): Promise<void>;
 }
 
 /** The outcome of a charge request. Only a definite rejection proves that no charge exists. */
@@ -170,6 +170,8 @@ export type CreateChargeResult =
 export interface PaymentGatewayPort {
   /** The gateway's own vocabulary, which the core needs to recognise a payment of each channel. */
   readonly profile: DecisionProfile;
+  /** The base URL configured for all gateway requests, before transport normalization. */
+  readonly baseUrl: string;
   /** The bank account every charge it creates is paid into. */
   readonly bankAccountId: string;
   /** Reads a notice whose signature was already verified; undefined if it is not one of the gateway's. */

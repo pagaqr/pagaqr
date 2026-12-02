@@ -423,11 +423,11 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
 
     // A write waits on a row another transaction may change; read committed re-checks it instead of
     // failing, so even a single statement goes through the pinned transaction.
-    async acknowledgeFulfillment(orderId: OrderId): Promise<void> {
+    async acknowledgeFulfillment(input: { readonly orderId: OrderId; readonly now: Date }): Promise<void> {
       await inTransaction(pool, (client) =>
         client.query(
-          "UPDATE pagaqr_fulfillments SET acknowledged_at = now() WHERE order_id = $1 AND acknowledged_at IS NULL",
-          [orderId],
+          "UPDATE pagaqr_fulfillments SET acknowledged_at = $2 WHERE order_id = $1 AND acknowledged_at IS NULL",
+          [input.orderId, input.now],
         ),
       );
     },

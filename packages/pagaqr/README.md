@@ -106,7 +106,9 @@ El arranque valida el runtime, la configuración, la cuenta activa y su CLABE.
 `await createPagaqr(deps)` rechaza con `PagaqrStartupError` y su lista `codes`
 ante una violación. Si la cuenta de `store` o de la pasarela difiere de
 `config.bankAccountId`, devuelve `store_account_mismatch` o
-`gateway_account_mismatch`, respectivamente.
+`gateway_account_mismatch`, respectivamente. `PaymentGatewayPort.baseUrl`
+debe coincidir exactamente con `config.gatewayBaseUrl`. Si difiere, devuelve
+`gateway_url_mismatch` antes de consultar la cuenta.
 Las opciones inválidas de composición, como un secreto corto para el hash del
 teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
 
@@ -134,7 +136,10 @@ en las opciones de `createFetchRoutes`.
 - **Arranque.** La cuenta de la tienda y `PaymentGatewayPort.bankAccountId`
   coinciden con `config.bankAccountId`. El puerto de pasarela expone ese
   identificador como `readonly`. Si una cuenta difiere, el arranque se niega
-  con `store_account_mismatch` o `gateway_account_mismatch`.
+  con `store_account_mismatch` o `gateway_account_mismatch`. La fábrica
+  captura la cuenta y la llave de la tienda, y el adaptador de pey captura
+  la cuenta de cobro y su URL. Cambiar los objetos originales después del
+  arranque conserva los valores capturados.
 - **Cobro y confirmación.** La reserva atómica admite un intento activo por
   pedido. Si pey pudo haber creado el cobro, el intento bloquea otro hasta
   resolverse o vencer. La base confirma una sola vez y guarda los pagos
@@ -143,11 +148,14 @@ en las opciones de `createFetchRoutes`.
   el JSON. El SDK coteja el pago con la consulta autenticada de pey y aplica la
   decisión en la base.
 - **Conciliación.** Ejecuta `await sdk.reconcile({})` desde un trabajo programado
-  en el servidor para recuperar pagos cuyo aviso no llegó.
+  en el servidor para recuperar pagos cuyo aviso no llegó. Devuelve las
+  confirmaciones o incidencias tal como quedaron en la base, incluidas
+  `late_payment` y `duplicate_payment`.
 - **Entrega.** Retira pedidos pagados con `takeOrdersToFulfill(limit)`. Cada
   concesión dura cinco minutos. Haz la entrega de forma idempotente por pedido
   y, al terminar, llama a `acknowledgeFulfilled(orderId)`. Si la tienda no
-  acusa, el pedido puede salir de nuevo al vencer la concesión.
+  acusa, el pedido puede salir de nuevo al vencer la concesión. El primer
+  acuse usa la hora del reloj inyectado y los siguientes conservan esa hora.
 
 Consulta las fronteras y el recorrido completo en la
 [arquitectura del SDK](../../docs/architecture.md).

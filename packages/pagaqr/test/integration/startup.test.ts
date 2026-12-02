@@ -50,12 +50,13 @@ function validate(options: Partial<sdk.StartupValidationInput> = {}) {
 /** Wires the store and the gateway to the configured account, unless a test points one elsewhere. */
 function construct(
   options: sdk.StartupValidationInput,
-  accounts: { readonly gateway?: string; readonly store?: string } = {},
+  accounts: { readonly gateway?: string; readonly store?: string; readonly baseUrl?: string } = {},
 ) {
-  const configured: unknown = (options.config as { bankAccountId?: unknown }).bankAccountId;
+  const configured = options.config["bankAccountId"];
+  const configuredUrl = options.config["gatewayBaseUrl"];
   const account = typeof configured === "string" ? configured : "fixture-only";
   const gateway = createPeyGateway({
-    baseUrl: "http://127.0.0.1:1",
+    baseUrl: accounts.baseUrl ?? (typeof configuredUrl === "string" ? configuredUrl : "http://127.0.0.1:1"),
     apiKey: options.apiKey,
     bankAccountId: accounts.gateway ?? account,
   });
@@ -304,6 +305,16 @@ test("refuses to start when the store expects another account", async () => {
     name: "PagaqrStartupError",
     codes: ["store_account_mismatch"],
   });
+});
+
+test("refuses a gateway URL different from the validated configuration", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  const refusal = await construct(input({ getBankAccount }), { baseUrl: "http://127.0.0.1:1" }).then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  expect(refusal).toMatchObject({ name: "PagaqrStartupError", codes: ["gateway_url_mismatch"] });
+  expect(getBankAccount).not.toHaveBeenCalled();
 });
 
 test("rejects local startup violations before contacting the gateway", async () => {

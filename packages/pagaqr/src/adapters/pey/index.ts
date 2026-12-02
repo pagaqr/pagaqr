@@ -125,7 +125,8 @@ const MIN_EXPIRATION_SECONDS = 360;
 export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort {
   const doFetch = options.fetch ?? fetch;
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
-  const base = options.baseUrl.replace(/\/+$/, "");
+  const { bankAccountId, baseUrl } = options;
+  const base = baseUrl.replace(/\/+$/, "");
   const headers = { authorization: `Bearer ${options.apiKey}`, "content-type": "application/json" };
 
   /**
@@ -145,7 +146,7 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
       return { kind: "rejected", status: 0 };
     }
     const fields = Object.entries({
-      bankAccountId: options.bankAccountId,
+      bankAccountId,
       concept: input.reference,
       ...extra,
     })
@@ -196,7 +197,8 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
   return {
     /** The gateway's vocabulary for the core, and how it reads its own notices. */
     profile: PEY_PROFILE,
-    bankAccountId: options.bankAccountId,
+    baseUrl,
+    bankAccountId,
     parseNotice: parsePeyNotice,
 
     createQrCharge(input: {

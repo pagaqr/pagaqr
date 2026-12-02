@@ -12,6 +12,7 @@ export interface StartupValidationInput {
   readonly apiKey: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly runtime: StartupRuntime;
+  readonly gateway?: Pick<PaymentGatewayPort, "baseUrl">;
   readonly getBankAccount: PaymentGatewayPort["getBankAccount"];
 }
 
@@ -24,7 +25,8 @@ export interface StartupViolation {
     | "bank_account_inactive"
     | "bank_account_clabe_mismatch"
     | "store_account_mismatch"
-    | "gateway_account_mismatch";
+    | "gateway_account_mismatch"
+    | "gateway_url_mismatch";
 }
 
 function publicSecretViolations(
@@ -56,7 +58,7 @@ function publicSecretViolations(
  * URL that fails validation must never receive a credential. The result contains only fixed codes.
  */
 export async function validateStartup(input: StartupValidationInput): Promise<readonly StartupViolation[]> {
-  const { config, profile, apiKey, env, runtime, getBankAccount } = input;
+  const { config, profile, apiKey, env, runtime, gateway, getBankAccount } = input;
   const checked = validateConfig(config, profile);
   const violations: StartupViolation[] = checked.ok ? [] : checked.violations.map(({ code }) => ({ code }));
   violations.push(...publicSecretViolations(env, apiKey, config["webhookSecrets"]));
@@ -67,6 +69,9 @@ export async function validateStartup(input: StartupValidationInput): Promise<re
   const approvalPresent = typeof approvedClabe === "string" && /^\d{18}$/.test(approvedClabe);
   if (config["environment"] === "test" && !approvalPresent) {
     violations.push({ code: "clabe_not_approved" });
+  }
+  if (gateway !== undefined && gateway.baseUrl !== config["gatewayBaseUrl"]) {
+    violations.push({ code: "gateway_url_mismatch" });
   }
   if (!checked.ok) return violations;
   const { bankAccountId } = checked.value;

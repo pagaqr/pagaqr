@@ -232,14 +232,18 @@ test("acknowledges an order whose lease another worker renews, under repeatable 
     // Another worker renews the lease of the same row while the acknowledgement waits on it.
     await barrier.query("BEGIN");
     await barrier.query("UPDATE pagaqr_fulfillments SET lease_until = now() WHERE order_id = 'ord-1'");
-    const acknowledged = createPostgresPersistence(pool).acknowledgeFulfillment("ord-1" as OrderId);
+    const now = new Date("2026-12-02T13:05:00.000Z");
+    const acknowledged = createPostgresPersistence(pool).acknowledgeFulfillment({
+      orderId: "ord-1" as OrderId,
+      now,
+    });
     await blocked(1, WAITING_ON_A_ROW_HERE);
     await barrier.query("COMMIT");
     await expect(acknowledged).resolves.toBeUndefined();
-    const row = await db.pool.query<{ acknowledged: boolean }>(
-      "SELECT acknowledged_at IS NOT NULL AS acknowledged FROM pagaqr_fulfillments WHERE order_id = 'ord-1'",
+    const row = await db.pool.query<{ acknowledged_at: Date }>(
+      "SELECT acknowledged_at FROM pagaqr_fulfillments WHERE order_id = 'ord-1'",
     );
-    expect(row.rows[0]?.acknowledged).toBe(true);
+    expect(row.rows[0]?.acknowledged_at).toEqual(now);
   } finally {
     await barrier.query("ROLLBACK").catch(() => undefined);
     barrier.release();

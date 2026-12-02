@@ -148,7 +148,54 @@ test("lends an order to fulfil through the port until it is acknowledged", async
   expect(await pagaqr.takeOrdersToFulfill(10)).toEqual([]);
   at += 1;
   expect(await pagaqr.takeOrdersToFulfill(10)).toHaveLength(1);
+  const acknowledgedAt = new Date(at);
+  const readAcknowledgement = async () =>
+    (
+      await db.pool.query<{ acknowledged_at: Date }>(
+        "SELECT acknowledged_at FROM pagaqr_fulfillments WHERE order_id = $1",
+        [ORDER],
+      )
+    ).rows[0]?.acknowledged_at;
   await pagaqr.acknowledgeFulfilled(ORDER);
+  expect(await readAcknowledgement()).toEqual(acknowledgedAt);
   at += 60 * 60_000;
+  await pagaqr.acknowledgeFulfilled(ORDER);
+  expect(await readAcknowledgement()).toEqual(acknowledgedAt);
   expect(await pagaqr.takeOrdersToFulfill(10)).toEqual([]);
+});
+
+test("uses the original gateway account after its options change", async () => {
+  const options = { baseUrl: mock.baseUrl, apiKey: mock.apiKey, bankAccountId: mock.bankAccountId };
+  const pagaqr = await createPagaqr(deps({ gateway: createPeyGateway(options) }));
+  const otherAccount = "01ARZ3NDEKTSV4RRFFQ69G5FAZ";
+  mock.prepareAccount(otherAccount);
+  options.bankAccountId = otherAccount;
+  const charge = await pagaqr.startCharge({ orderId: ORDER, channel: "qr" });
+  expect(charge).toMatchObject({ kind: "qr" });
+  if (charge.kind !== "qr") throw new Error("Expected a QR charge");
+  const notice = await mock.prepareWebhook(mock.pay(charge.chargeId).transactionId);
+  expect(JSON.parse(notice.body) as unknown).toMatchObject({ bankAccountId: mock.bankAccountId });
+});
+
+test("uses the original store account after its options change", async () => {
+  const store = { bankAccountId: mock.bankAccountId, apiKeyId: mock.apiKeyId };
+  const d = deps({ store });
+  const pagaqr = await createPagaqr(d);
+  store.bankAccountId = "01ARZ3NDEKTSV4RRFFQ69G5FAZ";
+  store.apiKeyId = "different-fixture-key-id";
+  const charge = await pagaqr.startCharge({ orderId: ORDER, channel: "qr" });
+  expect(charge).toMatchObject({ kind: "qr" });
+  if (charge.kind !== "qr") throw new Error("Expected a QR charge");
+  const { transactionId } = mock.pay(charge.chargeId);
+  const notice = await mock.prepareWebhook(transactionId);
+  expect(
+    await pagaqr.handlePaymentNotice({
+      rawBody: new TextEncoder().encode(notice.body),
+      headers: notice.headers,
+    }),
+  ).toMatchObject({
+    status: 200,
+    decision: { kind: "confirm", transactionId },
+  });
+  expect(await d.persistence.confirmedTransactionId(ORDER)).toBe(transactionId);
 });

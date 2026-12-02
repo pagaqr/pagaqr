@@ -25,7 +25,7 @@ fábrica. Comprueba el runtime con `process.versions.node` y rechaza Edge.
 | Opción | Valores admitidos |
 | --- | --- |
 | `config.environment` | `production` o `test`. Es una opción del SDK |
-| `config.gatewayBaseUrl` | En producción, la URL oficial exacta del perfil de la pasarela. En pruebas, la URL del simulador que use la tienda |
+| `config.gatewayBaseUrl`, `gateway.baseUrl` | Deben coincidir exactamente, incluida una barra final si existe. Una discrepancia devuelve `gateway_url_mismatch` antes de consultar la cuenta. En producción, la configuración usa la URL oficial exacta del perfil. En pruebas, usa la del simulador de la tienda |
 | `config.bankAccountId`, `store.bankAccountId`, `gateway.bankAccountId` | Los tres identifican la misma cuenta bancaria activa con una cadena no vacía. El arranque informa `store_account_mismatch` o `gateway_account_mismatch` si el correspondiente difiere de la configuración |
 | `config.approvedClabe`, `config.clabe` | `approvedClabe` tiene 18 dígitos y coincide con la devuelta por la pasarela. En producción, `clabe` tiene dígito de control válido, coincide con la aprobada y queda fuera de la lista de prueba |
 | `config.webhookSecrets` | Uno o más secretos `whsec_` con 24 a 64 bytes en base64 cada uno. En producción quedan fuera los secretos de prueba del perfil |

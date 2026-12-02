@@ -3,7 +3,7 @@ import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot 
 import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
@@ -110,6 +110,23 @@ test("keeps an order pending when the listing has no match", async () => {
   expect(await confirmed("ord-p")).toBe(0);
 });
 
+test("keeps a matched transaction pending without applying a decision", async () => {
+  const { pagaqr, deps } = await arrange();
+  const chargeId = await charged(pagaqr, "ord-pending");
+  mock.pay(chargeId);
+  const list = deps.gateway.listAccountTransactions.bind(deps.gateway);
+  vi.spyOn(deps.gateway, "listAccountTransactions").mockImplementationOnce(async (input) => {
+    const page = await list(input);
+    if (!page) throw new Error("Expected a gateway page");
+    return { ...page, items: page.items.map((item) => ({ ...item, status: "PENDING" })) };
+  });
+  const apply = vi.spyOn(deps.persistence, "applyReconciliation");
+  expect(await pagaqr.reconcile({ orderId: "ord-pending" as OrderId })).toEqual([
+    { kind: "pending", reason: "transaction_not_paid" },
+  ]);
+  expect(apply).not.toHaveBeenCalled();
+});
+
 test("leaves what was already decided untouched", async () => {
   const { pagaqr, deps } = await arrange();
   const chargeId = await charged(pagaqr, "ord-i");
@@ -163,15 +180,45 @@ test("keeps a payment made in time after its attempt expired", async () => {
   const clock = { now: () => new Date(now) };
   const { pagaqr } = await arrange(clock);
   const chargeId = await charged(pagaqr, "ord-e");
-  mock.pay(chargeId);
+  const { transactionId } = mock.pay(chargeId);
   // The notice is lost; the buyer comes back after the expiry and a new checkout expires the old attempt.
   now += 11 * 60_000;
   expect(await pagaqr.startCharge({ orderId: "ord-e" as OrderId, channel: "qr" })).toMatchObject({
     kind: "qr",
   });
-  await pagaqr.reconcile({ orderId: "ord-e" as OrderId });
+  expect(await pagaqr.reconcile({ orderId: "ord-e" as OrderId })).toEqual([
+    { kind: "incident", reason: "late_payment", transactionId },
+    { kind: "pending", reason: "awaiting_verifiable_evidence" },
+  ]);
   const incidents = await db.pool.query<{ reason: string }>("SELECT reason FROM pagaqr_incidents");
   expect(incidents.rows).toEqual([{ reason: "late_payment" }]);
+});
+
+test("reports a competing confirmation as a duplicate payment", async () => {
+  const { pagaqr, deps } = await arrange();
+  const chargeId = await charged(pagaqr, "ord-race");
+  const { transactionId } = mock.pay(chargeId);
+  const apply = deps.persistence.applyReconciliation.bind(deps.persistence);
+  vi.spyOn(deps.persistence, "applyReconciliation").mockImplementationOnce(async (input) => {
+    expect(
+      await deps.persistence.applyNotice({
+        eventId: "notice-won",
+        receivedAt: input.decidedAt,
+        attemptId: input.attemptId,
+        decision: {
+          kind: "confirm",
+          transactionId: "tx-winner",
+          amount: centavosSinValidar(15000),
+          alerts: [],
+        },
+      }),
+    ).toBe("confirmed");
+    return apply(input);
+  });
+  expect(await pagaqr.reconcile({ orderId: "ord-race" as OrderId })).toEqual([
+    { kind: "incident", reason: "duplicate_payment", transactionId },
+  ]);
+  expect(await deps.persistence.confirmedTransactionId("ord-race" as OrderId)).toBe("tx-winner");
 });
 
 test("finds the current attempt of an order when two share a millisecond", async () => {

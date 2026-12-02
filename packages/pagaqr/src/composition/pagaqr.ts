@@ -40,7 +40,8 @@ function accountWiring(deps: CreatePagaqrDeps): StartupViolation[] {
 
 /** Publishes the application port only after the configured account and host pass startup. */
 export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInboundPort> {
-  const deps = { ...input, config: { ...input.config } };
+  const { bankAccountId, apiKeyId } = input.store;
+  const deps = { ...input, config: { ...input.config }, store: { bankAccountId, apiKeyId } };
   assertSafeLogger(deps.logger);
   const port = createPagaqrPort(deps);
   const wiring = accountWiring(deps);
@@ -50,6 +51,7 @@ export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInbou
     config: deps.config,
     apiKey: deps.startup.apiKey,
     profile: deps.startup.profile,
+    gateway: deps.gateway,
     env: runtimeProcess?.env ?? {},
     runtime: {
       edgeRuntime: (globalThis as { EdgeRuntime?: unknown }).EdgeRuntime,

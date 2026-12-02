@@ -136,13 +136,17 @@ núcleo decide sobre los valores que recibe.
 
 La tienda entrega su pasarela, verificador de firma, persistencia, lector de
 pedidos, reloj y logger. Antes de devolver el puerto, `await createPagaqr(deps)`
-valida la configuración y el runtime, consulta el estado y la CLABE de la
-cuenta de pey y coteja `config.bankAccountId` con `store.bankAccountId` y
-`gateway.bankAccountId`. Si alguna difiere, devuelve el código que corresponde
-en `PagaqrStartupError.codes`, `store_account_mismatch` o
+valida la configuración y el runtime. Si `PaymentGatewayPort.baseUrl` difiere
+de `config.gatewayBaseUrl`, informa `gateway_url_mismatch` antes de consultar
+la cuenta de pey. También coteja `config.bankAccountId` con `store.bankAccountId`
+y `gateway.bankAccountId`. Una diferencia se informa en
+`PagaqrStartupError.codes` como `store_account_mismatch` o
 `gateway_account_mismatch`. Una cuenta inactiva o una CLABE distinta de la
-aprobada también impiden devolver el puerto. El mismo logger validado atiende
-los avisos, el conciliador y las rutas.
+aprobada también impiden devolver el puerto.
+
+La fábrica copia la cuenta y el id de llave de la tienda. El adaptador de
+pey captura la cuenta y la URL que usa en sus peticiones. El mismo logger
+validado atiende los avisos, el conciliador y las rutas.
 
 ## El cobro
 
@@ -193,7 +197,10 @@ autenticadas de la cuenta bancaria de la tienda y coteja cada intento por id
 de cobro o por su referencia si la creación quedó incierta. Recorre hasta 50
 páginas y para si el cursor se repite. Ante evidencia insuficiente, conserva
 el intento pendiente de decisión. Una confirmación o incidencia se aplica de
-forma atómica en la base.
+forma atómica en la base. El conciliador devuelve el resultado guardado. Si
+la base informa que el intento ya no está pendiente, devuelve `late_payment`.
+Si otra transacción confirmó primero, devuelve `duplicate_payment`. Usa la
+misma conversión de resultados que el manejador de avisos.
 
 ## La entrega
 
@@ -201,7 +208,9 @@ La persistencia registra una orden de entrega junto con la confirmación.
 `takeOrdersToFulfill(limit)` la concede por cinco minutos a un consumidor.
 El consumidor entrega de forma idempotente por pedido y luego llama a
 `acknowledgeFulfilled(orderId)`. Si la concesión vence sin acuse, otro
-consumidor puede retomarla. El acuse impide que la orden vuelva a salir.
+consumidor puede retomarla. El acuse impide que la orden vuelva a salir. El SDK
+envía el instante del `ClockPort` en `acknowledgeFulfillment({ orderId, now })`.
+PostgreSQL conserva la hora del primer acuse.
 
 ## Rutas HTTP
 

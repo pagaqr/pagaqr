@@ -86,6 +86,11 @@ persistencia con `READ COMMITTED`, cualquiera que sea el aislamiento
 predeterminado de la base. Después de esperar un candado, la consulta puede
 ver los cambios que confirmó la transacción anterior.
 
+El puerto de persistencia recibe `acknowledgeFulfillment({ orderId, now })`.
+Guarda `now` en el primer acuse de la entrega y conserva ese instante en
+llamadas repetidas. Cuando la tienda llama a `sdk.acknowledgeFulfilled(orderId)`,
+el SDK obtiene `now` del reloj inyectado.
+
 Para los límites de push y tienda, la reserva cuenta los intentos en ventanas
 deslizantes usando índices sobre `created_at` y la clave de teléfono. La
 migración de ventana deslizante retira las tablas de contadores. Al actualizar

@@ -166,7 +166,8 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
     handlePaymentNotice: (input) => handleNotice(input),
     takeOrdersToFulfill: (limit) =>
       deps.persistence.takeFulfillmentOrders({ limit, leaseMs: FULFILLMENT_LEASE_MS, now: deps.clock.now() }),
-    acknowledgeFulfilled: (orderId) => deps.persistence.acknowledgeFulfillment(orderId),
+    acknowledgeFulfilled: (orderId) =>
+      deps.persistence.acknowledgeFulfillment({ orderId, now: deps.clock.now() }),
     reconcile: createReconciler(deps),
     /** Read from storage only: a status page never reaches the gateway. */
     async getOrderStatus(orderId, selection) {

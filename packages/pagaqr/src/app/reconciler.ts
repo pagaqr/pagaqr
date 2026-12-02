@@ -10,6 +10,7 @@ import type {
   PersistencePort,
 } from "../ports/outbound.js";
 import { toEvidence } from "./evidence.js";
+import { decisionAfterSettlement } from "./settled-decision.js";
 
 /** How long after its expiry an attempt is still reconciled: a payment made in time can arrive late. */
 export const RECONCILE_GRACE_MS = 30 * 60_000;
@@ -110,14 +111,17 @@ export function createReconciler(deps: ReconcilerDeps) {
         },
         deps.gateway.profile,
       );
-      if (decision.kind !== "pending") {
-        await deps.persistence.applyReconciliation({
-          attemptId: attempt.attemptId,
-          decidedAt: now,
-          decision,
-        });
+      if (decision.kind === "pending") {
+        decisions.push(decision);
+        continue;
       }
-      decisions.push(decision);
+      const result = await deps.persistence.applyReconciliation({
+        attemptId: attempt.attemptId,
+        decidedAt: now,
+        decision,
+      });
+      const recorded = decisionAfterSettlement(decision, result);
+      if (recorded !== undefined) decisions.push(recorded);
     }
     return decisions;
   };
