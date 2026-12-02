@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { describe, expect, test } from "vitest";
 import config from "../../vitest.config.js";
@@ -54,4 +55,12 @@ describe("Vitest projects", () => {
   test("the Vitest config uses exactly the projects built from the profile", () => {
     expect(config.test?.projects).toEqual(vitestProjects(process.env, availableParallelism()));
   });
+});
+
+test("documents exactly the configured Vitest projects", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const index = /## Dónde viven\n([\s\S]*?)(?=\n## )/.exec(readme)?.[1] ?? "";
+  const documented = [...index.matchAll(/^\| [^|]+ \| `([a-z0-9-]+)` \|/gm)].map(([, name]) => name);
+  const configured = settings({}, 2).map(({ name }) => name);
+  expect(documented.sort()).toEqual(configured.sort());
 });

@@ -50,14 +50,16 @@ nombres reservados como `public` y `current_user`.
 | Datos | Permisos que concede |
 | --- | --- |
 | Intentos | Lectura, inserción y actualización de estado, id de cobro y cancelación |
-| Contadores y órdenes de entrega | Lectura e inserción. Actualización de los conteos y de las marcas de concesión y acuse |
+| Órdenes de entrega | Lectura e inserción. Actualización de las marcas de concesión y acuse |
 | Avisos, incidencias y confirmaciones | Lectura e inserción. Uso y lectura de la secuencia de incidencias |
 | Historial de migraciones | Solo lectura |
 
 ### Monta el SDK con el rol de aplicación
 
 Usa un pool de `pg` conectado con el rol de aplicación. Pasa las demás
-dependencias del SDK desde el servidor de la tienda. [Composición de las dependencias](../pagaqr/README.md#composición).
+dependencias del SDK desde el servidor de la tienda. Usa la misma cuenta
+bancaria en `config`, en `store` y en la pasarela.
+[Composición de las dependencias](../pagaqr/README.md#composición).
 
 ```ts
 export async function createStoreCheckout(
@@ -73,13 +75,50 @@ La tienda espera `createStoreCheckout` antes de montar las rutas. Conserva
 su pool durante la vida del servidor. Si se pierde una conexión a mitad de una
 operación, la promesa rechaza con el error y el cliente roto sale del pool.
 
+### Varias instancias o *serverless*
+
+Las rutas HTTP guardan entre solicitudes la imagen del QR de cada pedido y los
+celulares vistos por sesión. En memoria, cada instancia ve solo lo suyo. Con
+varias instancias, o en *serverless*, pasa a `createFetchRoutes` los almacenes
+compartidos de este paquete:
+
+- `createPostgresQrStore(pool)`: el QR de cada pedido, servido por cualquier
+  instancia hasta que vence;
+- `createPostgresPhoneCounter(pool, secreto)`: los celulares de cada sesión en la
+  última hora. Solo guarda claves derivadas con el secreto, que debe ser el mismo
+  en todas las instancias y medir al menos 32 caracteres.
+
+Sus tablas las crea la migración `006_shared_route_stores.sql`, y
+`grantApplicationRole` da al rol de aplicación lo que necesita sobre ellas.
+
+### Las incidencias
+
+La migración `007_incident_worklist.sql` guarda la resolución de cada incidencia en
+su propia tabla, de solo inserción, para que la historia de incidencias no se
+reescriba nunca. Un índice único impide que la misma transacción se vuelva dos
+incidencias.
+
 ## Lo que garantiza
 
 `@pagaqr/postgres` pasa la suite de contrato de persistencia de
 `@pagaqr/check/contracts/persistence` con el dueño y con el rol de aplicación.
-Además se prueba con conexiones reales intercaladas: un pedido se confirma una
+Además se prueba con conexiones reales intercaladas. Un pedido se confirma una
 sola vez, un pedido pagado no abre otro intento y una falla revierte la
-transacción completa.
+transacción completa. El adaptador abre todas sus transacciones de
+persistencia con `READ COMMITTED`, cualquiera que sea el aislamiento
+predeterminado de la base. Después de esperar un candado, la consulta puede
+ver los cambios que confirmó la transacción anterior.
+
+El puerto de persistencia recibe `acknowledgeFulfillment({ orderId, now })`.
+Guarda `now` en el primer acuse de la entrega y conserva ese instante en
+llamadas repetidas. Cuando la tienda llama a `sdk.acknowledgeFulfilled(orderId)`,
+el SDK obtiene `now` del reloj inyectado.
+
+Para los límites de push y tienda, la reserva cuenta los intentos en ventanas
+deslizantes usando índices sobre `created_at` y la clave de teléfono. La
+migración de ventana deslizante retira las tablas de contadores. Al actualizar
+una base existente, detén las instancias anteriores y aplica las migraciones
+con el dueño antes de arrancar la aplicación actualizada.
 
 ## Pruebas
 

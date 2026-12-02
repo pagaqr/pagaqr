@@ -15,6 +15,7 @@ import type {
   PersistencePort,
 } from "../ports/outbound.js";
 import { toEvidence } from "./evidence.js";
+import { announceIncident, decisionAfterSettlement } from "./settled-decision.js";
 
 /** The parts of the gateway port the notice handler uses. */
 export type NoticeGateway = Pick<PaymentGatewayPort, "profile" | "parseNotice" | "getTransaction">;
@@ -64,12 +65,13 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
    * incident with the notice so it is never lost.
    */
   async function unknownPayment(eventId: string, notice: VerifiedNotice): Promise<NoticeResponse> {
-    await deps.persistence.recordNotice({
+    const recorded = await deps.persistence.recordNotice({
       eventId,
       receivedAt: deps.clock.now(),
       incident: { reason: "unknown_attempt", transactionId: notice.transactionId },
     });
     log("notice_unmatched", { eventId });
+    if (recorded === "recorded") announceIncident(deps.logger, "unknown_attempt");
     return { status: 200 };
   }
 
@@ -141,21 +143,9 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
         attemptId: attempt.attemptId,
         decision,
       });
-      // The answer says what the database did, not what the core asked for.
-      if (applied === "duplicate") return { status: 200 };
-      if (applied === "not_pending" && decision.kind === "confirm") {
-        return {
-          status: 200,
-          decision: { kind: "incident", reason: "late_payment", transactionId: decision.transactionId },
-        };
-      }
-      if (applied === "duplicate_payment" && decision.kind === "confirm") {
-        return {
-          status: 200,
-          decision: { kind: "incident", reason: "duplicate_payment", transactionId: decision.transactionId },
-        };
-      }
-      return { status: 200, decision };
+      const recorded = decisionAfterSettlement(decision, applied);
+      if (recorded?.kind === "incident") announceIncident(deps.logger, recorded.reason);
+      return recorded === undefined ? { status: 200 } : { status: 200, decision: recorded };
     } catch (cause) {
       deps.logger.error(cause);
       return { status: 503 };

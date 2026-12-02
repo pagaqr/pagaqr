@@ -54,6 +54,8 @@ publicables declaran `engines.node >=24`. Gestor: pnpm 12.25.1.
 | `next` | 16.4.6 | |
 | `react` | 19.3.1 | |
 | `react-dom` | 19.3.1 | |
+| `@types/react` | 19.3.3 | Tipos de React que Next exige para compilar con TypeScript, publicados el 2026-11-25 |
+| `@types/react-dom` | 19.3.0 | Tipos de `react-dom`; pide `@types/react` `^19.3.0`. Publicados el 2026-09-09 |
 | `@vercel/functions` | 3.12.0 | |
 | `@netlify/plugin-nextjs` | 5.16.10 | |
 | `server-only` | 0.0.1 | |

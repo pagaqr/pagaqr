@@ -1,0 +1,37 @@
+{
+  "nodes": ["24.18.0", "26.14.0"],
+  "engines": {
+    "postgres": {
+      "image": "postgres:19.0",
+      "service": "postgres",
+      "port": 5432,
+      "battery": "postgres",
+      "workers": 2,
+      "contract": ["postgres-integracion", "packages/postgres/test/integration/contract.test.ts"]
+    },
+    "mysql": {
+      "image": "mysql:9.7.4",
+      "service": "mysql",
+      "port": 3306,
+      "battery": "mysql",
+      "workers": 1,
+      "contract": null
+    },
+    "mongodb": {
+      "image": "mongo:9.0.8",
+      "service": "mongo",
+      "port": 27017,
+      "battery": "mongodb",
+      "workers": 1,
+      "contract": null
+    },
+    "dynamodb": {
+      "image": "amazon/dynamodb-local:3.3.2",
+      "service": "dynamodb",
+      "port": 8000,
+      "battery": "dynamodb",
+      "workers": 1,
+      "contract": null
+    }
+  }
+}

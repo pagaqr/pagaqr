@@ -3,7 +3,7 @@ import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot 
 import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
@@ -110,6 +110,23 @@ test("keeps an order pending when the listing has no match", async () => {
   expect(await confirmed("ord-p")).toBe(0);
 });
 
+test("keeps a matched transaction pending without applying a decision", async () => {
+  const { pagaqr, deps } = await arrange();
+  const chargeId = await charged(pagaqr, "ord-pending");
+  mock.pay(chargeId);
+  const list = deps.gateway.listAccountTransactions.bind(deps.gateway);
+  vi.spyOn(deps.gateway, "listAccountTransactions").mockImplementationOnce(async (input) => {
+    const page = await list(input);
+    if (!page) throw new Error("Expected a gateway page");
+    return { ...page, items: page.items.map((item) => ({ ...item, status: "PENDING" })) };
+  });
+  const apply = vi.spyOn(deps.persistence, "applyReconciliation");
+  expect(await pagaqr.reconcile({ orderId: "ord-pending" as OrderId })).toEqual([
+    { kind: "pending", reason: "transaction_not_paid" },
+  ]);
+  expect(apply).not.toHaveBeenCalled();
+});
+
 test("leaves what was already decided untouched", async () => {
   const { pagaqr, deps } = await arrange();
   const chargeId = await charged(pagaqr, "ord-i");
@@ -163,15 +180,45 @@ test("keeps a payment made in time after its attempt expired", async () => {
   const clock = { now: () => new Date(now) };
   const { pagaqr } = await arrange(clock);
   const chargeId = await charged(pagaqr, "ord-e");
-  mock.pay(chargeId);
+  const { transactionId } = mock.pay(chargeId);
   // The notice is lost; the buyer comes back after the expiry and a new checkout expires the old attempt.
   now += 11 * 60_000;
   expect(await pagaqr.startCharge({ orderId: "ord-e" as OrderId, channel: "qr" })).toMatchObject({
     kind: "qr",
   });
-  await pagaqr.reconcile({ orderId: "ord-e" as OrderId });
+  expect(await pagaqr.reconcile({ orderId: "ord-e" as OrderId })).toEqual([
+    { kind: "incident", reason: "late_payment", transactionId },
+    { kind: "pending", reason: "awaiting_verifiable_evidence" },
+  ]);
   const incidents = await db.pool.query<{ reason: string }>("SELECT reason FROM pagaqr_incidents");
   expect(incidents.rows).toEqual([{ reason: "late_payment" }]);
+});
+
+test("reports a competing confirmation as a duplicate payment", async () => {
+  const { pagaqr, deps } = await arrange();
+  const chargeId = await charged(pagaqr, "ord-race");
+  const { transactionId } = mock.pay(chargeId);
+  const apply = deps.persistence.applyReconciliation.bind(deps.persistence);
+  vi.spyOn(deps.persistence, "applyReconciliation").mockImplementationOnce(async (input) => {
+    expect(
+      await deps.persistence.applyNotice({
+        eventId: "notice-won",
+        receivedAt: input.decidedAt,
+        attemptId: input.attemptId,
+        decision: {
+          kind: "confirm",
+          transactionId: "tx-winner",
+          amount: centavosSinValidar(15000),
+          alerts: [],
+        },
+      }),
+    ).toBe("confirmed");
+    return apply(input);
+  });
+  expect(await pagaqr.reconcile({ orderId: "ord-race" as OrderId })).toEqual([
+    { kind: "incident", reason: "duplicate_payment", transactionId },
+  ]);
+  expect(await deps.persistence.confirmedTransactionId("ord-race" as OrderId)).toBe("tx-winner");
 });
 
 test("finds the current attempt of an order when two share a millisecond", async () => {
@@ -191,4 +238,165 @@ test("finds the current attempt of an order when two share a millisecond", async
     attemptId: newer.attempt.attemptId,
     cancelled: false,
   });
+});
+
+const LIFETIME_MS = 10 * 60_000;
+const GRACE_MS = 30 * 60_000;
+const listingPath = () => `/transaction/bank-account/${mock.bankAccountId}`;
+const attemptState = async (id: string) =>
+  (await db.pool.query<{ state: string }>("SELECT state FROM pagaqr_attempts WHERE order_id = $1", [id]))
+    .rows[0]?.state;
+
+test("retires an abandoned attempt once the whole listing shows it unpaid", async () => {
+  let now = Date.now();
+  const { pagaqr } = await arrange({ now: () => new Date(now) });
+  await charged(pagaqr, "ord-ab");
+  // Nobody pays it; long after its expiry and grace, the whole listing has nothing of it.
+  now += LIFETIME_MS + GRACE_MS + 1;
+  await pagaqr.reconcile({});
+  expect(await attemptState("ord-ab")).toBe("expired");
+  const before = mock.requests().filter((r) => r.path === listingPath()).length;
+  expect(await pagaqr.reconcile({})).toEqual([]);
+  expect(mock.requests().filter((r) => r.path === listingPath()).length).toBe(before);
+});
+
+test("keeps an abandoned attempt while the listing does not cover its life", async () => {
+  let now = Date.now();
+  const { pagaqr } = await arrange({ now: () => new Date(now) });
+  await charged(pagaqr, "ord-cv");
+  now += LIFETIME_MS + GRACE_MS + 1;
+  // The listing stops at a cursor that does not advance, before reaching the attempt's lifetime.
+  const stuck = JSON.stringify({ items: [], nextToken: "c1" });
+  mock.script("GET", listingPath(), [
+    { kind: "raw-response", status: 200, body: stuck },
+    { kind: "raw-response", status: 200, body: stuck },
+  ]);
+  expect(await pagaqr.reconcile({})).toEqual([expect.objectContaining({ kind: "pending" })]);
+  expect(await attemptState("ord-cv")).toBe("charge_issued");
+});
+
+test("keeps reconciling an attempt within its grace", async () => {
+  let now = Date.now();
+  const { pagaqr } = await arrange({ now: () => new Date(now) });
+  await charged(pagaqr, "ord-gr");
+  now += LIFETIME_MS + GRACE_MS - 60_000;
+  expect(await pagaqr.reconcile({})).toEqual([expect.objectContaining({ kind: "pending" })]);
+  expect(await attemptState("ord-gr")).toBe("charge_issued");
+});
+
+test("retires an abandoned attempt when the listing reaches payments older than it", async () => {
+  // Older by more than the margin that absorbs the drift between pey's clock and the store's.
+  let now = Date.now() + 6 * 60_000;
+  const { pagaqr, deps } = await arrange({ now: () => new Date(now) });
+  // A payment made before the attempt existed: a listing that reaches it has covered the attempt.
+  const older = await deps.gateway.createQrCharge({
+    amount: centavosSinValidar(100),
+    reference: "older",
+    expiresInSeconds: 600,
+  });
+  if (older.kind !== "created") throw new Error("not created");
+  mock.pay(older.chargeId);
+  await charged(pagaqr, "ord-ol");
+  const real = await fetch(`${mock.baseUrl}${listingPath()}`, {
+    headers: { authorization: `Bearer ${mock.apiKey}` },
+  });
+  const page = (await real.json()) as Record<string, unknown>;
+  const cut = JSON.stringify({ ...page, nextToken: "c9" });
+  const stuck = JSON.stringify({ items: [], nextToken: "c9" });
+  mock.script("GET", listingPath(), [
+    { kind: "raw-response", status: 200, body: cut },
+    { kind: "raw-response", status: 200, body: stuck },
+  ]);
+  now += LIFETIME_MS + GRACE_MS + 1;
+  await pagaqr.reconcile({});
+  expect(await attemptState("ord-ol")).toBe("expired");
+});
+
+test("announces an incident the reconciler records", async () => {
+  let now = Date.now();
+  const clock = { now: () => new Date(now) };
+  const { deps } = await arrange(clock);
+  const events: { event: string; fields: Readonly<Record<string, string>> }[] = [];
+  const pagaqr = await createPagaqr({ ...deps, logger: createSafeLogger((entry) => events.push(entry)) });
+  const chargeId = await charged(pagaqr, "ord-ai");
+  mock.pay(chargeId);
+  now += 11 * 60_000;
+  await pagaqr.startCharge({ orderId: "ord-ai" as OrderId, channel: "qr" });
+  await pagaqr.reconcile({ orderId: "ord-ai" as OrderId });
+  expect(events.filter((entry) => entry.event === "payment_incident")).toEqual([
+    { event: "payment_incident", fields: { reason: "late_payment" } },
+  ]);
+});
+
+test("keeps an abandoned attempt when the older payment is within the clock margin", async () => {
+  // A payment a minute before the attempt, by clocks that may drift: not proof the listing covered it.
+  let now = Date.now() + 60_000;
+  const { pagaqr, deps } = await arrange({ now: () => new Date(now) });
+  const older = await deps.gateway.createQrCharge({
+    amount: centavosSinValidar(100),
+    reference: "near",
+    expiresInSeconds: 600,
+  });
+  if (older.kind !== "created") throw new Error("not created");
+  mock.pay(older.chargeId);
+  await charged(pagaqr, "ord-mg");
+  const real = await fetch(`${mock.baseUrl}${listingPath()}`, {
+    headers: { authorization: `Bearer ${mock.apiKey}` },
+  });
+  const page = (await real.json()) as Record<string, unknown>;
+  mock.script("GET", listingPath(), [
+    { kind: "raw-response", status: 200, body: JSON.stringify({ ...page, nextToken: "c8" }) },
+    { kind: "raw-response", status: 200, body: JSON.stringify({ items: [], nextToken: "c8" }) },
+  ]);
+  now += LIFETIME_MS + GRACE_MS + 1;
+  await pagaqr.reconcile({});
+  expect(await attemptState("ord-mg")).toBe("charge_issued");
+});
+
+test("records one incident for a transaction the reconciler and a late notice both see", async () => {
+  let now = Date.now();
+  const clock = { now: () => new Date(now) };
+  const { deps } = await arrange(clock);
+  const events: { event: string; fields: Readonly<Record<string, string>> }[] = [];
+  const pagaqr = await createPagaqr({ ...deps, logger: createSafeLogger((entry) => events.push(entry)) });
+  const chargeId = await charged(pagaqr, "ord-tw");
+  const { transactionId } = mock.pay(chargeId);
+  now += 11 * 60_000;
+  await pagaqr.startCharge({ orderId: "ord-tw" as OrderId, channel: "qr" });
+  await pagaqr.reconcile({ orderId: "ord-tw" as OrderId });
+  // The notice that was lost arrives after all: the same money, not a second refund.
+  const notice = await mock.prepareWebhook(transactionId);
+  expect(
+    await pagaqr.handlePaymentNotice({
+      rawBody: new TextEncoder().encode(notice.body),
+      headers: notice.headers,
+    }),
+  ).toEqual({ status: 200 });
+  expect(await pagaqr.listIncidents({ limit: 10 })).toEqual([
+    expect.objectContaining({ reason: "late_payment", transactionId }),
+  ]);
+  expect(events.filter((entry) => entry.event === "payment_incident")).toHaveLength(1);
+});
+
+test("stops reconciling an attempt whose money is already an incident", async () => {
+  // The attempt expired before its payment; the notice could not match it and kept the money as
+  // an unknown charge. The reconciler later finds the same money: no second incident, and the
+  // attempt is done.
+  let now = Date.now() - 20 * 60_000;
+  const { pagaqr, deps } = await arrange({ now: () => new Date(now) });
+  const chargeId = await charged(pagaqr, "ord-dn");
+  const { transactionId } = mock.pay(chargeId);
+  await deps.persistence.recordNotice({
+    eventId: "evt-dn",
+    receivedAt: new Date(now),
+    incident: { reason: "unknown_attempt", transactionId },
+  });
+  now = Date.now();
+  await pagaqr.reconcile({});
+  expect(await attemptState("ord-dn")).toBe("expired");
+  now += GRACE_MS + 1;
+  const before = mock.requests().filter((r) => r.path === listingPath()).length;
+  expect(await pagaqr.reconcile({})).toEqual([]);
+  expect(mock.requests().filter((r) => r.path === listingPath()).length).toBe(before);
+  expect(await pagaqr.listIncidents({ limit: 10 })).toHaveLength(1);
 });

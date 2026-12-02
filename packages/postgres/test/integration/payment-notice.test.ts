@@ -213,3 +213,22 @@ test("keeps a second payment of the same order as an incident", async () => {
   });
   expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
 });
+
+test("announces every recorded incident through the store logger", async () => {
+  const { deps } = await arrange();
+  const events: { event: string; fields: Readonly<Record<string, string>> }[] = [];
+  const pagaqr = await createPagaqr({ ...deps, logger: createSafeLogger((entry) => events.push(entry)) });
+  const { transactionId } = await chargeAndPay(pagaqr);
+  const attempt = await deps.persistence.findAttempt({ orderId: "ord-notice" as OrderId });
+  if (!attempt) throw new Error("no attempt");
+  await deps.persistence.recordChargeFailed({ attemptId: attempt.attemptId });
+  await deliver(pagaqr, transactionId);
+  // The redelivery records nothing new, so it announces nothing new.
+  await deliver(pagaqr, transactionId);
+  expect(events.filter((entry) => entry.event === "payment_incident")).toEqual([
+    { event: "payment_incident", fields: { reason: "late_payment" } },
+  ]);
+  expect(await pagaqr.listIncidents({ limit: 10 })).toEqual([
+    expect.objectContaining({ reason: "late_payment", orderId: "ord-notice", transactionId }),
+  ]);
+});

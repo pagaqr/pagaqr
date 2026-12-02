@@ -74,7 +74,9 @@ proyecto independiente de la tienda.
    `packageManager` fijado por el workspace. Verifica `pnpm 12.25.1` en el
    build. En **Ignored Build Step** selecciona **Only build production** y
    activa **Automatically expose System Environment Variables** para
-   `VERCEL_ENV`. El código exige el dominio estable de Production para el
+   `VERCEL_ENV`. La misma selección queda versionada en `vercel.json` con
+   `ignoreCommand`. Registra el SHA y el ID de despliegue Production.
+   El código exige el dominio estable de Production para el
    receptor y el cron. [Node y manejadores Fetch](https://vercel.com/docs/functions/runtimes/node-js) · [Configuración del proyecto](https://vercel.com/docs/project-configuration/project-settings) · [Corepack en Vercel](https://vercel.com/docs/builds/configure-a-build#corepack).
 2. Elige un dominio de producción fijo. Antes de configurar el webhook,
    verifica que pey pueda llegar a `/api/pey-capture` en ese dominio sin un
@@ -110,6 +112,24 @@ proyecto independiente de la tienda.
    cada minuto y devuelve 204 durante la campaña. El cron no lleva datos del
    aviso. Ante un 503, usa el cierre local descrito abajo y revisa la conexión.
    [Protección del cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#securing-cron-jobs) · [Frecuencia por plan](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing).
+
+### Comprobar el despliegue antes de cobrar
+
+En Production, desde un equipo autorizado ejecuta estas peticiones sin
+cuerpo de aviso, firma ni credenciales.
+
+```powershell
+curl.exe -i https://DOMINIO/api/pey-capture
+curl.exe -i -X POST https://DOMINIO/api/pey-capture
+curl.exe -i https://DOMINIO/api/capture-purge
+```
+
+Las respuestas esperadas son `405` con `Allow: POST`, `401` y `401`,
+respectivamente. Comprueba `Cache-Control: no-store`. Si existe una URL
+Preview anterior del proyecto, la ruta de captura debe quedar cerrada
+(`503` o `404`), sin las variables de Production. En **Schedules**,
+registra el `204` del cron con su hora UTC. Solo después habilita los
+cobros supervisados.
 
 ### Rotar el secreto
 
@@ -170,6 +190,25 @@ credenciales antiguas.
    contiene el resultado de la purga y excluye datos de pagos, secretos,
    copias de llaves y firmas. Publica solo la fixture redactada y vuelve a
    firmarla en pruebas con un secreto sintético.
+
+## Comprobantes de cierre
+
+En la base dedicada, abre `psql` con el rol operador y comprueba el corte
+para el ID de la campaña. Espera una fila `t | 0 | 0`.
+
+```sql
+\set campaign 'ID_CAMPANA'
+SELECT c.closed_at IS NOT NULL AS closed,
+       (SELECT count(*) FROM capture_notices n WHERE n.campaign_id = c.campaign_id) AS notices,
+       (SELECT count(*) FROM capture_deliveries d WHERE d.campaign_id = c.campaign_id) AS deliveries
+FROM capture_campaigns c WHERE c.campaign_id = :'campaign';
+```
+
+Registra el SHA de Production, su despliegue, fecha UTC y quien operó el
+corte. Adjunta la salida `closed`, el resultado de los tres conteos, el
+retiro del webhook y la constancia de destrucción. Jorge asienta custodio,
+método, hora UTC y huella de la fixture. El comprobante de consentimiento
+se mantiene en su custodia restringida.
 
 Ante una exposición, detén la campaña y la recepción. Erasmo y Jorge
 avisan a las personas titulares y notifican a Koshi, proveedor de pey,

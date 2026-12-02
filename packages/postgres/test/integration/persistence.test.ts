@@ -232,14 +232,18 @@ test("acknowledges an order whose lease another worker renews, under repeatable 
     // Another worker renews the lease of the same row while the acknowledgement waits on it.
     await barrier.query("BEGIN");
     await barrier.query("UPDATE pagaqr_fulfillments SET lease_until = now() WHERE order_id = 'ord-1'");
-    const acknowledged = createPostgresPersistence(pool).acknowledgeFulfillment("ord-1" as OrderId);
+    const now = new Date("2026-12-02T13:05:00.000Z");
+    const acknowledged = createPostgresPersistence(pool).acknowledgeFulfillment({
+      orderId: "ord-1" as OrderId,
+      now,
+    });
     await blocked(1, WAITING_ON_A_ROW_HERE);
     await barrier.query("COMMIT");
     await expect(acknowledged).resolves.toBeUndefined();
-    const row = await db.pool.query<{ acknowledged: boolean }>(
-      "SELECT acknowledged_at IS NOT NULL AS acknowledged FROM pagaqr_fulfillments WHERE order_id = 'ord-1'",
+    const row = await db.pool.query<{ acknowledged_at: Date }>(
+      "SELECT acknowledged_at FROM pagaqr_fulfillments WHERE order_id = 'ord-1'",
     );
-    expect(row.rows[0]?.acknowledged).toBe(true);
+    expect(row.rows[0]?.acknowledged_at).toEqual(now);
   } finally {
     await barrier.query("ROLLBACK").catch(() => undefined);
     barrier.release();
@@ -308,3 +312,46 @@ test.each(recordings)(
     }
   },
 );
+
+/** Whether a session of this database comes to wait on the given advisory lock space. */
+async function waitsOnSpace(space: number): Promise<boolean> {
+  const deadline = Date.now() + 5_000;
+  for (;;) {
+    const result = await db.pool.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = $1
+         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+      [space],
+    );
+    if ((result.rows[0]?.n ?? 0) >= 1) return true;
+    if (Date.now() > deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+test("keeps no refund for money a concurrent confirmation already took", async () => {
+  const { persistence, attemptId } = await issuedAttempt();
+  const barrier = await db.pool.connect();
+  try {
+    // A confirmation of tx-race in flight: it holds the transaction, as the reconciler's would.
+    await barrier.query("BEGIN");
+    await barrier.query("SELECT pg_advisory_xact_lock(4718206, hashtext('tx-race'))");
+    await barrier.query(
+      `INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)
+       VALUES ('ord-1', $1, 'tx-race', 15000, now())`,
+      [attemptId],
+    );
+    // The notice that found no attempt for the same money waits for it, and then keeps nothing aside.
+    const notice = persistence.recordNotice({
+      eventId: "evt-race",
+      receivedAt: new Date(),
+      incident: { reason: "unknown_attempt", transactionId: "tx-race" },
+    });
+    expect(await waitsOnSpace(4718206)).toBe(true);
+    await barrier.query("COMMIT");
+    await notice;
+    expect(await persistence.listIncidents({ limit: 10 })).toEqual([]);
+  } finally {
+    await barrier.query("ROLLBACK").catch(() => undefined);
+    barrier.release();
+  }
+});

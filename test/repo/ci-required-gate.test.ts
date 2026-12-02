@@ -2,10 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { parse } from "yaml";
-import { requireGreenJobs, REQUIRED_JOBS, verifyEvidence } from "../../tools/ci-required.js";
+import {
+  requireGreenJobs,
+  REQUIRED_JOBS,
+  verifyContractEvidence,
+  verifyEvidence,
+} from "../../tools/ci-required.js";
 import inventory from "../setup/ci-inventory.json" with { type: "json" };
 import { workersFor } from "../setup/execution-profiles.js";
 import { PROJECT_BATTERIES } from "../setup/vitest-projects.js";
+
+import matrix from "../../tools/ci-contract-inventory.json" with { type: "json" };
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const WORKFLOWS = join(ROOT, ".github", "workflows");
@@ -43,9 +50,33 @@ function evidence() {
   };
 }
 
+function matrixEvidence() {
+  return Object.fromEntries(
+    Object.entries(matrix.engines).flatMap(([engine, service]) =>
+      matrix.nodes.map((node) => [
+        engine + "_" + node.split(".")[0],
+        JSON.stringify({
+          sha: SHA,
+          engine,
+          node,
+          image: service.image,
+          serviceVersion: engine === "dynamodb" ? "ACTIVE" : service.image.split(":")[1],
+          status: "success",
+          profile: "eficiente",
+          probe: 1,
+          workers: service.workers,
+          processors: 4,
+          contract: service.contract ? 2 : 0,
+        }),
+      ]),
+    ),
+  );
+}
+
 function needs(report: unknown = evidence()) {
   return {
     arquitectura: { result: "success" },
+    contract: { result: "success", outputs: matrixEvidence() },
     lint: { result: "success" },
     "secret-scan": { result: "success" },
     test: { result: "success", outputs: { evidence: JSON.stringify(report) } },
@@ -107,5 +138,46 @@ test("requires the explicit CI execution profile", () => {
     expect(inventory[name as keyof typeof inventory], name).toBe(
       workersFor(battery, { TEST_PROFILE: "eficiente" }, 64),
     );
+  }
+});
+
+test("rejects matrix evidence from a different commit", () => {
+  const outputs = matrixEvidence();
+  expect(() => verifyContractEvidence(outputs, SHA)).not.toThrow();
+  const cell = JSON.parse(outputs["postgres_24"] ?? "{}") as Record<string, unknown>;
+  expect(() =>
+    verifyContractEvidence(
+      { ...outputs, postgres_24: JSON.stringify({ ...cell, sha: "b".repeat(40) }) },
+      SHA,
+    ),
+  ).toThrow("different commit");
+});
+
+test("rejects missing cells, empty probes, missing contracts and invalid workers", () => {
+  const outputs = matrixEvidence();
+  const { postgres_24: first, ...missing } = outputs;
+  expect(() => verifyContractEvidence(missing, SHA)).toThrow("eight matrix cell");
+  expect(() => verifyContractEvidence({ ...missing, unexpected: first }, SHA)).toThrow(
+    "Missing matrix cell postgres_24",
+  );
+  const dynamo = JSON.parse(outputs["dynamodb_26"] ?? "{}") as Record<string, unknown>;
+  expect(() =>
+    verifyContractEvidence(
+      { ...outputs, dynamodb_26: JSON.stringify({ ...dynamo, serviceVersion: "CREATING" }) },
+      SHA,
+    ),
+  ).toThrow("Unexpected matrix service version");
+  const report = JSON.parse(first ?? "{}") as Record<string, unknown>;
+  for (const bad of [
+    { probe: 0 },
+    { serviceVersion: "18.9" },
+    { contract: 0 },
+    { workers: 3 },
+    { profile: "ligero" },
+    { status: "failure" },
+  ]) {
+    expect(() =>
+      verifyContractEvidence({ ...outputs, postgres_24: JSON.stringify({ ...report, ...bad }) }, SHA),
+    ).toThrow("postgres_24");
   }
 });

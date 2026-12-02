@@ -161,7 +161,11 @@ test("records a notice for a charge this store does not know and answers 200", a
   });
   expect(await send(foreign, sign(mock.webhookSecret, "msg_foreign", foreign))).toEqual({ status: 200 });
   expect(await recorded()).toEqual(["msg_foreign"]);
-  expect(logged).toEqual([{ event: "notice_unmatched", fields: { eventIdHash: digest("msg_foreign") } }]);
+  // The money that arrived is kept as an incident, and the store hears about it.
+  expect(logged).toEqual([
+    { event: "notice_unmatched", fields: { eventIdHash: digest("msg_foreign") } },
+    { event: "payment_incident", fields: { reason: "unknown_attempt" } },
+  ]);
 });
 
 test("keeps the validated logger when notice handler options change", async () => {

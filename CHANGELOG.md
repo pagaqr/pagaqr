@@ -132,6 +132,9 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
+- **La captura local de la llave en el MCP:** quien instala PagaQR con un asistente de IA escribe su llave de pey en la terminal, nunca en el chat. La captura la guarda en `.env.local`, que Git ignora, y la herramienta solo devuelve un resultado redactado ([README del MCP](packages/mcp/README.md)).
+- **La plantilla `next-postgres` con su catálogo de versiones exactas,** que el MCP prepara. Una prueba se pone en rojo si aparece una dependencia `*pagaqr*` fuera del catálogo. El checkout del comprador se conecta en su punto de montaje cuando llegue `@pagaqr/checkout-react`.
+
 ### 🔄 Changed
 
 ### ⚠️ Deprecated
@@ -141,6 +144,170 @@ El proyecto llegará a `1.0.0` cuando:
 ### 🐛 Fixed
 
 ### 🔒 Security
+
+---
+
+## [0.4.0] - 2026-12-02 - 📌 Residuos del SDK cerrados, y la matriz de CI, la sonda y la publicación listas para operar
+
+### 🎯 Resumen
+
+**Tipo de release**: Feature con breaking changes.
+- **El SDK cierra los residuos de su auditoría:** las incidencias se vuelven la lista de trabajo de la tienda, y la demo puede correr en varias instancias o en *serverless*.
+- **La infraestructura queda lista para operar,** a falta solo de las cuentas: la matriz de CI con los cuatro motores, la sonda de captura de pey y la publicación por etapas.
+
+**Cómo se acreditó:**
+- **Pruebas:** 578, sobre el árbol integrado.
+- **El verificador independiente:** tres pasadas. Encontró cinco defectos y dos carreras estrechas, todos corregidos con su prueba.
+- **Las mutaciones:** 118 de 120 muerden, con atribución correcta. Las otras dos tienen su motivo registrado: una equivalencia, y una guarda que hoy sostiene `lint:arch`.
+
+---
+
+### ✨ Added
+
+- **Las incidencias, como lista de trabajo de la tienda** ([README de pagaqr](packages/pagaqr/README.md#garantías-del-pago)):
+  - `listIncidents({ limit })` devuelve las pendientes en el orden en que se registraron;
+  - `resolveIncident(incidentId)` las marca resueltas;
+  - cada una emite el evento `payment_incident` con su motivo.
+
+  pey no tiene operación de devolución: el comercio devuelve desde su banco y luego la marca resuelta. Las resoluciones viven en su propia tabla, de solo inserción (migración `007_incident_worklist.sql`).
+- **Almacenes compartidos para *serverless* y varias instancias:** `createPostgresQrStore` y `createPostgresPhoneCounter` en `@pagaqr/postgres` (migración `006_shared_route_stores.sql`). El contador guarda solo claves derivadas y olvida lo que tiene más de una hora ([README de @pagaqr/postgres](packages/postgres/README.md)).
+- **La matriz de CI con los cuatro motores** (Postgres, MySQL, MongoDB y DynamoDB Local) en Node 24 y 26, con sondas autenticadas de cada servicio. El gate coteja las ocho salidas por SHA ([infraestructura de CI](docs/development/infraestructura-ci.md)).
+- **La publicación por etapas, sin publicar todavía:**
+  - Changesets y procedencia en los nueve paquetes;
+  - `release.yml`, que valida el gate de su SHA antes de subir el mismo tarball a la etapa de npm.
+
+  La aprobación queda en npm, con 2FA ([publicar paquetes](docs/runbooks/publicar-paquetes.md)).
+- **Los runbooks de operación** ([índice](docs/runbooks/README.md)):
+  - la campaña de captura de pey, con su aviso de privacidad y su despliegue aislado en Vercel;
+  - el contraste de CI por SHA;
+  - el contrato con pey real.
+- **La cadena de suministro:** una prueba que recorre los manifiestos del workspace y se pone en rojo ante una dependencia `*pagaqr*` o de pago fuera de la lista permitida.
+
+### 🔄 Changed
+
+- **⚠️ BREAKING:** los puertos ganan miembros obligatorios:
+  - `PaymentGatewayPort` exige `isCredential(candidate)`;
+  - `PersistencePort` exige `listIncidents` y `resolveIncident`;
+  - `ChargeAttempt` gana `createdAt`.
+
+  Un adaptador propio los implementa y pasa la suite de contrato.
+- **`CODEOWNERS` cubre todo el repositorio con los dos dueños,** y `pnpm install` activa el hook de pre-commit.
+
+### 🐛 Fixed
+
+- **Una misma transacción podía quedar como dos incidencias** si la veían el conciliador y después el aviso tardío, y la tienda la habría devuelto dos veces. Ahora es una sola, y se anuncia una vez.
+- **Un pago que primero llegó como cobro desconocido y luego se confirmó quedaba entregado y, a la vez, en la lista de devoluciones.** Confirmarlo resuelve su incidencia, también si los dos caminos ocurren a la vez.
+- **Un intento que nadie pagó se conciliaba para siempre.** Ahora sale de la conciliación cuando pasaron su vencimiento y la gracia, y el listado de la cuenta cubre toda su vida, con un margen para la deriva entre el reloj de pey y el de la tienda.
+- **El contador de celulares por sesión podía dar una alerta falsa,** por contar filas de hace más de una hora que otra sesión aún no borraba.
+
+### 🔒 Security
+
+- **La llave con la que el arranque busca fugas en `NEXT_PUBLIC_*` tiene que ser la de la pasarela:** si difiere, se niega con `gateway_credential_mismatch`. La pasarela la compara en tiempo constante, sin exponer la suya.
+
+---
+
+## [0.3.0] - 2026-12-02 - 📌 El SDK de cobro completo: Postgres, aviso, conciliador y rutas de la tienda
+
+### 🎯 Resumen
+
+**Tipo de release**: Feature con breaking changes. PagaQR ya cobra de punta a punta: la tienda monta el SDK con `await createPagaqr(deps)` sobre Postgres, inicia el cobro desde la foto del pedido, recibe el aviso firmado de pey y lo confirma una sola vez, recupera los avisos perdidos con el conciliador y entrega cada pedido pagado con concesión.
+
+**Cómo se acreditó:** 536 pruebas, con Postgres real e HTTP real contra el pey simulado, y dos auditorías de cierre por mutación. La primera salió CERRABLE tras su corrección. La segunda necesitó tres rondas: encontró que el arranque validaba una cuenta y cobraba a otra, y que el límite de push se podía brincar en el borde de su ventana. Las dos cosas están corregidas aquí.
+
+---
+
+### ✨ Added
+
+#### Persistencia en Postgres
+
+**`@pagaqr/postgres`** ([README](packages/postgres/README.md)):
+
+- **Migraciones 001 a 005** con `migrate(pool)`. Las aplica una vez, bajo un candado de sesión, y una que falla no deja nada a medias.
+- **Rol de aplicación** con permisos por columna: no puede borrar ni reescribir la historia de avisos, confirmaciones e incidencias.
+- **La garantía de pagar una sola vez vive en la base:**
+  - la reserva y la confirmación de un pedido se serializan con un candado por pedido;
+  - el evento del aviso, la decisión y la orden de entrega se escriben en una sola transacción;
+  - toda transacción corre en `READ COMMITTED`, sea cual sea el aislamiento por defecto del servidor.
+- **La entrega con concesión:** `takeOrdersToFulfill` presta cada pedido pagado por cinco minutos; si nadie lo acusa con `acknowledgeFulfilled`, vuelve a entregarse.
+- **La suite de contrato de persistencia** en `@pagaqr/check`: cualquier adaptador, propio o de terceros, la corre contra su base. Cubre los límites, la concurrencia, la conciliación y la entrega.
+
+#### El SDK de la tienda
+
+**`createPagaqr`** ([README de pagaqr](packages/pagaqr/README.md#composición)):
+
+- **El arranque seguro.** `await createPagaqr(deps)` solo entrega el puerto si:
+  - la configuración, el runtime, la cuenta activa y su CLABE pasan la validación;
+  - la cuenta de la tienda y la de la pasarela son la misma que se validó.
+
+  Ante cualquier violación rechaza con `PagaqrStartupError`, cuya lista `codes` no expone valores.
+- **El cobro:** `startCharge` toma el monto de la foto del pedido en el servidor, nunca de la solicitud, y reserva antes de llamar a pey. Un cobro incierto bloquea otro hasta que vence.
+  - **Topes por defecto:** 3 push por celular en 10 minutos y 60 cobros por tienda en una hora, en ventanas deslizantes.
+  - **Un interruptor** apaga los cobros nuevos.
+- **El aviso de pago:** `handlePaymentNotice` confirma solo con la consulta autenticada a pey y responde 2xx después del commit, o 503 si la base falla. Una reentrega nunca entrega dos veces.
+  - **Un pago tardío, un doble pago o el pago de un cobro desconocido** quedan como incidencias, nunca como confirmación.
+- **El conciliador:** `reconcile` busca en el listado autenticado de la cuenta los pagos cuyo aviso se perdió. Casa cada pago por su cobro o por la referencia del intento, y respeta lo ya decidido.
+- **El logger obligatorio,** con lista blanca de eventos y de campos: `createSafeLogger`. Ninguna CLABE, celular ni secreto llega al log.
+
+#### Rutas HTTP de la tienda
+
+**`pagaqr/fetch`** ([Rutas HTTP](packages/pagaqr/README.md#rutas-http)):
+
+- **`createFetchRoutes`:** cobro, estado y QR.
+  - Solo atienden al origen de la tienda y al dueño del pedido.
+  - Siempre con `Cache-Control: private, no-store`.
+  - Validan el cuerpo de forma estricta.
+- **`createNoticeRoute`:** la ruta del aviso. Pasa al SDK los bytes crudos tal como llegaron, porque la firma cubre esos bytes.
+- **Probado por HTTP real:** el aviso, su reentrega y el conciliador corriendo a la vez confirman el pedido una sola vez.
+
+#### Herramientas
+
+- **El MCP de diagnóstico local, de solo lectura** (`packages/mcp`).
+- **La tienda Compose y la plantilla del tarball,** montadas con `createPagaqr` y las rutas reales desde los paquetes instalados ([tarball-smoke](tools/tarball-smoke/README.md), [compose-shop](tools/compose-shop/README.md)).
+- **`tools/pey-capture`:** recibe y cifra los avisos reales de pey para la campaña de captura.
+
+---
+
+### 🔄 Changed
+
+- **⚠️ BREAKING:** los puertos quedan cerrados sobre lo que los adaptadores implementan ([outbound.ts](packages/pagaqr/src/ports/outbound.ts)).
+  - **`PaymentGatewayPort`** exige `profile` y `bankAccountId`.
+  - **`PersistencePort`** gana la entrega con concesión, el acuse (con la hora del reloj inyectado), la conciliación con gracia y el registro del aviso que no liquida nada.
+  - **Migración:** un adaptador propio implementa los miembros nuevos y pasa la suite de contrato de `@pagaqr/check`.
+- **Las subrutas `pagaqr/pey`, `pagaqr/fetch` y `pagaqr/app`** solo cargan en el servidor: en un bundle de navegador, una guarda lo impide.
+- **La orquestación ya no alcanza adaptadores:** lo vigila una regla de `dependency-cruiser` con su mutante, no una búsqueda de texto.
+- **CI:**
+  - las pruebas de persistencia corren contra Postgres 19;
+  - los checks requeridos exigen evidencia por SHA;
+  - el repositorio exige sus controles de seguridad.
+- **Residuos de auditoría:** R-21, R-44 a R-49, R-57, R-70, R-71, R-73, R-76, R-79, R-80 y R-82 resueltos; R-72, R-74, R-75, R-77, R-78 y R-81 siguen registrados ([residuos-de-auditoria.md](docs/residuos-de-auditoria.md)).
+
+---
+
+### 🗑️ Removed
+
+- **Las tablas `pagaqr_push_counters` y `pagaqr_store_counters`** (migración `005_sliding_limits.sql`): los límites cuentan los propios intentos.
+  - **Al actualizar:** detén las instancias anteriores y aplica las migraciones con el dueño antes de arrancar la versión nueva. Una instancia vieja falla cerrada contra la base migrada.
+
+---
+
+### 🐛 Fixed
+
+- **El arranque cotejaba la CLABE de una cuenta, pero la pasarela podía cobrar a otra.** Ahora se niega con `store_account_mismatch` o `gateway_account_mismatch`.
+- **El límite de push dejaba pasar un cuarto envío en 10 minutos** si los envíos cruzaban el borde de su ventana fija. Igual el tope de la tienda. Ahora la ventana se desliza.
+- **Con la base en `repeatable read`, la ventana nueva admitía de más.** Ahora toda transacción corre en `READ COMMITTED`, también las escrituras de una sola sentencia.
+- **Un cliente de Postgres que perdía la conexión podía tumbar el proceso o dejar el candado tomado.**
+- **El aviso de un cobro incierto no se confirmaba.** Ahora se encuentra su intento por la referencia que devuelve la consulta.
+- **El intento vigente de un pedido dependía del reloj de la tienda.**
+- **El conciliador devolvía la decisión que propuso el núcleo, no la que registró la base:** un pago tardío salía como confirmación. Ahora responde, como el aviso, con la incidencia que la base guardó.
+- **Las opciones que valida el arranque podían cambiarse después:** la pasarela releía su cuenta en cada cobro, y la de la tienda no se copiaba. Ahora se capturan una vez.
+
+---
+
+### 🔒 Security
+
+- **El aviso se limita en tamaño** y solo acepta los tipos de evento documentados.
+- **El arranque coteja la URL de la pasarela con la validada,** y se niega si difiere.
+- **Las URLs de prueba que redirigen la conexión se rechazan,** para que una batería nunca escriba fuera de su base aislada.
 
 ---
 

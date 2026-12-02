@@ -92,18 +92,26 @@ export async function createStoreCheckout(store: StoreDeps) {
 | Dependencia | Qué aporta |
 | --- | --- |
 | `config`, `startup` y `store` | Modo, expiraciones, cuenta, CLABE aprobada y los datos de la misma llave de pey que usa la pasarela |
-| `verifyNotice` y `gateway` | Verificación Standard Webhooks, creación de cobros y consultas autenticadas a pey |
+| `verifyNotice` y `gateway` | Verificación Standard Webhooks, creación de cobros y consultas autenticadas a pey. La cuenta de la pasarela coincide con la de `config` y `store` |
 | `persistence` | Reserva, confirmación e historial atómicos mediante el pool de la tienda |
 | `orders` | Foto actual del pedido desde el servidor, con versión, estado de cancelación y total en centavos enteros |
 | `clock` y `logger` | Hora del servidor y diagnósticos con lista de campos permitidos por evento |
 | `phoneKeySecret` | Secreto de al menos 32 bytes para derivar la clave del teléfono que se guarda |
-| `limits` (opcional) | Límites de push y de tienda, y el interruptor de cobros nuevos. Por defecto se admiten tres push por teléfono cada diez minutos y 60 cobros por tienda cada hora |
+| `limits` (opcional) | Límites de push y de tienda, y el interruptor de cobros nuevos. Por defecto se admiten tres intentos de push por teléfono en los últimos diez minutos y 60 intentos por tienda en la última hora. Ambos límites usan ventanas deslizantes |
 
 Completa el perfil de la pasarela con la URL oficial y las listas de CLABEs y
 secretos de prueba del proveedor. `PEY_PROFILE` de `pagaqr/pey` aporta los
-tipos de transacción para ese perfil. Configura las credenciales en el servidor. El arranque valida el runtime, la
-configuración, la cuenta activa y su CLABE. Ante una violación,
-`await createPagaqr(deps)` rechaza con `PagaqrStartupError` y su lista `codes`.
+tipos de transacción para ese perfil. Configura las credenciales en el servidor.
+El arranque valida el runtime, la configuración, la cuenta activa y su CLABE.
+`await createPagaqr(deps)` rechaza con `PagaqrStartupError` y su lista `codes`
+ante una violación. Si la cuenta de `store` o de la pasarela difiere de
+`config.bankAccountId`, devuelve `store_account_mismatch` o
+`gateway_account_mismatch`, respectivamente. `PaymentGatewayPort.baseUrl`
+debe coincidir exactamente con `config.gatewayBaseUrl`. Si difiere, devuelve
+`gateway_url_mismatch` antes de consultar la cuenta. La llave de `startup.apiKey`,
+con la que el arranque busca fugas en `NEXT_PUBLIC_*`, debe ser la credencial de
+la pasarela: la pasarela la coteja sin exponer la suya y, si difiere, el arranque
+se niega con `gateway_credential_mismatch`.
 Las opciones inválidas de composición, como un secreto corto para el hash del
 teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
 
@@ -122,12 +130,23 @@ un identificador de la sesión verificada por el servidor.
 
 Las rutas responden con `Cache-Control: private, no-store`. Un pedido ajeno y
 uno inexistente devuelven el mismo `404` en las rutas del comprador. La imagen
-se mantiene en memoria por instancia de forma predeterminada. Si varias
-instancias atienden el cobro y la descarga, suministra un `qrStore` compartido
-en las opciones de `createFetchRoutes`.
+del QR y los celulares vistos por sesión se guardan en memoria por instancia de
+forma predeterminada. En un despliegue *serverless* o con varias instancias,
+pasa a `createFetchRoutes` los almacenes compartidos de `@pagaqr/postgres`:
+`qrStore: createPostgresQrStore(pool)` y
+`phoneSessions: createPostgresPhoneCounter(pool, secreto)`, con el mismo secreto
+en todas las instancias. Sin ellos, la descarga del QR que llega a otra
+instancia responde `404`.
 
 ## Garantías del pago
 
+- **Arranque.** La cuenta de la tienda y `PaymentGatewayPort.bankAccountId`
+  coinciden con `config.bankAccountId`. El puerto de pasarela expone ese
+  identificador como `readonly`. Si una cuenta difiere, el arranque se niega
+  con `store_account_mismatch` o `gateway_account_mismatch`. La fábrica
+  captura la cuenta y la llave de la tienda, y el adaptador de pey captura
+  la cuenta de cobro y su URL. Cambiar los objetos originales después del
+  arranque conserva los valores capturados.
 - **Cobro y confirmación.** La reserva atómica admite un intento activo por
   pedido. Si pey pudo haber creado el cobro, el intento bloquea otro hasta
   resolverse o vencer. La base confirma una sola vez y guarda los pagos
@@ -136,11 +155,25 @@ en las opciones de `createFetchRoutes`.
   el JSON. El SDK coteja el pago con la consulta autenticada de pey y aplica la
   decisión en la base.
 - **Conciliación.** Ejecuta `await sdk.reconcile({})` desde un trabajo programado
-  en el servidor para recuperar pagos cuyo aviso no llegó.
+  en el servidor para recuperar pagos cuyo aviso no llegó. Devuelve las
+  confirmaciones o incidencias tal como quedaron en la base, incluidas
+  `late_payment` y `duplicate_payment`. Un intento que nadie pagó sale de la
+  conciliación cuando pasaron su vencimiento y la gracia de 30 minutos, y el
+  listado de la cuenta cubre toda su vida. Mientras no la cubra, se sigue
+  conciliando: nunca se pierde un pago.
+- **Incidencias.** El dinero que llegó y no se confirmó (pago tardío, doble pago,
+  monto distinto o cobro desconocido) se guarda como incidencia, una sola por
+  transacción aunque la vean el aviso y el conciliador. Es la lista de trabajo de
+  la tienda: `await sdk.listIncidents({ limit })` devuelve las pendientes, de la
+  más antigua a la más reciente, y `await sdk.resolveIncident(incidentId)` marca
+  una como resuelta para que no vuelva. Cada una emite además el evento
+  `payment_incident` con su motivo. pey no tiene una operación de devolución: la
+  tienda devuelve el dinero desde su banco y después la marca resuelta.
 - **Entrega.** Retira pedidos pagados con `takeOrdersToFulfill(limit)`. Cada
   concesión dura cinco minutos. Haz la entrega de forma idempotente por pedido
   y, al terminar, llama a `acknowledgeFulfilled(orderId)`. Si la tienda no
-  acusa, el pedido puede salir de nuevo al vencer la concesión.
+  acusa, el pedido puede salir de nuevo al vencer la concesión. El primer
+  acuse usa la hora del reloj inyectado y los siguientes conservan esa hora.
 
 Consulta las fronteras y el recorrido completo en la
 [arquitectura del SDK](../../docs/architecture.md).

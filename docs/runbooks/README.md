@@ -3,7 +3,7 @@
 > Procedimientos operativos: que hacer, paso a paso, ante una alerta, un
 > incidente o una operacion recurrente.
 >
-> **Ultima actualizacion:** YYYY-MM-DD
+> **Última actualización:** 2026-12-02
 
 ---
 
@@ -31,6 +31,11 @@ disparan.
 
 | Runbook | Cuando se usa | Estado |
 | --- | --- | --- |
+| [Campaña de captura](campana-captura-pey.md) | Despliegue, custodia, rotación y purga | Listo para operación |
+| [Aviso simplificado](aviso-privacidad-captura-pey.md) | Consentimiento individual antes del cobro | Listo para envío |
+| [CI por SHA](ci-por-sha.md) | Reproducción de gate verde y rojo en GitHub | Pendiente de autorización |
+| [Contrato con pey real](contrato-pey-real.md) | Cotejo supervisado con ambiente protegido | Pendiente de cuenta y revisión |
+| [Publicar paquetes](publicar-paquetes.md) | Empaquetar y solicitar stage en npm | Pendiente de cuenta y revisión |
 
 ---
 

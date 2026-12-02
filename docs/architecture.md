@@ -136,11 +136,17 @@ núcleo decide sobre los valores que recibe.
 
 La tienda entrega su pasarela, verificador de firma, persistencia, lector de
 pedidos, reloj y logger. Antes de devolver el puerto, `await createPagaqr(deps)`
-valida la configuración y el runtime y consulta la cuenta de pey. Una cuenta
-inactiva, una CLABE distinta de la aprobada o una falla de la validación
-impiden construir el puerto. `PagaqrStartupError.codes` permite distinguir esas
-causas sin publicar los valores de configuración. El mismo logger validado
-atiende los avisos, el conciliador y las rutas.
+valida la configuración y el runtime. Si `PaymentGatewayPort.baseUrl` difiere
+de `config.gatewayBaseUrl`, informa `gateway_url_mismatch` antes de consultar
+la cuenta de pey. También coteja `config.bankAccountId` con `store.bankAccountId`
+y `gateway.bankAccountId`. Una diferencia se informa en
+`PagaqrStartupError.codes` como `store_account_mismatch` o
+`gateway_account_mismatch`. Una cuenta inactiva o una CLABE distinta de la
+aprobada también impiden devolver el puerto.
+
+La fábrica copia la cuenta y el id de llave de la tienda. El adaptador de
+pey captura la cuenta y la URL que usa en sus peticiones. El mismo logger
+validado atiende los avisos, el conciliador y las rutas.
 
 ## El cobro
 
@@ -191,7 +197,10 @@ autenticadas de la cuenta bancaria de la tienda y coteja cada intento por id
 de cobro o por su referencia si la creación quedó incierta. Recorre hasta 50
 páginas y para si el cursor se repite. Ante evidencia insuficiente, conserva
 el intento pendiente de decisión. Una confirmación o incidencia se aplica de
-forma atómica en la base.
+forma atómica en la base. El conciliador devuelve el resultado guardado. Si
+la base informa que el intento ya no está pendiente, devuelve `late_payment`.
+Si otra transacción confirmó primero, devuelve `duplicate_payment`. Usa la
+misma conversión de resultados que el manejador de avisos.
 
 ## La entrega
 
@@ -199,7 +208,9 @@ La persistencia registra una orden de entrega junto con la confirmación.
 `takeOrdersToFulfill(limit)` la concede por cinco minutos a un consumidor.
 El consumidor entrega de forma idempotente por pedido y luego llama a
 `acknowledgeFulfilled(orderId)`. Si la concesión vence sin acuse, otro
-consumidor puede retomarla. El acuse impide que la orden vuelva a salir.
+consumidor puede retomarla. El acuse impide que la orden vuelva a salir. El SDK
+envía el instante del `ClockPort` en `acknowledgeFulfillment({ orderId, now })`.
+PostgreSQL conserva la hora del primer acuse.
 
 ## Rutas HTTP
 
@@ -220,7 +231,10 @@ al entregar el `Request` del aviso. [Ejemplo de las rutas](../packages/pagaqr/RE
 El puerto ([outbound.ts](../packages/pagaqr/src/ports/outbound.ts)) solo tiene
 operaciones atómicas. `@pagaqr/postgres` las implementa
 ([persistence.ts](../packages/postgres/src/persistence.ts)), y cada una se
-sostiene con una restricción de la base:
+sostiene con una restricción de la base. Todas las transacciones que abre el
+adaptador de persistencia usan `READ COMMITTED` de forma explícita, sea cual
+sea el aislamiento predeterminado de la base. Tras esperar un candado, la
+siguiente consulta ve lo que ya confirmó la transacción anterior.
 
 | Garantía | Dónde vive |
 | --- | --- |
@@ -237,9 +251,13 @@ Otras reglas que la base hace cumplir:
   cancelación, cancela el intento activo aunque la reserva se rechace.
 - **Un intento vencido ya no bloquea.** Uno incierto sí, hasta su vencimiento,
   porque el cobro pudo llegar a la pasarela.
-- **El límite de push** se cuenta dentro de la transacción que reserva, por
-  ventana fija y por clave del teléfono. La base nunca recibe el número, solo esa
-  clave derivada.
+- **Los límites de push y de tienda** cuentan los intentos dentro de la
+  transacción que reserva. Cada ventana se desplaza con el reloj inyectado y
+  cuenta intentos con `created_at > now - windowMs`. El límite de push agrupa
+  por clave derivada del teléfono. El de tienda cuenta todos los intentos.
+  Los candados de transacción serializan las reservas por teléfono o tienda.
+  PostgreSQL usa índices de los intentos. La migración de ventana deslizante
+  retira las tablas de contadores.
 - **El dinero nunca se pierde:** un segundo pago del pedido es la incidencia
   `duplicate_payment`, y un pago sobre un intento que ya no está pendiente es
   `late_payment`.

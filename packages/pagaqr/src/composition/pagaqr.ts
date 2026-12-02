@@ -38,18 +38,28 @@ function accountWiring(deps: CreatePagaqrDeps): StartupViolation[] {
   return violations;
 }
 
+/**
+ * Startup searches public variables for the declared key, so it must be the key the gateway really
+ * sends; the gateway confirms it without revealing its own.
+ */
+function credentialWiring(deps: CreatePagaqrDeps): StartupViolation[] {
+  return deps.gateway.isCredential(deps.startup.apiKey) ? [] : [{ code: "gateway_credential_mismatch" }];
+}
+
 /** Publishes the application port only after the configured account and host pass startup. */
 export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInboundPort> {
-  const deps = { ...input, config: { ...input.config } };
+  const { bankAccountId, apiKeyId } = input.store;
+  const deps = { ...input, config: { ...input.config }, store: { bankAccountId, apiKeyId } };
   assertSafeLogger(deps.logger);
   const port = createPagaqrPort(deps);
-  const wiring = accountWiring(deps);
+  const wiring = [...accountWiring(deps), ...credentialWiring(deps)];
   const runtimeProcess = globalThis.process;
   const nodeVersion = runtimeProcess?.versions?.node;
   const violations = await validateStartup({
     config: deps.config,
     apiKey: deps.startup.apiKey,
     profile: deps.startup.profile,
+    gateway: deps.gateway,
     env: runtimeProcess?.env ?? {},
     runtime: {
       edgeRuntime: (globalThis as { EdgeRuntime?: unknown }).EdgeRuntime,

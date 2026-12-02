@@ -20,15 +20,30 @@ Las pruebas viven junto al dueño de cada comportamiento:
 
 | Ubicación | Batería (proyecto de Vitest) | Qué cubre |
 | --- | --- | --- |
-| `test/repo/` | `repo` | El repositorio: workspace, catálogo, perfiles, CI y documentación |
-| `packages/pagaqr/test/unit/` | `pagaqr-unit` | Funciones puras del núcleo |
-| `packages/pagaqr/test/types/` | `pagaqr-tipos` | Contratos de tipos (`*.test-d.ts`) |
-| `packages/pagaqr/test/integration/` | `pagaqr-integracion` | Recorridos reales: build, procesos de Node, HTTP |
-| `tools/arch-mutants/test/` | `arch-mutants` | Mutantes de las fronteras de la arquitectura |
+| `test/repo/` | `repo` | Workspace, catálogo, perfiles, CI y documentación |
+| `packages/pagaqr/test/unit/` | `pagaqr-unit` | Núcleo y adaptadores con pruebas unitarias |
+| `packages/pagaqr/test/types/` | `pagaqr-tipos` | Contratos de tipos del SDK |
+| `packages/pagaqr/test/integration/` | `pagaqr-integracion` | Build, procesos Node y recorridos HTTP |
+| `tools/arch-mutants/test/` | `arch-mutants` | Mutantes de fronteras arquitectónicas |
+| `packages/check/test/integration/` | `check-pey-mock` | Interfaz y HTTP del simulador de pey |
+| `packages/check/test/types/` | `check-pey-types` | Contrato TypeScript del simulador |
+| `packages/check/test/contract/` e `integration/` | `check-pey-contract` | Protocolo de pey, fallas y avisos firmados |
+| `packages/check/test/integration/` | `check-verification` | CLI, manifiesto y perfiles del verificador |
+| `packages/check/test/integration/` | `check-mutants` | Atribución y restauración de mutaciones |
+| `packages/postgres/test/integration/` | `postgres-integracion` | PostgreSQL real, contrato y recorridos del SDK |
+| `tools/pey-capture/test/integration/` | `pey-capture` | Recepción y almacenamiento de avisos cifrados |
+| `tools/pey-capture/test/integration/` | `pey-capture-offline` | Campaña y redacción de avisos sin conexión |
+| `test/repo/` | `repo-docker` | Aislamiento de Compose y recorrido en contenedores |
+| `test/repo/` y `tools/tarball-smoke/test/` | `repo-ci-tarball` | Gate por SHA y pruebas de paquetes instalados |
+| `packages/mcp/test/` | `mcp` | Diagnóstico local del servidor MCP |
+| `apps/demo/test/unit/` | `demo-unit` | Dominio de la tienda de demostración, carrito y contraste |
+| `apps/demo/test/types/` | `demo-tipos` | La foto del pedido contra el puerto del SDK |
+| `apps/demo/test/integration/` | `demo-integracion` | Rutas, páginas, fronteras y build de la tienda |
 
-Los adaptadores, Check, la demo y las herramientas añaden sus baterías al
-crearlas, cada una con su proyecto en `vitest.config.ts` y su fila en la tabla
-de perfiles.
+Cada batería tiene una entrada en
+[la configuración de proyectos](setup/vitest-projects.ts) y una fila en la
+tabla de perfiles. Una prueba del repo comprueba que este índice coincida
+con la configuración.
 
 ## Cómo se corre
 

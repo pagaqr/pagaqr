@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import fc from "fast-check";
+import ts from "typescript";
 import { expect, test, vi } from "vitest";
 import * as sdk from "../../src/index.js";
 import { scanSdkClockBoundary, wallClockReads } from "./support/clock-boundary.js";
@@ -55,7 +56,24 @@ test("filters event names and allows only their own fields", () => {
   expect(JSON.stringify(writes)).not.toContain(eventId);
 });
 
+function diagnosticEvents(): string[] {
+  const url = new URL("../../src/adapters/logger/index.ts", import.meta.url);
+  const source = ts.createSourceFile("logger.ts", readFileSync(url, "utf8"), ts.ScriptTarget.Latest);
+  const map = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => statement.declarationList.declarations)
+    .find(({ name }) => ts.isIdentifier(name) && name.text === "fieldsByEvent")?.initializer;
+  const entries = map && ts.isNewExpression(map) ? map.arguments?.[0] : undefined;
+  if (!entries || !ts.isArrayLiteralExpression(entries)) throw new Error("Expected the logger allowlist");
+  return entries.elements.map((entry) => {
+    const name = ts.isArrayLiteralExpression(entry) ? entry.elements[0] : undefined;
+    if (!name || !ts.isStringLiteral(name)) throw new Error("Expected a literal logger event name");
+    return name.text;
+  });
+}
+
 test("never writes a trap value", () => {
+  const events = diagnosticEvents();
   const digits = (length: number) =>
     fc.array(fc.integer({ min: 0, max: 9 }), { minLength: length, maxLength: length }).map((x) => x.join(""));
   const property = fc.check(
@@ -67,6 +85,7 @@ test("never writes a trap value", () => {
       const traps = [apiKey, webhook, clabe, phone, body, header];
       const { logger, writes } = capture();
       for (const value of traps) {
+        const offset = writes.length;
         const fields = {
           eventId: value,
           phone: value,
@@ -76,18 +95,11 @@ test("never writes a trap value", () => {
           apiKey: value,
           randomField: value,
         };
-        for (const event of [
-          "notice_too_large",
-          "notice_signature_invalid",
-          "notice_unrecognized",
-          "notice_unmatched",
-          "push_limit",
-          "multiple_phones_in_session",
-          "sdk_error",
-        ]) {
+        for (const event of events) {
           logger.event(event, fields);
         }
         logger.error(Object.assign(new Error(value), { name: value, stack: value, cause: value }));
+        expect(writes.slice(offset).map(({ event }) => event)).toEqual([...events, "sdk_error"]);
       }
       const serialized = JSON.stringify(writes);
       expect(writes.length).toBeGreaterThan(0);

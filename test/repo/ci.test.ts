@@ -42,6 +42,7 @@ function ciJobs(): Record<string, Job> {
 test("the CI runs lint, typecheck, tests and architecture as separate jobs", () => {
   expect(Object.keys(ciJobs()).sort()).toEqual([
     "arquitectura",
+    "contract",
     "lint",
     "required",
     "secret-scan",
@@ -69,7 +70,8 @@ test("CI jobs run on Ubuntu and application jobs pin Node and pnpm", () => {
     ).toBe(true);
     if (id === "secret-scan") continue;
     const setupNode = steps.find((s) => s.uses?.startsWith("actions/setup-node@"));
-    expect(setupNode?.with?.["node-version-file"], id).toBe(".node-version");
+    if (id === "contract") expect(setupNode?.with?.["node-version"], id).toBe("${{ matrix.node }}");
+    else expect(setupNode?.with?.["node-version-file"], id).toBe(".node-version");
     expect(
       steps.some((s) => s.uses === "pnpm/action-setup@v6.1.1"),
       id,
@@ -117,6 +119,7 @@ test("pnpm verify runs the same checks as the CI", () => {
 test("the CI reproduces the local verification", () => {
   expect(Object.keys(ciJobs()).sort()).toEqual([
     "arquitectura",
+    "contract",
     "lint",
     "required",
     "secret-scan",

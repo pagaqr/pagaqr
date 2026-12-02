@@ -1,6 +1,6 @@
 import type { PaymentDecision } from "../core/decision.js";
 import type { PaymentState } from "../core/payment.js";
-import type { Channel, FulfillmentOrder, OrderId } from "./outbound.js";
+import type { Channel, FulfillmentOrder, OrderId, PaymentIncident } from "./outbound.js";
 
 // Inbound ports: what a store asks of pagaqr. Framework adapters (Fetch,
 // Express) translate HTTP into these calls; the store never calls the core directly.
@@ -52,6 +52,15 @@ export interface PagaqrInboundPort {
 
   /** Marks an order as fulfilled, so it is never handed out again. */
   acknowledgeFulfilled(orderId: OrderId): Promise<void>;
+
+  /**
+   * The payments kept as incidents and not yet resolved, oldest first, for the store to work through. The gateway has no
+   * refund operation: the store returns the money from its bank.
+   */
+  listIncidents(input: { readonly limit: number }): Promise<readonly PaymentIncident[]>;
+
+  /** Marks an incident resolved once the store has dealt with it; it is not listed again. */
+  resolveIncident(incidentId: string): Promise<void>;
 
   /** Reads the state of an order's payment from storage, without calling the gateway. */
   getOrderStatus(

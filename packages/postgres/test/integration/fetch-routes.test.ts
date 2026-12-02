@@ -15,7 +15,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createInstanceQrStore } from "../../../pagaqr/src/adapters/fetch/qr-store.js";
 import { createInstancePhoneCounter } from "../../../pagaqr/src/adapters/fetch/session-phones.js";
-import { createPostgresPersistence, migrate } from "../../src/index.js";
+import { createPostgresPersistence, createPostgresQrStore, migrate } from "../../src/index.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 
 const ORIGIN = "https://shop.example.test";
@@ -269,6 +269,18 @@ test("serves the PNG returned by the gateway through the authenticated route", a
   expect(image.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(Buffer.from(await image.arrayBuffer())).toEqual(Buffer.from(VENDOR_PNG, "base64"));
   expect(operationRequests()).toEqual(requests);
+});
+
+test("serves a QR created by another routes instance", async () => {
+  if (!db) throw new Error("The database fixture was not opened");
+  // Two instances of a serverless deployment share the store's database, not their memory.
+  const shared = () => createPostgresQrStore(db!.pool, { now: () => new Date(nowMs) });
+  const first = await setup({ qrStore: shared() });
+  const second = await setup({ qrStore: shared() });
+  expect((await first.charge(chargeRequest())).status).toBe(201);
+  const image = await second.qr(query("qr"), ORDER);
+  expect(image.status).toBe(200);
+  expect(image.headers.get("Content-Type")).toBe("image/png");
 });
 
 test("draws distinct PNGs from distinct gateway payloads", async () => {
@@ -614,7 +626,7 @@ test("bounds the local QR and phone session stores", async () => {
   );
 });
 
-test("emits every security event through the store logger", async () => {
+test("emits route, notice and reconciliation diagnostics through the store logger", async () => {
   nowMs = Date.now();
   const entries: SafeLogEntry[] = [];
   const logger = createSafeLogger((entry) => entries.push(entry));
@@ -657,6 +669,7 @@ test("emits every security event through the store logger", async () => {
   ];
   try {
     const unknown = JSON.stringify({ type: "unrecognized-fixture", diagnostics: traps });
+    expect(await send("msg-oversized", unknown.padEnd(65_537, " "))).toMatchObject({ status: 413 });
     expect(await send("msg-invalid", unknown + " ", unknown)).toMatchObject({ status: 401 });
     expect(await send("msg-unknown", unknown)).toMatchObject({ status: 200 });
     const unmatched = JSON.stringify({
@@ -688,9 +701,11 @@ test("emits every security event through the store logger", async () => {
     failAuthorization = true;
     expect((await routes.status(query(), "event-a")).status).toBe(503);
     expect(entries).toEqual([
+      { event: "notice_too_large", fields: {} },
       { event: "notice_signature_invalid", fields: {} },
       { event: "notice_unrecognized", fields: { eventIdHash: digest("msg-unknown") } },
       { event: "notice_unmatched", fields: { eventIdHash: digest("msg-unmatched") } },
+      { event: "payment_incident", fields: { reason: "unknown_attempt" } },
       { event: "multiple_phones_in_session", fields: {} },
       { event: "reconcile_listing_unavailable", fields: {} },
       { event: "sdk_error", fields: { errorName: "TypeError" } },
@@ -740,9 +755,15 @@ test("accepts an intact SDK logger when wiring routes", async () => {
 
 test("handles an async destination rejection without replacing the HTTP error", async () => {
   const destination = Promise.withResolvers<void>();
-  const handled = vi.spyOn(destination.promise, "catch");
+  const failure = new Error("private async output failure");
+  const unhandled: Error[] = [];
+  let wrote = false;
+  const observe = (reason: unknown) => {
+    if (reason === failure) unhandled.push(failure);
+  };
   const logger = createSafeLogger(() => {
-    destination.reject(new Error("private async output failure"));
+    wrote = true;
+    destination.reject(failure);
     return destination.promise;
   });
   const routes = await setup({
@@ -751,13 +772,16 @@ test("handles an async destination rejection without replacing the HTTP error", 
       throw new TypeError("private authorization failure");
     },
   });
+  process.on("unhandledRejection", observe);
   try {
     await expect(routes.status(query(), ORDER)).resolves.toMatchObject({ status: 503 });
-    expect(handled).toHaveBeenCalledTimes(1);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(wrote).toBe(true);
+    expect(unhandled).toEqual([]);
   } finally {
+    process.off("unhandledRejection", observe);
     destination.resolve();
     await Promise.allSettled([destination.promise]);
-    handled.mockRestore();
   }
 });
 

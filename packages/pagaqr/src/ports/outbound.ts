@@ -38,6 +38,8 @@ export interface ChargeAttempt {
   /** The charge the gateway assigned; null until it accepts the request. */
   readonly chargeId: string | null;
   readonly expiresAt: Date;
+  /** When the attempt was reserved, by the store's clock. */
+  readonly createdAt: Date;
   /** A newer version of the order, or its cancellation, cancels the attempt. */
   readonly cancelled: boolean;
 }
@@ -151,8 +153,29 @@ export interface PersistencePort {
     readonly leaseMs: number;
     readonly now: Date;
   }): Promise<readonly FulfillmentOrder[]>;
-  /** Closes an order once the store has fulfilled it: it is never handed out again. */
-  acknowledgeFulfillment(orderId: OrderId): Promise<void>;
+  /** Closes an order at the time provided by the caller. Repeated acknowledgements leave it closed. */
+  acknowledgeFulfillment(input: { readonly orderId: OrderId; readonly now: Date }): Promise<void>;
+
+  /**
+   * The incidents still pending, in the order they were recorded: money that arrived and was not
+   * confirmed. A limit that is not a positive whole number is an error.
+   */
+  listIncidents(input: { readonly limit: number }): Promise<readonly PaymentIncident[]>;
+
+  /** Marks an incident resolved, so it is not listed again; resolving it twice keeps the first. */
+  resolveIncident(input: { readonly incidentId: string; readonly now: Date }): Promise<void>;
+}
+
+/** A payment kept aside instead of confirmed; the store resolves it, usually with a refund. */
+export interface PaymentIncident {
+  /** Stable while the incident exists; the store passes it back to resolve it. */
+  readonly incidentId: string;
+  readonly reason: IncidentReason;
+  /** The order of the attempt it belongs to; null for a payment that matched no attempt. */
+  readonly orderId: OrderId | null;
+  readonly attemptId: AttemptId | null;
+  readonly transactionId: string | null;
+  readonly recordedAt: Date;
 }
 
 /** The outcome of a charge request. Only a definite rejection proves that no charge exists. */
@@ -170,8 +193,15 @@ export type CreateChargeResult =
 export interface PaymentGatewayPort {
   /** The gateway's own vocabulary, which the core needs to recognise a payment of each channel. */
   readonly profile: DecisionProfile;
+  /** The base URL configured for all gateway requests, before transport normalization. */
+  readonly baseUrl: string;
   /** The bank account every charge it creates is paid into. */
   readonly bankAccountId: string;
+  /**
+   * Whether `candidate` is the credential this gateway authenticates with. It compares without
+   * exposing its own credential; an empty candidate never matches.
+   */
+  isCredential(candidate: string): boolean;
   /** Reads a notice whose signature was already verified; undefined if it is not one of the gateway's. */
   parseNotice(body: string): VerifiedNotice | undefined;
   createQrCharge(input: {

@@ -1,10 +1,4 @@
-# La verificación, el CI y las fronteras de la arquitectura requieren revisión
-# del dueño: un cambio que debilite un control no entra sin que alguien lo vea.
-/.github/                    @JorgeTato99
-/.dependency-cruiser.cjs     @JorgeTato99
-/eslint.config.ts            @JorgeTato99
-/vitest.config.ts            @JorgeTato99
-/test/setup/                 @JorgeTato99
-/tools/                      @JorgeTato99
-/packages/check/             @JorgeTato99
-/packages/pagaqr/src/core/   @JorgeTato99
+# Todo cambio pasa por uno de los dos dueños del proyecto: así ningún cambio que debilite un control
+# (la verificación, el CI, las fronteras, el escáner, el hook o la configuración del workspace)
+# entra sin que alguien lo vea. La protección de `main` es la que exige esta revisión.
+*    @JorgeTato99 @erasmorzgz

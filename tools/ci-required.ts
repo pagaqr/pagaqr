@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import expectedWorkers from "../test/setup/ci-inventory.json" with { type: "json" };
 
-export const REQUIRED_JOBS = ["arquitectura", "lint", "secret-scan", "test", "typecheck"];
+import matrix from "./ci-contract-inventory.json" with { type: "json" };
+
+export const REQUIRED_JOBS = ["arquitectura", "contract", "lint", "secret-scan", "test", "typecheck"];
 const NODE = readFileSync(new URL("../.node-version", import.meta.url), "utf8").trim();
 
 interface BatteryReport {
@@ -50,6 +52,55 @@ export function verifyEvidence(value: unknown, sha: string): void {
   if (expected.size !== 0) throw new Error("Missing CI batteries");
 }
 
+export function verifyContractEvidence(value: unknown, sha: string): void {
+  const outputs = record(value);
+  const cells = Object.entries(matrix.engines).flatMap(([engine, service]) =>
+    matrix.nodes.map((node) => ({ key: engine + "_" + node.split(".")[0], engine, service, node })),
+  );
+  if (Object.keys(outputs).length !== cells.length) throw new Error("Expected eight matrix cell reports");
+  for (const { key, engine, service, node } of cells) {
+    const item = outputs[key];
+    if (typeof item !== "string") throw new Error("Missing matrix cell " + key);
+    const data = record(JSON.parse(item));
+    if (data["sha"] !== sha) throw new Error("Matrix cell belongs to a different commit: " + key);
+    if (
+      data["status"] !== "success" ||
+      data["profile"] !== "eficiente" ||
+      data["engine"] !== engine ||
+      data["node"] !== node ||
+      data["image"] !== service.image ||
+      data["probe"] !== 1
+    )
+      throw new Error("Unexpected matrix identity, status or probe count: " + key);
+    const version = data["serviceVersion"];
+    if (
+      typeof version !== "string" ||
+      (engine === "dynamodb"
+        ? version !== "ACTIVE"
+        : !version.startsWith(service.image.split(":")[1] ?? "\0"))
+    ) {
+      throw new Error("Unexpected matrix service version: " + key);
+    }
+    const processors = data["processors"];
+    if (
+      typeof processors !== "number" ||
+      !Number.isSafeInteger(processors) ||
+      processors < 1 ||
+      data["workers"] !== Math.max(1, Math.min(processors - 1, service.workers))
+    ) {
+      throw new Error("Unexpected effective matrix workers: " + key);
+    }
+    const contract = data["contract"];
+    if (
+      typeof contract !== "number" ||
+      !Number.isSafeInteger(contract) ||
+      (service.contract === null ? contract !== 0 : contract < 1)
+    ) {
+      throw new Error("Unexpected executed matrix contract cases: " + key);
+    }
+  }
+}
+
 export function requireGreenJobs(value: unknown, sha: string): void {
   const needs = record(value);
   if (Object.keys(needs).sort().join(",") !== REQUIRED_JOBS.join(","))
@@ -60,6 +111,7 @@ export function requireGreenJobs(value: unknown, sha: string): void {
   const outputs = record(record(needs["test"])["outputs"]);
   if (typeof outputs["evidence"] !== "string") throw new Error("The test job has no evidence");
   verifyEvidence(JSON.parse(outputs["evidence"]), sha);
+  verifyContractEvidence(record(needs["contract"])["outputs"], sha);
 }
 
 function main(): void {
