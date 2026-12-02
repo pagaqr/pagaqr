@@ -66,12 +66,18 @@ export interface FulfillmentOrder {
 export interface PersistencePort {
   /**
    * Reserves the single active attempt of an order, counting the push send inside the same
-   * transaction. A newer version of the order cancels the older attempt in that transaction too.
+   * transaction. An attempt past its expiry no longer blocks. A newer version of the order, or its
+   * cancellation, cancels the active attempt, and that holds even when the reservation is refused.
    */
   reserveCharge(input: {
     readonly snapshot: OrderSnapshot;
     readonly channel: Channel;
     readonly phoneKey?: string;
+    /**
+     * At most `max` push sends to one phone key per fixed window of `windowMs`, aligned to the
+     * epoch. A push with a limit needs its `phoneKey`; a limit it cannot count is an error.
+     */
+    readonly pushLimit?: { readonly max: number; readonly windowMs: number };
     readonly expiresAt: Date;
     readonly now: Date;
   }): Promise<ReserveChargeResult>;
@@ -96,7 +102,9 @@ export interface PersistencePort {
 
   /**
    * Applies a decided notice in one transaction: the notice id is recorded once, and the
-   * confirmation with its fulfillment order, or the incident, is written with it.
+   * confirmation with its fulfillment order, or the incident, is written with it. A payment for an
+   * attempt that is no longer pending answers `not_pending` and is kept as a late payment: money
+   * that arrived is never discarded.
    */
   applyNotice(input: {
     readonly eventId: string;
