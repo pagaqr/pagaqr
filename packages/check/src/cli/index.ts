@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { CheckDiagnostic } from "../manifest/files.js";
 import { loadManifest } from "../manifest/index.js";
 import { createVitestRunner } from "../manifest/runner.js";
 import { mutateControl } from "../mutants/index.js";
@@ -31,6 +32,10 @@ const MUTATION_FAILURE_STATES = new Set<MutationResult["status"]>([
   "passed",
   "assertion",
 ]);
+
+function checkErrorMessage(cause: unknown): string {
+  return cause instanceof CheckDiagnostic ? cause.message : "Check could not complete the operation";
+}
 
 function argumentsFor(args: readonly string[]): Command {
   const [kind, ...rest] = args;
@@ -89,6 +94,7 @@ async function verifyControls(
       controls.push({
         ...common,
         status: outcome.status,
+        executedTests: outcome.executedTests,
         ok: outcome.code === 0 && outcome.status === "passed",
       });
     } else {
@@ -99,6 +105,7 @@ async function verifyControls(
         ok: result.restored && !MUTATION_FAILURE_STATES.has(result.status),
         hashes: result.hashes,
         evidenceFile: result.evidenceFile,
+        executedTests: result.mutated?.executedTests ?? result.control.executedTests,
       });
     }
   }
@@ -109,6 +116,8 @@ async function verifyControls(
     ok: controls.every((item) => item.ok),
     manifestSha256: manifest.sha256,
     controlCount: controls.length,
+    // prettier-ignore
+    pendingControls: manifest.pendingControls.map((control) => ({ ...control, status: "pending", ok: false })),
     ...(/^[a-f0-9]{40,64}$/i.test(sourceRevision ?? "") ? { sourceRevision } : {}),
     controls,
   };
@@ -148,15 +157,21 @@ export async function runCheck(args: readonly string[], context: CheckContext = 
     }
     const report = await verifyControls(command, context);
     if (command.json) write(JSON.stringify(report));
-    else
+    else {
       for (const control of report.controls) {
-        write(`${control.id}: ${control.status}, mapeado a ${control.references.join(", ")}`);
+        const line = `${control.id}: ${control.status}, mapeado a ${control.references.join(", ")}`;
+        write(line + ` · ${control.test.path} > ${control.test.name}`);
       }
+      for (const { id, owner, phase } of report.pendingControls)
+        write(`${id}: pendiente · ${owner} · fase ${phase}`);
+    }
     return report.ok ? 0 : 1;
-  } catch {
+  } catch (cause) {
     const code = command.kind === "pey-mock" ? "mock-failed" : "invalid-manifest-or-runner";
-    if (command.kind !== "pey-mock" && command.json) write(JSON.stringify({ version: 1, ok: false, code }));
-    else write(`Check no pudo completar la operación (${code}).`);
+    const error = checkErrorMessage(cause);
+    if (command.kind !== "pey-mock" && command.json)
+      write(JSON.stringify({ version: 1, ok: false, code, error }));
+    else write(`Check no pudo completar la operación (${code}): ${error}.`);
     return 1;
   }
 }
