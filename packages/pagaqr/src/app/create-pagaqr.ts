@@ -103,13 +103,13 @@ export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
     readonly channel: Channel;
     readonly phone?: string;
   }): Promise<StartChargeResult> {
+    const snapshot = await deps.orders.getOrderSnapshot(input.orderId);
+    if (!snapshot) return { kind: "rejected", reason: "order_not_found" };
     if (!limits.chargesEnabled) return { kind: "rejected", reason: "charges_disabled" };
     const phone = input.channel === "push" ? input.phone : undefined;
     if (input.channel === "push" && (phone === undefined || phone === "")) {
       throw new Error("A push charge needs the buyer's phone");
     }
-    const snapshot = await deps.orders.getOrderSnapshot(input.orderId);
-    if (!snapshot) return { kind: "rejected", reason: "order_not_found" };
     if (snapshot.cancelled) return { kind: "rejected", reason: "order_cancelled" };
     if (!Number.isSafeInteger(snapshot.total) || snapshot.total < 1) {
       return { kind: "rejected", reason: "invalid_total" };
@@ -148,7 +148,13 @@ export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
     if (phone !== undefined) return { kind: "push_sent", expiresAt };
     // The adapter answers uncertain for a QR without its payload; this keeps the type honest.
     if (charge.qrString === undefined) return { kind: "uncertain", expiresAt };
-    return { kind: "qr", qrPayload: charge.qrString, expiresAt };
+    return {
+      kind: "qr",
+      chargeId: charge.chargeId,
+      qrPayload: charge.qrString,
+      ...(charge.qrImage === undefined ? {} : { qrImage: charge.qrImage }),
+      expiresAt,
+    };
   }
 
   return {
@@ -156,11 +162,12 @@ export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
     handlePaymentNotice: (input) => handleNotice(input),
     reconcile: () => Promise.reject(new Error("reconcile is not wired yet")),
     /** Read from storage only: a status page never reaches the gateway. */
-    async getOrderStatus(orderId) {
+    async getOrderStatus(orderId, selection) {
       const confirmed = await deps.persistence.confirmedTransactionId(orderId);
-      if (confirmed !== null) return { state: "paid" };
-      const attempt = await deps.persistence.findAttempt({ orderId });
-      return attempt ? { state: attempt.state } : undefined;
+      if (confirmed !== null) return selection ? undefined : { state: "paid" };
+      const attempt = await deps.persistence.findAttempt(selection ?? { orderId });
+      if (!attempt || attempt.orderId !== orderId || (selection && attempt.cancelled)) return undefined;
+      return { state: attempt.state };
     },
   };
 }
