@@ -36,6 +36,10 @@ solo resuelve el compilador). `eslint-plugin-boundaries` queda como respaldo.
 ### Positivas
 
 - Producción nunca alcanza `@pagaqr/check` ni una `devDependency`.
+- La orquestación usa puertos. La herramienta bloquea caminos directos y
+  transitivos hacia los adaptadores y la composición, incluso por el barril.
+  ESLint exige destinos literales en los imports dinámicos del SDK para
+  que también aparezcan en ese grafo.
 - Cada regla tiene mutantes y un contrapeso en `tools/arch-mutants/`.
 
 ### Negativas

@@ -39,10 +39,21 @@ docker compose logs --tail 20 shop
 docker compose --profile postgres down
 ```
 
-`POST /checkout` devuelve el ID del cobro. El control local de pey acepta
-`POST /pay/<id>` con el token sintético de `PAGAQR_STACK_CONTROL_TOKEN`
-configurado para ese proyecto. `GET /order` informa cuántas confirmaciones
-existen después de las reentregas.
+El servidor espera `createPagaqr` con la cuenta del simulador y monta las
+rutas de cobro y aviso de Fetch. Envía al checkout el origen sintético y un
+pedido de la fixture. La respuesta del SDK contiene el estado y la expiración.
+
+```powershell
+$shop = (docker compose port shop 3000).Trim()
+Invoke-RestMethod -Method Post -Uri "http://$shop/checkout" `
+  -Headers @{ Origin = 'http://shop:3000' } -ContentType 'application/json' `
+  -Body '{"orderId":"ord_compose_fixture_0000000000","channel":"qr"}'
+docker compose exec -T postgres psql -U pagaqr -d pagaqr_test -Atqc 'SELECT charge_id FROM pagaqr_attempts'
+```
+
+El control local de pey recibe `POST /pay/<id>` con el token sintético
+`PAGAQR_STACK_CONTROL_TOKEN`. Entrega dos veces el aviso firmado a la tienda.
+`GET /order` devuelve el conteo de confirmaciones.
 
 Selecciona un motor por corrida.
 

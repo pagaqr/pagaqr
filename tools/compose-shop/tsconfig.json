@@ -6,7 +6,7 @@
       "pagaqr": ["../../packages/pagaqr/src/index.ts"],
       "pagaqr/pey": ["../../packages/pagaqr/src/adapters/pey/index.ts"],
       "pagaqr/fetch": ["../../packages/pagaqr/src/adapters/fetch/index.ts"],
-      "pagaqr/app": ["../../packages/pagaqr/src/app/index.ts"],
+      "pagaqr/app": ["../../packages/pagaqr/src/entry/app.ts"],
       "@pagaqr/postgres": ["../../packages/postgres/src/index.ts"]
     }
   },

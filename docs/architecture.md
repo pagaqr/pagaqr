@@ -7,6 +7,21 @@
 
 ---
 
+## Contenido
+
+- [Contexto](#contexto)
+- [Patrón y fronteras](#patrón-hexagonal-con-núcleo-funcional)
+- [El núcleo](#el-núcleo)
+- [Composición y arranque](#composición-y-arranque)
+- [El cobro](#el-cobro)
+- [El aviso de pago](#el-aviso-de-pago)
+- [La conciliación](#la-conciliación)
+- [La entrega](#la-entrega)
+- [Rutas HTTP](#rutas-http)
+- [La persistencia](#la-persistencia)
+- [Paquetes](#paquetes)
+- [Pruebas](#pruebas)
+
 ## Contexto
 
 PagaQR es un **SDK que cada comercio instala en su propia tienda** para cobrar
@@ -111,29 +126,94 @@ al comercio (`applicationFee`) confirma igual, con la alerta
     aprobada con su dígito de control, y rechaza los secretos y las CLABEs de
     prueba del proveedor.
 
+## Composición y arranque
+
+`pagaqr/app` exporta `createPagaqr`. La fábrica se arma en
+[`src/composition/`](../packages/pagaqr/src/composition/), junto con la
+composición del manejador de avisos. Ahí se conectan los adaptadores de
+configuración y logger. `src/app/` coordina el flujo a través de puertos y el
+núcleo decide sobre los valores que recibe.
+
+La tienda entrega su pasarela, verificador de firma, persistencia, lector de
+pedidos, reloj y logger. Antes de devolver el puerto, `await createPagaqr(deps)`
+valida la configuración y el runtime y consulta la cuenta de pey. Una cuenta
+inactiva, una CLABE distinta de la aprobada o una falla de la validación
+impiden construir el puerto. `PagaqrStartupError.codes` permite distinguir esas
+causas sin publicar los valores de configuración. El mismo logger validado
+atiende los avisos, el conciliador y las rutas.
+
+## El cobro
+
+`startCharge` lee la foto del pedido en el servidor y toma de ahí el monto en
+centavos. La base reserva el intento antes de llamar a la pasarela. Sus
+restricciones impiden iniciar un segundo cobro para el mismo pedido mientras
+el intento siga activo, incluso entre instancias de la tienda.
+
+El intento viaja como referencia del cobro. Si la pasarela confirma la emisión,
+el SDK guarda su identificador. Si hay un rechazo definitivo, libera la
+reserva. Si el resultado es incierto, conserva el intento hasta que se
+resuelva o venza y permite localizarlo con la referencia. `getOrderStatus`
+lee la base sin llamar a pey.
+
 ## El aviso de pago
 
-`createNoticeHandler` ([notice-handler.ts](../packages/pagaqr/src/app/notice-handler.ts))
-recorre el aviso en un orden que la tienda no puede alterar:
+`createNoticeRoute` recibe el `POST` de pey y entrega al puerto el cuerpo
+crudo y las cabeceras. `createNoticeHandler`
+([notice-handler.ts](../packages/pagaqr/src/app/notice-handler.ts)) aplica estos
+controles en orden.
 
-1. **Tamaño:** un cuerpo de más de 64 KiB recibe `413` antes de cualquier otra
-   cosa.
-2. **Firma:** `verifyNotice` ([fetch](../packages/pagaqr/src/adapters/fetch/index.ts))
-   la comprueba con la librería oficial de Standard Webhooks sobre los bytes tal
-   como llegaron, con la lista de secretos para que una rotación se solape. Una
-   firma inválida recibe `401`, no toca la persistencia y emite el evento
-   `notice_signature_invalid`, sin el id que eligió el remitente.
-3. **Lectura:** el adaptador de pey solo reconoce los dos tipos de pago que pey
-   documenta y conserva el monto como su literal exacto.
-4. **Consulta:** la decisión se toma con la consulta autenticada de la
-   pasarela, hecha antes de abrir la transacción.
-5. **Aplicación:** el aviso, la confirmación o la incidencia, y la orden de
-   entrega se escriben en una sola transacción.
+1. **Tamaño.** Una vez recibido, un cuerpo de más de 64 KiB recibe `413` antes
+   de la verificación de firma y de escribir en la base.
+2. **Firma.** `verifyNotice` la comprueba con Standard Webhooks sobre los bytes
+   originales. La lista de secretos permite verificar una rotación en la que
+   coinciden ambas llaves. Una firma inválida recibe `401` sin tocar la base y
+   emite `notice_signature_invalid` sin el id que eligió el remitente.
+3. **Lectura.** El adaptador reconoce los avisos de pago que pey documenta y
+   conserva el monto como literal exacto.
+4. **Consulta.** Usa la consulta autenticada de la transacción como evidencia
+   antes de aplicar la decisión. Si un cobro incierto todavía carece del
+   identificador de pey, busca su intento por la referencia de la consulta.
+5. **Aplicación.** Registra el aviso y aplica la confirmación o la incidencia.
+   La confirmación y su orden de entrega se guardan en la misma transacción.
 
-**Un aviso auténtico que no liquida nada recibe `2xx`.** Así ocurre con una
-forma desconocida o un cobro que la tienda no conoce: su id queda registrado una
-vez y no hay transición. Un `4xx` haría que pey reintentara sin fin, y el dinero
-ya llegó. Solo un fallo de almacenamiento recibe `503`, para que pey reintente.
+Un aviso auténtico que no liquida nada recibe `2xx`. Una forma desconocida
+deja su id registrado y un pago de un cobro desconocido queda como incidencia.
+Un fallo de persistencia en el manejo del aviso recibe `503` para admitir
+reentregas. El id del aviso y la restricción de confirmación impiden volver
+a aplicar la misma decisión.
+
+## La conciliación
+
+La tienda ejecuta `reconcile({})` periódicamente para recuperar pagos cuyo
+aviso no llegó. El conciliador mira los intentos pendientes de resolver,
+incluidos los vencidos en los últimos 30 minutos. Consulta las transacciones
+autenticadas de la cuenta bancaria de la tienda y coteja cada intento por id
+de cobro o por su referencia si la creación quedó incierta. Recorre hasta 50
+páginas y para si el cursor se repite. Ante evidencia insuficiente, conserva
+el intento pendiente de decisión. Una confirmación o incidencia se aplica de
+forma atómica en la base.
+
+## La entrega
+
+La persistencia registra una orden de entrega junto con la confirmación.
+`takeOrdersToFulfill(limit)` la concede por cinco minutos a un consumidor.
+El consumidor entrega de forma idempotente por pedido y luego llama a
+`acknowledgeFulfilled(orderId)`. Si la concesión vence sin acuse, otro
+consumidor puede retomarla. El acuse impide que la orden vuelva a salir.
+
+## Rutas HTTP
+
+`createFetchRoutes` traduce `Request` a llamadas del puerto de entrada y
+devuelve `Response`. La tienda monta el `POST` de cobro y los `GET` del
+estado y de la imagen. El cobro exige el `Origin` de la tienda y valida un
+cuerpo que admite el pedido, el canal y el teléfono para push. Las tres rutas
+exigen `authorizeOrderAccess`. Un pedido ajeno responde con el mismo `404` de
+uno inexistente.
+
+La imagen se sirve como PNG únicamente para el cobro vigente y sin vencer.
+Las rutas del comprador y la ruta separada de aviso responden con
+`Cache-Control: private, no-store`. La tienda conserva los bytes originales
+al entregar el `Request` del aviso. [Ejemplo de las rutas](../packages/pagaqr/README.md#rutas-http).
 
 ## La persistencia
 
@@ -147,7 +227,7 @@ sostiene con una restricción de la base:
 | Un solo intento activo por pedido | Índice único parcial sobre los intentos pendientes, emitidos o inciertos y no cancelados |
 | Un aviso se aplica una vez | Clave primaria del id del aviso; `recordNotice` y `applyNotice` lo consumen igual |
 | Un pedido se confirma una vez, y una transacción confirma un solo pedido | Clave primaria del pedido y `UNIQUE` de la transacción en las confirmaciones |
-| La confirmación y su orden de entrega van juntas | La misma transacción; la orden se entrega una sola vez con `FOR UPDATE SKIP LOCKED` |
+| La confirmación y su orden de entrega van juntas | La misma transacción registra la confirmación y la orden. Cada retiro concede la orden con `FOR UPDATE SKIP LOCKED` |
 | Una reserva y una confirmación del mismo pedido no se intercalan | Un candado de transacción por pedido (`pg_advisory_xact_lock`) |
 
 Otras reglas que la base hace cumplir:
@@ -179,7 +259,7 @@ Ver [ADR 0002](decisions/0002-empaquetado-hibrido.md).
 
 | Paquete | Contenido | Depende de |
 | --- | --- | --- |
-| `pagaqr` | Núcleo, puertos, recorridos completos, adaptadores Fetch y pey | `server-only` |
+| `pagaqr` | Núcleo, puertos, recorridos completos, adaptadores Fetch y pey | `server-only`, `standardwebhooks`, `zod`, `qrcode` |
 | `@pagaqr/postgres`, `mysql`, `mongodb`, `dynamodb` | Adaptador de persistencia y sus migraciones | `pagaqr` y su driver (peers) |
 | `@pagaqr/express` | Adaptador HTTP | `pagaqr` y `express` (peers) |
 | `@pagaqr/checkout-react` | Checkout del comprador | Solo tipos de `pagaqr` |

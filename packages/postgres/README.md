@@ -17,25 +17,61 @@ adaptador.
 pnpm add @pagaqr/postgres pagaqr pg
 ```
 
+En TypeScript, instala también `@types/pg` como dependencia de desarrollo.
+
 ## Uso
 
-| Función | Qué hace |
+### Prepara la base
+
+Crea un rol de aplicación dedicado con permiso de conexión. Durante el
+despliegue, usa un pool del dueño de las tablas para aplicar las migraciones
+y conceder al rol los permisos del adaptador.
+
+```ts
+import { createPostgresPersistence, grantApplicationRole, migrate } from "@pagaqr/postgres";
+import { createPagaqr } from "pagaqr/app";
+import type { CreatePagaqrDeps } from "pagaqr/app";
+import type { Pool } from "pg";
+
+export async function prepareDatabase(ownerPool: Pool, applicationRole: string) {
+  await migrate(ownerPool);
+  await grantApplicationRole(ownerPool, applicationRole);
+}
+```
+
+`migrate` aplica los archivos en orden y una sola vez. Cada archivo corre en
+su propia transacción y un candado de sesión evita que dos instancias migren
+a la vez. Si un archivo falla, se revierte su transacción.
+
+`grantApplicationRole` acepta un nombre de hasta 63 caracteres que empieza
+con letra minúscula o guion bajo. Después admite también dígitos. Rechaza
+nombres reservados como `public` y `current_user`.
+
+| Datos | Permisos que concede |
 | --- | --- |
-| `migrate(pool)` | Aplica en orden, una vez cada una, las migraciones de `migrations/`. Cada fichero corre en su transacción, y un candado de sesión impide que dos instancias migren a la vez. Una migración que falla no deja nada aplicado |
-| `grantApplicationRole(pool, role)` | Concede al rol con que conecta la aplicación solo lo que el adaptador usa |
-| `createPostgresPersistence(pool)` | Devuelve el `PersistencePort` de `pagaqr` sobre ese pool |
+| Intentos | Lectura, inserción y actualización de estado, id de cobro y cancelación |
+| Contadores y órdenes de entrega | Lectura e inserción. Actualización de los conteos y de las marcas de concesión y acuse |
+| Avisos, incidencias y confirmaciones | Lectura e inserción. Uso y lectura de la secuencia de incidencias |
+| Historial de migraciones | Solo lectura |
 
-**Dos roles.** Las migraciones corren con el dueño de las tablas. La aplicación
-conecta con otro rol, al que `grantApplicationRole` deja la historia (avisos,
-incidencias y confirmaciones) como solo inserción, y la actualización limitada a
-las columnas del ciclo de vida.
+### Monta el SDK con el rol de aplicación
 
-El nombre del rol tiene que ser un identificador en minúsculas propio:
-`public`, `current_user` y las demás palabras que `GRANT` interpreta como
-«todos» o «quien llama» se rechazan.
+Usa un pool de `pg` conectado con el rol de aplicación. Pasa las demás
+dependencias del SDK desde el servidor de la tienda. [Composición de las dependencias](../pagaqr/README.md#composición).
 
-**Una conexión perdida** a mitad de una operación no tumba el proceso: la
-operación rechaza con su error, y el cliente roto sale del pool.
+```ts
+export async function createStoreCheckout(
+  applicationPool: Pool,
+  deps: Omit<CreatePagaqrDeps, "persistence">,
+) {
+  const persistence = createPostgresPersistence(applicationPool);
+  return createPagaqr({ ...deps, persistence });
+}
+```
+
+La tienda espera `createStoreCheckout` antes de montar las rutas. Conserva
+su pool durante la vida del servidor. Si se pierde una conexión a mitad de una
+operación, la promesa rechaza con el error y el cliente roto sale del pool.
 
 ## Lo que garantiza
 

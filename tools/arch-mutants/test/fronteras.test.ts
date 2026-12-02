@@ -3,6 +3,8 @@ import { depcruiseViolations, eslintRules, withMutants } from "./harness.js";
 
 const CORE = "packages/pagaqr/src/core/__arch_mutant__.ts";
 const APP = "packages/pagaqr/src/app/__arch_mutant__.ts";
+const COMPOSITION = "packages/pagaqr/src/composition/__arch_mutant__.ts";
+const APP_BOUNDARY = "app-sin-adaptadores-ni-composicion";
 const SRC = "packages/pagaqr/src/__arch_mutant__";
 const CHECKOUT = "packages/checkout-react/src/__arch_mutant__.ts";
 
@@ -64,11 +66,64 @@ describe("architecture boundaries (dependency graph)", () => {
     expect(rules).toContain("core-sin-modulos-node");
   });
 
-  test("outside the core, the shell may import adapters", async () => {
-    const rules = await withMutants({ [APP]: "import '../adapters/pey/index.js';\nexport {};\n" }, () =>
-      rulesOf(APP),
+  test("composition may import adapters", async () => {
+    const rules = await withMutants({ [COMPOSITION]: "import '../adapters/pey/index.js';\n" }, () =>
+      rulesOf(COMPOSITION),
     );
-    expect(rules).not.toContain("core-sin-adaptadores");
+    expect(rules).not.toContain(APP_BOUNDARY);
+  });
+
+  test("rejects app reaching adapters through the package barrel", async () => {
+    const violations = await withMutants({ [APP]: "import '../index.js';\n" }, depcruiseViolations);
+    expect(violations).toContainEqual({
+      rule: APP_BOUNDARY,
+      from: APP,
+      to: "packages/pagaqr/src/adapters/logger/index.ts",
+    });
+  });
+
+  test("rejects app reaching composition through a dynamic import", async () => {
+    const violations = await withMutants(
+      { [APP]: "void import('../composition/pagaqr.js');\n" },
+      depcruiseViolations,
+    );
+    expect(violations).toContainEqual({
+      rule: APP_BOUNDARY,
+      from: APP,
+      to: "packages/pagaqr/src/composition/pagaqr.ts",
+    });
+  });
+
+  test("rejects app reaching adapters through type imports", async () => {
+    const violations = await withMutants(
+      {
+        [APP]:
+          "import type { SafeLogger } from '../adapters/logger/index.js';\nexport type X = SafeLogger;\n",
+      },
+      depcruiseViolations,
+    );
+    expect(violations).toContainEqual({
+      rule: APP_BOUNDARY,
+      from: APP,
+      to: "packages/pagaqr/src/adapters/logger/index.ts",
+    });
+  });
+
+  test("requires a literal dynamic import in an app helper", async () => {
+    const helper = `${SRC}_dynamic.ts`;
+    const lint = await withMutants(
+      {
+        [APP]: "import '../__arch_mutant___dynamic.js';\n",
+        [helper]: "const target = './adapters/logger/index.js';\nvoid import(target);\n",
+      },
+      () => eslintRules(helper),
+    );
+    expect(lint).toContain("no-restricted-syntax");
+  });
+
+  test("allows an analyzable import of the core from app", async () => {
+    const lint = await withMutants({ [APP]: "void import('../core/money.js');\n" }, () => eslintRules(APP));
+    expect(lint).not.toContain("no-restricted-syntax");
   });
 
   test("production code does not import @pagaqr/check", async () => {

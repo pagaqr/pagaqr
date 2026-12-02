@@ -1,25 +1,27 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createPostgresPersistence, migrate } from "@pagaqr/postgres";
-import { createSafeLogger, centavos } from "pagaqr";
+import { centavos, createSafeLogger, systemClock } from "pagaqr";
 import type { OrderId, OrderSnapshot } from "pagaqr";
-import { createNoticeHandler } from "pagaqr/app";
-import { createNoticeVerifier } from "pagaqr/fetch";
-import { createPeyGateway } from "pagaqr/pey";
+import { createPagaqr } from "pagaqr/app";
+import { createFetchRoutes, createNoticeRoute, createNoticeVerifier } from "pagaqr/fetch";
+import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
 
 const ORDER = "ord_compose_fixture_0000000000" as OrderId;
 const PEY = "http://pey:3001";
+const STORE_ORIGIN = "http://shop:3000";
+const APPROVED_CLABE = "000000000000000000";
 
 function respond(response: ServerResponse, status: number, json: unknown): void {
   response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
   response.end(JSON.stringify(json));
 }
 
-async function readNotice(request: IncomingMessage): Promise<Buffer | undefined> {
+async function readBody(request: IncomingMessage): Promise<Buffer | undefined> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
+  for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     size += chunk.byteLength;
     if (size > 65_536) return undefined;
     chunks.push(chunk);
@@ -65,28 +67,54 @@ async function main(): Promise<void> {
   pool.on("error", () => {
     process.stderr.write("Synthetic shop database is unavailable\n");
   });
+  const logger = createSafeLogger(() => undefined);
+  let pagaqr: Awaited<ReturnType<typeof createPagaqr>>;
   try {
     await migrate(pool);
+    pagaqr = await createPagaqr({
+      config: {
+        environment: "test",
+        gatewayBaseUrl: baseUrl,
+        bankAccountId,
+        approvedClabe: APPROVED_CLABE,
+        webhookSecrets: [secret],
+        pushExpirationSeconds: 600,
+        qrExpirationSeconds: 600,
+      },
+      startup: {
+        apiKey,
+        profile: {
+          ...PEY_PROFILE,
+          officialBaseUrl: "https://api.pey.mx",
+          testClabes: [APPROVED_CLABE],
+          testWebhookSecrets: [secret],
+        },
+      },
+      logger,
+      verifyNotice: createNoticeVerifier([secret]),
+      gateway: createPeyGateway({
+        baseUrl,
+        apiKey,
+        bankAccountId,
+        fetch: (input, init) =>
+          fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(3000) }),
+      }),
+      persistence: createPostgresPersistence(pool),
+      orders: { getOrderSnapshot: (id) => Promise.resolve(id === ORDER ? snapshot : undefined) },
+      store: { apiKeyId, bankAccountId },
+      clock: systemClock,
+      phoneKeySecret: "synthetic-shop-phone-key-fixture-v1",
+    });
   } catch (cause) {
     await pool.end();
     throw cause;
   }
-  const persistence = createPostgresPersistence(pool);
-  const gateway = createPeyGateway({
-    baseUrl,
-    apiKey,
-    bankAccountId,
-    fetch: (input, init) => fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(3000) }),
+  const routes = createFetchRoutes(pagaqr, {
+    logger,
+    storeOrigin: STORE_ORIGIN,
+    authorizeOrderAccess: (_request, id) => (id === ORDER ? { sessionId: "synthetic" } : false),
   });
-  const notice = createNoticeHandler({
-    logger: createSafeLogger(() => undefined),
-    verifyNotice: createNoticeVerifier([secret]),
-    gateway,
-    persistence,
-    orders: { getOrderSnapshot: (id) => Promise.resolve(id === ORDER ? snapshot : undefined) },
-    store: { apiKeyId, bankAccountId },
-    clock: { now: () => new Date() },
-  });
+  const notice = createNoticeRoute(pagaqr);
 
   async function route(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (request.method === "GET" && request.url === "/health") {
@@ -94,46 +122,26 @@ async function main(): Promise<void> {
       respond(response, 200, { status: "ready" });
       return;
     }
-    if (request.method === "POST" && request.url === "/checkout") {
-      const now = new Date();
-      const reserved = await persistence.reserveCharge({
-        snapshot,
-        channel: "qr",
-        now,
-        expiresAt: new Date(now.getTime() + 600_000),
-      });
-      if (!reserved.reserved) {
-        respond(response, 409, { code: "charge_already_reserved" });
-        return;
-      }
-      const charge = await gateway.createQrCharge({
-        amount: snapshot.total,
-        reference: "1",
-        expiresInSeconds: 600,
-      });
-      if (charge.kind !== "created") {
-        respond(response, 503, { code: "synthetic_pey_unavailable" });
-        return;
-      }
-      await persistence.recordChargeIssued({
-        attemptId: reserved.attempt.attemptId,
-        chargeId: charge.chargeId,
-      });
-      respond(response, 201, { chargeId: charge.chargeId });
-      return;
-    }
-    if (request.method === "POST" && request.url === "/webhook") {
-      const rawBody = await readNotice(request);
-      if (!rawBody) {
-        respond(response, 413, { code: "notice_too_large" });
-        return;
-      }
-      const headers: Record<string, string> = {};
+    if (request.url === "/checkout" || request.url === "/webhook") {
+      const method = request.method ?? "GET";
+      const headers = new Headers();
       for (const [key, value] of Object.entries(request.headers)) {
-        if (typeof value === "string") headers[key] = value;
+        if (typeof value === "string") headers.set(key, value);
       }
-      const result = await notice({ rawBody, headers });
-      respond(response, result.status, { status: result.status });
+      const body = method === "POST" ? await readBody(request) : undefined;
+      if (method === "POST" && body === undefined) {
+        response.setHeader("connection", "close");
+        respond(response, 413, { code: "body_too_large" });
+        return;
+      }
+      const fetchRequest = new Request(STORE_ORIGIN + request.url, {
+        method,
+        headers,
+        ...(body === undefined ? {} : { body: new Uint8Array(body) }),
+      });
+      const result = await (request.url === "/checkout" ? routes.charge(fetchRequest) : notice(fetchRequest));
+      response.writeHead(result.status, Object.fromEntries(result.headers));
+      response.end(Buffer.from(await result.arrayBuffer()));
       return;
     }
     if (request.method === "GET" && request.url === "/order") {
@@ -163,6 +171,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch(() => {
-  process.stderr.write("Synthetic shop could not initialize its database\n");
+  process.stderr.write("Synthetic shop could not initialize its SDK or database\n");
   process.exitCode = 1;
 });

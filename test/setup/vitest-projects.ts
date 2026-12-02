@@ -33,7 +33,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const WORKSPACE_ALIASES = [
   { find: /^pagaqr$/, replacement: `${ROOT}packages/pagaqr/src/index.ts` },
   { find: /^pagaqr\/(pey|fetch)$/, replacement: `${ROOT}packages/pagaqr/src/adapters/$1/index.ts` },
-  { find: /^pagaqr\/app$/, replacement: `${ROOT}packages/pagaqr/src/app/index.ts` },
+  { find: /^pagaqr\/app$/, replacement: `${ROOT}packages/pagaqr/src/entry/app.ts` },
   { find: /^@pagaqr\/postgres$/, replacement: `${ROOT}packages/postgres/src/index.ts` },
   { find: /^@pagaqr\/check$/, replacement: `${ROOT}packages/check/src/index.ts` },
   {

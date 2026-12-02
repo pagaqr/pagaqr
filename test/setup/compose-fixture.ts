@@ -2,6 +2,14 @@ import { randomUUID } from "node:crypto";
 import { inject } from "vitest";
 import { docker, dockerResult } from "./docker-stack.js";
 
+export function checkoutRequest(origin = "http://shop:3000"): RequestInit {
+  return {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ orderId: "ord_compose_fixture_0000000000", channel: "qr" }),
+  };
+}
+
 export interface ComposeConfig {
   name: string;
   networks: Record<string, { name: string; driver: string }>;
