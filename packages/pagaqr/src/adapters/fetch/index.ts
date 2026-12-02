@@ -1,5 +1,6 @@
 // HTTP adapter over the standard Fetch API: raw body, signature verification before parsing.
 import { Webhook } from "standardwebhooks";
+import type { NoticeVerifierPort } from "../../ports/outbound.js";
 
 export type VerifyNoticeResult =
   | { readonly ok: true; readonly eventId: string; readonly body: string }
@@ -30,4 +31,9 @@ export function verifyNotice(input: {
     }
   }
   return { ok: false, status: 401 };
+}
+
+/** The notice verifier for a list of secrets: what the orchestration receives as its port. */
+export function createNoticeVerifier(secrets: readonly string[]): NoticeVerifierPort {
+  return (input) => verifyNotice({ ...input, secrets });
 }

@@ -1,5 +1,6 @@
+import type { PagaqrConfig } from "../core/config.js";
+import type { DecisionProfile, IncidentReason, PaymentDecision, VerifiedNotice } from "../core/decision.js";
 import type { Centavos } from "../core/money.js";
-import type { IncidentReason } from "../core/decision.js";
 import type { PaymentState } from "../core/payment.js";
 
 // Outbound ports: what pagaqr needs from the outside world. Adapters implement
@@ -34,20 +35,39 @@ export interface ChargeAttempt {
   readonly amount: Centavos;
   readonly channel: Channel;
   readonly state: PaymentState;
+  /** The charge the gateway assigned; null until it accepts the request. */
+  readonly chargeId: string | null;
   readonly expiresAt: Date;
-  readonly peyChargeId?: string;
+  /** A newer version of the order, or its cancellation, cancels the attempt. */
+  readonly cancelled: boolean;
 }
 
 export type ReserveChargeResult =
   | { readonly reserved: true; readonly attempt: ChargeAttempt }
-  | { readonly reserved: false; readonly reason: "active_attempt" | "push_limit" | "order_already_paid" };
+  | {
+      readonly reserved: false;
+      readonly reason: "active_attempt" | "push_limit" | "order_already_paid" | "order_cancelled";
+    };
 
-export type ConfirmResult =
-  | { readonly confirmed: true }
-  | { readonly confirmed: false; readonly reason: "not_pending" | "already_confirmed" };
+/** What applying a decided notice or reconciliation did, in one transaction. */
+export type ApplyResult =
+  "confirmed" | "not_pending" | "already_confirmed" | "duplicate_payment" | "incident" | "duplicate";
+
+/** A decision that settles something; a pending one is never applied. */
+export type SettlingDecision = Exclude<PaymentDecision, { kind: "pending" }>;
+
+/** The order to deliver, written in the same transaction as the confirmation. */
+export interface FulfillmentOrder {
+  readonly orderId: OrderId;
+  readonly transactionId: string;
+  readonly amount: Centavos;
+}
 
 export interface PersistencePort {
-  /** Reserves the single active attempt of an order and counts the push send, in one transaction. */
+  /**
+   * Reserves the single active attempt of an order, counting the push send inside the same
+   * transaction. A newer version of the order cancels the older attempt in that transaction too.
+   */
   reserveCharge(input: {
     readonly snapshot: OrderSnapshot;
     readonly channel: Channel;
@@ -56,48 +76,87 @@ export interface PersistencePort {
     readonly now: Date;
   }): Promise<ReserveChargeResult>;
 
-  /** Records a notice id exactly once; a replay reports "duplicate". */
-  recordEventOnce(eventId: string, receivedAt: Date): Promise<"recorded" | "duplicate">;
-
-  /** Confirms the attempt only if it is still pending, writing the fulfillment order in the same transaction. */
-  confirmIfPending(input: {
-    readonly attemptId: AttemptId;
-    readonly transactionId: string;
-    readonly amount: Centavos;
-    readonly confirmedAt: Date;
-  }): Promise<ConfirmResult>;
-
-  /** Records an incident with its reason; it never confirms nor fulfills an order. */
-  recordIncident(input: {
-    readonly attemptId?: AttemptId;
-    readonly transactionId?: string;
-    readonly reason: IncidentReason;
-    readonly recordedAt: Date;
-  }): Promise<void>;
+  /** The gateway accepted the charge request. */
+  recordChargeIssued(input: { readonly attemptId: AttemptId; readonly chargeId: string }): Promise<void>;
+  /** The request may have reached the gateway: no new charge until this attempt expires. */
+  recordChargeUncertain(input: { readonly attemptId: AttemptId }): Promise<void>;
+  /** The gateway rejected the request for certain: the order may be charged again. */
+  recordChargeFailed(input: { readonly attemptId: AttemptId }): Promise<void>;
 
   /** Read-only lookup of an attempt; it cannot write. */
   findAttempt(
-    query: { readonly attemptId: AttemptId } | { readonly peyChargeId: string },
+    query: { readonly attemptId: AttemptId } | { readonly chargeId: string } | { readonly orderId: OrderId },
   ): Promise<ChargeAttempt | undefined>;
 
-  /** Counts push sends to a phone key inside a time window, for the anti-spam limit. */
-  countPushWithinWindow(phoneKey: string, since: Date): Promise<number>;
+  /** Attempts whose notice may have been lost: issued or uncertain, not yet settled. */
+  listAttemptsToReconcile(input: { readonly now: Date }): Promise<readonly ChargeAttempt[]>;
+
+  /** The transaction that already confirmed the order, if any. */
+  confirmedTransactionId(orderId: OrderId): Promise<string | null>;
+
+  /**
+   * Applies a decided notice in one transaction: the notice id is recorded once, and the
+   * confirmation with its fulfillment order, or the incident, is written with it.
+   */
+  applyNotice(input: {
+    readonly eventId: string;
+    readonly receivedAt: Date;
+    readonly attemptId: AttemptId;
+    readonly decision: SettlingDecision;
+  }): Promise<ApplyResult>;
+
+  /** Applies a decision the reconciler reached with the authenticated query, in one transaction. */
+  applyReconciliation(input: {
+    readonly attemptId: AttemptId;
+    readonly decidedAt: Date;
+    readonly decision: SettlingDecision;
+  }): Promise<ApplyResult>;
+
+  /** Takes fulfillment orders not yet taken; each one is handed out exactly once. */
+  takeFulfillmentOrders(limit: number): Promise<readonly FulfillmentOrder[]>;
 }
 
-/** A CoDi payment gateway. pey is the adapter used by the hackathon. */
+/** The outcome of a charge request. Only a definite rejection proves that no charge exists. */
+export type CreateChargeResult =
+  | {
+      readonly kind: "created";
+      readonly chargeId: string;
+      readonly qrString?: string;
+      readonly qrImage?: string;
+    }
+  | { readonly kind: "rejected"; readonly status: number }
+  | { readonly kind: "uncertain" };
+
+/** A CoDi payment gateway. pagaqr ships an adapter for the hackathon's gateway. */
 export interface PaymentGatewayPort {
+  /** The gateway's own vocabulary, which the core needs to recognise a payment of each channel. */
+  readonly profile: DecisionProfile;
+  /** Reads a notice whose signature was already verified; undefined if it is not one of the gateway's. */
+  parseNotice(body: string): VerifiedNotice | undefined;
   createQrCharge(input: {
     readonly amount: Centavos;
     readonly reference: string;
     readonly expiresInSeconds: number;
-  }): Promise<{ readonly chargeId: string; readonly qrPayload: string }>;
+  }): Promise<CreateChargeResult>;
   createPushCharge(input: {
     readonly amount: Centavos;
     readonly phone: string;
     readonly reference: string;
     readonly expiresInSeconds: number;
-  }): Promise<{ readonly chargeId: string }>;
+  }): Promise<CreateChargeResult>;
+  /** The authenticated query of one transaction; a failure is no evidence, never an error. */
   getTransaction(transactionId: string): Promise<GatewayTransaction | undefined>;
+  /** One page of the paid transactions of a bank account, newest first. */
+  listAccountTransactions(input: {
+    readonly bankAccountId: string;
+    readonly cursor?: string;
+  }): Promise<
+    { readonly items: readonly GatewayTransaction[]; readonly nextCursor: string | null } | undefined
+  >;
+  /** The bank account as the gateway knows it, to check it at startup. */
+  getBankAccount(
+    bankAccountId: string,
+  ): Promise<{ readonly clabe: string; readonly active: boolean } | undefined>;
 }
 
 /**
@@ -121,6 +180,14 @@ export interface GatewayTransaction {
   readonly paidAt?: Date;
 }
 
+/** Verifies a notice's signature over the raw bytes, before anything reads it. */
+export type NoticeVerifierPort = (input: {
+  readonly rawBody: Uint8Array;
+  readonly headers: Readonly<Record<string, string>>;
+}) =>
+  | { readonly ok: true; readonly eventId: string; readonly body: string }
+  | { readonly ok: false; readonly status: 401 };
+
 export interface ClockPort {
   now(): Date;
 }
@@ -130,10 +197,12 @@ export interface LoggerPort {
   event(name: string, fields: Readonly<Record<string, string | number | boolean>>): void;
 }
 
-/** Configuration and secrets, resolved by the shell; the webhook accepts a list of secrets during a rotation. */
+/** What the shell resolves for pagaqr: the configuration the core validates, and the key kept apart from it. */
 export interface ConfigPort {
-  readonly peyApiKey: string;
-  readonly webhookSecrets: readonly string[];
-  readonly bankAccountId: string;
-  readonly environment: "production" | "test";
+  readonly config: PagaqrConfig;
+  readonly apiKey: string;
+  readonly apiKeyId: string;
 }
+
+/** Re-exported so an adapter can name an incident without importing the core directly. */
+export type { IncidentReason };

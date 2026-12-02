@@ -1,52 +1,24 @@
-import { verifyNotice } from "../adapters/fetch/index.js";
-import {
-  decidePayment,
-  type DecisionProfile,
-  type PaymentDecision,
-  type StoreAccount,
-  type VerifiedNotice,
-} from "../core/decision.js";
+import { decidePayment, type PaymentDecision, type StoreAccount } from "../core/decision.js";
 import type {
-  Channel,
   ClockPort,
-  GatewayTransaction,
-  OrderId,
+  NoticeVerifierPort,
   OrderSnapshotPort,
+  PaymentGatewayPort,
+  PersistencePort,
 } from "../ports/outbound.js";
 import { toEvidence } from "./evidence.js";
 
-/** What the notice handler needs from the gateway adapter. */
-export interface NoticeGateway {
-  readonly profile: DecisionProfile;
-  parseNotice(body: string): VerifiedNotice | undefined;
-  getTransaction(transactionId: string): Promise<GatewayTransaction | undefined>;
-}
+/** The parts of the gateway port the notice handler uses. */
+export type NoticeGateway = Pick<PaymentGatewayPort, "profile" | "parseNotice" | "getTransaction">;
 
-/** What the notice handler needs from the persistence adapter. */
-export interface NoticePersistence {
-  findAttempt(query: { readonly chargeId: string }): Promise<
-    | {
-        readonly attemptId: string;
-        readonly orderId: string;
-        readonly orderVersion: number;
-        readonly channel: Channel;
-        readonly chargeId: string | null;
-        readonly expiresAt: Date;
-        readonly cancelled: boolean;
-      }
-    | undefined
-  >;
-  confirmedTransactionId(orderId: OrderId): Promise<string | null>;
-  applyNotice(input: {
-    readonly eventId: string;
-    readonly receivedAt: Date;
-    readonly attemptId: string;
-    readonly decision: Exclude<PaymentDecision, { kind: "pending" }>;
-  }): Promise<string>;
-}
+/** The parts of the persistence port the notice handler uses. */
+export type NoticePersistence = Pick<
+  PersistencePort,
+  "findAttempt" | "confirmedTransactionId" | "applyNotice"
+>;
 
 export interface NoticeHandlerDeps {
-  readonly webhookSecrets: readonly string[];
+  readonly verifyNotice: NoticeVerifierPort;
   readonly gateway: NoticeGateway;
   readonly persistence: NoticePersistence;
   readonly orders: OrderSnapshotPort;
@@ -73,14 +45,14 @@ export interface NoticeResponse {
  */
 export function createNoticeHandler(deps: NoticeHandlerDeps) {
   return async (request: NoticeRequest): Promise<NoticeResponse> => {
-    const verified = verifyNotice({ ...request, secrets: deps.webhookSecrets });
+    const verified = deps.verifyNotice(request);
     if (!verified.ok) return { status: 401 };
     try {
       const notice = deps.gateway.parseNotice(verified.body);
       if (!notice) return { status: 200 };
       const attempt = await deps.persistence.findAttempt({ chargeId: notice.chargeId });
       if (!attempt) return { status: 200 };
-      const orderId = attempt.orderId as OrderId;
+      const { orderId } = attempt;
       const snapshot = await deps.orders.getOrderSnapshot(orderId);
       if (!snapshot) return { status: 200 };
       const transaction = await deps.gateway.getTransaction(notice.transactionId);

@@ -1,25 +1,17 @@
 import { randomUUID } from "node:crypto";
-import type { Channel, OrderId, OrderSnapshot, PaymentDecision, PaymentState } from "pagaqr";
+import type {
+  ApplyResult,
+  AttemptId,
+  Centavos,
+  Channel,
+  ChargeAttempt,
+  OrderId,
+  OrderSnapshot,
+  PaymentState,
+  ReserveChargeResult,
+  SettlingDecision,
+} from "pagaqr";
 import type { Pool, PoolClient } from "pg";
-
-export interface StoredAttempt {
-  readonly attemptId: string;
-  readonly orderId: string;
-  readonly orderVersion: number;
-  readonly amount: number;
-  readonly channel: Channel;
-  readonly state: PaymentState;
-  readonly chargeId: string | null;
-  readonly expiresAt: Date;
-  readonly cancelled: boolean;
-}
-
-export type ReserveResult =
-  | { readonly reserved: true; readonly attempt: StoredAttempt }
-  | { readonly reserved: false; readonly reason: "active_attempt" };
-
-export type ApplyNoticeResult =
-  "confirmed" | "not_pending" | "already_confirmed" | "duplicate_payment" | "incident" | "duplicate";
 
 interface AttemptRow {
   attempt_id: string;
@@ -33,11 +25,11 @@ interface AttemptRow {
   cancelled: boolean;
 }
 
-const toAttempt = (row: AttemptRow): StoredAttempt => ({
-  attemptId: row.attempt_id,
-  orderId: row.order_id,
+const toAttempt = (row: AttemptRow): ChargeAttempt => ({
+  attemptId: row.attempt_id as AttemptId,
+  orderId: row.order_id as OrderId,
   orderVersion: row.order_version,
-  amount: Number(row.amount),
+  amount: Number(row.amount) as Centavos,
   channel: row.channel,
   state: row.state,
   chargeId: row.charge_id,
@@ -75,7 +67,7 @@ export function createPostgresPersistence(pool: Pool) {
       readonly channel: Channel;
       readonly expiresAt: Date;
       readonly now: Date;
-    }): Promise<ReserveResult> {
+    }): Promise<ReserveChargeResult> {
       try {
         const result = await pool.query<AttemptRow>(
           `INSERT INTO pagaqr_attempts (attempt_id, order_id, order_version, amount, channel, state, expires_at, created_at)
@@ -101,7 +93,7 @@ export function createPostgresPersistence(pool: Pool) {
 
     /** Records the charge pey accepted for a pending attempt. */
     async recordChargeIssued(input: {
-      readonly attemptId: string;
+      readonly attemptId: AttemptId;
       readonly chargeId: string;
     }): Promise<void> {
       await pool.query(
@@ -110,11 +102,21 @@ export function createPostgresPersistence(pool: Pool) {
       );
     },
 
-    /** Read-only lookup of an attempt by the charge pey assigned to it. */
-    async findAttempt(query: { readonly chargeId: string }): Promise<StoredAttempt | undefined> {
-      const result = await pool.query<AttemptRow>("SELECT * FROM pagaqr_attempts WHERE charge_id = $1", [
-        query.chargeId,
-      ]);
+    /** Read-only lookup of an attempt by its id, by the gateway's charge, or the latest of an order. */
+    async findAttempt(
+      query:
+        { readonly attemptId: AttemptId } | { readonly chargeId: string } | { readonly orderId: OrderId },
+    ): Promise<ChargeAttempt | undefined> {
+      const [where, value] =
+        "attemptId" in query
+          ? ["attempt_id = $1", query.attemptId]
+          : "chargeId" in query
+            ? ["charge_id = $1", query.chargeId]
+            : ["order_id = $1", query.orderId];
+      const result = await pool.query<AttemptRow>(
+        `SELECT * FROM pagaqr_attempts WHERE ${where} ORDER BY created_at DESC LIMIT 1`,
+        [value],
+      );
       const row = result.rows[0];
       return row ? toAttempt(row) : undefined;
     },
@@ -136,9 +138,9 @@ export function createPostgresPersistence(pool: Pool) {
     async applyNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
-      readonly attemptId: string;
-      readonly decision: Exclude<PaymentDecision, { kind: "pending" }>;
-    }): Promise<ApplyNoticeResult> {
+      readonly attemptId: AttemptId;
+      readonly decision: SettlingDecision;
+    }): Promise<ApplyResult> {
       return inTransaction(pool, async (client) => {
         const event = await client.query(
           "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
