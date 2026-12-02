@@ -9,6 +9,41 @@ export type PaymentState =
   | "fulfillment_queued" // the fulfillment order was written in the same transaction as the confirmation
   | "expired"; // the charge expired without a verified payment
 
+export type TransitionError = "not_allowed" | "backwards" | "terminal" | "no_change";
+export type TransitionResult =
+  | { readonly ok: true; readonly value: PaymentState }
+  | { readonly ok: false; readonly reason: TransitionError };
+
+// Every transition the lifecycle admits. Anything else is refused with its reason.
+const NEXT: Readonly<Record<PaymentState, readonly PaymentState[]>> = {
+  pending: ["charge_issued", "charge_uncertain", "expired"],
+  charge_uncertain: ["charge_issued", "paid", "expired"],
+  charge_issued: ["paid", "expired"],
+  paid: ["fulfillment_queued"],
+  fulfillment_queued: [],
+  expired: [],
+};
+
+// How far along the lifecycle each state is. An uncertain charge can still turn out issued,
+// so "charge_issued" ranks after "charge_uncertain". The two terminal states end it.
+const RANK: Readonly<Record<PaymentState, number>> = {
+  pending: 0,
+  charge_uncertain: 1,
+  charge_issued: 2,
+  paid: 3,
+  fulfillment_queued: 4,
+  expired: 4,
+};
+
+/** Moves a payment attempt from one state to the next, refusing any transition the lifecycle does not admit. */
+export function nextPaymentState(from: PaymentState, to: PaymentState): TransitionResult {
+  if (NEXT[from].length === 0) return { ok: false, reason: "terminal" };
+  if (from === to) return { ok: false, reason: "no_change" };
+  if (NEXT[from].includes(to)) return { ok: true, value: to };
+  if (RANK[to] < RANK[from]) return { ok: false, reason: "backwards" };
+  return { ok: false, reason: "not_allowed" };
+}
+
 /** Exhaustiveness guard for closed unions: reaching it at runtime is a bug. */
 export function assertNever(value: never): never {
   throw new Error(`unexpected value: ${String(value)}`);
