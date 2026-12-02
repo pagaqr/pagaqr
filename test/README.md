@@ -36,6 +36,9 @@ Las pruebas viven junto al dueño de cada comportamiento:
 | `test/repo/` | `repo-docker` | Aislamiento de Compose y recorrido en contenedores |
 | `test/repo/` y `tools/tarball-smoke/test/` | `repo-ci-tarball` | Gate por SHA y pruebas de paquetes instalados |
 | `packages/mcp/test/` | `mcp` | Diagnóstico local del servidor MCP |
+| `apps/demo/test/unit/` | `demo-unit` | Dominio de la tienda de demostración, carrito y contraste |
+| `apps/demo/test/types/` | `demo-tipos` | La foto del pedido contra el puerto del SDK |
+| `apps/demo/test/integration/` | `demo-integracion` | Rutas, páginas, fronteras y build de la tienda |
 
 Cada batería tiene una entrada en
 [la configuración de proyectos](setup/vitest-projects.ts) y una fila en la

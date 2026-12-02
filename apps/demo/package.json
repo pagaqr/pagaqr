@@ -7,5 +7,24 @@
   "description": "Demo store that installs pagaqr end to end",
   "engines": {
     "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter pagaqr build && next dev",
+    "build": "pnpm --filter pagaqr build && next build"
+  },
+  "dependencies": {
+    "next": "catalog:",
+    "pagaqr": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "fast-check": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

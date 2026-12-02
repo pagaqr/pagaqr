@@ -22,6 +22,9 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "repo-ci-tarball": "repo-ci-tarball",
   "postgres-integracion": "postgres",
   mcp: "mcp",
+  "demo-unit": "unit",
+  "demo-tipos": "types",
+  "demo-integracion": "integration",
 };
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -207,6 +210,35 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       maxWorkers: workers("mcp"),
       include: ["packages/mcp/test/**/*.test.ts"],
       testTimeout: 30_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "demo-unit",
+      maxWorkers: workers("unit"),
+      include: ["apps/demo/test/unit/**/*.test.ts"],
+    },
+  });
+  projects.push({
+    test: {
+      name: "demo-tipos",
+      maxWorkers: workers("types"),
+      include: ["apps/demo/test/types/**/*.test-d.ts"],
+      typecheck: {
+        enabled: true,
+        only: true,
+        include: ["apps/demo/test/types/**/*.test-d.ts"],
+        tsconfig: "apps/demo/tsconfig.json",
+      },
+    },
+  });
+  projects.push({
+    test: {
+      name: "demo-integracion",
+      maxWorkers: workers("integration"),
+      include: ["apps/demo/test/integration/**/*.test.ts"],
+      testTimeout: 120_000,
+      fileParallelism: false,
     },
   });
   return projects.map((project, index) => ({
