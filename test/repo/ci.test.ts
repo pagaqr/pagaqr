@@ -69,6 +69,24 @@ test("every CI job runs on Ubuntu with the pinned Node and pnpm", () => {
   }
 });
 
+interface Service {
+  image?: string;
+  env?: Record<string, string>;
+  ports?: string[];
+  options?: string;
+}
+
+// Breaks with: dropping the postgres service from the test job.
+test("runs the persistence batteries against a real Postgres", () => {
+  const job = ciJobs()["test"] as Job & { services?: Record<string, Service> };
+  const postgres = job.services?.["postgres"];
+  expect(postgres?.image).toBe("postgres:19.0");
+  expect(postgres?.options ?? "").toMatch(/--health-cmd\s+"[^"]*psql[^"]*SELECT 1/);
+  expect(job.env?.["PAGAQR_TEST_DATABASE_URL"] ?? "").toMatch(
+    /^postgres:\/\/[^@]+@(localhost|127\.0\.0\.1):\d+\/pagaqr_test$/,
+  );
+});
+
 test("the CI test job sets the eficiente profile explicitly", () => {
   expect(ciJobs()["test"]?.env?.["TEST_PROFILE"]).toBe("eficiente");
 });

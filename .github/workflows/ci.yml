@@ -44,6 +44,21 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TEST_PROFILE: eficiente
+      PAGAQR_TEST_DATABASE_URL: postgres://pagaqr:pagaqr-test@localhost:55432/pagaqr_test
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_USER: pagaqr
+          POSTGRES_PASSWORD: pagaqr-test
+          POSTGRES_DB: pagaqr_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "PGPASSWORD=pagaqr-test psql -h 127.0.0.1 -U pagaqr -d pagaqr_test -c 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
