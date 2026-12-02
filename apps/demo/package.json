@@ -9,8 +9,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build"
+    "dev": "pnpm --filter pagaqr build && next dev",
+    "build": "pnpm --filter pagaqr build && next build"
   },
   "dependencies": {
     "next": "catalog:",
@@ -21,7 +21,8 @@
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
     "@types/node": "catalog:",
-    "@types/react": "19.3.3",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
