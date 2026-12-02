@@ -3,8 +3,44 @@
 
 export const PAGAQR_ENTRY = "server";
 
-export { centavosSinValidar, type Centavos } from "./core/money.js";
-export { assertNever, type PaymentState } from "./core/payment.js";
-export type { IncidentReason, PaymentDecision, PendingReason } from "./core/decision.js";
+export {
+  centavos,
+  centavosSinValidar,
+  parseCentavosLiteral,
+  type Centavos,
+  type CentavosIntegerError,
+  type CentavosLiteralError,
+  type CentavosResult,
+} from "./core/money.js";
+export {
+  assertNever,
+  nextPaymentState,
+  type PaymentState,
+  type TransitionError,
+  type TransitionResult,
+} from "./core/payment.js";
+export {
+  decidePayment,
+  type AttemptView,
+  type DecisionAlert,
+  type DecisionInput,
+  type DecisionProfile,
+  type IncidentReason,
+  type OrderView,
+  type PaymentChannel,
+  type PaymentDecision,
+  type PendingReason,
+  type StoreAccount,
+  type TransactionEvidence,
+  type VerifiedNotice,
+} from "./core/decision.js";
+export {
+  validateConfig,
+  type ConfigResult,
+  type ConfigViolation,
+  type ConfigViolationCode,
+  type GatewayProfile,
+  type PagaqrConfig,
+} from "./core/config.js";
 export type * from "./ports/outbound.js";
 export type * from "./ports/inbound.js";
