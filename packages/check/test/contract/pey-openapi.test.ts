@@ -96,3 +96,19 @@ test("validates the six simulated operations against the pinned provider documen
     await mock.close();
   }
 });
+
+test("applies the documented QR expiration rule beyond the transport schema", async () => {
+  const body = '{"amount":1,"expiration":359}';
+  expect(loadPinnedPeyOpenApi().validateRequest("POST", "/codi/qr", body)).toEqual({ ok: true, raw: body });
+  const mock = await startPeyMock();
+  try {
+    const response = await fetch(mock.baseUrl + "/codi/qr", {
+      method: "POST",
+      headers: { authorization: "Bearer " + mock.apiKey, "content-type": "application/json" },
+      body,
+    });
+    expect(response.status).toBe(400);
+  } finally {
+    await mock.close();
+  }
+});

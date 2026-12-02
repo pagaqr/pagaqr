@@ -11,13 +11,16 @@ export interface CaseResult {
   code: number | null;
   status: CaseStatus;
   assertion: string;
+  executedTests: number;
   command?: readonly string[];
 }
 export type CaseRunner = (root: string, test: RiskControl["test"]) => Promise<CaseResult>;
 
 const require = createRequire(import.meta.url);
 
-function empty(status: CaseStatus, code: number | null = null): CaseResult {
+type CaseOutcome = Omit<CaseResult, "executedTests">;
+
+function empty(status: CaseStatus, code: number | null = null): CaseOutcome {
   return { code, status, assertion: "" };
 }
 
@@ -29,12 +32,12 @@ function samePath(a: string, b: string): boolean {
   return normalize(a) === normalize(b);
 }
 
-export function classifyReport(
+function classifyOutcome(
   data: unknown,
   testFile: string,
   testName: string,
   code: number | null,
-): CaseResult {
+): CaseOutcome {
   const report = jsonObject(data, "test report");
   if (!Array.isArray(report["testResults"])) return empty("setup", code);
   const named: Record<string, unknown>[] = [];
@@ -60,6 +63,28 @@ export function classifyReport(
     .flatMap((message) => (typeof message === "string" ? message.split(/\r?\n/) : []))
     .find((line) => /\bAssertionError:/.test(line));
   return assertion ? { code, status: "assertion", assertion } : empty("unrelated", code);
+}
+
+export function classifyReport(
+  data: unknown,
+  testFile: string,
+  testName: string,
+  code: number | null,
+): CaseResult {
+  const outcome = classifyOutcome(data, testFile, testName, code);
+  const { testResults } = jsonObject(data, "test report");
+  let executedTests = 0;
+  if (Array.isArray(testResults)) {
+    for (const file of testResults) {
+      const { assertionResults } = jsonObject(file, "file result");
+      if (!Array.isArray(assertionResults)) continue;
+      for (const assertion of assertionResults) {
+        const { status } = jsonObject(assertion, "assertion result");
+        if (status === "passed" || status === "failed") executedTests++;
+      }
+    }
+  }
+  return { ...outcome, executedTests };
 }
 
 export function createVitestRunner(env: NodeJS.ProcessEnv = process.env): CaseRunner {
@@ -92,15 +117,15 @@ export function createVitestRunner(env: NodeJS.ProcessEnv = process.env): CaseRu
       child.once("error", () => done(null));
       child.once("close", done);
     }).finally(() => clearTimeout(timer));
-    if (timedOut) return { ...empty("timeout", code), command };
-    if (code === null || !existsSync(output)) return { ...empty("setup", code), command };
+    if (timedOut) return { ...empty("timeout", code), command, executedTests: 0 };
+    if (code === null || !existsSync(output)) return { ...empty("setup", code), command, executedTests: 0 };
     try {
       return {
         ...classifyReport(JSON.parse(readFileSync(output, "utf8")), testFile, test.name, code),
         command,
       };
     } catch {
-      return { ...empty("setup", code), command };
+      return { ...empty("setup", code), command, executedTests: 0 };
     }
   };
 }

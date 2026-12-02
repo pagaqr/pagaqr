@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { CheckDiagnostic } from "./files.js";
 
 const TEST_APIS = new Set(["test", "it", "describe", "suite"]);
 const DISABLED = new Set(["skip", "only", "todo", "fails", "skipIf", "runIf"]);
@@ -59,7 +60,9 @@ export function assertTestsEnabled(file: string, source: string): void {
         const name = member(node);
         if (name === undefined || DISABLED.has(name)) {
           const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree));
-          throw new Error(`Disabled or dynamic test modifier ${name ?? "[dynamic]"} in ${file}:${line + 1}`);
+          const modifier = name ?? "[dynamic]";
+          const location = `${file}:${line + 1}`;
+          throw new CheckDiagnostic(`Disabled or dynamic test modifier ${modifier} in ${location}`);
         }
       }
     }
@@ -67,5 +70,5 @@ export function assertTestsEnabled(file: string, source: string): void {
     ts.forEachChild(node, visit);
   }
   visit(tree);
-  if (calls === 0) throw new Error(`No executable test declarations in ${file}`);
+  if (calls === 0) throw new CheckDiagnostic(`No executable test declarations in ${file}`);
 }

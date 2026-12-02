@@ -1,8 +1,25 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { isUtf8 } from "node:buffer";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { CheckManifest, RiskControl } from "../manifest/index.js";
-import { jsonObject, nonemptyString, nonemptyStringArray, readCheckFile, sha256 } from "../manifest/files.js";
+import {
+  CheckDiagnostic,
+  jsonObject,
+  nonemptyString,
+  nonemptyStringArray,
+  parseCheckJson,
+  readCheckFile,
+  sha256,
+} from "../manifest/files.js";
 import type { CaseResult, CaseRunner } from "../manifest/runner.js";
 
 interface Edit {
@@ -28,44 +45,69 @@ export interface MutationResult {
 }
 
 const active = new Set<string>();
+const CHECK_PATHS = new Set([
+  "node_modules",
+  ".pagaqr-mutation-status.json",
+  ".pagaqr-mutation-evidence.json",
+]);
+
+function listFixturePaths(directory: string, prefix = ""): string[] {
+  const root = prefix === "";
+  const paths: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (root && CHECK_PATHS.has(entry.name)) continue;
+    const name = prefix + entry.name;
+    paths.push(name);
+    if (entry.isDirectory()) paths.push(...listFixturePaths(join(directory, entry.name), name + "/"));
+  }
+  return paths.sort();
+}
 
 function parseEdits(value: unknown): Edit[] {
-  if (!Array.isArray(value) || value.length === 0) throw new Error("Mutation must contain at least one edit");
+  if (!Array.isArray(value) || value.length === 0)
+    throw new CheckDiagnostic("Mutation must contain at least one edit");
   const edits = value.map((item) => {
     const row = jsonObject(item, "edit");
     const path = nonemptyString(row["path"], "edit path");
     const before = nonemptyString(row["before"], "original fragment");
     const after = row["after"];
-    if (typeof after !== "string" || before === after) throw new Error(`Invalid replacement for ${path}`);
+    if (typeof after !== "string" || before === after)
+      throw new CheckDiagnostic("Invalid replacement in mutation edit");
     return { path, before, after };
   });
-  if (new Set(edits.map(({ path }) => path)).size !== edits.length) throw new Error("Duplicate edited file");
+  if (new Set(edits.map(({ path }) => path)).size !== edits.length)
+    throw new CheckDiagnostic("Duplicate edited file");
   return edits;
 }
 
 function prepareCopy(manifest: CheckManifest, risk: RiskControl) {
   const { bytes: definition } = readCheckFile(manifest.root, risk.mutant.path);
-  if (sha256(definition) !== risk.mutant.sha256) throw new Error("Mutation SHA-256 changed before execution");
-  const plan = jsonObject(JSON.parse(definition.toString("utf8")), "mutation");
+  if (sha256(definition) !== risk.mutant.sha256)
+    throw new CheckDiagnostic("Mutation SHA-256 changed before execution");
+  const plan = parseCheckJson(definition, risk.mutant.path);
   const paths = nonemptyStringArray(plan["files"], "copied files");
-  if (!paths.includes(risk.test.path)) throw new Error("Mutation fixture must include the declared test");
+  if (!paths.includes(risk.test.path))
+    throw new CheckDiagnostic("Mutation fixture must include the declared test");
   const originals = new Map<string, Buffer>();
   for (const path of paths) {
     if (/(?:^|\/)(?:node_modules|\.git|\.env)(?:[./]|$)/.test(path))
-      throw new Error(`Forbidden fixture path ${path}`);
+      throw new CheckDiagnostic("Forbidden fixture path in copied files");
     originals.set(path, readCheckFile(manifest.root, path).bytes);
   }
   const testBytes = originals.get(risk.test.path);
   if (!testBytes || sha256(testBytes) !== risk.test.sha256)
-    throw new Error("Test bytes changed before execution");
+    throw new CheckDiagnostic("Test bytes changed before execution");
   const edits = parseEdits(plan["edits"]);
   const updates = new Map<string, Buffer>();
   for (const { path, before, after } of edits) {
     const bytes = originals.get(path);
     if (!bytes || path === risk.test.path)
-      throw new Error(`Mutation is outside the declared source: ${path}`);
-    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    if (text.split(before).length !== 2) throw new Error(`Mutation anchor must occur exactly once: ${path}`);
+      throw new CheckDiagnostic("Mutation is outside the declared source");
+    if (!isUtf8(bytes)) throw new CheckDiagnostic(`Invalid UTF-8 in mutation source: ${path}`);
+    const text = bytes.toString("utf8");
+    if (text.split(before).length !== 2) {
+      throw new CheckDiagnostic(`Mutation anchor must occur exactly once: ${path}`);
+    }
     updates.set(path, Buffer.from(text.replace(before, () => after)));
   }
   const copy = mkdtempSync(join(tmpdir(), "pagaqr-mutation-"));
@@ -74,9 +116,10 @@ function prepareCopy(manifest: CheckManifest, risk: RiskControl) {
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, bytes);
   }
+  const initialPaths = listFixturePaths(copy);
   const dependencies = realpathSync(join(manifest.root, "node_modules"));
   symlinkSync(dependencies, join(copy, "node_modules"), process.platform === "win32" ? "junction" : "dir");
-  return { copy, originals, updates, edits };
+  return { copy, originals, updates, edits, initialPaths };
 }
 
 export async function mutateControl(
@@ -84,10 +127,10 @@ export async function mutateControl(
   risk: RiskControl,
   runCase: CaseRunner,
 ): Promise<MutationResult> {
-  if (active.has(manifest.root)) throw new Error("A mutation is already running for this root");
+  if (active.has(manifest.root)) throw new CheckDiagnostic("A mutation is already running for this root");
   active.add(manifest.root);
   try {
-    const { copy, originals, updates, edits } = prepareCopy(manifest, risk);
+    const { copy, originals, updates, edits, initialPaths } = prepareCopy(manifest, risk);
     const journal = join(copy, ".pagaqr-mutation-status.json");
     const control = await runCase(copy, risk.test);
     if (control.status !== "passed" || control.code !== 0) {
@@ -100,7 +143,7 @@ export async function mutateControl(
       for (const [path, bytes] of updates) writeFileSync(readCheckFile(copy, path).path, bytes);
       mutated = await runCase(copy, risk.test);
     } catch {
-      mutated = { code: null, status: "setup", assertion: "" };
+      mutated = { code: null, status: "setup", assertion: "", executedTests: 0 };
     } finally {
       for (const [path, bytes] of originals) writeFileSync(readCheckFile(copy, path).path, bytes);
       hashes = [...originals].map(([path, original]) => ({
@@ -110,7 +153,9 @@ export async function mutateControl(
       }));
     }
     if (hashes.some(({ before, restored }) => before !== restored))
-      throw new Error("Mutation fixture restoration failed");
+      throw new CheckDiagnostic("Mutation fixture restoration failed");
+    if (JSON.stringify(listFixturePaths(copy)) !== JSON.stringify(initialPaths))
+      throw new CheckDiagnostic("Mutation fixture paths changed during execution");
     writeFileSync(journal, JSON.stringify({ state: "restored", hashes }));
     const status =
       mutated.code === 0 && mutated.status === "passed"

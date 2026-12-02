@@ -1,8 +1,11 @@
 import { realpathSync } from "node:fs";
 import {
+  assertArtifactPath,
+  CheckDiagnostic,
   jsonObject,
   nonemptyString,
   nonemptyStringArray,
+  parseCheckJson,
   readCheckFile,
   readCheckJson,
   sha256,
@@ -26,6 +29,38 @@ export interface CheckManifest {
   version: 1;
   sha256: string;
   controls: RiskControl[];
+  pendingControls: PendingControl[];
+}
+
+interface PendingControl {
+  id: string;
+  owner: string;
+  phase: number;
+}
+
+const CONTROL_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
+
+function parsePending(value: unknown, required: ReadonlySet<string>): PendingControl[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new CheckDiagnostic("Invalid pending controls inventory");
+  const ids = new Set(required);
+  return value.map((row) => {
+    const { id, owner, phase } = jsonObject(row, "pending control");
+    if (
+      typeof id !== "string" ||
+      !CONTROL_ID.test(id) ||
+      ids.has(id) ||
+      typeof owner !== "string" ||
+      !owner.trim() ||
+      typeof phase !== "number" ||
+      !Number.isSafeInteger(phase) ||
+      phase < 1
+    ) {
+      throw new CheckDiagnostic("Pending controls require a unique id, owner and positive phase");
+    }
+    ids.add(id);
+    return { id, owner, phase };
+  });
 }
 
 function readArtifact(
@@ -35,23 +70,30 @@ function readArtifact(
 ): ArtifactRef & { bytes: Buffer } {
   const path = nonemptyString(entry["path"], `${label} path`);
   const expected = nonemptyString(entry["sha256"], `${label} SHA-256`);
-  if (!/^[a-f0-9]{64}$/i.test(expected)) throw new Error(`Invalid SHA-256 for ${path}`);
+  if (!/^[a-f0-9]{64}$/i.test(expected)) throw new CheckDiagnostic(`Invalid SHA-256 for ${label}`);
   const { bytes } = readCheckFile(root, path);
-  if (sha256(bytes) !== expected.toLowerCase()) throw new Error(`SHA-256 mismatch for ${path}`);
+  if (sha256(bytes) !== expected.toLowerCase()) {
+    throw new CheckDiagnostic(`SHA-256 mismatch for ${path}`);
+  }
   return { path, sha256: expected.toLowerCase(), bytes };
 }
 
 function parseControl(root: string, entry: unknown): RiskControl {
   const control = jsonObject(entry, "control");
   const id = nonemptyString(control["id"], "control id");
-  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(id)) throw new Error(`Invalid control id: ${id}`);
-  const references = nonemptyStringArray(control["references"], `${id} reference`);
+  if (!CONTROL_ID.test(id)) throw new CheckDiagnostic("Invalid control id");
+  let references: string[];
+  try {
+    references = nonemptyStringArray(control["references"], `${id} reference`);
+  } catch {
+    throw new CheckDiagnostic(`Invalid ASVS or CWE reference for ${id}`);
+  }
   if (
     references.some(
       (ref) => !/^(CWE-[1-9][0-9]*|ASVS:v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\.[0-9]+\.[0-9]+)$/.test(ref),
     )
   ) {
-    throw new Error(`Invalid ASVS or CWE reference for ${id}`);
+    throw new CheckDiagnostic(`Invalid ASVS or CWE reference for ${id}`);
   }
   const test = jsonObject(control["test"], `${id} test`);
   const testFile = readArtifact(root, test, `${id} test`);
@@ -72,33 +114,41 @@ function parseControl(root: string, entry: unknown): RiskControl {
 export function loadManifest(root: string): CheckManifest {
   const canonicalRoot = realpathSync(root);
   const { bytes: manifestBytes } = readCheckFile(canonicalRoot, "pagaqr.check.json");
-  const manifest = jsonObject(JSON.parse(manifestBytes.toString("utf8")), "manifest");
+  const manifest = parseCheckJson(manifestBytes, "pagaqr.check.json");
   const inventory = readCheckJson(canonicalRoot, "pagaqr.inventory.json");
   if (
     manifest["version"] !== 1 ||
     !Array.isArray(manifest["controls"]) ||
     manifest["controls"].length === 0
   ) {
-    throw new Error("A version 1 manifest with at least one control is required");
+    throw new CheckDiagnostic("A version 1 manifest with at least one control is required");
   }
   const expected = new Set(nonemptyStringArray(inventory["requiredControls"], "required controls"));
+  const pendingControls = parsePending(inventory["pendingControls"], expected);
   const expectedArtifacts = new Set(nonemptyStringArray(inventory["artifacts"], "artifacts"));
+  for (const path of expectedArtifacts) assertArtifactPath(path);
   const controls = manifest["controls"].map((entry) => parseControl(canonicalRoot, entry));
   const received = new Set<string>();
   const artifacts = new Set<string>();
   for (const control of controls) {
     if (received.has(control.id) || !expected.has(control.id))
-      throw new Error(`Unexpected or duplicate control ${control.id}`);
+      throw new CheckDiagnostic(`Unexpected or duplicate control ${control.id}`);
     received.add(control.id);
     artifacts.add(control.test.path);
     artifacts.add(control.mutant.path);
   }
   for (const id of expected) {
-    if (!received.has(id)) throw new Error(`Expected control ${id} has no executable test`);
+    if (!received.has(id)) {
+      throw new CheckDiagnostic(
+        CONTROL_ID.test(id)
+          ? `Expected control ${id} has no executable test`
+          : "Invalid inventory control id",
+      );
+    }
   }
   const mismatch =
     [...expectedArtifacts].find((path) => !artifacts.has(path)) ??
     [...artifacts].find((path) => !expectedArtifacts.has(path));
-  if (mismatch) throw new Error(`Unexpected or orphaned artifact ${mismatch}`);
-  return { root: canonicalRoot, version: 1, sha256: sha256(manifestBytes), controls };
+  if (mismatch) throw new CheckDiagnostic(`Unexpected or orphaned artifact ${mismatch}`);
+  return { root: canonicalRoot, version: 1, sha256: sha256(manifestBytes), controls, pendingControls };
 }

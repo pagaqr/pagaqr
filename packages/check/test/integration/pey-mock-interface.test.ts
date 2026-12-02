@@ -1,9 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import { expect, test } from "vitest";
-
-const packageDir = fileURLToPath(new URL("../..", import.meta.url));
+import { buildCheck } from "../support/check-build.js";
 
 test("isolates transactions between mock instances", async () => {
   const { startPeyMock } = await import("../../src/pey-mock/index.js");
@@ -35,23 +32,17 @@ test("closes twice and refuses an unapproved receiver", async () => {
   await expect(startPeyMock({ webhookUrl: "https://example.invalid/hook" })).rejects.toThrow(/receiver/i);
   const mock = await startPeyMock();
   expect(new URL(mock.baseUrl).hostname).toBe("127.0.0.1");
+  expect(Number(new URL(mock.baseUrl).port)).toBeGreaterThan(0);
   expect(mock.webhookSecret).toMatch(/^whsec_/);
+  const waiting = expect(mock.waitForRequest("GET", "/never")).rejects.toThrow(/closed/);
   await mock.close();
+  await waiting;
   await mock.close();
   await expect(fetch(mock.baseUrl)).rejects.toThrow();
 });
 
 test("builds the public import and hides internal modules", () => {
-  const require = createRequire(import.meta.url);
-  const compiled = spawnSync(
-    process.execPath,
-    [require.resolve("typescript/bin/tsc"), "-p", "tsconfig.build.json"],
-    {
-      cwd: packageDir,
-      encoding: "utf8",
-    },
-  );
-  expect(compiled.status, compiled.error?.message ?? compiled.stdout + compiled.stderr).toBe(0);
+  const packageDir = buildCheck();
   const consumer = spawnSync(
     process.execPath,
     [
@@ -70,4 +61,43 @@ test("builds the public import and hides internal modules", () => {
   );
   expect(consumer.status, consumer.error?.message ?? consumer.stderr).toBe(0);
   expect(consumer.stdout.trim().split(/\r?\n/)).toEqual(["0.1.0", "ERR_PACKAGE_PATH_NOT_EXPORTED"]);
+}, 15_000);
+
+test("keeps account registration local and enforces the explicit receiver policy", async () => {
+  const { startPeyMock } = await import("../../src/pey-mock/index.js");
+  const receiver = "http://127.0.0.1:12345/webhooks";
+  const policy = (target: URL) => target.href === receiver;
+  await expect(
+    startPeyMock({ webhookUrl: receiver + "/other", allowWebhookReceiver: policy }),
+  ).rejects.toThrow(/receiver/i);
+  await expect(
+    startPeyMock({
+      webhookUrl: "http://user:synthetic@127.0.0.1/receiver",
+      allowWebhookReceiver: () => true,
+    }),
+  ).rejects.toThrow(/receiver/i);
+  const mock = await startPeyMock({
+    webhookUrl: receiver,
+    allowWebhookReceiver: policy,
+    clock: () => 1_800_000_000_000,
+  });
+  const other = await startPeyMock();
+  try {
+    expect(mock.apiKeyId).toMatch(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
+    expect(mock.bankAccountId).toMatch(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
+    expect(typeof mock.apiKey).toBe("string");
+    const id = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+    mock.prepareAccount(id);
+    const path = "/bank-account/" + id;
+    const headers = { authorization: "Bearer " + mock.apiKey };
+    expect(await (await fetch(mock.baseUrl + path, { headers })).json()).toMatchObject({
+      id,
+      codiStatus: "ACTIVE",
+    });
+    expect((await fetch(other.baseUrl + path, { headers })).status).toBe(404);
+    await expect(other.deliverWebhook("absent")).rejects.toThrow(/receiver is not configured/);
+  } finally {
+    await mock.close();
+    await other.close();
+  }
 });

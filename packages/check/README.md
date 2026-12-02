@@ -28,6 +28,10 @@ Cada control incluye los siguientes campos.
 | `test` | `path`, `sha256` y `name`, con el título completo del caso que Vitest reporta |
 | `mutant` | `path` y `sha256` de la definición JSON de la mutación |
 
+El inventario también admite `pendingControls`. Cada registro tiene un `id`
+único, un `owner` y una `phase` entera positiva. Check informa estos controles
+como pendientes y los excluye del total de controles verificados.
+
 Los paths son relativos a la raíz y usan `/`. Cada definición de mutación
 declara los `files` que necesita la copia y los `edits` que van a cambiar. Cada
 edición nombra el `path`, un fragmento `before` que debe aparecer exactamente
@@ -37,9 +41,12 @@ dependencias instaladas se reutilizan por enlace y se tratan como solo lectura.
 
 El contrapeso ejecuta el caso esperado antes de mutar. Un fallo ajeno, un
 timeout, una prueba no recogida o un error del runner se informa por separado.
-El reporte marca el resultado y su referencia normativa como «mapeado a».
-La evidencia detallada y las huellas restauradas quedan en la copia de la
-corrida. Usa fixtures sintéticas y conserva ese informe en un lugar privado.
+El reporte nombra el archivo y el caso de prueba. En texto identifica la
+referencia normativa con «mapeado a». En JSON, `executedTests` dice cuántos
+casos corrieron, y el campo `error` identifica los diagnósticos de Check sin
+exponer mensajes de errores inesperados. La evidencia detallada queda en la
+copia de la corrida después de comprobar las huellas y el inventario de rutas.
+Usa fixtures sintéticas y conserva ese informe en un lugar privado.
 
 ## Simulador de pey
 
