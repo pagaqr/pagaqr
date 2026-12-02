@@ -1,0 +1,262 @@
+import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
+import { expect, test, vi } from "vitest";
+import * as sdk from "../../src/index.js";
+import { createPeyGateway } from "../../src/adapters/pey/index.js";
+
+const APPROVED = "002180000118359710";
+const DIFFERENT = "012345678901234568";
+const TEST_CLABE = "646180000000000012";
+const API_KEY = "fixture-api-key-startup";
+const CURRENT = "whsec_" + Buffer.alloc(24, 21).toString("base64");
+const PREVIOUS = "whsec_" + Buffer.alloc(24, 22).toString("base64");
+const TEST_SECRET = "whsec_" + Buffer.alloc(24, 23).toString("base64");
+
+const profile: sdk.GatewayProfile = {
+  officialBaseUrl: "https://api.gateway.example",
+  payableTypeByChannel: { qr: "CODI_QR", push: "CODI_PUSH" },
+  testClabes: [TEST_CLABE],
+  testWebhookSecrets: [TEST_SECRET],
+};
+
+const production = {
+  environment: "production",
+  gatewayBaseUrl: profile.officialBaseUrl,
+  bankAccountId: "approved-account",
+  clabe: APPROVED,
+  approvedClabe: APPROVED,
+  webhookSecrets: [CURRENT, PREVIOUS],
+  pushExpirationSeconds: 360,
+  qrExpirationSeconds: 600,
+} as const;
+
+function input(options: Partial<sdk.StartupValidationInput> = {}): sdk.StartupValidationInput {
+  return {
+    config: production,
+    profile,
+    apiKey: API_KEY,
+    env: {},
+    runtime: { nodeVersion: "26.14.0" },
+    getBankAccount: () => Promise.resolve({ active: true, clabe: APPROVED }),
+    ...options,
+  };
+}
+
+function validate(options: Partial<sdk.StartupValidationInput> = {}) {
+  expect(typeof sdk.validateStartup).toBe("function");
+  return sdk.validateStartup(input(options));
+}
+
+async function withMock(check: (mock: PeyMock, options: sdk.StartupValidationInput) => Promise<void>) {
+  const mock = await startPeyMock();
+  try {
+    const gateway = createPeyGateway({
+      baseUrl: mock.baseUrl,
+      apiKey: mock.apiKey,
+      bankAccountId: mock.bankAccountId,
+    });
+    const config = {
+      ...production,
+      environment: "test",
+      gatewayBaseUrl: mock.baseUrl,
+      bankAccountId: mock.bankAccountId,
+      webhookSecrets: [mock.webhookSecret],
+    };
+    await check(
+      mock,
+      input({ config, apiKey: mock.apiKey, getBankAccount: (id) => gateway.getBankAccount(id) }),
+    );
+  } finally {
+    await mock.close();
+  }
+}
+
+test("returns local and authenticated account violations at the startup boundary", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  await expect(
+    validate({
+      config: { ...production, pushExpirationSeconds: 359 },
+      env: { NEXT_PUBLIC_LOCALE: API_KEY },
+      runtime: { edgeRuntime: "edge" },
+      getBankAccount,
+    }),
+  ).resolves.toEqual([
+    { code: "expiration_too_short" },
+    { code: "public_secret" },
+    { code: "unsupported_runtime" },
+  ]);
+  expect(getBankAccount).not.toHaveBeenCalled();
+  await withMock(async (mock, options) => {
+    mock.prepareAccount(mock.bankAccountId, { clabe: DIFFERENT, codiStatus: "PENDING" });
+    await expect(validate(options)).resolves.toEqual([
+      { code: "bank_account_inactive" },
+      { code: "bank_account_clabe_mismatch" },
+    ]);
+    expect(mock.requests()).toEqual([{ method: "GET", path: "/bank-account/" + mock.bankAccountId }]);
+  });
+});
+
+const configCases = {
+  unknown_key: { skipSignature: true },
+  invalid_environment: { environment: "preview" },
+  no_webhook_secret: { webhookSecrets: [] },
+  invalid_webhook_secret: { webhookSecrets: ["malformed"] },
+  test_secret_in_production: { webhookSecrets: [CURRENT, TEST_SECRET] },
+  unofficial_gateway_url: { gatewayBaseUrl: "https://untrusted.example.test" },
+  missing_bank_account: { bankAccountId: "" },
+  invalid_clabe: { clabe: "002180000118359711" },
+  clabe_not_approved: { clabe: DIFFERENT },
+  test_clabe_in_production: { clabe: TEST_CLABE },
+  expiration_too_short: { pushExpirationSeconds: 359 },
+} satisfies Record<sdk.ConfigViolationCode, Record<string, unknown>>;
+
+test.each(Object.entries(configCases))("preserves the config violation %s", async (code, change) => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  await expect(validate({ config: { ...production, ...change }, getBankAccount })).resolves.toEqual([
+    { code },
+  ]);
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("reports all independent local violations before requesting the account", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  await expect(
+    validate({
+      config: {
+        ...production,
+        [API_KEY]: true,
+        bankAccountId: "",
+        gatewayBaseUrl: "https://wrong.example.test",
+        pushExpirationSeconds: 359,
+        qrExpirationSeconds: 0,
+      },
+      env: { NEXT_PUBLIC_WRAPPED: `Bearer ${API_KEY}`, NEXT_PUBLIC_PEY_SECRET: undefined },
+      runtime: { edgeRuntime: null, nodeVersion: "26.14.0" },
+      getBankAccount,
+    }),
+  ).resolves.toEqual([
+    { code: "unknown_key" },
+    { code: "unofficial_gateway_url" },
+    { code: "missing_bank_account" },
+    { code: "expiration_too_short" },
+    { code: "expiration_too_short" },
+    { code: "public_secret" },
+    { code: "public_secret" },
+    { code: "unsupported_runtime" },
+  ]);
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("detects configured credentials even when wrapped in public values", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  for (const exposed of [API_KEY, CURRENT, PREVIOUS, `Bearer ${API_KEY}`, `x=${PREVIOUS}`]) {
+    await expect(validate({ env: { NEXT_PUBLIC_ARBITRARY: exposed }, getBankAccount })).resolves.toEqual([
+      { code: "public_secret" },
+    ]);
+  }
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("detects public provider key and secret variable names independently of their value", async () => {
+  for (const name of [
+    "NEXT_PUBLIC_PEY_API_KEY",
+    "NEXT_PUBLIC_KEY_FOR_PEY",
+    "NEXT_PUBLIC_PEY_WH_SECRET",
+    "next_public_pey_key",
+  ]) {
+    await expect(validate({ env: { [name]: "placeholder" } })).resolves.toEqual([{ code: "public_secret" }]);
+  }
+});
+
+test("allows private secrets and non-sensitive public variables", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  await expect(
+    validate({
+      env: {
+        PEY_KEY: API_KEY,
+        PEY_WEBHOOK_SECRET: CURRENT,
+        NEXT_PUBLIC_PEY_TITLE: "store",
+        NEXT_PUBLIC_MAP_KEY: "public map",
+        NEXT_PUBLIC_LABEL: undefined,
+      },
+      getBankAccount,
+    }),
+  ).resolves.toEqual([]);
+  expect(getBankAccount).toHaveBeenCalledExactlyOnceWith(production.bankAccountId);
+});
+
+test("rejects Edge even when Node version metadata is present", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  for (const runtime of [
+    { edgeRuntime: "edge", nodeVersion: "26.14.0" },
+    { edgeRuntime: "" },
+    { nodeVersion: " " },
+    {},
+  ]) {
+    await expect(validate({ runtime, getBankAccount })).resolves.toEqual([{ code: "unsupported_runtime" }]);
+  }
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("requires an explicit approved CLABE in test too", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  for (const approvedClabe of [undefined, "not-a-clabe", 1800]) {
+    await expect(
+      validate({ config: { ...production, environment: "test", approvedClabe }, getBankAccount }),
+    ).resolves.toEqual([{ code: "clabe_not_approved" }]);
+  }
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("accepts an active approved account from the authenticated endpoint", async () => {
+  await withMock(async (mock, options) => {
+    mock.prepareAccount(mock.bankAccountId, { clabe: APPROVED, codiStatus: "ACTIVE" });
+    await expect(validate(options)).resolves.toEqual([]);
+    expect(mock.requests()).toEqual([{ method: "GET", path: "/bank-account/" + mock.bankAccountId }]);
+  });
+});
+
+test("refuses an inactive account from the simulator", async () => {
+  await withMock(async (mock, options) => {
+    for (const codiStatus of ["PENDING", "PROCESSING", "ERROR"] as const) {
+      mock.prepareAccount(mock.bankAccountId, { clabe: APPROVED, codiStatus });
+      await expect(validate(options)).resolves.toEqual([{ code: "bank_account_inactive" }]);
+    }
+  });
+});
+
+test("refuses to start with an unexpected CLABE", async () => {
+  await withMock(async (mock, options) => {
+    mock.prepareAccount(mock.bankAccountId, { clabe: DIFFERENT, codiStatus: "ACTIVE" });
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_clabe_mismatch" }]);
+    expect(mock.requests()).toEqual([{ method: "GET", path: "/bank-account/" + mock.bankAccountId }]);
+  });
+});
+
+test("reports both account violations when the simulator returns them together", async () => {
+  await withMock(async (mock, options) => {
+    mock.prepareAccount(mock.bankAccountId, { clabe: DIFFERENT, codiStatus: "PENDING" });
+    await expect(validate(options)).resolves.toEqual([
+      { code: "bank_account_inactive" },
+      { code: "bank_account_clabe_mismatch" },
+    ]);
+  });
+});
+
+test("reports an unavailable account without exposing the response or exception", async () => {
+  await withMock(async (mock, options) => {
+    const path = "/bank-account/" + mock.bankAccountId;
+    mock.script("GET", path, [
+      { kind: "respond", status: 404 },
+      { kind: "respond", status: 500 },
+      { kind: "raw-response", status: 200, body: JSON.stringify({ codiStatus: "ACTIVE", raw: API_KEY }) },
+    ]);
+    for (let call = 0; call < 3; call++) {
+      await expect(validate(options)).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+    }
+  });
+  await expect(
+    validate({
+      getBankAccount: () => Promise.reject(new Error(API_KEY)),
+    }),
+  ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+});
