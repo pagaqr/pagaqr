@@ -10,6 +10,7 @@ test("keeps the webhook identifier when retrying delivery", async () => {
   const attempts: {
     id: string | string[] | undefined;
     timestamp: string | string[] | undefined;
+    signature: string | string[] | undefined;
     body: string;
   }[] = [];
   const receiver = createServer((req, res) => {
@@ -19,7 +20,12 @@ test("keeps the webhook identifier when retrying delivery", async () => {
       body += part;
     });
     req.on("end", () => {
-      attempts.push({ id: req.headers["webhook-id"], timestamp: req.headers["webhook-timestamp"], body });
+      attempts.push({
+        id: req.headers["webhook-id"],
+        timestamp: req.headers["webhook-timestamp"],
+        signature: req.headers["webhook-signature"],
+        body,
+      });
       res.writeHead(attempts.length === 1 ? 503 : 204).end();
     });
   });
@@ -34,16 +40,33 @@ test("keeps the webhook identifier when retrying delivery", async () => {
     });
     const { id } = (await response.json()) as { id: string };
     const { transactionId } = mock.pay(id);
+    const envelope = await mock.prepareWebhook(transactionId);
+    expect(attempts).toHaveLength(0);
     expect((await mock.deliverWebhook(transactionId)).status).toBe(503);
+    expect(attempts[0]).toMatchObject({
+      body: envelope.body,
+      signature: envelope.headers["webhook-signature"],
+    });
+    expect(
+      await (
+        await fetch(`${mock.baseUrl}/transaction/${transactionId}`, {
+          headers: { authorization: `Bearer ${mock.apiKey}` },
+        })
+      ).json(),
+    ).toMatchObject({ status: "PAID" });
     clock += 2000;
     expect((await mock.deliverWebhook(transactionId)).status).toBe(204);
     const [initial, retry] = attempts;
     expect(initial?.id).toBeDefined();
     expect(retry?.id).toBe(initial?.id);
     expect(retry?.timestamp).not.toBe(initial?.timestamp);
+    expect(retry?.signature).not.toBe(initial?.signature);
     expect(retry?.body).toBe(initial?.body);
     const another = await mock.prepareWebhook(mock.pay(id).transactionId);
     expect(another.headers["webhook-id"]).not.toBe(initial?.id);
+    expect(JSON.parse(another.body)).toMatchObject({ codiQrId: id });
+    expect(JSON.parse(another.body)).not.toHaveProperty("transactionId", transactionId);
+    expect(attempts).toHaveLength(2);
     expect(another.body).toContain('"amount":150.00');
     expect(() =>
       new Webhook(mock.webhookSecret).verify(another.body, another.headers, { jsonParse: false }),
@@ -90,5 +113,31 @@ test("matches the independent byte vector and enforces the replay window", () =>
     ).toThrow();
   } finally {
     vi.useRealTimers();
+  }
+});
+
+test("signs the synthetic push payload with its own event type", async () => {
+  const mock = await startPeyMock({ clock: () => Date.now() });
+  try {
+    const response = await fetch(mock.baseUrl + "/codi/pn", {
+      method: "POST",
+      headers: { authorization: "Bearer " + mock.apiKey },
+      body: '{"amount":0.07,"phoneNumber":"5511110000"}',
+    });
+    const { transactionId } = (await response.json()) as { transactionId: string };
+    mock.pay(transactionId);
+    const envelope = await mock.prepareWebhook(transactionId);
+    expect(envelope.headers["webhook-id"]).toBeTruthy();
+    expect(envelope.headers["webhook-timestamp"]).toMatch(/^\d+$/);
+    expect(envelope.headers["webhook-signature"]).toMatch(/^v1,/);
+    expect(envelope.body).toContain('"amount":0.07');
+    expect(new Webhook(mock.webhookSecret).verify(envelope.body, envelope.headers)).toMatchObject({
+      type: "codi.pn.payment_received",
+      transactionId,
+      bankAccountId: mock.bankAccountId,
+    });
+    expect(JSON.parse(envelope.body)).not.toHaveProperty("codiQrId");
+  } finally {
+    await mock.close();
   }
 });
