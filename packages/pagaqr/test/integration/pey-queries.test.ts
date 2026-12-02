@@ -51,9 +51,16 @@ test("never turns a failed or malformed query into evidence", async () => {
   mock.script("GET", "/transaction/tx-x", [
     { kind: "respond", status: 500 },
     { kind: "raw-response", status: 200, body: "{ broken" },
+    {
+      kind: "raw-response",
+      status: 200,
+      body: '{"id":"tx-x","status":"PENDING","paymentMethod":"CODI","payableType":"API_CODI_QR","currency":"MXN","amount":150.00}',
+    },
   ]);
   await expect(gateway.getTransaction("tx-x")).resolves.toBeUndefined();
   await expect(gateway.getTransaction("tx-x")).resolves.toBeUndefined();
+  // A transaction that never carried a concept has no reference, not an empty one.
+  expect(await gateway.getTransaction("tx-x")).not.toHaveProperty("reference");
 });
 
 test("reports the transaction id the body carries, not the one requested", async () => {
@@ -150,4 +157,26 @@ test("never turns a malformed listing or account into evidence", async () => {
     { kind: "raw-response", status: 200, body: "{}" },
   ]);
   expect(await gateway.getBankAccount(mock.bankAccountId)).toBeUndefined();
+});
+
+test("gives no evidence when the query never answers", async () => {
+  // A server that holds the connection open: only the adapter's own time limit ends the wait.
+  const hanging: typeof fetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        reject(new Error("aborted"));
+      });
+    });
+  const gateway = createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+    fetch: hanging,
+    timeoutMs: 50,
+  });
+  const outcome = await Promise.race([
+    gateway.getTransaction("tx-hangs"),
+    new Promise((resolve) => setTimeout(() => resolve("still waiting"), 2_000)),
+  ]);
+  expect(outcome).toBeUndefined();
 });

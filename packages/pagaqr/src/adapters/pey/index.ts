@@ -73,6 +73,8 @@ function toGatewayTransaction(body: unknown, bankAccountId?: string): GatewayTra
     ...optional("fee", literal(breakdown["fee"])),
     ...optional("applicationFee", literal(tx["applicationFee"])),
     ...optional("chargeId", text(tx["payableId"])),
+    // pey returns the charge's concept, which carries the attempt reference, as its description.
+    ...optional("reference", text(tx["description"])),
     ...optional("bankAccountId", bankAccountId),
     ...(datePaid !== undefined && /^\d+$/.test(datePaid)
       ? { paidAt: new Date(Number(datePaid) * 1000) }

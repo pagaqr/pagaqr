@@ -193,6 +193,8 @@ export interface GatewayTransaction {
   readonly fee?: string;
   readonly applicationFee?: string;
   readonly chargeId?: string;
+  /** The reference the attempt sent with its charge; absent when the charge carried none. */
+  readonly reference?: string;
   readonly bankAccountId?: string;
   readonly paidAt?: Date;
 }

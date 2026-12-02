@@ -37,11 +37,13 @@ test("treats a server error or a rate limit as uncertain and a bad request as re
     { kind: "respond", status: 500 },
     { kind: "respond", status: 429 },
     { kind: "respond", status: 400 },
+    { kind: "respond", status: 404 },
     { kind: "raw-response", status: 201, body: "not json" },
   ]);
   expect(await charge()).toEqual({ kind: "uncertain" });
   expect(await charge()).toEqual({ kind: "uncertain" });
   expect(await charge()).toEqual({ kind: "rejected", status: 400 });
+  expect(await charge()).toEqual({ kind: "rejected", status: 404 });
   expect(await charge()).toEqual({ kind: "uncertain" });
 });
 
@@ -152,4 +154,18 @@ test("treats an accepted charge without its identifiers as uncertain", async () 
       expiresInSeconds: 600,
     }),
   ).toEqual({ kind: "uncertain" });
+});
+
+test("carries the attempt reference to the charge and back", async () => {
+  const gateway = gatewayFor(mock);
+  const charge = await gateway.createQrCharge({
+    amount: centavosSinValidar(15000),
+    reference: "intento-42",
+    expiresInSeconds: 600,
+  });
+  if (charge.kind !== "created") throw new Error("charge not created");
+  const { transactionId } = mock.pay(charge.chargeId);
+  const transaction = await gateway.getTransaction(transactionId);
+  expect(transaction?.reference).toBe("intento-42");
+  expect(transaction?.chargeId).toBe(charge.chargeId);
 });
