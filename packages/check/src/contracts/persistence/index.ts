@@ -148,7 +148,7 @@ export function describePersistenceContract(
       expect(await port.applyNotice({ eventId: "evt-1", receivedAt: now, attemptId, decision })).toBe(
         "duplicate",
       );
-      expect(await port.takeFulfillmentOrders(10)).toEqual([
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([
         expect.objectContaining({ transactionId: "tx-1", amount: 15000 }),
       ]);
     });
@@ -159,7 +159,7 @@ export function describePersistenceContract(
       expect(
         await port.applyNotice({ eventId: "evt-2", receivedAt: now, attemptId, decision: confirm("tx-2") }),
       ).toBe("not_pending");
-      expect(await port.takeFulfillmentOrders(10)).toEqual([]);
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([]);
     });
 
     test("confirms an order only once and keeps a second payment as an incident", async () => {
@@ -171,7 +171,7 @@ export function describePersistenceContract(
       expect(await port.applyReconciliation({ attemptId, decidedAt: now, decision: confirm("tx-a") })).toBe(
         "already_confirmed",
       );
-      expect(await port.takeFulfillmentOrders(10)).toHaveLength(1);
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toHaveLength(1);
     });
 
     test("records an incident without confirming", async () => {
@@ -181,7 +181,7 @@ export function describePersistenceContract(
         await port.applyNotice({ eventId: "evt-i", receivedAt: now, attemptId, decision: incident }),
       ).toBe("incident");
       expect(await port.confirmedTransactionId(snapshot.orderId)).toBeNull();
-      expect(await port.takeFulfillmentOrders(10)).toEqual([]);
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([]);
     });
 
     test("never confirms the attempt of an older version", async () => {
@@ -291,15 +291,31 @@ export function describePersistenceContract(
       expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "charge_issued" });
     });
 
+    test("hands out an unacknowledged order again after its lease", async () => {
+      const { snapshot, attemptId } = await issued();
+      await port.applyNotice({ eventId: "evt-l", receivedAt: now, attemptId, decision: confirm("tx-l") });
+      const at = (ms: number) => new Date(now.getTime() + ms);
+      const take = (ms: number) => port.takeFulfillmentOrders({ limit: 10, leaseMs: 1_000, now: at(ms) });
+      expect(await take(0)).toEqual([expect.objectContaining({ transactionId: "tx-l" })]);
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "fulfillment_queued" });
+      expect(await take(500)).toEqual([]);
+      expect(await take(1_500)).toEqual([expect.objectContaining({ transactionId: "tx-l" })]);
+      await port.acknowledgeFulfillment(snapshot.orderId);
+      expect(await take(10_000)).toEqual([]);
+    });
+
     test("hands out each fulfillment order exactly once", async () => {
       for (const tx of ["tx-f1", "tx-f2", "tx-f3"]) {
         const { attemptId } = await issued();
         await port.applyNotice({ eventId: `evt-${tx}`, receivedAt: now, attemptId, decision: confirm(tx) });
       }
-      const [a, b] = await Promise.all([port.takeFulfillmentOrders(2), port.takeFulfillmentOrders(2)]);
+      const [a, b] = await Promise.all([
+        port.takeFulfillmentOrders({ limit: 2, leaseMs: 60_000, now }),
+        port.takeFulfillmentOrders({ limit: 2, leaseMs: 60_000, now }),
+      ]);
       const taken = [...a, ...b].map((f) => f.transactionId).sort();
       expect(taken).toEqual(["tx-f1", "tx-f2", "tx-f3"]);
-      expect(await port.takeFulfillmentOrders(10)).toEqual([]);
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([]);
     });
   });
 }

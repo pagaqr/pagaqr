@@ -72,7 +72,8 @@ function toGatewayTransaction(body: unknown, bankAccountId?: string): GatewayTra
     ...optional("tip", literal(breakdown["tip"])),
     ...optional("fee", literal(breakdown["fee"])),
     ...optional("applicationFee", literal(tx["applicationFee"])),
-    ...optional("chargeId", text(tx["payableId"])),
+    // The attempt keeps the QR's id for a QR and the transaction's own id for a push.
+    ...optional("chargeId", payableType === PUSH_PAYABLE ? id : text(tx["payableId"])),
     // pey returns the charge's concept, which carries the attempt reference, as its description.
     ...optional("reference", text(tx["description"])),
     ...optional("bankAccountId", bankAccountId),
@@ -108,6 +109,9 @@ export function parsePeyNotice(body: string): VerifiedNotice | undefined {
 
 /** A request to pey that takes longer than this is given up; for a charge, that makes it uncertain. */
 const TIMEOUT_MS = 10_000;
+/** pey's payable type for a push charge: its transaction is the charge the attempt stored. */
+const PUSH_PAYABLE = "API_CODI_PN";
+
 /**
  * Only a client error proves pey refused the charge. A timeout or a rate limit is not a refusal,
  * and an unexpected success may have created the charge: neither frees the order.

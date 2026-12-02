@@ -1,6 +1,6 @@
 import type { PaymentDecision } from "../core/decision.js";
 import type { PaymentState } from "../core/payment.js";
-import type { Channel, OrderId } from "./outbound.js";
+import type { Channel, FulfillmentOrder, OrderId } from "./outbound.js";
 
 // Inbound ports: what a store asks of pagaqr. Framework adapters (Fetch,
 // Express) translate HTTP into these calls; the store never calls the core directly.
@@ -40,6 +40,12 @@ export interface PagaqrInboundPort {
 
   /** Reconciles attempts whose notice may have been lost, using authenticated queries only. */
   reconcile(input: { readonly orderId?: OrderId }): Promise<readonly PaymentDecision[]>;
+
+  /** Lends the store up to `limit` paid orders to fulfil; one it never acknowledges comes back. */
+  takeOrdersToFulfill(limit: number): Promise<readonly FulfillmentOrder[]>;
+
+  /** Marks an order as fulfilled, so it is never handed out again. */
+  acknowledgeFulfilled(orderId: OrderId): Promise<void>;
 
   /** Reads the state of an order's payment from storage, without calling the gateway. */
   getOrderStatus(orderId: OrderId): Promise<{ readonly state: PaymentState } | undefined>;

@@ -1,0 +1,212 @@
+import { createHmac } from "node:crypto";
+import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
+import { centavosSinValidar, type LoggerPort, type OrderId, type OrderSnapshot } from "pagaqr";
+import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
+import { createNoticeVerifier } from "pagaqr/fetch";
+import { createPeyGateway } from "pagaqr/pey";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import { createPostgresPersistence, migrate } from "../../src/index.js";
+
+// A payment notice through the composition root: the authenticated query, the core's decision,
+// one transaction and one delivery.
+
+const PHONE = "5511110000";
+const SECRET = "a-store-secret-that-is-long-enough-1234";
+
+let db: IsolatedDatabase;
+let mock: PeyMock;
+beforeEach(async () => {
+  db = await isolatedDatabase();
+  await migrate(db.pool);
+  mock = await startPeyMock();
+});
+afterEach(async () => {
+  await mock.close();
+  await db.dispose();
+});
+
+const silent: LoggerPort = { event: () => undefined };
+const base = (overrides: Partial<OrderSnapshot> = {}): OrderSnapshot => ({
+  orderId: "ord-notice" as OrderId,
+  version: 1,
+  total: centavosSinValidar(15000),
+  cancelled: false,
+  ...overrides,
+});
+
+function arrange(snapshot: () => OrderSnapshot = () => base()) {
+  const deps: CreatePagaqrDeps = {
+    config: {
+      environment: "test",
+      gatewayBaseUrl: mock.baseUrl,
+      webhookSecrets: [mock.webhookSecret],
+      bankAccountId: mock.bankAccountId,
+      pushExpirationSeconds: 600,
+      qrExpirationSeconds: 600,
+    },
+    verifyNotice: createNoticeVerifier([mock.webhookSecret]),
+    gateway: createPeyGateway({
+      baseUrl: mock.baseUrl,
+      apiKey: mock.apiKey,
+      bankAccountId: mock.bankAccountId,
+    }),
+    persistence: createPostgresPersistence(db.pool),
+    orders: { getOrderSnapshot: (id) => Promise.resolve(id === "ord-notice" ? snapshot() : undefined) },
+    store: { bankAccountId: mock.bankAccountId, apiKeyId: mock.apiKeyId },
+    clock: { now: () => new Date() },
+    logger: silent,
+    phoneKeySecret: SECRET,
+  };
+  return { pagaqr: createPagaqr(deps), deps };
+}
+
+async function chargeAndPay(pagaqr: ReturnType<typeof createPagaqr>, channel: "qr" | "push" = "qr") {
+  const started = await pagaqr.startCharge({
+    orderId: "ord-notice" as OrderId,
+    channel,
+    ...(channel === "push" ? { phone: PHONE } : {}),
+  });
+  if (started.kind !== "qr" && started.kind !== "push_sent") throw new Error(`not charged: ${started.kind}`);
+  const charge = await db.pool.query<{ charge_id: string }>("SELECT charge_id FROM pagaqr_attempts");
+  const chargeId = charge.rows[0]?.charge_id ?? "";
+  const { transactionId } = mock.pay(chargeId);
+  return { chargeId, transactionId };
+}
+
+const deliver = async (pagaqr: ReturnType<typeof createPagaqr>, transactionId: string) => {
+  const notice = await mock.prepareWebhook(transactionId);
+  return pagaqr.handlePaymentNotice({
+    rawBody: new TextEncoder().encode(notice.body),
+    headers: notice.headers,
+  });
+};
+const count = async (sql: string) => (await db.pool.query<{ n: number }>(sql)).rows[0]?.n;
+
+/** The query body pey would return, so a test can change one field of it. */
+async function rawTransaction(transactionId: string): Promise<Record<string, unknown>> {
+  const response = await fetch(`${mock.baseUrl}/transaction/${transactionId}`, {
+    headers: { authorization: `Bearer ${mock.apiKey}` },
+  });
+  return (await response.json()) as Record<string, unknown>;
+}
+
+function sign(id: string, body: string) {
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const key = Buffer.from(mock.webhookSecret.replace(/^whsec_/, ""), "base64");
+  const signature = createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64");
+  return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` };
+}
+
+test("confirms only with the authenticated query", async () => {
+  const { pagaqr } = arrange();
+  const { transactionId } = await chargeAndPay(pagaqr);
+  mock.script("GET", `/transaction/${transactionId}`, [{ kind: "respond", status: 404 }]);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "pending" } });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(0);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
+});
+
+test("confirms a paid order once, with one order to fulfil", async () => {
+  const { pagaqr } = arrange();
+  const { transactionId } = await chargeAndPay(pagaqr);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200 });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
+  const orders = await pagaqr.takeOrdersToFulfill(10);
+  expect(orders).toEqual([expect.objectContaining({ orderId: "ord-notice", transactionId, amount: 15000 })]);
+  await pagaqr.acknowledgeFulfilled("ord-notice" as OrderId);
+  expect(await pagaqr.getOrderStatus("ord-notice" as OrderId)).toEqual({ state: "paid" });
+});
+
+test("keeps a notice that disagrees with the query as an incident", async () => {
+  const { pagaqr } = arrange();
+  const { transactionId } = await chargeAndPay(pagaqr);
+  const body = await rawTransaction(transactionId);
+  const text = JSON.stringify(body).replace(/"amount":150(\.0+)?/, '"amount":100.00');
+  mock.script("GET", `/transaction/${transactionId}`, [{ kind: "raw-response", status: 200, body: text }]);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "incident" } });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(0);
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_incidents")).toBe(1);
+});
+
+test("answers 503 when the database fails, and the retry confirms", async () => {
+  const { pagaqr } = arrange();
+  const { transactionId } = await chargeAndPay(pagaqr);
+  await db.pool.query(`
+    CREATE SEQUENCE fail_once;
+    CREATE FUNCTION fail_once() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN IF nextval('fail_once') = 1 THEN RAISE EXCEPTION 'storage unavailable'; END IF; RETURN NEW; END $$;
+    CREATE TRIGGER fail_once BEFORE INSERT ON pagaqr_confirmations FOR EACH ROW EXECUTE FUNCTION fail_once();
+  `);
+  expect(await deliver(pagaqr, transactionId)).toEqual({ status: 503 });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_events")).toBe(0);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
+});
+
+test("never confirms a cancelled order", async () => {
+  let current = base();
+  const { pagaqr } = arrange(() => current);
+  const { transactionId } = await chargeAndPay(pagaqr);
+  current = base({ cancelled: true });
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "incident" } });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(0);
+});
+
+test("confirms a paid push whatever its payable id", async () => {
+  const { pagaqr } = arrange();
+  const { transactionId } = await chargeAndPay(pagaqr, "push");
+  const body = await rawTransaction(transactionId);
+  // pey's own example gives a push a payable id of its own, different from the transaction.
+  const text = JSON.stringify({ ...body, payableId: "01HXYZ1234PUSHPAYABLE0000" });
+  mock.script("GET", `/transaction/${transactionId}`, [{ kind: "raw-response", status: 200, body: text }]);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
+});
+
+test("records a payment for a charge this store does not know as an incident", async () => {
+  const { pagaqr } = arrange();
+  const foreign = JSON.stringify({
+    type: "codi.qr.payment_received",
+    transactionId: "tx-foreign",
+    codiQrId: "qr-foreign",
+    apiKeyId: mock.apiKeyId,
+    bankAccountId: mock.bankAccountId,
+    amount: 150,
+  });
+  const answer = await pagaqr.handlePaymentNotice({
+    rawBody: new TextEncoder().encode(foreign),
+    headers: sign("msg_foreign", foreign),
+  });
+  expect(answer).toEqual({ status: 200 });
+  const incidents = await db.pool.query<{
+    reason: string;
+    transaction_id: string;
+    attempt_id: string | null;
+  }>("SELECT reason, transaction_id, attempt_id FROM pagaqr_incidents");
+  expect(incidents.rows).toEqual([
+    { reason: "unknown_attempt", transaction_id: "tx-foreign", attempt_id: null },
+  ]);
+});
+
+test("answers with what the database decided, not with what it asked for", async () => {
+  const { pagaqr, deps } = arrange();
+  const { transactionId } = await chargeAndPay(pagaqr);
+  const attempt = await deps.persistence.findAttempt({ orderId: "ord-notice" as OrderId });
+  if (!attempt) throw new Error("no attempt");
+  await deps.persistence.recordChargeFailed({ attemptId: attempt.attemptId });
+  const answer = await deliver(pagaqr, transactionId);
+  expect(answer).toMatchObject({ status: 200, decision: { kind: "incident", reason: "late_payment" } });
+});
+
+test("keeps a second payment of the same order as an incident", async () => {
+  const { pagaqr } = arrange();
+  const { chargeId, transactionId } = await chargeAndPay(pagaqr);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ decision: { kind: "confirm" } });
+  // The same QR paid again is a second, real transaction: kept, never confirmed twice.
+  const second = mock.pay(chargeId).transactionId;
+  expect(await deliver(pagaqr, second)).toMatchObject({
+    status: 200,
+    decision: { kind: "incident", reason: "duplicate_payment", transactionId: second },
+  });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
+});

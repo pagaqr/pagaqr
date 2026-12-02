@@ -56,6 +56,9 @@ export interface CreatePagaqrDeps {
 
 const MIN_SECRET_BYTES = 32;
 
+/** How long a consumer holds an order to fulfil before it is handed out again. */
+const FULFILLMENT_LEASE_MS = 5 * 60_000;
+
 /** The phone becomes a keyed hash before it reaches storage; the number itself is never stored. */
 const phoneKeyOf = (secret: string, phone: string) =>
   createHmac("sha256", secret).update(phone.replace(/\D/g, "")).digest("hex");
@@ -154,6 +157,9 @@ export function createPagaqr(deps: CreatePagaqrDeps): PagaqrInboundPort {
   return {
     startCharge,
     handlePaymentNotice: (input) => handleNotice(input),
+    takeOrdersToFulfill: (limit) =>
+      deps.persistence.takeFulfillmentOrders({ limit, leaseMs: FULFILLMENT_LEASE_MS, now: deps.clock.now() }),
+    acknowledgeFulfilled: (orderId) => deps.persistence.acknowledgeFulfillment(orderId),
     reconcile: () => Promise.reject(new Error("reconcile is not wired yet")),
     /** Read from storage only: a status page never reaches the gateway. */
     async getOrderStatus(orderId) {

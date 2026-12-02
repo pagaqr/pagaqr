@@ -105,7 +105,9 @@ test("confirms once under two interleaved connections", async () => {
   await gate.release();
   expect([await first, await second].sort()).toEqual(["already_confirmed", "confirmed"]);
   expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
-  expect(await persistence.takeFulfillmentOrders(10)).toHaveLength(1);
+  expect(
+    await persistence.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now: new Date() }),
+  ).toHaveLength(1);
 });
 
 test("keeps a second interleaved payment as an incident", async () => {

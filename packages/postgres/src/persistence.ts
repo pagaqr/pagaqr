@@ -6,6 +6,7 @@ import type {
   Channel,
   ChargeAttempt,
   FulfillmentOrder,
+  IncidentReason,
   OrderId,
   OrderSnapshot,
   PaymentState,
@@ -336,15 +337,25 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       });
     },
 
-    async recordNotice(input: {
+    recordNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
     }): Promise<"recorded" | "duplicate"> {
-      const event = await pool.query(
-        "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
-        [input.eventId, input.receivedAt],
-      );
-      return event.rowCount === 0 ? "duplicate" : "recorded";
+      return inTransaction(pool, async (client) => {
+        const event = await client.query(
+          "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
+          [input.eventId, input.receivedAt],
+        );
+        if (event.rowCount === 0) return "duplicate";
+        if (input.incident !== undefined) {
+          await client.query(
+            "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES (NULL, $1, $2, $3)",
+            [input.incident.transactionId, input.incident.reason, input.receivedAt],
+          );
+        }
+        return "recorded";
+      });
     },
 
     applyReconciliation(input: {
@@ -357,20 +368,42 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       );
     },
 
-    async takeFulfillmentOrders(limit: number): Promise<readonly FulfillmentOrder[]> {
-      const result = await pool.query<{ order_id: string; transaction_id: string; amount: string }>(
-        `UPDATE pagaqr_fulfillments SET taken_at = now()
-         WHERE order_id IN (
-           SELECT order_id FROM pagaqr_fulfillments WHERE taken_at IS NULL
-           ORDER BY created_at, order_id LIMIT $1 FOR UPDATE SKIP LOCKED)
-         RETURNING order_id, transaction_id, amount`,
-        [limit],
+    takeFulfillmentOrders(input: {
+      readonly limit: number;
+      readonly leaseMs: number;
+      readonly now: Date;
+    }): Promise<readonly FulfillmentOrder[]> {
+      const leaseUntil = new Date(input.now.getTime() + input.leaseMs);
+      return inTransaction(pool, async (client) => {
+        const taken = await client.query<{ order_id: string; transaction_id: string; amount: string }>(
+          `UPDATE pagaqr_fulfillments SET lease_until = $3, taken_at = COALESCE(taken_at, $2)
+           WHERE order_id IN (
+             SELECT order_id FROM pagaqr_fulfillments
+             WHERE acknowledged_at IS NULL AND (lease_until IS NULL OR lease_until <= $2)
+             ORDER BY created_at, order_id LIMIT $1 FOR UPDATE SKIP LOCKED)
+           RETURNING order_id, transaction_id, amount`,
+          [input.limit, input.now, leaseUntil],
+        );
+        const orderIds = taken.rows.map((row) => row.order_id);
+        await client.query(
+          `UPDATE pagaqr_attempts SET state = 'fulfillment_queued'
+           WHERE state = 'paid' AND attempt_id IN (
+             SELECT attempt_id FROM pagaqr_confirmations WHERE order_id = ANY($1::text[]))`,
+          [orderIds],
+        );
+        return taken.rows.map((row) => ({
+          orderId: row.order_id as OrderId,
+          transactionId: row.transaction_id,
+          amount: Number(row.amount) as Centavos,
+        }));
+      });
+    },
+
+    async acknowledgeFulfillment(orderId: OrderId): Promise<void> {
+      await pool.query(
+        "UPDATE pagaqr_fulfillments SET acknowledged_at = now() WHERE order_id = $1 AND acknowledged_at IS NULL",
+        [orderId],
       );
-      return result.rows.map((row) => ({
-        orderId: row.order_id as OrderId,
-        transactionId: row.transaction_id,
-        amount: Number(row.amount) as Centavos,
-      }));
     },
   };
 }

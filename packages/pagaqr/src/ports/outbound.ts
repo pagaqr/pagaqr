@@ -123,6 +123,8 @@ export interface PersistencePort {
   recordNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    /** A payment that matches no attempt is kept as an incident, written with the notice. */
+    readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
   }): Promise<"recorded" | "duplicate">;
 
   /** Applies a decision the reconciler reached with the authenticated query, in one transaction. */
@@ -132,8 +134,18 @@ export interface PersistencePort {
     readonly decision: SettlingDecision;
   }): Promise<ApplyResult>;
 
-  /** Takes fulfillment orders not yet taken; each one is handed out exactly once. */
-  takeFulfillmentOrders(limit: number): Promise<readonly FulfillmentOrder[]>;
+  /**
+   * Lends up to `limit` orders to fulfil for `leaseMs`. An order is handed out to one consumer at a
+   * time, and again only if its lease runs out before it is acknowledged. Its attempt moves to
+   * `fulfillment_queued` the first time.
+   */
+  takeFulfillmentOrders(input: {
+    readonly limit: number;
+    readonly leaseMs: number;
+    readonly now: Date;
+  }): Promise<readonly FulfillmentOrder[]>;
+  /** Closes an order once the store has fulfilled it: it is never handed out again. */
+  acknowledgeFulfillment(orderId: OrderId): Promise<void>;
 }
 
 /** The outcome of a charge request. Only a definite rejection proves that no charge exists. */

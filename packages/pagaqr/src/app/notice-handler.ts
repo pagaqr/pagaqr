@@ -1,4 +1,9 @@
-import { decidePayment, type PaymentDecision, type StoreAccount } from "../core/decision.js";
+import {
+  decidePayment,
+  type PaymentDecision,
+  type StoreAccount,
+  type VerifiedNotice,
+} from "../core/decision.js";
 import type {
   ClockPort,
   LoggerPort,
@@ -51,6 +56,20 @@ export function createNoticeHandler(deps: NoticeHandlerDeps) {
     deps.logger?.event(name, fields);
 
   /** An authentic notice that settles nothing: its id is recorded once and the answer is a 2xx (D9). */
+  /**
+   * An authentic payment for a charge this store does not know: money that arrived, kept as an
+   * incident with the notice so it is never lost.
+   */
+  async function unknownPayment(eventId: string, notice: VerifiedNotice): Promise<NoticeResponse> {
+    await deps.persistence.recordNotice({
+      eventId,
+      receivedAt: deps.clock.now(),
+      incident: { reason: "unknown_attempt", transactionId: notice.transactionId },
+    });
+    log("notice_unmatched", { eventId });
+    return { status: 200 };
+  }
+
   async function unsettled(eventId: string, event: string): Promise<NoticeResponse> {
     await deps.persistence.recordNotice({ eventId, receivedAt: deps.clock.now() });
     log(event, { eventId });
@@ -68,10 +87,10 @@ export function createNoticeHandler(deps: NoticeHandlerDeps) {
       const notice = deps.gateway.parseNotice(verified.body);
       if (!notice) return await unsettled(verified.eventId, "notice_unrecognized");
       const attempt = await deps.persistence.findAttempt({ chargeId: notice.chargeId });
-      if (!attempt) return await unsettled(verified.eventId, "notice_unmatched");
+      if (!attempt) return await unknownPayment(verified.eventId, notice);
       const { orderId } = attempt;
       const snapshot = await deps.orders.getOrderSnapshot(orderId);
-      if (!snapshot) return await unsettled(verified.eventId, "notice_unmatched");
+      if (!snapshot) return await unknownPayment(verified.eventId, notice);
       const transaction = await deps.gateway.getTransaction(notice.transactionId);
       const decision = decidePayment(
         {
@@ -101,6 +120,14 @@ export function createNoticeHandler(deps: NoticeHandlerDeps) {
         attemptId: attempt.attemptId,
         decision,
       });
+      // The answer says what the database did, not what the core asked for.
+      if (applied === "duplicate") return { status: 200 };
+      if (applied === "not_pending" && decision.kind === "confirm") {
+        return {
+          status: 200,
+          decision: { kind: "incident", reason: "late_payment", transactionId: decision.transactionId },
+        };
+      }
       if (applied === "duplicate_payment" && decision.kind === "confirm") {
         return {
           status: 200,
