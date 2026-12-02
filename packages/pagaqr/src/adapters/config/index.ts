@@ -22,7 +22,9 @@ export interface StartupViolation {
     | "unsupported_runtime"
     | "bank_account_unavailable"
     | "bank_account_inactive"
-    | "bank_account_clabe_mismatch";
+    | "bank_account_clabe_mismatch"
+    | "store_account_mismatch"
+    | "gateway_account_mismatch";
 }
 
 function publicSecretViolations(

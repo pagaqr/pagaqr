@@ -18,12 +18,8 @@ export async function grantApplicationRole(pool: Pool, role: string): Promise<vo
   const to = client.escapeIdentifier(role);
   try {
     await client.query("BEGIN");
-    await client.query(
-      `GRANT SELECT, INSERT ON pagaqr_attempts, pagaqr_push_counters, pagaqr_store_counters, pagaqr_fulfillments TO ${to}`,
-    );
+    await client.query(`GRANT SELECT, INSERT ON pagaqr_attempts, pagaqr_fulfillments TO ${to}`);
     await client.query(`GRANT UPDATE (state, charge_id, cancelled) ON pagaqr_attempts TO ${to}`);
-    await client.query(`GRANT UPDATE (sends) ON pagaqr_push_counters TO ${to}`);
-    await client.query(`GRANT UPDATE (charges) ON pagaqr_store_counters TO ${to}`);
     await client.query(
       `GRANT UPDATE (taken_at, lease_until, acknowledged_at) ON pagaqr_fulfillments TO ${to}`,
     );

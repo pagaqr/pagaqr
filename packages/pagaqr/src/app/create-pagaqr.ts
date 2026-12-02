@@ -15,7 +15,7 @@ import type {
 import { createNoticeHandler } from "./notice-handler.js";
 import { createReconciler } from "./reconciler.js";
 
-/** A cap of `max` events per fixed window of `windowMs`. */
+/** A cap of `max` events in any span of `windowMs`. */
 export interface RateLimit {
   readonly max: number;
   readonly windowMs: number;

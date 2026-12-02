@@ -54,6 +54,10 @@ const isUniqueViolation = (error: unknown) =>
 // Serializes what reads or writes one order: a reservation and a confirmation of the same order
 // never interleave. The two-key form keeps it apart from the migration's single-key session lock.
 const ORDER_LOCK_SPACE = 4_718_202;
+// The send limits span orders: one phone, and the whole store, are counted one reservation at a
+// time. Always taken after the order's lock and in this order, so no two reservations deadlock.
+const PHONE_LOCK_SPACE = 4_718_203;
+const STORE_LOCK_SPACE = 4_718_204;
 async function lockOrder(client: PoolClient, orderId: string): Promise<void> {
   await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [ORDER_LOCK_SPACE, orderId]);
 }
@@ -67,7 +71,10 @@ async function lockOrderOf(client: PoolClient, attemptId: AttemptId): Promise<vo
 async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
   const { client, done } = await checkout(pool);
   try {
-    await client.query("BEGIN");
+    // The advisory locks only serialize if each transaction then sees what the previous holder
+    // committed. A database whose default isolation is a snapshot would count stale rows after the
+    // wait, so the level is fixed here, whatever the server's default.
+    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
     const result = await work(client);
     await client.query("COMMIT");
     done();
@@ -204,32 +211,30 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
              AND NOT cancelled AND expires_at <= $2`,
           [snapshot.orderId, input.now],
         );
-        // A refusal from here on undoes only the send count and the new attempt.
+        // A refusal from here on undoes only the new attempt.
         await client.query("SAVEPOINT reserve");
+        // Each limit counts the attempts reserved in the window that ends now, wherever it falls.
         if (limit !== undefined) {
-          const windowStart = new Date(Math.floor(input.now.getTime() / limit.windowMs) * limit.windowMs);
-          const counted = await client.query<{ sends: number }>(
-            `INSERT INTO pagaqr_push_counters (phone_key, window_start, sends) VALUES ($1, $2, 1)
-             ON CONFLICT (phone_key, window_start) DO UPDATE SET sends = pagaqr_push_counters.sends + 1
-             RETURNING sends`,
-            [input.phoneKey, windowStart],
+          await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [
+            PHONE_LOCK_SPACE,
+            input.phoneKey,
+          ]);
+          const sent = await client.query<{ n: number }>(
+            "SELECT count(*)::int AS n FROM pagaqr_attempts WHERE phone_key = $1 AND created_at > $2",
+            [input.phoneKey, new Date(input.now.getTime() - limit.windowMs)],
           );
-          if ((counted.rows[0]?.sends ?? 0) > limit.max) {
+          if ((sent.rows[0]?.n ?? 0) >= limit.max) {
             await client.query("ROLLBACK TO SAVEPOINT reserve");
             return { reserved: false, reason: "push_limit" };
           }
         }
         if (storeLimit !== undefined) {
-          const windowStart = new Date(
-            Math.floor(input.now.getTime() / storeLimit.windowMs) * storeLimit.windowMs,
+          await client.query("SELECT pg_advisory_xact_lock($1, 0)", [STORE_LOCK_SPACE]);
+          const charged = await client.query<{ n: number }>(
+            "SELECT count(*)::int AS n FROM pagaqr_attempts WHERE created_at > $1",
+            [new Date(input.now.getTime() - storeLimit.windowMs)],
           );
-          const counted = await client.query<{ charges: number }>(
-            `INSERT INTO pagaqr_store_counters (window_start, charges) VALUES ($1, 1)
-             ON CONFLICT (window_start) DO UPDATE SET charges = pagaqr_store_counters.charges + 1
-             RETURNING charges`,
-            [windowStart],
-          );
-          if ((counted.rows[0]?.charges ?? 0) > storeLimit.max) {
+          if ((charged.rows[0]?.n ?? 0) >= storeLimit.max) {
             await client.query("ROLLBACK TO SAVEPOINT reserve");
             return { reserved: false, reason: "store_limit" };
           }
@@ -265,24 +270,30 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       readonly attemptId: AttemptId;
       readonly chargeId: string;
     }): Promise<void> {
-      await pool.query(
-        "UPDATE pagaqr_attempts SET state = 'charge_issued', charge_id = $2 WHERE attempt_id = $1 AND state IN ('pending', 'charge_uncertain')",
-        [input.attemptId, input.chargeId],
+      await inTransaction(pool, (client) =>
+        client.query(
+          "UPDATE pagaqr_attempts SET state = 'charge_issued', charge_id = $2 WHERE attempt_id = $1 AND state IN ('pending', 'charge_uncertain')",
+          [input.attemptId, input.chargeId],
+        ),
       );
     },
 
     async recordChargeUncertain(input: { readonly attemptId: AttemptId }): Promise<void> {
-      await pool.query(
-        "UPDATE pagaqr_attempts SET state = 'charge_uncertain' WHERE attempt_id = $1 AND state = 'pending'",
-        [input.attemptId],
+      await inTransaction(pool, (client) =>
+        client.query(
+          "UPDATE pagaqr_attempts SET state = 'charge_uncertain' WHERE attempt_id = $1 AND state = 'pending'",
+          [input.attemptId],
+        ),
       );
     },
 
     /** A definite rejection: no charge exists, so the attempt ends and the order may be charged again. */
     async recordChargeFailed(input: { readonly attemptId: AttemptId }): Promise<void> {
-      await pool.query(
-        "UPDATE pagaqr_attempts SET state = 'expired' WHERE attempt_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')",
-        [input.attemptId],
+      await inTransaction(pool, (client) =>
+        client.query(
+          "UPDATE pagaqr_attempts SET state = 'expired' WHERE attempt_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')",
+          [input.attemptId],
+        ),
       );
     },
 
@@ -410,10 +421,14 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       });
     },
 
+    // A write waits on a row another transaction may change; read committed re-checks it instead of
+    // failing, so even a single statement goes through the pinned transaction.
     async acknowledgeFulfillment(orderId: OrderId): Promise<void> {
-      await pool.query(
-        "UPDATE pagaqr_fulfillments SET acknowledged_at = now() WHERE order_id = $1 AND acknowledged_at IS NULL",
-        [orderId],
+      await inTransaction(pool, (client) =>
+        client.query(
+          "UPDATE pagaqr_fulfillments SET acknowledged_at = now() WHERE order_id = $1 AND acknowledged_at IS NULL",
+          [orderId],
+        ),
       );
     },
   };

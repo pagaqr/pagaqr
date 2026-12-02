@@ -75,11 +75,12 @@ export interface PersistencePort {
     readonly channel: Channel;
     readonly phoneKey?: string;
     /**
-     * At most `max` push sends to one phone key per fixed window of `windowMs`, aligned to the
-     * epoch. A push with a limit needs its `phoneKey`; a limit it cannot count is an error.
+     * At most `max` push sends to one phone key in any span of `windowMs`: the window slides with
+     * each reservation and never resets at a fixed boundary. A push with a limit needs its
+     * `phoneKey`; a limit it cannot count is an error.
      */
     readonly pushLimit?: { readonly max: number; readonly windowMs: number };
-    /** At most `max` charges for the whole store per fixed window of `windowMs`. */
+    /** At most `max` charges for the whole store in any span of `windowMs`, sliding the same way. */
     readonly storeLimit?: { readonly max: number; readonly windowMs: number };
     readonly expiresAt: Date;
     readonly now: Date;
@@ -169,6 +170,8 @@ export type CreateChargeResult =
 export interface PaymentGatewayPort {
   /** The gateway's own vocabulary, which the core needs to recognise a payment of each channel. */
   readonly profile: DecisionProfile;
+  /** The bank account every charge it creates is paid into. */
+  readonly bankAccountId: string;
   /** Reads a notice whose signature was already verified; undefined if it is not one of the gateway's. */
   parseNotice(body: string): VerifiedNotice | undefined;
   createQrCharge(input: {

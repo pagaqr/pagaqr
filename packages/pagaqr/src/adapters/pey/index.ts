@@ -196,6 +196,7 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
   return {
     /** The gateway's vocabulary for the core, and how it reads its own notices. */
     profile: PEY_PROFILE,
+    bankAccountId: options.bankAccountId,
     parseNotice: parsePeyNotice,
 
     createQrCharge(input: {
