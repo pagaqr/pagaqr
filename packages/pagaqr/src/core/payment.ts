@@ -7,7 +7,8 @@ export type PaymentState =
   | "charge_uncertain" // the charge request had no reliable answer; no new charge until it expires
   | "paid" // a verified, exact payment confirmed the order exactly once
   | "fulfillment_queued" // the fulfillment order was written in the same transaction as the confirmation
-  | "expired"; // the charge expired without a verified payment
+  | "expired" // the charge expired without a verified payment
+  | "cancelled"; // the order changed or was cancelled before a payment confirmed it
 
 export type TransitionError = "not_allowed" | "backwards" | "terminal" | "no_change";
 export type TransitionResult =
@@ -16,16 +17,17 @@ export type TransitionResult =
 
 // Every transition the lifecycle admits. Anything else is refused with its reason.
 const NEXT: Readonly<Record<PaymentState, readonly PaymentState[]>> = {
-  pending: ["charge_issued", "charge_uncertain", "expired"],
-  charge_uncertain: ["charge_issued", "paid", "expired"],
-  charge_issued: ["paid", "expired"],
+  pending: ["charge_issued", "charge_uncertain", "expired", "cancelled"],
+  charge_uncertain: ["charge_issued", "paid", "expired", "cancelled"],
+  charge_issued: ["paid", "expired", "cancelled"],
   paid: ["fulfillment_queued"],
   fulfillment_queued: [],
   expired: [],
+  cancelled: [],
 };
 
 // How far along the lifecycle each state is. An uncertain charge can still turn out issued,
-// so "charge_issued" ranks after "charge_uncertain". The two terminal states end it.
+// so "charge_issued" ranks after "charge_uncertain". The three terminal states end it.
 const RANK: Readonly<Record<PaymentState, number>> = {
   pending: 0,
   charge_uncertain: 1,
@@ -33,6 +35,7 @@ const RANK: Readonly<Record<PaymentState, number>> = {
   paid: 3,
   fulfillment_queued: 4,
   expired: 4,
+  cancelled: 4,
 };
 
 /** Moves a payment attempt from one state to the next, refusing any transition the lifecycle does not admit. */

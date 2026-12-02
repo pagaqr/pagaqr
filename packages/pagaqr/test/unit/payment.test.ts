@@ -14,6 +14,9 @@ describe("payment state", () => {
       ["charge_issued", "paid"],
       ["charge_issued", "expired"],
       ["paid", "fulfillment_queued"],
+      ["pending", "cancelled"],
+      ["charge_uncertain", "cancelled"],
+      ["charge_issued", "cancelled"],
     ];
     for (const [from, to] of allowed) {
       expect(nextPaymentState(from, to), `${from} → ${to}`).toEqual({ ok: true, value: to });
@@ -32,7 +35,7 @@ describe("payment state", () => {
     expect(nextPaymentState("paid", "paid")).toEqual({ ok: false, reason: "no_change" });
   });
 
-  // Every one of the 36 pairs against an explicit oracle, so a transition added to the table
+  // Every one of the 49 pairs against an explicit oracle, so a transition added to the table
   // (for example charge_issued → fulfillment_queued, skipping paid) cannot go unnoticed.
   test("every pair of states gets the reason the lifecycle gives", () => {
     const S = [
@@ -42,15 +45,25 @@ describe("payment state", () => {
       "paid",
       "fulfillment_queued",
       "expired",
+      "cancelled",
     ] as const;
     const oracle: Record<(typeof S)[number], string[]> = {
-      // to:      pending       uncertain      issued         paid           fulfillment    expired
-      pending: ["no_change", "ok", "ok", "not_allowed", "not_allowed", "ok"],
-      charge_uncertain: ["backwards", "no_change", "ok", "ok", "not_allowed", "ok"],
-      charge_issued: ["backwards", "backwards", "no_change", "ok", "not_allowed", "ok"],
-      paid: ["backwards", "backwards", "backwards", "no_change", "ok", "not_allowed"],
-      fulfillment_queued: ["terminal", "terminal", "terminal", "terminal", "terminal", "terminal"],
-      expired: ["terminal", "terminal", "terminal", "terminal", "terminal", "terminal"],
+      // to:      pending       uncertain      issued         paid           fulfillment    expired        cancelled
+      pending: ["no_change", "ok", "ok", "not_allowed", "not_allowed", "ok", "ok"],
+      charge_uncertain: ["backwards", "no_change", "ok", "ok", "not_allowed", "ok", "ok"],
+      charge_issued: ["backwards", "backwards", "no_change", "ok", "not_allowed", "ok", "ok"],
+      paid: ["backwards", "backwards", "backwards", "no_change", "ok", "not_allowed", "not_allowed"],
+      fulfillment_queued: [
+        "terminal",
+        "terminal",
+        "terminal",
+        "terminal",
+        "terminal",
+        "terminal",
+        "terminal",
+      ],
+      expired: ["terminal", "terminal", "terminal", "terminal", "terminal", "terminal", "terminal"],
+      cancelled: ["terminal", "terminal", "terminal", "terminal", "terminal", "terminal", "terminal"],
     };
     for (const from of S) {
       S.forEach((to, index) => {
@@ -68,13 +81,14 @@ describe("payment state", () => {
       "paid",
       "fulfillment_queued",
       "expired",
+      "cancelled",
     ] as const satisfies readonly PaymentState[];
     const rank = (s: PaymentState) => states.indexOf(s);
     fc.assert(
       fc.property(fc.constantFrom(...states), fc.constantFrom(...states), (from, to) => {
         const result = nextPaymentState(from, to);
         if (result.ok) {
-          expect(from === "fulfillment_queued" || from === "expired").toBe(false);
+          expect(from === "fulfillment_queued" || from === "expired" || from === "cancelled").toBe(false);
           expect(rank(to)).toBeGreaterThan(rank(from));
         }
       }),

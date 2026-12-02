@@ -27,6 +27,7 @@ describe("shared contracts", () => {
         case "paid":
         case "fulfillment_queued":
         case "expired":
+        case "cancelled":
           return state;
         default:
           return assertNever(state);
@@ -42,6 +43,7 @@ describe("shared contracts", () => {
         case "charge_uncertain":
         case "paid":
         case "fulfillment_queued":
+        case "cancelled":
           return state;
         default:
           // @ts-expect-error a state without its case ("expired") reaches assertNever and does not compile
@@ -54,11 +56,15 @@ describe("shared contracts", () => {
   test("the persistence port only exposes atomic operations", () => {
     expectTypeOf<keyof PersistencePort>().toEqualTypeOf<
       | "reserveCharge"
-      | "recordEventOnce"
-      | "confirmIfPending"
-      | "recordIncident"
+      | "recordChargeIssued"
+      | "recordChargeUncertain"
+      | "recordChargeFailed"
       | "findAttempt"
-      | "countPushWithinWindow"
+      | "listAttemptsToReconcile"
+      | "confirmedTransactionId"
+      | "applyNotice"
+      | "applyReconciliation"
+      | "takeFulfillmentOrders"
     >();
   });
 
