@@ -37,6 +37,7 @@ disparan.
 | [Contrato con pey real](contrato-pey-real.md) | Cotejo supervisado con ambiente protegido | Pendiente de cuenta y revisión |
 | [Publicar paquetes](publicar-paquetes.md) | Empaquetar y solicitar stage en npm | Pendiente de cuenta y revisión |
 | [Desplegar la demo](desplegar-la-demo.md) | Variables, webhook, trabajo programado y comprobaciones de la tienda con pagos | Listo para operación; sin ensayo |
+| [Cobro real con la demo](cobro-real-demo.md) | Cobro de punta a punta y su evidencia: pagado una vez, su rastro y un aviso repetido | Falta confirmar con pey cómo se paga en la cuenta de prueba |
 
 ---
 
