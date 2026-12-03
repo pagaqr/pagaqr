@@ -5,12 +5,10 @@ import {
   ownsOrder,
   readBuyerSession,
 } from "./buyer-session";
-import { badRequest, forbidden, fromStore, notFound, toResponse } from "./http";
+import { badRequest, forbidden, fromStore, isHttps, notFound, toResponse } from "./http";
 import { parseChangeBody, parseCreateBody, readJson } from "./order-input";
 import { toOrderId } from "./order-id";
 import type { OrderService } from "./order-service";
-
-const isHttps = (request: Request) => new URL(request.url).protocol === "https:";
 
 export interface OrderRoutes {
   readonly POST: (request: Request) => Promise<Response>;

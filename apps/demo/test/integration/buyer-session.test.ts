@@ -237,3 +237,28 @@ test("loads the buyer page using the HTTPS host cookie, and never the plain one 
   pageCookieName = "pagaqr_buyer";
   expect(await outcome()).toMatch(/404/);
 });
+
+describe("the store's public origin, as the browser sees it", () => {
+  test("accepts the Origin of the public host even when the server sees an internal URL", async () => {
+    const routes = createOrderRoutes(createOrderService(createInMemoryOrderRepository(), fixtureCatalog()));
+    const create = (headers: Record<string, string>) =>
+      routes.POST(
+        new Request("http://localhost:3000/api/store/orders", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...headers },
+          body: JSON.stringify(ITEMS),
+        }),
+      );
+    expect((await create({ host: "127.0.0.1:3110", Origin: "http://127.0.0.1:3110" })).status).toBe(201);
+    const proxied = await create({
+      host: "internal:3000",
+      "x-forwarded-host": "demo.example.mx",
+      "x-forwarded-proto": "https",
+      Origin: "https://demo.example.mx",
+    });
+    expect(proxied.status).toBe(201);
+    // Over HTTPS as the browser sees it, the cookie takes the __Host- prefix.
+    expect(proxied.headers.get("set-cookie")).toMatch(/^__Host-pagaqr_buyer=.*; Secure$/);
+    expect((await create({ host: "127.0.0.1:3110", Origin: "http://localhost:3000" })).status).toBe(403);
+  });
+});
