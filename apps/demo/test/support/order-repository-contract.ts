@@ -49,6 +49,17 @@ export function orderRepositoryContract(name: string, make: () => Promise<OrderR
       expect(await repo.get(order.id)).toMatchObject({ version: 2, totalCentavos: 30000 });
     });
 
+    test("keeps the digest of the session that owns an order, and no owner for one without it", async () => {
+      const repo = await make();
+      const [owned, orphan] = [openOrder(), openOrder()];
+      const owner = "a".repeat(64);
+      await repo.insert(owned, owner);
+      await repo.insert(orphan);
+      expect(await repo.ownerOf(owned.id)).toBe(owner);
+      expect(await repo.ownerOf(orphan.id)).toBeUndefined();
+      expect(await repo.ownerOf(newOrderId())).toBeUndefined();
+    });
+
     test("keeps a cancellation", async () => {
       const repo = await make();
       const order = openOrder();

@@ -30,8 +30,9 @@ function lazyRepository(choose: () => OrderRepository): OrderRepository {
   const repository = () => (chosen ??= choose());
   return {
     get: (id) => repository().get(id),
-    insert: (order) => repository().insert(order),
+    insert: (order, owner) => repository().insert(order, owner),
     replace: (order, expectedVersion) => repository().replace(order, expectedVersion),
+    ownerOf: (id) => repository().ownerOf(id),
   };
 }
 

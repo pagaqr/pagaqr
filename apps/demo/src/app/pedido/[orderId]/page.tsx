@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
+import { BUYER_COOKIE, ownsOrder } from "../../../store/buyer-session";
 import { toOrderId } from "../../../store/order-id";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const id = toOrderId((await params).orderId);
   const order = id ? await orderRepository.get(id) : undefined;
-  if (!order) notFound();
+  const session = (await cookies()).get(BUYER_COOKIE)?.value;
+  // Another session's order answers exactly like one that does not exist.
+  if (!order || !ownsOrder(await orderRepository.ownerOf(order.id), session)) notFound();
   return (
     <main className="container">
       <div className="page-title">

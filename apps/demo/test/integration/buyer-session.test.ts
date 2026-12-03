@@ -1,0 +1,157 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createInMemoryOrderRepository } from "../../src/store/order-repository.js";
+import { createOrderRoutes } from "../../src/store/order-routes.js";
+import { createOrderService } from "../../src/store/order-service.js";
+import { fixtureCatalog } from "../fixtures/catalog.js";
+
+// The cookie the page reads through next/headers, as the browser of each test would send it.
+let pageCookie: string | undefined;
+vi.mock("next/headers", () => ({
+  cookies: () =>
+    Promise.resolve({ get: () => (pageCookie === undefined ? undefined : { value: pageCookie }) }),
+}));
+
+const ORIGIN = "http://localhost:3000";
+const ITEMS = { items: [{ productId: "p-taza", quantity: 1 }] };
+
+function store() {
+  const service = createOrderService(createInMemoryOrderRepository(), fixtureCatalog());
+  const routes = createOrderRoutes(service);
+  const post = (cookie?: string, origin = ORIGIN) =>
+    routes.POST(
+      new Request(origin + "/api/store/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+        body: JSON.stringify(ITEMS),
+      }),
+    );
+  const patch = (orderId: string, cookie?: string) =>
+    routes.PATCH(
+      new Request(ORIGIN + "/api/store/orders/" + orderId, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+        body: JSON.stringify({ cancel: true }),
+      }),
+      { params: Promise.resolve({ orderId }) },
+    );
+  return { service, post, patch };
+}
+
+const sessionOf = (response: Response) =>
+  /pagaqr_buyer=([^;]+)/.exec(response.headers.get("set-cookie") ?? "")?.[1];
+const idOf = async (response: Response) => ((await response.json()) as { id: string }).id;
+
+beforeEach(() => {
+  pageCookie = undefined;
+});
+
+// Acceptance: an order belongs to the session that created it.
+test("hides an order from any other session", async () => {
+  const { post, patch } = store();
+  const created = await post();
+  const session = sessionOf(created);
+  const id = await idOf(created);
+  expect(session).toMatch(/^[A-Za-z0-9_-]{22}$/);
+  expect((await patch(id, "pagaqr_buyer=" + "B".repeat(22))).status).toBe(404);
+  expect((await patch(id)).status).toBe(404);
+  expect((await patch(id, "pagaqr_buyer=" + session)).status).toBe(200);
+});
+
+describe("the buyer session", () => {
+  test("is born with the first order as a secure, script-proof cookie", async () => {
+    const cookie = (await store().post()).headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/^pagaqr_buyer=[A-Za-z0-9_-]{22}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=\d+$/);
+    expect(cookie).not.toMatch(/Domain|Secure/);
+  });
+
+  test("is marked Secure on an HTTPS store", async () => {
+    const cookie = (await store().post(undefined, "https://demo.example.mx")).headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/; Secure$/);
+  });
+
+  test("keeps the session the buyer already has", async () => {
+    const { service, post } = store();
+    const first = await post();
+    const session = sessionOf(first) ?? "";
+    const second = await post("pagaqr_buyer=" + session);
+    expect(second.headers.get("set-cookie")).toBeNull();
+    const [a, b] = [await idOf(first), await idOf(second)];
+    expect(await service.ownerOf(a as never)).toBe(await service.ownerOf(b as never));
+  });
+
+  test("replaces a malformed cookie with a new session instead of adopting it", async () => {
+    for (const value of ["A".repeat(21), "A".repeat(23), "A+/".repeat(7) + "A"]) {
+      const created = await store().post("pagaqr_buyer=" + value);
+      expect(created.headers.has("set-cookie"), value).toBe(true);
+      expect(sessionOf(created), value).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    }
+  });
+
+  test("stores only a digest of the session, never the session or the order in it", async () => {
+    const { service, post } = store();
+    const created = await post();
+    const session = sessionOf(created) ?? "";
+    const id = await idOf(created);
+    const owner = await service.ownerOf(id as never);
+    expect(owner).toMatch(/^[0-9a-f]{64}$/);
+    expect(owner).not.toContain(session);
+    expect(session).not.toContain(id);
+  });
+
+  test.each([
+    "pagaqr_buyer=" + "A".repeat(21),
+    "pagaqr_buyer=" + "A".repeat(23),
+    "pagaqr_buyer=" + "A+/".repeat(7) + "A",
+    "pagaqr_buyer=",
+  ])("refuses a malformed cookie %s without throwing", async (cookie) => {
+    const { post, patch } = store();
+    const id = await idOf(await post());
+    expect((await patch(id, cookie)).status).toBe(404);
+  });
+});
+
+describe("the order page and the payment routes follow the same session", () => {
+  test("shows the order only to its session, with the same not found as an unknown order", async () => {
+    vi.resetModules();
+    const { orderService } = await import("../../src/store/instance");
+    const { default: OrderPage } = await import("../../src/app/pedido/[orderId]/page");
+    const { newBuyerSession, buyerSessionHash } = await import("../../src/store/buyer-session");
+    const session = newBuyerSession();
+    const created = await orderService.create(
+      [{ productId: "taza-barro", quantity: 1 }],
+      buyerSessionHash(session),
+    );
+    if (!created.ok) throw new Error("expected an order");
+    const outcome = async (orderId: string) => {
+      try {
+        return renderToStaticMarkup(await OrderPage({ params: Promise.resolve({ orderId }) }));
+      } catch (error) {
+        return (error as { digest?: string }).digest ?? "error";
+      }
+    };
+    pageCookie = session;
+    expect(await outcome(created.value.id)).toContain("Taza de barro");
+    const unknown = await outcome("AAAAAAAAAAAAAAAAAAAAAA");
+    expect(unknown).toMatch(/404/);
+    pageCookie = undefined;
+    expect(await outcome(created.value.id)).toBe(unknown);
+    pageCookie = newBuyerSession();
+    expect(await outcome(created.value.id)).toBe(unknown);
+  });
+
+  test("authorizes the payment routes for the owning session only", async () => {
+    const { service, post } = store();
+    const created = await post();
+    const session = sessionOf(created) ?? "";
+    const id = await idOf(created);
+    const { createOrderAccess } = await import("../../src/pagaqr/access");
+    const access = createOrderAccess((orderId) => service.ownerOf(orderId));
+    const request = (cookie?: string) => new Request(ORIGIN + "/x", { headers: cookie ? { cookie } : {} });
+    const granted = await access(request("pagaqr_buyer=" + session), id as never);
+    expect(granted && granted.sessionId).toMatch(/^[0-9a-f]{64}$/);
+    expect(await access(request("pagaqr_buyer=" + session), id as never)).toEqual(granted);
+    expect(await access(request(), id as never)).toBe(false);
+    expect(await access(request("pagaqr_buyer=" + "C".repeat(22)), id as never)).toBe(false);
+  });
+});

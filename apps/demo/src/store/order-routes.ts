@@ -1,3 +1,10 @@
+import {
+  buyerSessionCookie,
+  buyerSessionHash,
+  newBuyerSession,
+  ownsOrder,
+  readBuyerSession,
+} from "./buyer-session";
 import { badRequest, notFound, toResponse } from "./http";
 import { parseChangeBody, parseCreateBody, readJson } from "./order-input";
 import { toOrderId } from "./order-id";
@@ -14,11 +21,22 @@ export function createOrderRoutes(service: OrderService): OrderRoutes {
     async POST(request) {
       const items = parseCreateBody(await readJson(request));
       if (!items) return badRequest();
-      return toResponse(await service.create(items), 201);
+      // The order belongs to the buyer's session; a buyer without one gets it with this order.
+      const known = readBuyerSession(request.headers.get("cookie"));
+      const session = known ?? newBuyerSession();
+      const response = toResponse(await service.create(items, buyerSessionHash(session)), 201);
+      if (!known && response.status === 201)
+        response.headers.append(
+          "Set-Cookie",
+          buyerSessionCookie(session, new URL(request.url).protocol === "https:"),
+        );
+      return response;
     },
     async PATCH(request, context) {
       const id = toOrderId((await context.params).orderId);
-      if (!id) return notFound();
+      // Another session's order answers exactly like one that does not exist.
+      if (!id || !ownsOrder(await service.ownerOf(id), readBuyerSession(request.headers.get("cookie"))))
+        return notFound();
       const input = parseChangeBody(await readJson(request));
       if (!input) return badRequest();
       const result =

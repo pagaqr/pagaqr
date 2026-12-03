@@ -12,7 +12,9 @@ CREATE TABLE IF NOT EXISTS store_orders (
   total_centavos bigint NOT NULL CHECK (total_centavos > 0),
   cancelled boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
-)`;
+);
+-- The SHA-256 of the buyer session that created the order; never the session itself.
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS buyer_session_hash text`;
 
 // One lock space per schema owner, so two instances never create the table at the same time.
 const STORE_SCHEMA_LOCK = 4_718_301;
@@ -68,12 +70,19 @@ export function createPostgresOrderRepository(pool: Pool): OrderRepository {
       );
       return rows[0] ? toOrder(rows[0]) : undefined;
     },
-    async insert(order) {
+    async insert(order, owner) {
       await migrated();
       const result = await pool.query(
-        `INSERT INTO store_orders (order_id, version, lines, total_centavos, cancelled)
-         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (order_id) DO NOTHING`,
-        [order.id, order.version, JSON.stringify(order.lines), order.totalCentavos, order.cancelled],
+        `INSERT INTO store_orders (order_id, version, lines, total_centavos, cancelled, buyer_session_hash)
+         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (order_id) DO NOTHING`,
+        [
+          order.id,
+          order.version,
+          JSON.stringify(order.lines),
+          order.totalCentavos,
+          order.cancelled,
+          owner ?? null,
+        ],
       );
       return result.rowCount === 1;
     },
@@ -92,6 +101,14 @@ export function createPostgresOrderRepository(pool: Pool): OrderRepository {
         ],
       );
       return result.rowCount === 1;
+    },
+    async ownerOf(id) {
+      await migrated();
+      const { rows } = await pool.query<{ buyer_session_hash: string | null }>(
+        "SELECT buyer_session_hash FROM store_orders WHERE order_id = $1",
+        [id],
+      );
+      return rows[0]?.buyer_session_hash ?? undefined;
     },
   };
 }

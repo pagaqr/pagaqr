@@ -1,8 +1,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import OrderPage from "../../src/app/pedido/[orderId]/page";
+import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session";
 import { orderService } from "../../src/store/instance";
+
+// The page reads the buyer session through next/headers; each test is the buyer who created its orders.
+let session = newBuyerSession();
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ get: () => ({ value: session }) }),
+}));
+beforeEach(() => {
+  session = newBuyerSession();
+});
 
 const render = async (orderId: string) =>
   renderToStaticMarkup(await OrderPage({ params: Promise.resolve({ orderId }) }));
@@ -17,10 +27,13 @@ const notFoundOf = async (orderId: string) => {
 };
 
 const newOrder = async () => {
-  const created = await orderService.create([
-    { productId: "taza-barro", quantity: 2 },
-    { productId: "cafe-chiapas", quantity: 1 },
-  ]);
+  const created = await orderService.create(
+    [
+      { productId: "taza-barro", quantity: 2 },
+      { productId: "cafe-chiapas", quantity: 1 },
+    ],
+    buyerSessionHash(session),
+  );
   if (!created.ok) throw new Error("expected an order");
   return created.value.id;
 };

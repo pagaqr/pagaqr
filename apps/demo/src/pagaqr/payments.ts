@@ -1,5 +1,7 @@
 import "server-only";
-import { orderSnapshots } from "../store/instance";
+import { orderService, orderSnapshots } from "../store/instance";
+import { migrateStore } from "../store/postgres-orders";
+import { createOrderAccess } from "./access";
 import { startPayments, type Payments } from "./compose";
 import { createPaymentsLoader, type PaymentsLoader } from "./loader";
 
@@ -11,7 +13,7 @@ export const payments = (holder.__pagaqrDemoPayments ??= createPaymentsLoader({
   start: (config) =>
     startPayments(config, {
       orders: orderSnapshots,
-      // No order is open to anyone until the buyer session is wired in.
-      authorizeOrderAccess: () => false,
+      authorizeOrderAccess: createOrderAccess((id) => orderService.ownerOf(id)),
+      migrateStore,
     }),
 }));

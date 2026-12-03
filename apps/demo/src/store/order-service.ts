@@ -12,9 +12,12 @@ import {
 } from "./orders";
 
 export interface OrderService {
-  create(items: readonly ItemInput[]): Promise<OrderResult>;
+  /** Creates an order owned by the buyer session whose digest is `owner`. */
+  create(items: readonly ItemInput[], owner?: string): Promise<OrderResult>;
   change(id: OrderId, items: readonly ItemInput[]): Promise<OrderResult>;
   cancel(id: OrderId): Promise<OrderResult>;
+  /** The digest of the buyer session that owns the order. */
+  ownerOf(id: OrderId): Promise<string | undefined>;
 }
 
 export function createOrderService(repo: OrderRepository, catalog: Catalog): OrderService {
@@ -28,12 +31,14 @@ export function createOrderService(repo: OrderRepository, catalog: Catalog): Ord
       : { ok: false, error: { kind: "conflict" } };
   };
   return {
-    create: async (items) => {
+    create: async (items, owner) => {
       const result = createOrder(newOrderId(), catalog, items);
-      if (result.ok && !(await repo.insert(result.value))) return { ok: false, error: { kind: "conflict" } };
+      if (result.ok && !(await repo.insert(result.value, owner)))
+        return { ok: false, error: { kind: "conflict" } };
       return result;
     },
     change: (id, items) => update(id, (order) => changeOrder(order, catalog, items)),
     cancel: (id) => update(id, cancelOrder),
+    ownerOf: (id) => repo.ownerOf(id),
   };
 }

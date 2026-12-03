@@ -18,9 +18,13 @@ interface Body {
   cancelled: boolean;
 }
 
+/** The buyer cookie a creation hands out, as the browser would send it back. */
+const cookieOf = (response: Response) => (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+
 const store = () => {
   const repo = createInMemoryOrderRepository();
   const routes = createOrderRoutes(createOrderService(repo, fixtureCatalog()));
+  let cookie = "";
   const create = async () => {
     const response = await routes.POST(
       new Request("http://localhost/api/store/orders", {
@@ -28,11 +32,16 @@ const store = () => {
         body: JSON.stringify({ items: [{ productId: "p-taza", quantity: 1 }] }),
       }),
     );
+    cookie = cookieOf(response);
     return ((await response.json()) as Body).id;
   };
   const patch = (id: string, body: unknown) =>
     routes.PATCH(
-      new Request(`http://localhost/api/store/orders/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+      new Request(`http://localhost/api/store/orders/${id}`, {
+        method: "PATCH",
+        headers: { cookie },
+        body: JSON.stringify(body),
+      }),
       { params: Promise.resolve({ orderId: id }) },
     );
   return { create, patch, repo };
@@ -107,6 +116,7 @@ describe("changing an order through the route", () => {
     const changed = await realPatch(
       new Request(`http://localhost/api/store/orders/${id}`, {
         method: "PATCH",
+        headers: { cookie: cookieOf(created) },
         body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 3 }] }),
       }),
       { params: Promise.resolve({ orderId: id }) },
