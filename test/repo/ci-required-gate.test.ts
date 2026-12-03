@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { parse } from "yaml";
 import {
   requireGreenJobs,
+  BROWSER_WORKERS,
   REQUIRED_JOBS,
   verifyContractEvidence,
   verifyEvidence,
@@ -73,9 +74,25 @@ function matrixEvidence() {
   );
 }
 
-function needs(report: unknown = evidence()) {
+function browserEvidence() {
+  const node = readFileSync(join(ROOT, ".node-version"), "utf8").trim();
+  return {
+    sha: SHA,
+    status: "passed",
+    profile: "eficiente",
+    node,
+    processors: 4,
+    workers: 2,
+    projects: ["chromium"],
+    count: 1,
+    passed: 1,
+  };
+}
+
+function needs(report: unknown = evidence(), browser: unknown = browserEvidence()) {
   return {
     arquitectura: { result: "success" },
+    browser: { result: "success", outputs: { evidence: JSON.stringify(browser) } },
     contract: { result: "success", outputs: matrixEvidence() },
     lint: { result: "success" },
     "secret-scan": { result: "success" },
@@ -89,6 +106,28 @@ test("rejects results from a different commit", () => {
   expect(() => requireGreenJobs(needs({ ...evidence(), sha: "b".repeat(40) }), SHA)).toThrow(
     "different commit",
   );
+});
+
+test("rejects browser evidence from another commit or an empty Chromium run", () => {
+  expect(() =>
+    requireGreenJobs(needs(evidence(), { ...browserEvidence(), sha: "b".repeat(40) }), SHA),
+  ).toThrow("browser tests belong to a different commit");
+  expect(() => requireGreenJobs({ ...needs(), browser: { result: "success", outputs: {} } }, SHA)).toThrow(
+    "browser job has no evidence",
+  );
+  for (const invalid of [
+    { count: 0, passed: 0 },
+    { passed: 0 },
+    { projects: ["webkit"] },
+    { projects: ["chromium", "firefox"] },
+    { workers: 1 },
+    { node: "24.18.0" },
+    { profile: "ligero" },
+    { status: "failed" },
+  ]) {
+    expect(() => requireGreenJobs(needs(evidence(), { ...browserEvidence(), ...invalid }), SHA)).toThrow();
+  }
+  expect(BROWSER_WORKERS).toBe(workersFor("e2e", { TEST_PROFILE: "eficiente" }, 64));
 });
 
 test("rejects missing, failed, cancelled or skipped jobs before any green result", () => {

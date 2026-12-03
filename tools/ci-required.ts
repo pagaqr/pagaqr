@@ -5,8 +5,17 @@ import expectedWorkers from "../test/setup/ci-inventory.json" with { type: "json
 
 import matrix from "./ci-contract-inventory.json" with { type: "json" };
 
-export const REQUIRED_JOBS = ["arquitectura", "contract", "lint", "secret-scan", "test", "typecheck"];
+export const REQUIRED_JOBS = [
+  "arquitectura",
+  "browser",
+  "contract",
+  "lint",
+  "secret-scan",
+  "test",
+  "typecheck",
+];
 const NODE = readFileSync(new URL("../.node-version", import.meta.url), "utf8").trim();
+export const BROWSER_WORKERS = 2;
 
 interface BatteryReport {
   name: string;
@@ -101,6 +110,27 @@ export function verifyContractEvidence(value: unknown, sha: string): void {
   }
 }
 
+export function verifyBrowserEvidence(value: unknown, sha: string): void {
+  const report = record(value);
+  if (report["sha"] !== sha) throw new Error("The browser tests belong to a different commit");
+  if (report["status"] !== "passed" || report["node"] !== NODE || report["profile"] !== "eficiente")
+    throw new Error("Unexpected browser status, Node version or profile");
+  const projects = report["projects"];
+  if (!Array.isArray(projects) || projects.length !== 1 || projects[0] !== "chromium")
+    throw new Error("Expected the single Chromium project");
+  const count = report["count"];
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 1 || report["passed"] !== count)
+    throw new Error("The browser job did not pass its discovered tests");
+  const processors = report["processors"];
+  if (
+    typeof processors !== "number" ||
+    !Number.isSafeInteger(processors) ||
+    processors < 1 ||
+    report["workers"] !== Math.max(1, Math.min(processors - 1, BROWSER_WORKERS))
+  )
+    throw new Error("Unexpected effective browser workers");
+}
+
 export function requireGreenJobs(value: unknown, sha: string): void {
   const needs = record(value);
   if (Object.keys(needs).sort().join(",") !== REQUIRED_JOBS.join(","))
@@ -112,6 +142,9 @@ export function requireGreenJobs(value: unknown, sha: string): void {
   if (typeof outputs["evidence"] !== "string") throw new Error("The test job has no evidence");
   verifyEvidence(JSON.parse(outputs["evidence"]), sha);
   verifyContractEvidence(record(needs["contract"])["outputs"], sha);
+  const browserOutputs = record(record(needs["browser"])["outputs"]);
+  if (typeof browserOutputs["evidence"] !== "string") throw new Error("The browser job has no evidence");
+  verifyBrowserEvidence(JSON.parse(browserOutputs["evidence"]), sha);
 }
 
 function main(): void {
@@ -123,7 +156,15 @@ function main(): void {
     appendFileSync(process.env["GITHUB_OUTPUT"] ?? "", "evidence=" + JSON.stringify(evidence) + "\n");
     return;
   }
-  if (process.argv[2] !== "verify") throw new Error("Expected emit or verify");
+  if (process.argv[2] === "emit-browser") {
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid expected commit SHA");
+    const raw = readFileSync(process.env["PAGAQR_CI_E2E_EVIDENCE_FILE"] ?? "", "utf8");
+    const evidence: unknown = JSON.parse(raw);
+    verifyBrowserEvidence(evidence, sha);
+    appendFileSync(process.env["GITHUB_OUTPUT"] ?? "", "evidence=" + JSON.stringify(evidence) + "\n");
+    return;
+  }
+  if (process.argv[2] !== "verify") throw new Error("Expected emit, emit-browser or verify");
   requireGreenJobs(JSON.parse(process.env["PAGAQR_CI_NEEDS"] ?? ""), sha);
   process.stdout.write("Required CI jobs and executed batteries match " + sha + "\n");
 }

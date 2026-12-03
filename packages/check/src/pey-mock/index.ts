@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { AccountInput, PaymentReceipt } from "./model.js";
+import type { AccountInput, MockCredentials, PaymentReceipt } from "./model.js";
 import { createState, errorReply, reply } from "./model.js";
 import { journal } from "./journal.js";
 import { faultQueues, scriptedBody } from "./faults.js";
@@ -18,6 +18,8 @@ export interface PeyMockOptions {
   allowWebhookReceiver?: (receiver: URL) => boolean;
   host?: "127.0.0.1" | "0.0.0.0";
   port?: number;
+  credentials?: MockCredentials;
+  fingerprintPushPhone?: boolean;
 }
 
 export interface ObservedRequest {
@@ -29,6 +31,7 @@ export interface ObservedRequest {
 export interface ObservedCreation {
   path: string;
   id: string;
+  phoneFingerprint?: string;
 }
 
 export interface PeyMock {
@@ -85,7 +88,7 @@ function send(res: ServerResponse, status: number, body: unknown, retryAfter?: s
 
 export async function startPeyMock(options: PeyMockOptions = {}): Promise<PeyMock> {
   const receiver = configuredReceiver(options);
-  const state = createState(options.clock ?? Date.now);
+  const state = createState(options.clock ?? Date.now, options.credentials);
   const history = journal<ObservedRequest>();
   const creations = journal<ObservedCreation>();
   const faults = faultQueues();
@@ -114,7 +117,14 @@ export async function startPeyMock(options: PeyMockOptions = {}): Promise<PeyMoc
     const result = reply(state, method, url, rawBody);
     const item: ObservedRequest = { method, path: url.pathname };
     if (result.amountLiteral !== undefined) item.amountLiteral = result.amountLiteral;
-    if (result.createdId !== undefined) creations.append({ path: item.path, id: result.createdId });
+    if (result.createdId !== undefined)
+      creations.append({
+        path: item.path,
+        id: result.createdId,
+        ...(!options.fingerprintPushPhone || result.phoneFingerprint === undefined
+          ? {}
+          : { phoneFingerprint: result.phoneFingerprint }),
+      });
     history.append(item);
     if (fault?.kind === "hold-after-create" && result.createdId !== undefined) return;
     send(res, result.status, result.body);

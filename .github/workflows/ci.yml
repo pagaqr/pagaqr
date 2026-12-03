@@ -127,6 +127,56 @@ jobs:
       - id: evidence
         run: pnpm exec jiti tools/ci-contract.ts
 
+  browser:
+    name: pagaqr-ci-browser
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    env:
+      TEST_PROFILE: eficiente
+      PAGAQR_TEST_DATABASE_URL: postgres://pagaqr:pagaqr-test@127.0.0.1:55432/pagaqr_test
+    outputs:
+      evidence: ${{ steps.evidence.outputs.evidence }}
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_USER: pagaqr
+          POSTGRES_PASSWORD: pagaqr-test
+          POSTGRES_DB: pagaqr_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "PGPASSWORD=pagaqr-test psql -h 127.0.0.1 -U pagaqr -d pagaqr_test -c 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/pagaqr-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm -C apps/demo exec playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pagaqr-playwright
+      - run: pnpm -C apps/demo e2e
+        env:
+          PAGAQR_CI_E2E_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-browser.json
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pagaqr-playwright
+      - id: evidence
+        run: node tools/ci-required.ts emit-browser
+        env:
+          PAGAQR_CI_E2E_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-browser.json
+
   arquitectura:
     name: arquitectura
     permissions:
@@ -172,7 +222,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     if: ${{ always() }}
-    needs: [arquitectura, contract, lint, secret-scan, test, typecheck]
+    needs: [arquitectura, browser, contract, lint, secret-scan, test, typecheck]
     steps:
       - uses: actions/checkout@v7.0.1
         with:

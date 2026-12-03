@@ -32,6 +32,7 @@ interface Reply {
   body: unknown;
   amountLiteral?: string;
   createdId?: string;
+  phoneFingerprint?: string;
 }
 
 type JsonObject = Record<string, unknown>;
@@ -148,7 +149,7 @@ function page(items: Transaction[], url: URL, max: number, scope: string, includ
   };
 }
 
-export function createState(clock: () => number) {
+export function createState(clock: () => number, credentials?: MockCredentials) {
   const accounts = new Map<string, Required<AccountInput>>();
   const charges = new Map<string, Charge>();
   const transactions = new Map<string, Transaction>();
@@ -244,6 +245,7 @@ export function createState(clock: () => number) {
         body: { transactionId: id, codiId: sequence.toString().padStart(20, "0") },
         amountLiteral,
         createdId: id,
+        phoneFingerprint: createHash("sha256").update(String(phone)).digest("hex"),
       };
     }
     return {
@@ -256,10 +258,10 @@ export function createState(clock: () => number) {
 
   prepareAccount(BANK_ACCOUNT_ID);
   return {
-    apiKey: "pagaqr-local-test-key",
-    apiKeyId: API_KEY_ID,
+    apiKey: credentials?.apiKey ?? "pagaqr-local-test-key",
+    apiKeyId: credentials?.apiKeyId ?? API_KEY_ID,
     bankAccountId: BANK_ACCOUNT_ID,
-    webhookSecret: SECRET,
+    webhookSecret: credentials?.webhookSecret ?? SECRET,
     prepareAccount,
     pay,
     clock,
@@ -310,4 +312,11 @@ export function reply(state: ReturnType<typeof createState>, method: string, url
     if (item) return { status: 200, body: transactionView(item, true) };
   }
   return missing();
+}
+import { createHash } from "node:crypto";
+
+export interface MockCredentials {
+  readonly apiKey: string;
+  readonly apiKeyId: string;
+  readonly webhookSecret: string;
 }

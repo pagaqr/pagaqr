@@ -19,3 +19,12 @@
 | **StrykerJS** | Métrica de mutación opcional sobre el núcleo |
 | **Cobertura V8** | Diagnóstico de líneas añadidas sin ejecutar; nunca un objetivo |
 | **dependency-cruiser, ESLint y `tsc`** | Fronteras de la arquitectura, con sus mutantes en `tools/arch-mutants/` |
+
+## Chromium para la demo
+
+Instala el navegador con `pnpm -C apps/demo exec playwright install chromium`.
+En Linux agrega `--with-deps` para instalar las bibliotecas del sistema.
+`pnpm -C apps/demo e2e` prepara Postgres de prueba, ejecuta la build de
+producción y arranca Next en loopback en un puerto libre. Usa los workers
+de la batería `e2e`, con el perfil `ligero` por defecto. El CI comparte
+la caché de Chromium por plataforma y lockfile.
