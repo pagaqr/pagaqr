@@ -69,11 +69,13 @@ async function payByQr(page: Page, id: string) {
       timeout: 10_000,
     })
     .toBeGreaterThan(0);
+  return qr ? qr.body() : Buffer.alloc(0);
 }
 
-async function payByPush(page: Page, phone: string) {
+async function payByPush(page: Page, phone: string, afterEntry?: () => Promise<void>) {
   await page.getByRole("button", { name: "Recibir el cobro en mi celular" }).click();
   await page.getByLabel("Tu celular").fill(phone);
+  await afterEntry?.();
   const response = await chargeClick(page, () =>
     page.getByRole("button", { name: "Enviar el cobro" }).click(),
   );
@@ -81,6 +83,11 @@ async function payByPush(page: Page, phone: string) {
   expect((response.request().postDataJSON() as { phone?: string }).phone === phone).toBe(true);
   await expect(page.getByRole("heading", { name: "Revisa la app de tu banco" })).toBeVisible();
   await expect(qrImage(page)).toHaveCount(0);
+}
+
+function expectOneProviderPost(shop: Store, path: "/codi/qr" | "/codi/pn") {
+  const sends = shop.pey.requests().filter((request) => request.method === "POST" && request.path === path);
+  expect(sends, `provider POST count after payment for ${path}`).toHaveLength(1);
 }
 
 async function seesPaid(page: Page, shop: Store, chargeId: string, orderId: string) {
@@ -115,6 +122,7 @@ test("pays an order by QR and sees it paid without reloading", async ({ page, sh
   expect(created?.path).toBe("/codi/qr");
   if (!created) throw new Error("No QR charge was created");
   await seesPaid(page, shop, created.id, order.id);
+  expectOneProviderPost(shop, "/codi/qr");
   await info.attach("browser diagnostics", {
     body: JSON.stringify(policy.diagnostics()),
     contentType: "application/json",
@@ -129,8 +137,12 @@ test("pays an order by phone push", async ({ page, shop }, info) => {
   const [created] = shop.pey.creations();
   expect(shop.pey.creations()).toHaveLength(1);
   expect(created).toMatchObject({ path: "/codi/pn", phoneFingerprint: fingerprint(shop.values.phone) });
+  expect(created?.phoneFingerprint, "fingerprint differs for another valid phone").not.toBe(
+    fingerprint("6" + shop.values.phone.slice(1)),
+  );
   if (!created) throw new Error("No phone charge was created");
   await seesPaid(page, shop, created.id, order.id);
+  expectOneProviderPost(shop, "/codi/pn");
   await info.attach("browser diagnostics", {
     body: JSON.stringify(policy.diagnostics()),
     contentType: "application/json",
@@ -283,9 +295,17 @@ test("refuses a charge from another origin", async ({ page, shop }) => {
 test("shows no sentinel value on success or error", async ({ page, browser, shop }) => {
   test.setTimeout(75_000);
   const inventory = privacyInventory(shop.values);
-  await inventory.watch(page.context());
+  const flushMain = await inventory.watch(page.context());
   const outsider = await browser.newContext({ baseURL: shop.url });
-  await inventory.watch(outsider);
+  const flushOther = await inventory.watch(outsider);
+  const redirect = createServer((request, response) => {
+    if (request.url === "/jump") {
+      response.writeHead(307, { Location: "/destination" }).end();
+    } else {
+      response.writeHead(200, { "Content-Type": "text/plain" });
+      response.end("Redirect reached");
+    }
+  });
   try {
     const qr = await createBuyerOrder(page);
     await payByQr(page, qr.id);
@@ -293,7 +313,7 @@ test("shows no sentinel value on success or error", async ({ page, browser, shop
     if (!createdQr) throw new Error("No QR charge was created");
     await seesPaid(page, shop, createdQr.id, qr.id);
     const push = await createBuyerOrder(page);
-    await payByPush(page, shop.values.phone);
+    await payByPush(page, shop.values.phone, () => inventory.inspectPhoneEntry(page));
     const createdPush = shop.pey.creations().at(-1);
     if (!createdPush) throw new Error("No phone charge was created");
     await seesPaid(page, shop, createdPush.id, push.id);
@@ -324,9 +344,24 @@ test("shows no sentinel value on success or error", async ({ page, browser, shop
     expect(shop.pey.creations()).toHaveLength(2);
     await checkForeignOrder(await outsider.newPage(), uncertain.path, uncertain.id, uncertain.version);
     expect(shop.pey.creations()).toHaveLength(2);
+
+    await once(redirect.listen(0, HOST), "listening");
+    const address = redirect.address();
+    if (!address || typeof address === "string") throw new Error("No loopback redirect port was allocated");
+    const following = await outsider.newPage();
+    const destination = await following.goto(`http://${HOST}:${address.port}/jump`);
+    expect(destination?.status()).toBe(200);
+    expect(new URL(following.url()).pathname).toBe("/destination");
   } finally {
-    await page.context().close();
-    await outsider.close();
+    try {
+      await Promise.all([flushMain(), flushOther()]);
+    } finally {
+      await Promise.all([page.context().close(), outsider.close()]);
+      if (redirect.listening) {
+        redirect.closeAllConnections();
+        await new Promise<void>((resolve) => redirect.close(() => resolve()));
+      }
+    }
   }
   await inventory.check(join(DEMO_ROOT, ".next", "static"), await shop.stop());
 });
@@ -341,7 +376,7 @@ async function expireIssuedQr(shop: Store, orderId: string) {
 
 test("charges again after the QR expires", async ({ page, shop }) => {
   const order = await createBuyerOrder(page);
-  await payByQr(page, order.id);
+  const originalPng = await payByQr(page, order.id);
   await expireIssuedQr(shop, order.id);
   const expired = await page.evaluate(async (path) => {
     const response = await fetch(path, { mode: "same-origin" });
@@ -356,10 +391,21 @@ test("charges again after the QR expires", async ({ page, shop }) => {
     await postFromPage(page, { orderId: order.id, orderVersion: order.version, channel: "qr" }),
     "charge-qr",
   );
+  const replacementQr = page
+    .waitForResponse((r) => matches(r, qrPath(order.id), "GET"), { timeout: 10_000 })
+    .catch(() => undefined);
   await page.reload();
   await expect
     .poll(() => qrImage(page).evaluate((el: HTMLImageElement) => el.naturalWidth))
     .toBeGreaterThan(0);
+  const replacement = await replacementQr;
+  expect(replacement, "the browser requests the replacement image").toBeDefined();
+  if (replacement) {
+    await expectContract(replacement, "qr-image");
+    expect((await replacement.body()).equals(originalPng), "replacement PNG differs byte for byte").toBe(
+      false,
+    );
+  }
   const [old, next] = shop.pey.creations();
   expect(shop.pey.creations()).toHaveLength(2);
   expect(next?.path).toBe("/codi/qr");

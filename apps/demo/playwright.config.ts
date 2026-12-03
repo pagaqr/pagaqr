@@ -14,7 +14,9 @@ export default {
   workers: workersFor("e2e", process.env, availableParallelism()),
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
   use: { trace: "retain-on-failure", serviceWorkers: "block" },
-  reporter: process.env["PAGAQR_CI_E2E_EVIDENCE_FILE"]
-    ? [["line"], ["./e2e/support/ci-reporter.ts"]]
-    : [["line"]],
+  reporter: [
+    ["line"],
+    ["./e2e/support/ci-reporter.ts"],
+    ...(process.env["PLAYWRIGHT_JSON_OUTPUT_FILE"] ? ([["json"]] as const) : []),
+  ],
 } satisfies PlaywrightTestConfig;

@@ -28,3 +28,9 @@ En Linux agrega `--with-deps` para instalar las bibliotecas del sistema.
 producción y arranca Next en loopback en un puerto libre. Usa los workers
 de la batería `e2e`, con el perfil `ligero` por defecto. El CI comparte
 la caché de Chromium por plataforma y lockfile.
+
+La orden completa exige todos los casos del
+[inventario de Chromium](setup/ci-browser-inventory.json). Al cambiar
+un archivo o un título de prueba, actualiza su entrada en el mismo
+commit. Para diagnosticar un caso puedes usar `e2e --grep <título>`.
+La orden falla si no descubre pruebas o si alguna se omite.

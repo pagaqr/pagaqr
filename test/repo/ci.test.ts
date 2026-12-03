@@ -144,6 +144,9 @@ test("runs the browser job with a lockfile-keyed Chromium cache and recorded evi
   const job = ciJobs()["browser"];
   expect(job?.env?.["TEST_PROFILE"]).toBe("eficiente");
   const steps = job?.steps ?? [];
+  expect(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["ref"]).toBe(
+    "${{ github.sha }}",
+  );
   const run = steps.map((step) => step.run);
   expect(run.filter(Boolean)).toEqual([
     "pnpm install --frozen-lockfile",
@@ -193,18 +196,33 @@ test("starts the built demo in Chromium without reusing a listening server", asy
 test("does not count skipped browser cases as passed", async () => {
   const dir = mkdtempSync(join(tmpdir(), "pagaqr-browser-evidence-"));
   const file = join(dir, "evidence.json");
-  vi.stubEnv("PAGAQR_CI_E2E_EVIDENCE_FILE", file);
+  vi.stubEnv("PAGAQR_E2E_RESULT_FILE", file);
   try {
     const { default: CiReporter } = await import("../../apps/demo/e2e/support/ci-reporter.js");
     const reporter = new CiReporter();
     reporter.onBegin(
       { workers: 1, projects: [{ name: "chromium" }] } as Parameters<typeof reporter.onBegin>[0],
       {
-        allTests: () => [{ results: [{ status: "passed" }] }, { results: [{ status: "skipped" }] }],
+        allTests: () => [
+          {
+            title: "first",
+            location: { file: join(ROOT, "apps/demo/e2e/one.spec.ts") },
+            results: [{ status: "passed" }],
+          },
+          {
+            title: "second",
+            location: { file: join(ROOT, "apps/demo/e2e/one.spec.ts") },
+            results: [{ status: "skipped" }],
+          },
+        ],
       } as Parameters<typeof reporter.onBegin>[1],
     );
     reporter.onEnd({ status: "passed", startTime: new Date(), duration: 0 });
-    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ count: 2, passed: 1 });
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({
+      cases: ["one.spec.ts > first", "one.spec.ts > second"],
+      count: 2,
+      passed: 1,
+    });
   } finally {
     vi.unstubAllEnvs();
     rmSync(dir, { recursive: true });

@@ -1,0 +1,10 @@
+[
+  "catalog-order.spec.ts > creates an order from the production storefront",
+  "payment.spec.ts > blocks an inline script without the nonce",
+  "payment.spec.ts > charges again after the QR expires",
+  "payment.spec.ts > enforces the production nonce before storefront scripts run",
+  "payment.spec.ts > pays an order by QR and sees it paid without reloading",
+  "payment.spec.ts > pays an order by phone push",
+  "payment.spec.ts > refuses a charge from another origin",
+  "payment.spec.ts > shows no sentinel value on success or error"
+]
