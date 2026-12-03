@@ -476,10 +476,12 @@ describe("verifying a candidate end to end", () => {
 
   test("never probes a deployment Vercel places in another environment", async () => {
     const { fetcher, calls } = world({ vercel: { ...CONFIRMED, target: "staging" } });
-    await expect(verifyCandidate({ ...PAYLOAD, environment: "preview" }, ENV, fetcher)).rejects.toThrow(
-      /ambiente/,
+    const outcome = await verifyCandidate({ ...PAYLOAD, environment: "preview" }, ENV, fetcher).then(
+      () => "resolved",
+      (cause: unknown) => (cause instanceof Error ? cause.message : "rejected"),
     );
     expect(probed(calls)).toEqual([]);
+    expect(outcome).toMatch(/ambiente/);
   });
 
   test("refuses to judge without a Vercel token", async () => {
