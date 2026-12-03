@@ -144,6 +144,8 @@ El proyecto llegará a `1.0.0` cuando:
   - **Habla solo con las rutas HTTP de la tienda** y no depende de `pagaqr` en ejecución; una prueba de tipos vigila que sus estados coincidan con los del SDK.
   - **La demo lo monta en la página del pedido,** con la versión, el total y la razón social (`PAGAQR_MERCHANT_NAME`) de una sola lectura en el servidor. Sin esa variable, la página dice que el pago no está disponible.
   - **`/vista-de-pago`,** solo en desarrollo, recorre cada estado y error del checkout contra un doble de las rutas; en producción responde `404`.
+- **`deploy-verify`: la promoción a producción queda atada al SHA verificado** ([runbook de despliegue](docs/runbooks/desplegar-la-demo.md#promoción-atada-al-sha-verificado)). Con las *Deployment Checks* de Vercel, un despliegue solo se promueve si su SHA tiene el gate del CI en verde y si responde como la tienda segura: CSP con *nonce*, rutas cerradas, el SDK arrancado en producción y un preview sin las variables de pey. También comprueba la sonda.
+- **El CI se puede correr para un SHA ya empujado** (`workflow_dispatch`), para desplegar a producción un commit que llevaba `[skip ci]`.
 
 ### 🔄 Changed
 
@@ -162,6 +164,7 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🔒 Security
 
+- **`pagaqr-check env` rechaza credenciales reales de pey fuera de producción.** El CI y la build de la demo la corren: en el CI, o en un preview de Vercel, una `PEY_API_KEY` que no apunta al simulador detiene la corrida y nombra la variable, nunca su valor.
 - **Cada pedido de la demo pertenece a la sesión que lo creó:** una cookie de 128 bits, con `__Host-` en HTTPS, cuya huella guarda el pedido. La página, su cambio y las rutas del pago responden el mismo `404` a cualquier otra sesión. Crear o cambiar un pedido exige el `Origin` de la tienda.
 - **La demo se sirve con una CSP estricta con *nonce* por documento,** con `Referrer-Policy: same-origin`, `nosniff` y HSTS en HTTPS.
 

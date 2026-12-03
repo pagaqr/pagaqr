@@ -1,0 +1,113 @@
+import { describe, expect, test } from "vitest";
+import { runCheck } from "../../src/cli/index.js";
+import { inspectPeyEnvironment } from "../../src/environment/index.js";
+
+const TRAP_KEY = "TRAMPA-llave-real-9f3c2a";
+const REAL = { PEY_API_KEY: TRAP_KEY, PEY_BASE_URL: "https://api.pey.mx" };
+const SIMULATOR = { PEY_API_KEY: TRAP_KEY, PEY_BASE_URL: "http://127.0.0.1:4010" };
+
+async function run(env: NodeJS.ProcessEnv, json = false) {
+  const lines: string[] = [];
+  const code = await runCheck(json ? ["env", "--json"] : ["env"], { env, write: (line) => lines.push(line) });
+  return { code, output: lines.join("\n") };
+}
+
+describe("real pey credentials outside production", () => {
+  test("accepts the simulator in the CI", () => {
+    expect(inspectPeyEnvironment({ CI: "true", ...SIMULATOR })).toMatchObject({ applies: true, ok: true });
+  });
+
+  test("refuses real pey credentials in the CI", () => {
+    expect(inspectPeyEnvironment({ CI: "true", ...REAL })).toEqual({
+      applies: true,
+      ok: false,
+      context: "ci",
+      code: "real_pey_credentials_outside_production",
+      variables: ["PEY_API_KEY", "PEY_BASE_URL"],
+    });
+  });
+
+  test("refuses a key without a base URL, which points to pey itself", () => {
+    expect(inspectPeyEnvironment({ CI: "1", PEY_API_KEY: TRAP_KEY })).toMatchObject({
+      ok: false,
+      variables: ["PEY_API_KEY"],
+    });
+  });
+
+  test("refuses real pey credentials in a Vercel preview or development build, not in production", () => {
+    expect(inspectPeyEnvironment({ VERCEL_ENV: "preview", ...REAL })).toMatchObject({
+      ok: false,
+      context: "vercel-preview",
+    });
+    expect(inspectPeyEnvironment({ VERCEL_ENV: "development", ...REAL })).toMatchObject({ ok: false });
+    expect(inspectPeyEnvironment({ VERCEL_ENV: "production", ...REAL })).toMatchObject({
+      applies: false,
+      ok: true,
+    });
+  });
+
+  test("does not judge a developer machine", () => {
+    expect(inspectPeyEnvironment({ ...REAL })).toMatchObject({ applies: false, ok: true });
+    expect(inspectPeyEnvironment({ CI: "false", ...REAL })).toMatchObject({ applies: false, ok: true });
+  });
+
+  test("accepts a CI or a preview without pey credentials", () => {
+    expect(inspectPeyEnvironment({ CI: "true" })).toMatchObject({ applies: true, ok: true });
+    expect(
+      inspectPeyEnvironment({ VERCEL_ENV: "preview", PEY_BASE_URL: "https://api.pey.mx" }),
+    ).toMatchObject({
+      ok: true,
+    });
+  });
+
+  test("treats only loopback hosts as the simulator", () => {
+    for (const host of ["http://localhost:4010", "http://[::1]:4010", "http://127.0.0.2:4010"]) {
+      expect(
+        inspectPeyEnvironment({ CI: "true", PEY_API_KEY: TRAP_KEY, PEY_BASE_URL: host }),
+        host,
+      ).toMatchObject({
+        ok: true,
+      });
+    }
+    for (const host of [
+      "http://127.0.0.1.evil.mx",
+      "https://localhost.evil.mx",
+      "http://10.0.0.5:4010",
+      "nonsense",
+    ]) {
+      expect(
+        inspectPeyEnvironment({ CI: "true", PEY_API_KEY: TRAP_KEY, PEY_BASE_URL: host }),
+        host,
+      ).toMatchObject({
+        ok: false,
+      });
+    }
+  });
+});
+
+describe("pagaqr-check env", () => {
+  test("fails and names the variables, never their values", async () => {
+    const text = await run({ CI: "true", ...REAL });
+    expect(text.code).toBe(1);
+    expect(text.output).toContain("PEY_API_KEY");
+    expect(text.output).not.toContain(TRAP_KEY);
+    const json = await run({ CI: "true", ...REAL }, true);
+    expect(json.code).toBe(1);
+    expect(JSON.parse(json.output)).toEqual({
+      version: 1,
+      ok: false,
+      applies: true,
+      context: "ci",
+      code: "real_pey_credentials_outside_production",
+      variables: ["PEY_API_KEY", "PEY_BASE_URL"],
+    });
+    expect(json.output).not.toContain(TRAP_KEY);
+  });
+
+  test("passes with the simulator, and says when the check does not apply", async () => {
+    expect((await run({ CI: "true", ...SIMULATOR })).code).toBe(0);
+    const local = await run({ ...REAL });
+    expect(local.code).toBe(0);
+    expect(local.output).toContain("no aplica");
+  });
+});

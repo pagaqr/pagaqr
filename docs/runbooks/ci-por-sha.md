@@ -53,3 +53,17 @@ En el rojo espera `conclusion: failure`, la aserción del contraste en el
 job `test` y `pagaqr-ci-required` fallido con `Required CI job failed: test`.
 Registra SHA, ID, evento y resultado de cada job. Confirma `eficiente` en
 los logs de los servicios. Conserva ambas salidas como comprobantes.
+
+## Correr el gate en un SHA ya empujado
+
+Los push a `main` llevan `[skip ci]`. Antes de desplegar a Production, el SHA
+de `main` necesita su gate en verde, porque `deploy-verify` lo exige
+([runbook de despliegue](desplegar-la-demo.md#promoción-atada-al-sha-verificado)).
+Se corre sin crear commits:
+
+```powershell
+gh workflow run ci.yml --ref main
+gh run list --workflow ci.yml --event workflow_dispatch --limit 1 --json databaseId,headSha,status,conclusion
+```
+
+El `headSha` de la corrida debe ser el SHA que se despliega.

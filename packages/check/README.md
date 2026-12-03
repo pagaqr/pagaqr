@@ -13,6 +13,7 @@ paquete con `pnpm --filter @pagaqr/check build`.
 - `pagaqr-check verify --root RUTA` comprueba el manifiesto y ejecuta los casos declarados.
 - `pagaqr-check mutate --root RUTA --json` ejecuta contrapeso y mutación por control, en secuencia.
 - `pagaqr-check pey-mock --port 0` arranca el simulador en loopback y muestra su URL.
+- `pagaqr-check env [--json]` falla si el CI (`CI` verdadero) o un preview o despliegue de desarrollo de Vercel (`VERCEL_ENV`) tienen `PEY_API_KEY` sin un `PEY_BASE_URL` de loopback: fuera de producción solo se usa el simulador. Nombra las variables, nunca sus valores. En una máquina local o en `VERCEL_ENV=production` no aplica.
 
 ## Manifiesto de verificación
 

@@ -153,7 +153,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       name: "check-verification",
       maxWorkers: workers("check-verification"),
       include: [
-        "packages/check/test/integration/{check-acceptance,check-cli,execution-profiles,manifest-verification}.test.ts",
+        "packages/check/test/integration/{check-acceptance,check-cli,environment-check,execution-profiles,manifest-verification}.test.ts",
       ],
       testTimeout: 30_000,
     },

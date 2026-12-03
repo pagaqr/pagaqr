@@ -1,6 +1,6 @@
 # Desplegar la tienda de demo con pagos
 
-> **Última actualización:** 2026-12-02
+> **Última actualización:** 2026-12-03
 
 La tienda de demo (`apps/demo`) cobra con CoDi a través de pey. Este runbook la
 despliega en Vercel con PostgreSQL y la cuenta de prueba de pey. Cuando la
@@ -57,6 +57,9 @@ mostrando su catálogo.
    - Node 26;
    - instalación con `pnpm install --frozen-lockfile` desde la raíz del repositorio;
    - build `pnpm run build`, que compila el SDK y luego la tienda.
+     Antes de `next build` corre `pagaqr-check env`: en un preview o un
+     despliegue de desarrollo de Vercel, una llave de pey que no apunta al
+     simulador detiene la build y nombra la variable, nunca su valor.
 2. **Las variables** de la tabla, solo en Production.
 3. **Despliega.** `vercel.json` registra el trabajo programado
    `/api/pagaqr/cron` cada minuto.
@@ -66,6 +69,50 @@ mostrando su catálogo.
 5. **Las migraciones** corren solas en la primera solicitud de pago, primero las
    del SDK y luego las de la tienda. Son idempotentes, y dos instancias que
    arrancan a la vez no chocan.
+
+## Promoción atada al SHA verificado
+
+Vercel retiene cada despliegue de Production hasta que pasan sus
+*Deployment Checks*. El de este repositorio es `deploy-verify`
+([el workflow](../../.github/workflows/deploy-verify.yml)): corre cuando Vercel
+avisa que el despliegue está listo (`vercel.deployment.ready`) y comprueba dos
+cosas.
+
+- **El gate del CI del SHA desplegado,** `pagaqr-ci-required`, en verde. Los
+  push llevan `[skip ci]`, así que antes de desplegar a Production se corre el
+  CI para ese SHA: `gh workflow run ci.yml --ref main`.
+- **La superficie del despliegue,** sin credenciales:
+  - la CSP con *nonce* y sin `'unsafe-inline'`, `nosniff`, `Referrer-Policy` y HSTS;
+  - `/vista-de-pago` en `404`;
+  - `405` con `Allow: POST` en el cobro y `401` en el cron sin secreto;
+  - en Production, el estado de un pedido inexistente en `404`: el SDK arrancó con la base, la llave y la cuenta;
+  - en un preview, esa misma ruta en `503`: un preview no lleva las variables de pey.
+
+**Configuración, una sola vez:**
+
+1. **Variables del repositorio en GitHub** (*Settings → Secrets and variables
+   → Actions → Variables*): `PAGAQR_DEMO_VERCEL_PROJECT` con el nombre del
+   proyecto de Vercel de la demo, y `PAGAQR_PROBE_VERCEL_PROJECT` con el de la
+   sonda. Un despliegue de otro proyecto falla.
+2. **Si el proyecto tiene Deployment Protection,** crea en Vercel el secreto
+   *Protection Bypass for Automation* y cárgalo en GitHub como el secreto de
+   Actions `VERCEL_AUTOMATION_BYPASS_SECRET`.
+3. **En Vercel** (*Settings → Deployment Checks*), agrega como requerido el
+   estado que deja la primera corrida de `deploy-verify`:
+   `deploy-verify | verify (<proyecto> - production)`. Requiere
+   *auto-assign custom production domains* activado.
+
+**La demostración, una sola vez, para el rastro:**
+
+1. Una rama con una aserción en rojo: su CI queda en rojo. Despliega ese SHA a
+   Production: Vercel lo deja sin promover, y `deploy-verify` dice «no está en
+   verde».
+2. El SHA de `main` con su CI en verde: Vercel lo promueve solo.
+3. Guarda las dos URLs de las corridas de `deploy-verify` y del despliegue en
+   el rastro de la entrega.
+
+**Force Promote** en Vercel se salta los checks. Solo se usa para volver a un
+despliegue anterior ya verificado.
 
 ## Comprobaciones posteriores
 
@@ -93,8 +140,11 @@ La coordinación las corre al terminar.
   - revisa en el Portal que el webhook apunte a la URL canónica;
   - revisa que el secreto coincida;
   - el trabajo programado lo recupera de todos modos al minuto siguiente.
-- **Volver atrás:** «Promote» del despliegue anterior en Vercel. La base no se
-  toca, porque las migraciones solo agregan.
+- **Volver atrás:** «Promote» del despliegue anterior en Vercel, ya verificado
+  por `deploy-verify`. La base no se toca, porque las migraciones solo agregan.
+- **`deploy-verify` en rojo:** su log dice qué comprobación falló. «El CI no
+  corrió para este SHA» se resuelve con `gh workflow run ci.yml --ref main` y
+  otro despliegue.
 
 ## Otros destinos
 

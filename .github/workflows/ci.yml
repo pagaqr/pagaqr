@@ -3,6 +3,8 @@ name: ci
 on:
   push:
   pull_request:
+  # Runs the gate for a SHA already pushed (pushes skip the CI with [skip ci]), before a production deployment.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -80,6 +82,8 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The CI reaches only the pey simulator: real pey credentials here fail the run.
+      - run: pnpm exec jiti packages/check/src/cli/bin.ts env
       - run: pnpm test --reporter=default --reporter=./test/setup/ci-evidence.ts
         env:
           PAGAQR_CI_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-tests.json

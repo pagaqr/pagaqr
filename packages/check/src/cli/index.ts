@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { inspectPeyEnvironment } from "../environment/index.js";
 import { CheckDiagnostic } from "../manifest/files.js";
 import { loadManifest } from "../manifest/index.js";
 import { createVitestRunner } from "../manifest/runner.js";
@@ -19,6 +20,7 @@ type Command =
       json: boolean;
     }
   | { kind: "pey-mock"; port: number }
+  | { kind: "env"; json: boolean }
   | { kind: "help" };
 
 const MUTATION_FAILURE_STATES = new Set<MutationResult["status"]>([
@@ -47,6 +49,9 @@ function argumentsFor(args: readonly string[]): Command {
     if (rest.length === 2 && rest[0] === "--port" && /^\d+$/.test(raw) && port <= 65535) {
       return { kind, port };
     }
+  } else if (kind === "env") {
+    if (rest.length === 0) return { kind, json: false };
+    if (rest.length === 1 && rest[0] === "--json") return { kind, json: true };
   } else if (kind === "verify" || kind === "mutate") {
     let root = process.cwd();
     let json = false;
@@ -123,6 +128,26 @@ async function verifyControls(
   };
 }
 
+const CONTEXT_NAMES = {
+  ci: "El CI",
+  "vercel-preview": "Un preview de Vercel",
+  "vercel-development": "Un despliegue de desarrollo de Vercel",
+} as const;
+
+/** Real pey credentials outside production fail the run; only variable names are ever written. */
+function checkEnvironment(json: boolean, env: NodeJS.ProcessEnv, write: (line: string) => void): number {
+  const inspection = inspectPeyEnvironment(env);
+  if (json) write(JSON.stringify({ version: 1, ...inspection }));
+  else if (!inspection.applies) write("Sin CI ni preview de Vercel: la comprobación del entorno no aplica.");
+  else if (inspection.ok) write(`${CONTEXT_NAMES[inspection.context]}: sin credenciales reales de pey.`);
+  else
+    write(
+      `${CONTEXT_NAMES[inspection.context]} tiene credenciales reales de pey (${inspection.variables.join(", ")}). ` +
+        "Fuera de producción solo se usa el simulador.",
+    );
+  return inspection.ok ? 0 : 1;
+}
+
 export async function runCheck(args: readonly string[], context: CheckContext = {}): Promise<number> {
   const write =
     context.write ??
@@ -136,14 +161,15 @@ export async function runCheck(args: readonly string[], context: CheckContext = 
     write(
       args.includes("--json")
         ? JSON.stringify({ version: 1, ok: false, code: "invalid-arguments" })
-        : "Uso: pagaqr-check verify|mutate [--root RUTA] [--json] o pey-mock [--port PUERTO].",
+        : "Uso: pagaqr-check verify|mutate [--root RUTA] [--json], env [--json] o pey-mock [--port PUERTO].",
     );
     return 2;
   }
   if (command.kind === "help") {
-    write("pagaqr-check verify|mutate [--root RUTA] [--json] o pey-mock [--port PUERTO]");
+    write("pagaqr-check verify|mutate [--root RUTA] [--json], env [--json] o pey-mock [--port PUERTO]");
     return 0;
   }
+  if (command.kind === "env") return checkEnvironment(command.json, context.env ?? process.env, write);
   try {
     if (command.kind === "pey-mock") {
       const mock = await startPeyMock({ port: command.port });

@@ -1,0 +1,38 @@
+# Vercel holds every production deployment until this job is green (Deployment Checks). It runs when Vercel
+# says a deployment is ready: the deployed SHA must have the CI gate in green, and the deployment must answer
+# like the store it claims to be. The status action goes first: it marks the SHA pending now and, in its post
+# step, failure or success by the steps of this job.
+name: deploy-verify
+on:
+  repository_dispatch:
+    types: [vercel.deployment.ready]
+permissions: {}
+concurrency:
+  group: deploy-verify-${{ github.event.client_payload.project.name }}-${{ github.event.client_payload.git.sha }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    name: pagaqr-deploy-verify
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      statuses: write
+    steps:
+      - uses: vercel/repository-dispatch/actions/status@30f760c6640485cd92f8c785ef361382555fb712 # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.client_payload.git.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify the gate of the deployed SHA and the deployment itself
+        run: node tools/deploy-verify.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGAQR_DEMO_VERCEL_PROJECT: ${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}
+          PAGAQR_PROBE_VERCEL_PROJECT: ${{ vars.PAGAQR_PROBE_VERCEL_PROJECT }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
