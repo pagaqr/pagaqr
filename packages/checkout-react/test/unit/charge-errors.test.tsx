@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PagaqrCheckout } from "../../src/index.js";
@@ -136,6 +136,38 @@ describe("charge errors", () => {
       expect(heading("Pagado")).toBeTruthy();
       expect(onPaid).toHaveBeenCalledTimes(1);
       expect(posts(double)).toHaveLength(1);
+    });
+
+    it("stops reading after a lost answer once the order is not found", async () => {
+      const { double } = await payingWith("network-down", "status-order-not-found", ...pendingReads);
+      await settle(30_000);
+      expect(heading("No encontramos este pedido")).toBeTruthy();
+      expect(gets(double)).toHaveLength(2);
+    });
+
+    it("keeps the end-of-wait read for when the tab shows", async () => {
+      const showTab = (hidden: boolean) => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+        act(() => {
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+      };
+      const { double } = await payingWith("network-down", ...pendingReads);
+      try {
+        showTab(true);
+        const before = gets(double).length;
+        await settle(30_000);
+        expect(gets(double)).toHaveLength(before);
+        showTab(false);
+        await settle();
+        expect(gets(double)).toHaveLength(before + 1);
+        expect(payByQr()).toBeTruthy();
+        expect(screen.getByRole("status").textContent).toBe(
+          "No se creó ningún cobro. Puedes intentarlo de nuevo",
+        );
+      } finally {
+        Object.defineProperty(document, "hidden", { configurable: true, value: false });
+      }
     });
   });
 
