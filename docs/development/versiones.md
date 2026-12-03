@@ -51,7 +51,7 @@ publicables declaran `engines.node >=24`. Gestor: pnpm 12.25.1.
 | `express` | 5.3.0 | |
 | `@types/express` | 5.0.6 | |
 | `@modelcontextprotocol/server` | 2.4.0 | SDK v2 |
-| `next` | 16.4.6 | |
+| `next` | 16.5.0 | |
 | `react` | 19.3.1 | |
 | `react-dom` | 19.3.1 | |
 | `@types/react` | 19.3.3 | Tipos de React que Next exige para compilar con TypeScript, publicados el 2026-11-25 |

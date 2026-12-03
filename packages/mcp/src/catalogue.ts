@@ -18,7 +18,7 @@ export const catalogue = {
     checkout: "pending",
     node: "26.14.0",
     dependencies: {
-      next: "16.4.6",
+      next: "16.5.0",
       react: "19.3.1",
       "react-dom": "19.3.1",
       pg: "8.23.1",
