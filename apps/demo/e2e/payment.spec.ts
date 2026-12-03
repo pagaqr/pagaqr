@@ -413,3 +413,23 @@ test("charges again after the QR expires", async ({ page, shop }) => {
   if (!next) throw new Error("No replacement QR was created");
   await seesPaid(page, shop, next.id, order.id);
 });
+
+test("reopens the expired checkout and pays the replacement through the UI", async ({ page, shop }) => {
+  const order = await createBuyerOrder(page);
+  await payByQr(page, order.id);
+  await expireIssuedQr(shop, order.id);
+  const retry = page.getByRole("button", { name: "Generar otro cobro" });
+  await expect(retry).toBeVisible({ timeout: 15_000 });
+  const refreshed = page.waitForResponse((response) => matches(response, statusPath(order.id), "GET"));
+  await retry.click();
+  await expectContract(await refreshed, "status-expired");
+  await expect(qrButton(page)).toBeVisible({ timeout: 6_000 });
+  await expect(page.getByRole("button", { name: "Recibir el cobro en mi celular" })).toBeVisible();
+  await payByQr(page, order.id);
+  const [original, replacement] = shop.pey.creations();
+  expect(shop.pey.creations()).toHaveLength(2);
+  expect(replacement?.path).toBe("/codi/qr");
+  expect(replacement?.id).not.toBe(original?.id);
+  if (!replacement) throw new Error("The checkout did not create its replacement");
+  await seesPaid(page, shop, replacement.id, order.id);
+});
