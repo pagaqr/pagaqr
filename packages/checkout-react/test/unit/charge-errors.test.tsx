@@ -303,9 +303,12 @@ describe("charge errors", () => {
       expect(posts(double)).toHaveLength(0);
     });
 
-    it("lets the buyer choose again and charges only after the choice", async () => {
+    it.each<[string, ExampleName]>([
+      ["after the server still says expired", "status-expired"],
+      ["when the order changed and reads pending", "status-pending"],
+    ])("lets the buyer choose again %s", async (_case, answer) => {
       const { double, user } = await expired();
-      double.respondWith("status-pending");
+      double.respondWith(answer);
       await user.click(screen.getByRole("button", { name: "Generar otro cobro" }));
       await settle();
       expect(gets(double)).toHaveLength(2);
@@ -315,6 +318,26 @@ describe("charge errors", () => {
       double.respondWith("charge-qr");
       await user.click(payByQr());
       await settle();
+      expect(posts(double)).toHaveLength(1);
+    });
+
+    it("stays expired and reads nothing until the buyer asks", async () => {
+      const { double } = await expired();
+      await settle(30_000);
+      expect(gets(double)).toHaveLength(1);
+      expect(heading("Este cobro ya no está activo")).toBeTruthy();
+    });
+
+    it("keeps an expiry that comes without the buyer asking", async () => {
+      const { double, user } = await expired();
+      double.respondWith("status-pending");
+      await user.click(screen.getByRole("button", { name: "Generar otro cobro" }));
+      await settle();
+      double.respondWith("charge-qr", "status-expired");
+      await user.click(payByQr());
+      await settle(3_000);
+      expect(heading("Este cobro ya no está activo")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
       expect(posts(double)).toHaveLength(1);
     });
   });
