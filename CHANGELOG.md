@@ -140,11 +140,16 @@ El proyecto llegará a `1.0.0` cuando:
   - **Un trabajo programado** (`GET /api/pagaqr/cron`, con `Authorization: Bearer <CRON_SECRET>`) recupera los pagos cuyo aviso no llegó y entrega cada pedido pagado una sola vez.
   - **`pnpm -C apps/demo dev:pagos`** la corre completa con el simulador de pey.
   - **Despliegue:** el [runbook para desplegar la demo](docs/runbooks/desplegar-la-demo.md).
+- **`@pagaqr/checkout-react`: el checkout del comprador** ([README del paquete](packages/checkout-react/README.md)). `PagaqrCheckout` muestra a quién le paga y cuánto, deja elegir entre un QR o un cobro al celular, y sigue el estado del pago hasta que el servidor lo confirma.
+  - **Habla solo con las rutas HTTP de la tienda** y no depende de `pagaqr` en ejecución; una prueba de tipos vigila que sus estados coincidan con los del SDK.
+  - **La demo lo monta en la página del pedido,** con la versión, el total y la razón social (`PAGAQR_MERCHANT_NAME`) de una sola lectura en el servidor. Sin esa variable, la página dice que el pago no está disponible.
+  - **`/vista-de-pago`,** solo en desarrollo, recorre cada estado y error del checkout contra un doble de las rutas; en producción responde `404`.
 
 ### 🔄 Changed
 
 - **⚠️ BREAKING:** la ruta de cobro exige `orderVersion`, la versión del pedido que vio el comprador. Si el pedido cambió, responde `409 order_changed` antes de llamar a la pasarela. `startCharge` acepta `expectedVersion`, y `StartChargeResult` gana el motivo `order_changed`.
 - **⚠️ BREAKING:** `getOrderStatus` y la ruta de estado distinguen un pedido cobrable sin intento (`pending`) y uno cancelado sin intento (`cancelled`) de uno inexistente, que sigue en `404`. Un intento vivo agrega su `channel`.
+- **`@pagaqr/checkout-react` ya no importa nada de `pagaqr`, ni tipos.** La regla `checkout-sin-sdk` de las fronteras sustituye a la que le permitía importar tipos.
 
 ### ⚠️ Deprecated
 
@@ -153,6 +158,7 @@ El proyecto llegará a `1.0.0` cuando:
 ### 🐛 Fixed
 
 - **El QR de un intento de una versión anterior del pedido ya no se sirve,** aunque el pedido haya cambiado sin un cobro nuevo.
+- **Un cobro que pasó su vencimiento se reporta como `expired` y se puede generar otro,** aunque la conciliación todavía no lo haya marcado. Antes el estado seguía vivo hasta la conciliación, y el comprador no podía volver a cobrar.
 
 ### 🔒 Security
 

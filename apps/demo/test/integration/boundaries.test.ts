@@ -34,7 +34,8 @@ const resolveLocal = (from: string, specifier: string): string | undefined => {
   );
 };
 
-const PACKAGES_ALLOWED = [/^react$/, /^next\/(link|navigation)$/];
+const PACKAGES_ALLOWED = [/^react$/, /^next\/(link|navigation)$/, /^@pagaqr\/checkout-react$/];
+const allowedPackage = (specifier: string) => PACKAGES_ALLOWED.some((rule) => rule.test(specifier));
 const STORE_ALLOWED = [join(STORE, "money.ts")];
 
 /** Walks the client graph from a "use client" file and returns every module it may not load. */
@@ -46,8 +47,7 @@ function forbiddenFrom(entry: string): string[] {
     seen.add(file);
     for (const specifier of runtimeSpecifiers(read(file))) {
       if (!specifier.startsWith(".")) {
-        if (!PACKAGES_ALLOWED.some((rule) => rule.test(specifier)))
-          problems.push(`${relative(SRC, file)} loads ${specifier}`);
+        if (!allowedPackage(specifier)) problems.push(`${relative(SRC, file)} loads ${specifier}`);
         continue;
       }
       const target = resolveLocal(file, specifier);
@@ -66,6 +66,23 @@ describe("server and browser boundary", () => {
     const clients = code.filter((path) => /^["']use client["']/.test(read(path).trimStart()));
     expect(clients.length).toBeGreaterThan(0);
     expect(clients.flatMap(forbiddenFrom)).toEqual([]);
+  });
+
+  test("lets client components load the checkout by its exact name and nothing else of pagaqr", () => {
+    expect(allowedPackage("@pagaqr/checkout-react")).toBe(true);
+    for (const specifier of [
+      "pagaqr",
+      "pagaqr/fetch",
+      "@pagaqr/postgres",
+      "@pagaqr/checkout-react/dist/index.js",
+      "@pagaqr/checkout-reactx",
+    ]) {
+      expect(allowedPackage(specifier), specifier).toBe(false);
+    }
+    const clients = code.filter((path) => /^["']use client["']/.test(read(path).trimStart()));
+    expect(clients.some((path) => runtimeSpecifiers(read(path)).includes("@pagaqr/checkout-react"))).toBe(
+      true,
+    );
   });
 
   test("never reads payment secrets from the store code", () => {

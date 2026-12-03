@@ -18,5 +18,7 @@
   "demo-unit": 4,
   "demo-tipos": 1,
   "demo-integracion": 2,
-  "demo-postgres": 2
+  "demo-postgres": 2,
+  "checkout-unit": 4,
+  "checkout-tipos": 1
 }

@@ -1,0 +1,158 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CANARY, ORDER_ID, posts, renderCheckout, settle } from "../fixtures/render-checkout.js";
+
+const QR_BODY = { orderId: ORDER_ID, orderVersion: 3, channel: "qr" };
+const PUSH_BODY = { orderId: ORDER_ID, orderVersion: 3, channel: "push", phone: CANARY };
+
+async function choosing() {
+  const setup = renderCheckout(["status-pending"]);
+  await settle();
+  return setup;
+}
+
+describe("channel choice", () => {
+  it("offers to pay by QR or by a charge sent to the phone", async () => {
+    await choosing();
+    expect(screen.getByRole("button", { name: "Pagar con QR" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Recibir el cobro en mi celular" })).toBeTruthy();
+  });
+
+  it("asks for nothing but the order to pay by QR", async () => {
+    const { double, user } = await choosing();
+    double.respondWith("charge-qr");
+    await user.click(screen.getByRole("button", { name: "Pagar con QR" }));
+    await settle();
+    expect(posts(double).map((request) => request.body)).toEqual([QR_BODY]);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("never sends the phone for a QR payment", async () => {
+    const { double, user } = await choosing();
+    await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+    await user.type(screen.getByLabelText("Tu celular"), CANARY);
+    double.respondWith("charge-qr");
+    await user.click(screen.getByRole("button", { name: "Pagar con QR" }));
+    await settle();
+    expect(posts(double).map((request) => request.body)).toEqual([QR_BODY]);
+    expect(screen.queryByLabelText("Tu celular")).toBeNull();
+    expect(document.body.innerHTML).not.toContain(CANARY);
+  });
+
+  it("explains what the phone is for before it can be sent", async () => {
+    const { user } = await choosing();
+    await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+    const notice = screen.getByText("Usamos tu celular solo para enviarte este cobro por CoDi");
+    const submit = screen.getByRole("button", { name: "Enviar el cobro" });
+    expect(notice.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each(["5512345678", "55 1234 5678", "55-1234-5678"])(
+    "sends a ten-digit phone typed as %s",
+    async (typed) => {
+      const { double, user } = await choosing();
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      await user.type(screen.getByLabelText("Tu celular"), typed);
+      double.respondWith("charge-push-sent");
+      await user.click(screen.getByRole("button", { name: "Enviar el cobro" }));
+      await settle();
+      expect(posts(double).map((request) => request.body)).toEqual([PUSH_BODY]);
+    },
+  );
+
+  it.each(["551234567", "55123456789", "+525512345678", "55123abc78", "55.1234.5678", ""])(
+    "refuses %j as a phone without sending anything",
+    async (typed) => {
+      const { double, user } = await choosing();
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      if (typed) await user.type(screen.getByLabelText("Tu celular"), typed);
+      await user.click(screen.getByRole("button", { name: "Enviar el cobro" }));
+      await settle();
+      expect(posts(double)).toEqual([]);
+      const field = screen.getByLabelText("Tu celular");
+      const described = (field.getAttribute("aria-describedby") ?? "").split(" ");
+      const error = screen.getByText("Escribe los 10 dígitos de tu celular, sin +52.");
+      expect(described).toContain(error.id);
+    },
+  );
+
+  it("takes the phone as a one-time numeric entry", async () => {
+    const { user } = await choosing();
+    await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+    const field = screen.getByLabelText("Tu celular");
+    expect(field.getAttribute("type")).toBe("tel");
+    expect(field.getAttribute("inputmode")).toBe("numeric");
+    expect(field.getAttribute("autocomplete")).toBe("off");
+  });
+
+  describe("the phone does not stay anywhere", () => {
+    const outcomes = {
+      "a sent charge": (double: ReturnType<typeof renderCheckout>["double"]) =>
+        double.respondWith("charge-push-sent"),
+      "an error that echoes it": (double: ReturnType<typeof renderCheckout>["double"]) =>
+        double.respondWithRaw(() =>
+          Response.json(
+            { error: "invalid_request", phone: CANARY, detail: `bad ${CANARY}` },
+            { status: 400 },
+          ),
+        ),
+      "a dropped network": (double: ReturnType<typeof renderCheckout>["double"]) =>
+        double.respondWith("network-down"),
+    };
+
+    it.each(Object.keys(outcomes) as (keyof typeof outcomes)[])("after %s", async (outcome) => {
+      const logged = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+        vi.spyOn(console, level).mockImplementation(() => undefined),
+      );
+      const { double, user } = await choosing();
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      await user.type(screen.getByLabelText("Tu celular"), CANARY);
+      outcomes[outcome](double);
+      double.respondWith("status-pending");
+      await user.click(screen.getByRole("button", { name: "Enviar el cobro" }));
+      await settle();
+
+      expect(document.body.innerHTML).not.toContain(CANARY);
+      expect(window.location.href).not.toContain(CANARY);
+      for (const storage of [localStorage, sessionStorage]) {
+        for (let index = 0; index < storage.length; index++) {
+          const key = storage.key(index) ?? "";
+          expect(`${key}=${storage.getItem(key)}`).not.toContain(CANARY);
+        }
+      }
+      for (const spy of logged) {
+        expect(JSON.stringify(spy.mock.calls)).not.toContain(CANARY);
+        spy.mockRestore();
+      }
+      const bodies = double.requests.map((request) => JSON.stringify(request.body ?? null));
+      expect(bodies.filter((body) => body.includes(CANARY))).toEqual([JSON.stringify(PUSH_BODY)]);
+    });
+
+    it("asks for the phone again on a second charge", async () => {
+      const { double, user } = await choosing();
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      await user.type(screen.getByLabelText("Tu celular"), CANARY);
+      double.respondWith("charge-gateway-rejected");
+      await user.click(screen.getByRole("button", { name: "Enviar el cobro" }));
+      await settle();
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      expect(screen.getByLabelText<HTMLInputElement>("Tu celular").value).toBe("");
+    });
+  });
+
+  it("keeps preparing while an early status read still says pending", async () => {
+    const { double, user } = await choosing();
+    const charge = double.hold();
+    await user.click(screen.getByRole("button", { name: "Pagar con QR" }));
+    double.respondWith("status-pending");
+    await settle(3_000);
+    expect(screen.getByRole("heading", { name: "Estamos preparando tu cobro" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Recibir el cobro en mi celular" })).toBeNull();
+    expect(posts(double)).toHaveLength(1);
+    charge.resolve("charge-qr");
+    await settle();
+    expect(screen.getByRole("img", { name: "Código QR para pagar con CoDi" })).toBeTruthy();
+    expect(posts(double)).toHaveLength(1);
+  });
+});

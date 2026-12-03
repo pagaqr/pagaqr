@@ -1,0 +1,247 @@
+import { render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { PagaqrCheckout } from "../../src/index.js";
+import { createContractDouble, type Reply } from "../fixtures/contract-double.js";
+import type { ExampleName } from "../fixtures/contract-examples.js";
+import { BASE_PROPS, gets, posts, renderCheckout, settle } from "../fixtures/render-checkout.js";
+
+const heading = (name: string) => screen.queryByRole("heading", { name });
+const payByQr = () => screen.getByRole("button", { name: "Pagar con QR" });
+
+async function payingWith(reply: Reply, ...after: Reply[]) {
+  const setup = renderCheckout(["status-pending"]);
+  await settle();
+  setup.double.respondWith(reply, ...after);
+  await setup.user.click(payByQr());
+  await settle();
+  return setup;
+}
+
+describe("charge errors", () => {
+  const retryable: [ExampleName, string][] = [
+    ["charge-invalid-request", "No pudimos crear el cobro. Inténtalo de nuevo."],
+    ["charge-forbidden", "No pudimos crear el cobro desde esta página. Recárgala e inténtalo de nuevo."],
+    ["charge-method-not-allowed", "No pudimos crear el cobro. Inténtalo de nuevo."],
+    ["charge-store-limit", "La tienda recibió demasiados intentos. Prueba en unos minutos."],
+    ["charge-gateway-rejected", "No se pudo emitir el cobro. Inténtalo de nuevo."],
+    ["charge-charges-disabled", "El cobro no está disponible ahora."],
+  ];
+
+  it.each(retryable)("explains %s and lets the buyer choose again", async (example, message) => {
+    const { double } = await payingWith(example);
+    expect(screen.getByRole("status").textContent).toBe(message);
+    expect(payByQr()).toBeTruthy();
+    expect(posts(double)).toHaveLength(1);
+    expect(gets(double)).toHaveLength(1);
+  });
+
+  const final: [ExampleName, string][] = [
+    ["charge-order-not-found", "No encontramos este pedido"],
+    ["charge-invalid-total", "Este pedido no se puede cobrar"],
+  ];
+
+  it.each(final)("stops on %s without a pay button", async (example, title) => {
+    const { double } = await payingWith(example);
+    await settle(30_000);
+    expect(heading(title)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+    expect(posts(double)).toHaveLength(1);
+  });
+
+  it.each([400, 403, 404, 405, 409, 418, 422, 429, 500, 502, 503])(
+    "never repeats what the server sent with a %i",
+    async (status) => {
+      const leak = "SECRETO-DEL-SERVIDOR";
+      const { double, user } = renderCheckout(["status-pending"]);
+      await settle();
+      double.respondWithRaw(() => Response.json({ error: leak, message: leak }, { status }));
+      double.respondWith("status-pending");
+      await user.click(payByQr());
+      await settle();
+      expect(document.body.innerHTML).not.toContain(leak);
+    },
+  );
+
+  it.each<Reply>(["charge-uncertain", "charge-unavailable", "network-down", "invalid-json", "unknown-code"])(
+    "treats %s as a charge that may exist",
+    async (reply) => {
+      const { double } = await payingWith(reply, "status-charge-uncertain", "status-paid");
+      expect(heading("Estamos confirmando con tu banco")).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe(
+        "Estamos confirmando con tu banco. No pagues de nuevo",
+      );
+      expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+      expect(gets(double)).toHaveLength(2);
+      await settle(3_000);
+      expect(heading("Pagado")).toBeTruthy();
+      expect(posts(double)).toHaveLength(1);
+    },
+  );
+
+  it("follows the live charge instead of creating another", async () => {
+    const double = createContractDouble();
+    double.respondWith("status-pending", "status-pending");
+    const user = userEvent.setup({ delay: null });
+    render(
+      <>
+        <PagaqrCheckout {...BASE_PROPS} fetch={double.fetch} />
+        <PagaqrCheckout {...BASE_PROPS} fetch={double.fetch} />
+      </>,
+    );
+    await settle();
+    const winner = double.hold();
+    const loser = double.hold();
+    const [first] = screen.getAllByRole("button", { name: "Pagar con QR" });
+    const [, secondPush] = screen.getAllByRole("button", { name: "Recibir el cobro en mi celular" });
+    await user.click(first!);
+    await user.click(secondPush!);
+    await user.type(screen.getByLabelText("Tu celular"), "5512345678");
+    await user.click(screen.getByRole("button", { name: "Enviar el cobro" }));
+    double.respondWith("status-pending-qr", "status-charge-issued-qr", "status-charge-issued-qr");
+    loser.resolve("charge-active-attempt");
+    await settle();
+    winner.resolve("charge-qr");
+    await settle();
+    await settle(3_000);
+    expect(screen.getAllByRole("img", { name: "Código QR para pagar con CoDi" })).toHaveLength(2);
+    expect(posts(double)).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: "Revisa la app de tu banco" })).toBeNull();
+  });
+
+  it("shows the payment after order_already_paid", async () => {
+    const { double } = await payingWith("charge-order-already-paid", "status-paid");
+    expect(gets(double)).toHaveLength(2);
+    expect(heading("Pagado")).toBeTruthy();
+  });
+
+  it.each<ExampleName>(["status-paid", "status-cancelled"])(
+    "follows the server after order_cancelled (%s)",
+    async (status) => {
+      const { double } = await payingWith("charge-order-cancelled", status);
+      expect(gets(double)).toHaveLength(2);
+      expect(heading(status === "status-paid" ? "Pagado" : "Este pedido cambió")).toBeTruthy();
+    },
+  );
+
+  it("asks to review the total when the order changed", async () => {
+    const { double } = await payingWith("charge-order-changed");
+    await settle(30_000);
+    expect(screen.getByRole("status").textContent).toBe("Tu pedido cambió. Revisa el total antes de pagar");
+    expect(screen.getByRole("button", { name: "Recargar la página" })).toBeTruthy();
+    expect(posts(double)).toHaveLength(1);
+  });
+
+  it("keeps the order-changed view when a scheduled read still says pending", async () => {
+    const { double } = await payingWith("charge-order-changed", "status-pending", "status-pending");
+    await settle(3_000);
+    expect(gets(double)).toHaveLength(2);
+    expect(heading("Tu pedido cambió")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+  });
+
+  it("keeps the paid view when the charge answer arrives after it", async () => {
+    const { double, user } = renderCheckout(["status-pending"]);
+    await settle();
+    const held = double.hold();
+    double.respondWith("status-paid");
+    await user.click(payByQr());
+    await settle(3_000);
+    expect(heading("Pagado")).toBeTruthy();
+    held.resolve("charge-qr");
+    await settle(30_000);
+    expect(heading("Pagado")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Código QR para pagar con CoDi" })).toBeNull();
+  });
+
+  it("sends every request of a payment same-origin, without credentials of other sites, redirects or cache", async () => {
+    const { double } = await payingWith("charge-qr", "status-charge-issued-qr", "status-paid");
+    await settle(3_000);
+    await settle(3_000);
+    expect(heading("Pagado")).toBeTruthy();
+    expect(double.requests.length).toBeGreaterThanOrEqual(3);
+    for (const request of double.requests) {
+      expect(request.init).toMatchObject({
+        mode: "same-origin",
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
+      });
+    }
+  });
+
+  it("sends a single charge for a double click", async () => {
+    const { double, user } = renderCheckout(["status-pending"]);
+    await settle();
+    const held = double.hold();
+    const button = payByQr();
+    await user.dblClick(button);
+    expect(posts(double)).toHaveLength(1);
+    held.resolve("charge-qr");
+    await settle();
+    expect(posts(double)).toHaveLength(1);
+  });
+
+  it("marks the pay button busy until the answer", async () => {
+    const { double, user } = renderCheckout(["status-pending"]);
+    await settle();
+    const held = double.hold();
+    await user.click(payByQr());
+    const busy = screen.getByRole("button", { name: "Creando tu cobro" });
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    held.resolve("charge-qr");
+    await settle();
+    expect(screen.queryByRole("button", { name: "Creando tu cobro" })).toBeNull();
+  });
+
+  describe("a new charge after expiry", () => {
+    async function expired() {
+      const setup = renderCheckout(["status-expired"]);
+      await settle();
+      return setup;
+    }
+
+    it("reads first and shows the payment if it arrived", async () => {
+      const { double, user } = await expired();
+      double.respondWith("status-paid");
+      await user.click(screen.getByRole("button", { name: "Generar otro cobro" }));
+      await settle();
+      expect(heading("Pagado")).toBeTruthy();
+      expect(posts(double)).toHaveLength(0);
+    });
+
+    it("lets the buyer choose again and charges only after the choice", async () => {
+      const { double, user } = await expired();
+      double.respondWith("status-pending");
+      await user.click(screen.getByRole("button", { name: "Generar otro cobro" }));
+      await settle();
+      expect(gets(double)).toHaveLength(2);
+      expect(posts(double)).toHaveLength(0);
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      expect(screen.getByLabelText<HTMLInputElement>("Tu celular").value).toBe("");
+      double.respondWith("charge-qr");
+      await user.click(payByQr());
+      await settle();
+      expect(posts(double)).toHaveLength(1);
+    });
+  });
+
+  describe("too many charges to one phone", () => {
+    it("offers QR only while the order is still open", async () => {
+      const { double } = await payingWith("charge-push-limit", "status-pending");
+      expect(gets(double)).toHaveLength(2);
+      expect(screen.getByRole("status").textContent).toBe(
+        "Demasiados intentos a ese celular. Prueba en unos minutos.",
+      );
+      expect(payByQr()).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Recibir el cobro en mi celular" })).toBeNull();
+    });
+
+    it("follows an attempt that already exists", async () => {
+      await payingWith("charge-push-limit", "status-charge-issued-push");
+      expect(heading("Revisa la app de tu banco")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+    });
+  });
+});

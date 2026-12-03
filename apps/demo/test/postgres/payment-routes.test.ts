@@ -11,7 +11,7 @@ import { createOrderRoutes } from "../../src/store/order-routes";
 import { createOrderService } from "../../src/store/order-service";
 import { createOrderSnapshotPort } from "../../src/store/order-snapshot";
 import { createPostgresOrderRepository, migrateStore } from "../../src/store/postgres-orders";
-import { ANY_DATE, PAYMENT_CONTRACT, type ContractExample } from "../fixtures/payment-contract";
+import { expectContract } from "../support/checkout-contract";
 
 const ORIGIN = "http://localhost:3000";
 let db: IsolatedDatabase;
@@ -98,62 +98,26 @@ async function store() {
   return { buyer, handlers };
 }
 
-/** Whether a response is exactly the contract example. */
-async function expectContract(response: Response, example: ContractExample) {
-  expect(response.status).toBe(example.status);
-  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  expect(response.headers.get("Content-Type")).toContain(example.contentType);
-  if (example.body === "png") {
-    expect([...new Uint8Array(await response.arrayBuffer()).slice(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
-    return;
-  }
-  const body = (await response.json()) as Record<string, unknown>;
-  const expected = example.body as Record<string, unknown>;
-  expect(Object.keys(body).sort()).toEqual(Object.keys(expected).sort());
-  for (const [key, value] of Object.entries(expected)) {
-    if (value === ANY_DATE) expect(Number.isNaN(Date.parse(String(body[key])))).toBe(false);
-    else expect(body[key]).toEqual(value);
-  }
-}
-
 // Acceptance: the mounted routes answer exactly what the checkout consumes.
 test("answers the buyer checkout exactly as its contract says", async () => {
   const { buyer } = await store();
   const alice = await buyer();
   const bob = await buyer();
-  await expectContract(await alice.read("status"), PAYMENT_CONTRACT.statusPending);
-  await expectContract(await alice.read("qr"), PAYMENT_CONTRACT.qrMissing);
-  await expectContract(await alice.charge({ channel: "qr", extra: 1 }), PAYMENT_CONTRACT.chargeInvalid);
-  await expectContract(
-    await alice.charge({ channel: "qr" }, "http://evil.example"),
-    PAYMENT_CONTRACT.chargeForeignOrigin,
-  );
-  await expectContract(
-    await alice.charge({ channel: "qr" }, ORIGIN, bob.cookie),
-    PAYMENT_CONTRACT.chargeForeignOrder,
-  );
-  await expectContract(
-    await alice.charge({ channel: "qr", orderVersion: 9 }),
-    PAYMENT_CONTRACT.chargeOrderChanged,
-  );
-  await expectContract(await alice.charge({ channel: "qr" }), PAYMENT_CONTRACT.chargeQr);
-  await expectContract(await alice.read("status"), PAYMENT_CONTRACT.statusIssuedQr);
-  await expectContract(await alice.read("status", bob.cookie), PAYMENT_CONTRACT.statusForeign);
-  await expectContract(await alice.read("qr"), PAYMENT_CONTRACT.qrImage);
-  await expectContract(
-    await alice.charge({ channel: "push", phone: "5511223344" }),
-    PAYMENT_CONTRACT.chargeActiveAttempt,
-  );
-  await expectContract(
-    await bob.charge({ channel: "push", phone: "5511223344" }),
-    PAYMENT_CONTRACT.chargePush,
-  );
+  await expectContract(await alice.read("status"), "status-pending");
+  await expectContract(await alice.read("qr"), "qr-order-not-found");
+  await expectContract(await alice.charge({ channel: "qr", extra: 1 }), "charge-invalid-request");
+  await expectContract(await alice.charge({ channel: "qr" }, "http://evil.example"), "charge-forbidden");
+  await expectContract(await alice.charge({ channel: "qr" }, ORIGIN, bob.cookie), "charge-order-not-found");
+  await expectContract(await alice.charge({ channel: "qr", orderVersion: 9 }), "charge-order-changed");
+  await expectContract(await alice.charge({ channel: "qr" }), "charge-qr");
+  await expectContract(await alice.read("status"), "status-charge-issued-qr");
+  await expectContract(await alice.read("status", bob.cookie), "status-order-not-found");
+  await expectContract(await alice.read("qr"), "qr-image");
+  await expectContract(await alice.charge({ channel: "push", phone: "5511223344" }), "charge-active-attempt");
+  await expectContract(await bob.charge({ channel: "push", phone: "5511223344" }), "charge-push-sent");
   expect((await bob.change({ cancel: true })).status).toBe(200);
-  await expectContract(await bob.read("status"), PAYMENT_CONTRACT.statusCancelled);
-  await expectContract(
-    await bob.charge({ channel: "qr", orderVersion: 2 }),
-    PAYMENT_CONTRACT.chargeOrderCancelled,
-  );
+  await expectContract(await bob.read("status"), "status-cancelled");
+  await expectContract(await bob.charge({ channel: "qr", orderVersion: 2 }), "charge-order-cancelled");
 });
 
 test("serves the same QR with and without a cache-busting parameter", async () => {
@@ -228,5 +192,5 @@ test("answers unavailable while the payments cannot start", async () => {
   // A route must answer, never throw: an unhandled error would reach the buyer as a broken page.
   const response = await handlers.charge(request).catch(() => undefined);
   expect(response?.status).toBe(503);
-  if (response) await expectContract(response, PAYMENT_CONTRACT.unavailable);
+  if (response) await expectContract(response, "charge-unavailable");
 });

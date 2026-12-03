@@ -1,5 +1,7 @@
+import { PagaqrCheckout } from "@pagaqr/checkout-react";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { checkoutPropsFor } from "../../../pagaqr/checkout-props";
 import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
 import { buyerCookieName, ownsOrder } from "../../../store/buyer-session";
@@ -14,15 +16,14 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   const session = (await cookies()).get(buyerCookieName(secure))?.value;
   // Another session's order answers exactly like one that does not exist.
   if (!order || !ownsOrder(await orderRepository.ownerOf(order.id), session)) notFound();
+  const checkout = checkoutPropsFor(order);
   return (
     <main className="container">
       <div className="page-title">
         <h1>Tu pedido</h1>
       </div>
       <section className="section panel">
-        <p className={order.cancelled ? "status cancelled" : "status"}>
-          {order.cancelled ? "Cancelado" : "Pago pendiente"}
-        </p>
+        {order.cancelled ? <p className="status cancelled">Cancelado</p> : null}
         <table>
           <thead>
             <tr>
@@ -47,7 +48,15 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </tr>
           </tfoot>
         </table>
-        {order.cancelled ? null : <div data-slot="checkout"></div>}
+        {order.cancelled ? null : (
+          <div data-slot="checkout">
+            {checkout ? (
+              <PagaqrCheckout {...checkout} />
+            ) : (
+              <p className="status">El pago en línea no está disponible por ahora.</p>
+            )}
+          </div>
+        )}
       </section>
     </main>
   );

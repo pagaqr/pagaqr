@@ -15,6 +15,7 @@ const CRON = "http-check-cron-secret-0123456789abcdef";
 const results = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = (input, init = {}) => realFetch(input, { signal: AbortSignal.timeout(20_000), ...init });
+const MERCHANT_NAME = "Origen Café S.A. de C.V. (verificación)";
 const check = (name, ok, detail = "") => {
   results.push({ name, ok });
   process.stdout.write(`${ok ? "OK  " : "FAIL"} ${name}${detail ? ` · ${detail}` : ""}\n`);
@@ -67,7 +68,7 @@ async function main() {
       PEY_WEBHOOK_SECRETS: pey.webhookSecret,
       PAGAQR_PHONE_KEY_SECRET: "http-check-phone-key-secret-0123456789",
       PAGAQR_STORE_ORIGIN: STORE,
-      PAGAQR_MERCHANT_NAME: "Origen Café S.A. de C.V. (verificación)",
+      PAGAQR_MERCHANT_NAME: MERCHANT_NAME,
       CRON_SECRET: CRON,
     },
   });
@@ -132,6 +133,17 @@ async function main() {
     const stranger = await fetch(`${STORE}/pedido/${order.id}`);
     const missing = await fetch(`${STORE}/pedido/AAAAAAAAAAAAAAAAAAAAAA`);
     check("la página del pedido abre con su sesión", own.status === 200);
+    const ownHtml = await own.text();
+    check(
+      "la página del pedido monta el checkout con la razón social del entorno",
+      ownHtml.includes('class="pagaqr-checkout"') && ownHtml.includes(MERCHANT_NAME),
+    );
+    const preview = await fetch(`${STORE}/vista-de-pago`);
+    check(
+      "la vista de pago de desarrollo no existe en producción → 404",
+      preview.status === 404,
+      `HTTP ${preview.status}`,
+    );
     check(
       "pedido ajeno y pedido inexistente: el mismo 404",
       stranger.status === 404 && missing.status === 404,

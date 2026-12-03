@@ -60,11 +60,12 @@ module.exports = {
       to: { dependencyTypes: ["local"], pathNot: "^packages/[^/]+/src/" },
     },
     {
-      name: "checkout-solo-tipos",
-      comment: "El checkout del navegador solo importa tipos del SDK de servidor.",
+      name: "checkout-sin-sdk",
+      comment:
+        "El checkout del navegador no importa nada del SDK de servidor, ni tipos: habla con sus rutas HTTP y una prueba de tipos vigila que el contrato coincida.",
       severity: "error",
       from: { path: "^packages/checkout-react/src/" },
-      to: { path: "^(packages/pagaqr/|pagaqr$)", dependencyTypesNot: ["type-only"] },
+      to: { path: "^(packages/pagaqr/|pagaqr$)" },
     },
   ],
   options: {

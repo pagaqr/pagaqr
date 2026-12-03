@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { expectContract } from "../support/checkout-contract";
 
 const ROUTES = {
   charge: () => import("../../src/app/api/pagaqr/charge/route"),
@@ -38,4 +39,11 @@ describe("the payment routes Next mounts", () => {
       }
     },
   );
+
+  test("refuses another method exactly as the buyer checkout expects", async () => {
+    const charge = (await ROUTES.charge()).GET();
+    await expectContract(charge, "charge-method-not-allowed");
+    const status = (await ROUTES.status()).POST();
+    await expectContract(status, "status-method-not-allowed");
+  });
 });

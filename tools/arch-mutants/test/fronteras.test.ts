@@ -176,13 +176,12 @@ describe("architecture boundaries (dependency graph)", () => {
     expect(rules).not.toContain("produccion-sin-dev-deps");
   });
 
-  test("checkout-react may import types from pagaqr", async () => {
-    const { rules, lint } = await withMutants(
+  test("checkout-react cannot import even types from pagaqr", async () => {
+    const rules = await withMutants(
       { [CHECKOUT]: "import type { PaymentState } from 'pagaqr';\nexport type S = PaymentState;\n" },
-      async () => ({ rules: rulesOf(CHECKOUT), lint: await eslintRules(CHECKOUT) }),
+      () => rulesOf(CHECKOUT),
     );
-    expect(rules).not.toContain("checkout-solo-tipos");
-    expect(lint).toEqual([]);
+    expect(rules).toContain("checkout-sin-sdk");
   });
 
   // Breaks with: removing @typescript-eslint/no-import-type-side-effects. Under verbatimModuleSyntax,
@@ -195,14 +194,14 @@ describe("architecture boundaries (dependency graph)", () => {
     expect(lint).toContain("@typescript-eslint/no-import-type-side-effects");
   });
 
-  test("checkout-react only imports types from pagaqr", async () => {
+  test("checkout-react cannot import values from pagaqr", async () => {
     const rules = await withMutants(
       {
         [CHECKOUT]: "import { centavosSinValidar } from 'pagaqr';\nexport const c = centavosSinValidar(1);\n",
       },
       () => rulesOf(CHECKOUT),
     );
-    expect(rules).toContain("checkout-solo-tipos");
+    expect(rules).toContain("checkout-sin-sdk");
   });
 
   test("every boundary rejects its mutant and the clean tree passes", async () => {

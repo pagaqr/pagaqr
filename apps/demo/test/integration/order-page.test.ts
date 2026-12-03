@@ -1,9 +1,19 @@
-import { createElement } from "react";
+import { PagaqrCheckout } from "@pagaqr/checkout-react";
+import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import OrderPage from "../../src/app/pedido/[orderId]/page";
 import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session";
-import { orderService } from "../../src/store/instance";
+import { orderRepository, orderService } from "../../src/store/instance";
+
+const MERCHANT_NAME = "Café Origen S.A. de C.V.";
+
+/** Every element in a server-rendered tree, without rendering client components. */
+function elements(node: ReactNode): { type: unknown; props: Record<string, unknown> }[] {
+  if (Array.isArray(node)) return node.flatMap(elements);
+  if (!isValidElement<Record<string, unknown>>(node)) return [];
+  return [{ type: node.type, props: node.props }, ...elements(node.props["children"] as ReactNode)];
+}
 
 // The page reads the buyer session through next/headers; each test is the buyer who created its orders.
 let session = newBuyerSession();
@@ -13,6 +23,10 @@ vi.mock("next/headers", () => ({
 }));
 beforeEach(() => {
   session = newBuyerSession();
+  vi.stubEnv("PAGAQR_MERCHANT_NAME", MERCHANT_NAME);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 const render = async (orderId: string) =>
@@ -40,13 +54,43 @@ const newOrder = async () => {
 };
 
 describe("order page", () => {
-  test("shows the lines, the total and the pending payment with the checkout slot", async () => {
+  test("shows the lines and the total with the checkout in its slot", async () => {
     const html = await render(await newOrder());
     expect(html).toContain("Taza de barro");
     expect(html).toContain("$170.00");
     expect(html).toContain("$355.00");
-    expect(html).toContain("Pago pendiente");
-    expect(html).toMatch(/<div[^>]*data-slot="checkout"[^>]*><\/div>/);
+    expect(html).toMatch(/<div[^>]*data-slot="checkout"[^>]*>\s*<section[^>]*class="pagaqr-checkout"/);
+    expect(html).toContain("Pagarás a:");
+  });
+
+  test("passes the checkout the order as the server read it", async () => {
+    const id = await newOrder();
+    const changed = await orderService.change(id, [{ productId: "cafe-oaxaca", quantity: 3 }]);
+    if (!changed.ok) throw new Error("expected the order to change");
+    const tree = await OrderPage({ params: Promise.resolve({ orderId: id }) });
+    const slot = elements(tree).find((element) => element.props["data-slot"] === "checkout");
+    const checkout = elements(slot?.props["children"] as ReactNode).find((e) => e.type === PagaqrCheckout);
+    const stored = await orderRepository.get(id);
+    expect(checkout?.props).toEqual({
+      orderId: id,
+      orderVersion: stored?.version,
+      totalCentavos: stored?.totalCentavos,
+      merchantName: MERCHANT_NAME,
+    });
+    expect(stored?.version).toBe(2);
+    expect(JSON.parse(JSON.stringify(checkout?.props))).toEqual(checkout?.props);
+  });
+
+  test("leaves the payment state to the checkout alone", async () => {
+    const html = await render(await newOrder());
+    expect(html).not.toContain("Pago pendiente");
+  });
+
+  test("mounts no checkout while the store has no merchant name to show", async () => {
+    vi.stubEnv("PAGAQR_MERCHANT_NAME", "");
+    const html = await render(await newOrder());
+    expect(html).toContain("El pago en línea no está disponible por ahora.");
+    expect(html).not.toContain("pagaqr-checkout");
   });
 
   test("shows a cancelled order without the checkout slot", async () => {

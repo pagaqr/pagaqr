@@ -20,7 +20,7 @@ pnpm install --frozen-lockfile
 pnpm -C apps/demo dev
 ```
 
-La tienda queda en `http://localhost:3000`. Para el build de producción usa `pnpm -C apps/demo build`.
+La tienda queda en `http://localhost:3000`. `dev` y `build` compilan antes `pagaqr` y `@pagaqr/checkout-react`. Para revisar las pantallas del pago sin credenciales, abre `http://localhost:3000/vista-de-pago` y elige un escenario. Para el build de producción usa `pnpm -C apps/demo build`.
 
 Sus pruebas son tres baterías de Vitest:
 
@@ -38,7 +38,8 @@ pnpm vitest run --project demo-integracion
 | --- | --- |
 | `/` | Catálogo. Los precios salen del servidor y se muestran con `formatMXN`. |
 | `/carrito` | Carrito guardado en `localStorage`, solo con producto y cantidad. «Crear pedido» lo manda al servidor. |
-| `/pedido/[orderId]` | Líneas, total y estado del pedido. Si está abierto, deja vacío el contenedor `data-slot="checkout"`. |
+| `/pedido/[orderId]` | Líneas y total del pedido. Si está abierto, monta `PagaqrCheckout` dentro de `data-slot="checkout"`; si está cancelado, solo dice «Cancelado». |
+| `/vista-de-pago` | Solo en desarrollo: el checkout con un doble del servidor y un selector de cada estado y error. En producción responde 404. |
 | `POST /api/store/orders` | Crea el pedido. Acepta solo `{ items: [{ productId, quantity }] }` y responde 201. |
 | `PATCH /api/store/orders/[orderId]` | Cambia las líneas con `{ items }` o cancela con `{ cancel: true }`. |
 | `POST /api/pagaqr/charge` | Inicia el cobro de un pedido por QR o por push. Ver el contrato en el README de `pagaqr` |
@@ -76,16 +77,20 @@ src/
     compose.ts        el SDK con Postgres y los almacenes compartidos
     access.ts         abre cada pedido solo a su sesión
     cron.ts           concilia y entrega, protegido por secreto
+    checkout-props.ts las props del checkout, de una sola lectura del pedido
   proxy.ts        la CSP con nonce y las cabeceras de seguridad
 ```
 
-- **Servidor y navegador:** los componentes cliente solo importan `formatMXN` y el carrito. Una prueba recorre `src/` y falla si un componente cliente importa el SDK o el dominio, si algo lee variables `PEY_*`, o si aparece HTML crudo o un recurso externo.
+- **Servidor y navegador:** los componentes cliente solo importan `formatMXN`, el carrito y `@pagaqr/checkout-react` por su nombre exacto. Una prueba recorre `src/` y falla si un componente cliente importa el SDK o el dominio, si algo lee variables `PEY_*`, o si aparece HTML crudo o un recurso externo.
 - **Dónde viven los pedidos:** con `DATABASE_URL`, en PostgreSQL. Sin ella, en memoria y solo fuera de producción: se pierden al reiniciar. El repositorio vive en `globalThis` para que rutas y páginas, que Next carga por separado, lo compartan.
 - **La composición del SDK** (`src/pagaqr/`) declara `server-only`; la prueba de fronteras impide que un componente cliente la alcance.
 - **CSP:** cada documento recibe un *nonce* nuevo, y las páginas se renderizan por solicitud para llevarlo en sus scripts.
 - **Imágenes:** son SVG locales en `public/products/`; la tienda no carga fuentes, scripts ni imágenes de otros dominios.
 
 ## Pagos
+
+- **El componente de pago** está montado en la página del pedido. `checkoutPropsFor(order)` de `src/pagaqr/checkout-props.ts` le da `orderId`, `orderVersion` y `totalCentavos` de la misma lectura del pedido, y `merchantName` de `PAGAQR_MERCHANT_NAME`. Sin esa variable, la página no monta el pago y lo dice.
+- **`createOrderSnapshotPort`** de `src/store/order-snapshot.ts` implementa el puerto `OrderSnapshotPort` del SDK sobre el repositorio de la tienda.
 
 **Para correrla con pagos sin pey:** con el Postgres de pruebas del repositorio levantado:
 
@@ -97,7 +102,3 @@ pnpm -C apps/demo dev:pagos
 - **Cómo pagar:** para pagar el último cobro como lo haría el banco, `curl -X POST http://127.0.0.1:3002/pay-latest`.
 
 **Las variables y el despliegue** están en el [runbook de despliegue](../../docs/runbooks/desplegar-la-demo.md).
-
-**Lo que sigue:**
-- El componente de pago va dentro de `data-slot="checkout"` en la página del pedido.
-- `checkoutPropsFor(order)` de `src/pagaqr/checkout-props.ts` le da sus props: el pedido, su versión y su total de la misma lectura, y la razón social de `PAGAQR_MERCHANT_NAME`.

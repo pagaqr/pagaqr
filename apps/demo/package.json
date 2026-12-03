@@ -9,11 +9,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next dev",
-    "build": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next build",
-    "dev:pagos": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/check build && node dev/pagos.mjs"
+    "dev": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/checkout-react build && next dev",
+    "build": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/checkout-react build && next build",
+    "dev:pagos": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/check --filter @pagaqr/checkout-react build && node dev/pagos.mjs"
   },
   "dependencies": {
+    "@pagaqr/checkout-react": "workspace:*",
     "@pagaqr/postgres": "workspace:*",
     "next": "catalog:",
     "pagaqr": "workspace:*",
