@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { captureRoot, saveLocalSecret } from "../src/capture-store.js";
+import { resolveProjectDirectory } from "../src/diagnose.js";
 import { bindTemplate } from "../src/template.js";
 import { writeJson } from "./support.js";
 
@@ -60,7 +61,7 @@ test("rolls back an interrupted append and still blocks when local metadata is u
 test("removes its partial generation on a write failure and permits a retry", () => {
   using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-template-io-"));
   writeJson(join(scratch.path, "package.json"), { name: "synthetic-store" });
-  const apply = bindTemplate(scratch.path);
+  const apply = bindTemplate(resolveProjectDirectory(scratch.path));
   try {
     io.denyTemplateRoot = realpathSync(scratch.path);
     expect(apply()).toBe("unavailable");

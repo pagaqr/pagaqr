@@ -17,7 +17,7 @@ const authorities = {
   },
   "index.ts": {
     "@modelcontextprotocol/server": ["Server", "Tool"],
-    "./diagnose.js": ["diagnoseInstallation"],
+    "./diagnose.js": ["diagnoseInstallation", "resolveProjectDirectory"],
     "./catalogue.js": ["catalogue"],
     "./template.js": ["bindTemplate", "TEMPLATE_DIRECTORY"],
     "./webhook.js": ["canonicalWebhookUrl"],

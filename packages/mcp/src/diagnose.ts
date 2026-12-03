@@ -29,7 +29,7 @@ function inside(root: string, path: string): boolean {
 
 function readManifest(path: string, boundary: string, allowPackageDirectoryLink: boolean): Metadata {
   try {
-    const resolved = realpathSync(path);
+    const resolved = realpathSync.native(path);
     if (!inside(boundary, resolved) || (!allowPackageDirectoryLink && resolved !== path)) return UNAVAILABLE;
     if (basename(resolved) !== "package.json") return UNAVAILABLE;
     if (!lstatSync(resolved).isFile()) return UNAVAILABLE;
@@ -84,11 +84,15 @@ function report(root: string) {
   return { project: "found", packages };
 }
 
-export function diagnoseInstallation(projectDirectory: string): () => ReturnType<typeof report> {
+export function resolveProjectDirectory(directory: string): string | undefined {
   try {
-    const root = realpathSync(projectDirectory);
-    return () => report(root);
+    // Resolve the given path directly, without requiring separate grants for its ancestors.
+    return realpathSync.native(directory);
   } catch {
-    return () => ({ project: "unavailable", packages: [] });
+    return undefined;
   }
+}
+
+export function diagnoseInstallation(root: string | undefined): () => ReturnType<typeof report> {
+  return () => (root === undefined ? { project: "unavailable", packages: [] } : report(root));
 }

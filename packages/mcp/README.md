@@ -15,6 +15,8 @@ Si omites `--project`, usa el directorio de trabajo del proceso. Si omites `--we
 
 Las herramientas de diagnóstico reciben cero argumentos. La lectura se limita a `package.json` y a los manifiestos de los paquetes oficiales bajo `node_modules`. La ejecución usa stdio y lectura local. El operador configura el webhook en el portal de pey.
 
+El servidor fija la ruta real del proyecto al iniciar, incluso si la ruta pasa por un enlace. Si el cliente arranca Node con `--permission`, resuelve las rutas reales antes de iniciar el proceso y usa esas rutas en sus concesiones y en `--project`. El modo de instalación también necesita permiso de escritura en la raíz real del proyecto.
+
 ## Captura humana en desarrollo
 
 Habilita las herramientas del instalador al lanzar el servidor con

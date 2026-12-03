@@ -1,7 +1,7 @@
 import { Server } from "@modelcontextprotocol/server";
 import type { Tool } from "@modelcontextprotocol/server";
 import { catalogue } from "./catalogue.js";
-import { diagnoseInstallation } from "./diagnose.js";
+import { diagnoseInstallation, resolveProjectDirectory } from "./diagnose.js";
 import { bindTemplate, TEMPLATE_DIRECTORY } from "./template.js";
 import { canonicalWebhookUrl } from "./webhook.js";
 
@@ -69,9 +69,10 @@ interface LaunchOptions {
 export function createDiagnosticServer(options: LaunchOptions): Server {
   const webhook = options.webhookUrl === undefined ? undefined : canonicalWebhookUrl(options.webhookUrl);
   if (options.webhookUrl !== undefined && webhook === undefined) throw new Error("Invalid webhook endpoint");
-  const diagnose = diagnoseInstallation(options.projectDirectory);
+  const root = resolveProjectDirectory(options.projectDirectory);
+  const diagnose = diagnoseInstallation(root);
   const installerEnabled = options.install === true;
-  const applyTemplate = installerEnabled ? bindTemplate(options.projectDirectory) : undefined;
+  const applyTemplate = installerEnabled ? bindTemplate(root) : undefined;
   const server = new Server({ name: "pagaqr-mcp", version: "1.0.0" }, { capabilities: { tools: {} } });
   server.setRequestHandler("tools/list", () => {
     return { tools: installerEnabled ? [...tools, captureTool, catalogueTool, templateTool] : tools };
