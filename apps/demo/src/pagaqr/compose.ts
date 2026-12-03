@@ -5,7 +5,7 @@ import {
   createPostgresQrStore,
   migrate,
 } from "@pagaqr/postgres";
-import { createSafeLogger, systemClock, type OrderSnapshotPort } from "pagaqr";
+import { createSafeLogger, systemClock, type ClockPort, type OrderSnapshotPort } from "pagaqr";
 import { createPagaqr } from "pagaqr/app";
 import {
   createFetchRoutes,
@@ -23,6 +23,8 @@ export interface StoreSide {
   readonly authorizeOrderAccess: AuthorizeOrderAccess;
   /** Runs the store's own migrations after the SDK's. */
   readonly migrateStore?: (pool: Pool) => Promise<void>;
+  /** The store's clock; the system's unless a test drives the time. */
+  readonly clock?: ClockPort;
 }
 
 /** Each diagnostic line goes to stdout as JSON; the safe logger only lets through its listed fields. */
@@ -32,6 +34,7 @@ const writeEntry = (entry: unknown) => {
 
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
+  const clock = store.clock ?? systemClock;
   // Every wait is bounded, so a stuck database fails the request instead of holding it.
   const pool = new Pool({
     connectionString: config.databaseUrl,
@@ -78,15 +81,15 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       persistence: createPostgresPersistence(pool),
       orders: store.orders,
       store: { bankAccountId: config.bankAccountId, apiKeyId: config.peyApiKeyId },
-      clock: systemClock,
+      clock,
       phoneKeySecret: config.phoneKeySecret,
     });
     const routes = createFetchRoutes(sdk, {
       storeOrigin: config.storeOrigin,
       authorizeOrderAccess: store.authorizeOrderAccess,
       logger,
-      clock: systemClock,
-      qrStore: createPostgresQrStore(pool, systemClock),
+      clock,
+      qrStore: createPostgresQrStore(pool, clock),
       phoneSessions: createPostgresPhoneCounter(pool, config.phoneKeySecret),
     });
     return {

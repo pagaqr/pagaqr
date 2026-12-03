@@ -60,6 +60,15 @@ export function orderRepositoryContract(name: string, make: () => Promise<OrderR
       expect(await repo.ownerOf(newOrderId())).toBeUndefined();
     });
 
+    test("records a delivery only the first time", async () => {
+      const repo = await make();
+      const order = openOrder();
+      await repo.insert(order);
+      expect(await repo.markFulfilled(order.id)).toBe(true);
+      expect(await repo.markFulfilled(order.id)).toBe(false);
+      expect(await repo.markFulfilled(newOrderId())).toBe(false);
+    });
+
     test("keeps a cancellation", async () => {
       const repo = await make();
       const order = openOrder();

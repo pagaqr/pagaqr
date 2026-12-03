@@ -9,11 +9,14 @@ export interface OrderRepository {
   replace(order: Order, expectedVersion: number): Promise<boolean>;
   /** The digest of the buyer session that created the order; undefined if it has none. */
   ownerOf(id: OrderId): Promise<string | undefined>;
+  /** Records the order as delivered; true only the first time, so a retried delivery never repeats its effect. */
+  markFulfilled(id: OrderId): Promise<boolean>;
 }
 
 export function createInMemoryOrderRepository(): OrderRepository {
   const orders = new Map<OrderId, Order>();
   const owners = new Map<OrderId, string>();
+  const fulfilled = new Set<OrderId>();
   return {
     get: (id) => Promise.resolve(orders.get(id)),
     insert: (order, owner) => {
@@ -28,5 +31,10 @@ export function createInMemoryOrderRepository(): OrderRepository {
       return Promise.resolve(true);
     },
     ownerOf: (id) => Promise.resolve(owners.get(id)),
+    markFulfilled: (id) => {
+      if (!orders.has(id) || fulfilled.has(id)) return Promise.resolve(false);
+      fulfilled.add(id);
+      return Promise.resolve(true);
+    },
   };
 }

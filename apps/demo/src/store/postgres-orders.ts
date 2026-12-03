@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS store_orders (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 -- The SHA-256 of the buyer session that created the order; never the session itself.
-ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS buyer_session_hash text`;
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS buyer_session_hash text;
+-- When the store delivered the paid order; written once.
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS fulfilled_at timestamptz`;
 
 // One lock space per schema owner, so two instances never create the table at the same time.
 const STORE_SCHEMA_LOCK = 4_718_301;
@@ -109,6 +111,14 @@ export function createPostgresOrderRepository(pool: Pool): OrderRepository {
         [id],
       );
       return rows[0]?.buyer_session_hash ?? undefined;
+    },
+    async markFulfilled(id) {
+      await migrated();
+      const result = await pool.query(
+        "UPDATE store_orders SET fulfilled_at = now() WHERE order_id = $1 AND fulfilled_at IS NULL",
+        [id],
+      );
+      return result.rowCount === 1;
     },
   };
 }
