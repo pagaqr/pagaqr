@@ -134,8 +134,17 @@ El proyecto llegará a `1.0.0` cuando:
 
 - **La captura local de la llave en el MCP:** quien instala PagaQR con un asistente de IA escribe su llave de pey en la terminal, nunca en el chat. La captura la guarda en `.env.local`, que Git ignora, y la herramienta solo devuelve un resultado redactado ([README del MCP](packages/mcp/README.md)).
 - **La plantilla `next-postgres` con su catálogo de versiones exactas,** que el MCP prepara. Una prueba se pone en rojo si aparece una dependencia `*pagaqr*` fuera del catálogo. El checkout del comprador se conecta en su punto de montaje cuando llegue `@pagaqr/checkout-react`.
+- **La tienda de demo cobra:** las rutas del pago montadas en `apps/demo` sobre PostgreSQL, con el contrato que consume el checkout del comprador ([README de la demo](apps/demo/README.md)).
+  - **Pedidos, intentos, QR y celulares** se comparten en la base, así que la tienda corre en varias instancias o en *serverless*.
+  - **La configuración se lee del entorno y se valida al arrancar.** Una variable que falta deja las rutas del pago en `503` y aparece por su nombre, nunca por su valor.
+  - **Un trabajo programado** (`GET /api/pagaqr/cron`, con `Authorization: Bearer <CRON_SECRET>`) recupera los pagos cuyo aviso no llegó y entrega cada pedido pagado una sola vez.
+  - **`pnpm -C apps/demo dev:pagos`** la corre completa con el simulador de pey.
+  - **Despliegue:** el [runbook para desplegar la demo](docs/runbooks/desplegar-la-demo.md).
 
 ### 🔄 Changed
+
+- **⚠️ BREAKING:** la ruta de cobro exige `orderVersion`, la versión del pedido que vio el comprador. Si el pedido cambió, responde `409 order_changed` antes de llamar a la pasarela. `startCharge` acepta `expectedVersion`, y `StartChargeResult` gana el motivo `order_changed`.
+- **⚠️ BREAKING:** `getOrderStatus` y la ruta de estado distinguen un pedido cobrable sin intento (`pending`) y uno cancelado sin intento (`cancelled`) de uno inexistente, que sigue en `404`. Un intento vivo agrega su `channel`.
 
 ### ⚠️ Deprecated
 
@@ -143,7 +152,12 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🐛 Fixed
 
+- **El QR de un intento de una versión anterior del pedido ya no se sirve,** aunque el pedido haya cambiado sin un cobro nuevo.
+
 ### 🔒 Security
+
+- **Cada pedido de la demo pertenece a la sesión que lo creó:** una cookie de 128 bits, con `__Host-` en HTTPS, cuya huella guarda el pedido. La página, su cambio y las rutas del pago responden el mismo `404` a cualquier otra sesión. Crear o cambiar un pedido exige el `Origin` de la tienda.
+- **La demo se sirve con una CSP estricta con *nonce* por documento,** con `Referrer-Policy: same-origin`, `nosniff` y HSTS en HTTPS.
 
 ---
 
