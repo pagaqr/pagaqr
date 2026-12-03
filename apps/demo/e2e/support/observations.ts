@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import type { BrowserContext, Request } from "@playwright/test";
+import type { BrowserContext, Page, Request, Response } from "@playwright/test";
 import type { Sentinels } from "./environment.js";
 
 interface Violation {
@@ -60,6 +60,7 @@ export function privacyInventory(values: Sentinels) {
   let responses = 0;
   let documents = 0;
   let phoneRequests = 0;
+  let redirectBodies = 0;
   const inspect = (surface: string, data: Buffer | string, allowPhone = false) => {
     const bytes = typeof data === "string" ? Buffer.from(data) : data;
     for (const [label, patterns] of candidates) {
@@ -82,6 +83,24 @@ export function privacyInventory(values: Sentinels) {
   };
   return {
     async watch(context: BrowserContext) {
+      const redirectReads: Promise<void>[] = [];
+      const observeRedirect = (reply: Response) => {
+        // Chromium follows a fulfilled redirect without invoking context.route again.
+        if (!reply.request().redirectedFrom()) return;
+        const capture = async () => {
+          inspect("redirect metadata", JSON.stringify([reply.url(), await reply.headersArray()]));
+          if (reply.request().method() === "HEAD" || [204, 205, 304].includes(reply.status())) return;
+          if (reply.status() >= 300 && reply.status() < 400 && reply.headers()["location"]) return;
+          inspect("redirect response body", await reply.body());
+          redirectBodies++;
+        };
+        redirectReads.push(
+          capture().catch(() => {
+            findings.add("redirect response capture failed");
+          }),
+        );
+      };
+      context.on("response", observeRedirect);
       // Read the actual Next response before Chromium can discard its body on a document navigation.
       await context.route("**/*", async (route) => {
         const incoming = route.request();
@@ -101,6 +120,15 @@ export function privacyInventory(values: Sentinels) {
           await route.abort().catch(() => undefined);
         }
       });
+      return async () => {
+        await context.unrouteAll({ behavior: "wait" });
+        context.off("response", observeRedirect);
+        await Promise.all(redirectReads);
+      };
+    },
+    async inspectPhoneEntry(page: Page) {
+      // innerText is rendered text. The editable input's value is a DOM property, outside that text.
+      inspect("visible DOM", await page.locator("body").innerText());
     },
     async check(directory: string, output: { stdout: Buffer; stderr: Buffer }) {
       const files = await readdir(directory, { withFileTypes: true, recursive: true });
@@ -113,6 +141,7 @@ export function privacyInventory(values: Sentinels) {
       expect(responses, "recorded network responses").toBeGreaterThan(0);
       expect(documents, "recorded HTML responses").toBeGreaterThan(0);
       expect(phoneRequests, "positive sentinel in a charge request").toBe(1);
+      expect(redirectBodies, "captured redirected response bodies").toBeGreaterThan(0);
       expect([...findings], "sentinel exposure by surface and kind").toEqual([]);
     },
   };

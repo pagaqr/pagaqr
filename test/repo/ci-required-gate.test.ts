@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { parse } from "yaml";
@@ -10,6 +12,7 @@ import {
   verifyEvidence,
 } from "../../tools/ci-required.js";
 import inventory from "../setup/ci-inventory.json" with { type: "json" };
+import browserInventory from "../setup/ci-browser-inventory.json" with { type: "json" };
 import { workersFor } from "../setup/execution-profiles.js";
 import { PROJECT_BATTERIES } from "../setup/vitest-projects.js";
 
@@ -84,8 +87,9 @@ function browserEvidence() {
     processors: 4,
     workers: 2,
     projects: ["chromium"],
-    count: 1,
-    passed: 1,
+    cases: browserInventory,
+    count: browserInventory.length,
+    passed: browserInventory.length,
   };
 }
 
@@ -128,6 +132,70 @@ test("rejects browser evidence from another commit or an empty Chromium run", ()
     expect(() => requireGreenJobs(needs(evidence(), { ...browserEvidence(), ...invalid }), SHA)).toThrow();
   }
   expect(BROWSER_WORKERS).toBe(workersFor("e2e", { TEST_PROFILE: "eficiente" }, 64));
+});
+
+test("rejects an incomplete or substituted browser inventory", () => {
+  const report = browserEvidence();
+  const [smoke, ...remaining] = browserInventory;
+  for (const invalid of [
+    { count: 1, passed: 1, cases: [smoke] },
+    { cases: ["different file > replacement case", ...remaining] },
+    { cases: [...remaining, remaining[0]] },
+  ]) {
+    expect(() => requireGreenJobs(needs(evidence(), { ...report, ...invalid }), SHA)).toThrow(
+      "browser inventory",
+    );
+  }
+});
+
+function exerciseBrowserEmitter(expectedSha: string, report: object) {
+  const scratch = mkdtempSync(join(tmpdir(), "pagaqr-browser-emitter-"));
+  const evidenceFile = join(scratch, "evidence.json");
+  const output = join(scratch, "output");
+  try {
+    writeFileSync(evidenceFile, JSON.stringify(report));
+    writeFileSync(output, "");
+    const run = spawnSync(process.execPath, ["tools/ci-required.ts", "emit-browser"], {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        GITHUB_SHA: expectedSha,
+        GITHUB_OUTPUT: output,
+        PAGAQR_CI_E2E_EVIDENCE_FILE: evidenceFile,
+      },
+      encoding: "utf8",
+    });
+    if (run.error) throw run.error;
+    return { code: run.status, diagnostic: run.stderr.trim(), output: readFileSync(output, "utf8") };
+  } finally {
+    rmSync(scratch, { recursive: true });
+  }
+}
+
+const gitHead = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+
+test("the browser emitter rejects invalid evidence before writing an output", () => {
+  const head = gitHead();
+  const valid = { ...browserEvidence(), sha: head };
+  const accepted = exerciseBrowserEmitter(head, valid);
+  expect(accepted.code).toBe(0);
+  expect(accepted.output).toContain("evidence=");
+  for (const invalid of [
+    { count: 0, passed: 0, cases: [] },
+    { sha: "b".repeat(40) },
+    { count: 1, passed: 1, cases: browserInventory.slice(0, 1) },
+  ]) {
+    expect(exerciseBrowserEmitter(head, { ...valid, ...invalid })).toMatchObject({ code: 1, output: "" });
+  }
+});
+
+test("the browser emitter rejects a claimed SHA that differs from HEAD", () => {
+  const claimed = (gitHead().startsWith("a") ? "b" : "a").repeat(40);
+  expect(exerciseBrowserEmitter(claimed, { ...browserEvidence(), sha: claimed })).toEqual({
+    code: 1,
+    diagnostic: "The browser build HEAD differs from GITHUB_SHA",
+    output: "",
+  });
 });
 
 test("rejects missing, failed, cancelled or skipped jobs before any green result", () => {

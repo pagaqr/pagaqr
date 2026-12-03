@@ -50,6 +50,10 @@ Para el SHA verde espera `conclusion: success`, ocho jobs
 `pagaqr-ci-contract-*` exitosos, `pagaqr-ci-browser` exitoso y
 `pagaqr-ci-required` exitoso. El log del
 gate debe imprimir `Required CI jobs and executed batteries match <SHA>`.
+El reporte de Chromium debe coincidir con el
+[inventario de casos](../../test/setup/ci-browser-inventory.json).
+El job coteja su HEAD con el SHA del evento antes de construir y al emitir
+la evidencia.
 En el rojo espera `conclusion: failure`, la aserción del contraste en el
 job `test` y `pagaqr-ci-required` fallido con `Required CI job failed: test`.
 Registra SHA, ID, evento y resultado de cada job. Confirma `eficiente` en

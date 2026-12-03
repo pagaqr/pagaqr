@@ -1,7 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import expectedWorkers from "../test/setup/ci-inventory.json" with { type: "json" };
+import browserInventory from "../test/setup/ci-browser-inventory.json" with { type: "json" };
 
 import matrix from "./ci-contract-inventory.json" with { type: "json" };
 
@@ -110,6 +112,37 @@ export function verifyContractEvidence(value: unknown, sha: string): void {
   }
 }
 
+export function verifyBrowserRun(value: unknown, requireInventory: boolean): void {
+  const report = record(value);
+  const count = report["count"];
+  const passed = report["passed"];
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 1)
+    throw new Error("The browser suite discovered no tests");
+  if (report["status"] !== "passed" || passed !== count) {
+    const completed = typeof passed === "number" && Number.isSafeInteger(passed) ? passed : 0;
+    throw new Error(`The browser suite passed ${completed}/${count} discovered tests`);
+  }
+  const reportedCases = report["cases"];
+  const cases: readonly unknown[] = Array.isArray(reportedCases) ? reportedCases : [];
+  if (cases.length !== count || !cases.every((name) => typeof name === "string"))
+    throw new Error("Invalid browser case data");
+  if (
+    requireInventory &&
+    (count !== browserInventory.length || [...cases].sort().join("\n") !== browserInventory.join("\n"))
+  )
+    throw new Error("The browser inventory does not match the required cases");
+}
+
+export function assertBuiltHead(sha: string): string {
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid expected commit SHA");
+  const head = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+    encoding: "utf8",
+  }).trim();
+  if (head !== sha) throw new Error("The browser build HEAD differs from GITHUB_SHA");
+  return head;
+}
+
 export function verifyBrowserEvidence(value: unknown, sha: string): void {
   const report = record(value);
   if (report["sha"] !== sha) throw new Error("The browser tests belong to a different commit");
@@ -118,9 +151,7 @@ export function verifyBrowserEvidence(value: unknown, sha: string): void {
   const projects = report["projects"];
   if (!Array.isArray(projects) || projects.length !== 1 || projects[0] !== "chromium")
     throw new Error("Expected the single Chromium project");
-  const count = report["count"];
-  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 1 || report["passed"] !== count)
-    throw new Error("The browser job did not pass its discovered tests");
+  verifyBrowserRun(report, true);
   const processors = report["processors"];
   if (
     typeof processors !== "number" ||
@@ -157,7 +188,7 @@ function main(): void {
     return;
   }
   if (process.argv[2] === "emit-browser") {
-    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid expected commit SHA");
+    assertBuiltHead(sha);
     const raw = readFileSync(process.env["PAGAQR_CI_E2E_EVIDENCE_FILE"] ?? "", "utf8");
     const evidence: unknown = JSON.parse(raw);
     verifyBrowserEvidence(evidence, sha);
