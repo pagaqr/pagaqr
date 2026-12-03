@@ -126,9 +126,12 @@ export function usePayment(options: PaymentOptions): readonly [State, PaymentAct
     const until = state.holdUntil;
     if (until === undefined) return undefined;
     // A hidden tab reads when it shows again, and a final view reads nothing.
-    const timer = setTimeout(() => {
-      if (!document.hidden && !isFinal(stateRef.current.view)) readNow.current();
-    }, Math.max(0, until - Date.now()));
+    const timer = setTimeout(
+      () => {
+        if (!document.hidden && !isFinal(stateRef.current.view)) readNow.current();
+      },
+      Math.max(0, until - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [state.holdUntil]);
 
