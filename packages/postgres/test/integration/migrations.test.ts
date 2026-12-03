@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { grantApplicationRole, migrate } from "../../src/index.js";
@@ -202,4 +202,16 @@ test("a grant that loses its connection reports it and leaves the pool usable", 
     await db.pool.query(`DROP OWNED BY ${role}`);
     await db.pool.query(`DROP ROLE ${role}`);
   }
+});
+
+test("carries in its code exactly the SQL of every migration file", async () => {
+  const { MIGRATIONS: embedded } = await import("../../src/migrations.js");
+  const folder = new URL("../../migrations/", import.meta.url);
+  const files = readdirSync(folder)
+    .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name))
+    .sort();
+  // Regenerate with `pnpm -C packages/postgres embed:migrations` after editing a migration.
+  expect(embedded.map(({ name }) => name)).toEqual(files);
+  for (const { name, sql } of embedded)
+    expect(sql, name).toBe(readFileSync(new URL(name, folder), "utf8").replace(/\r\n/g, "\n"));
 });

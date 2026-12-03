@@ -1,19 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
 import type { Pool } from "pg";
 import { checkout } from "./client.js";
+import { MIGRATIONS } from "./migrations.js";
 
-const MIGRATIONS = new URL("../migrations/", import.meta.url);
 // Any constant works: it only has to be the same for every instance that migrates this database.
 const LOCK_KEY = 4_718_201;
 
 /**
- * Applies, in order and once each, the SQL files under `migrations/`. Each file runs in its own
- * transaction, and an advisory lock keeps two instances from migrating the same database at once.
+ * Applies, in order and once each, the migrations of `migrations/`, carried in the package's code so no bundler or
+ * serverless host has to ship the folder. Each one runs in its own transaction, and an advisory lock keeps two
+ * instances from migrating the same database at once.
  */
 export async function migrate(pool: Pool): Promise<void> {
-  const files = readdirSync(MIGRATIONS)
-    .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name))
-    .sort();
   const { client, done } = await checkout(pool);
   try {
     await client.query("SELECT pg_advisory_lock($1)", [LOCK_KEY]);
@@ -22,11 +19,11 @@ export async function migrate(pool: Pool): Promise<void> {
     );
     const previous = await client.query<{ name: string }>("SELECT name FROM pagaqr_migrations");
     const applied = new Set(previous.rows.map((row) => row.name));
-    for (const name of files) {
+    for (const { name, sql } of MIGRATIONS) {
       if (applied.has(name)) continue;
       await client.query("BEGIN");
       try {
-        await client.query(readFileSync(new URL(name, MIGRATIONS), "utf8"));
+        await client.query(sql);
         await client.query("INSERT INTO pagaqr_migrations (name) VALUES ($1)", [name]);
         await client.query("COMMIT");
       } catch (error) {

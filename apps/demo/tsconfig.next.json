@@ -17,7 +17,6 @@
     "next.config.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
-    "test/**/*.ts",
     ".next/types/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]
