@@ -1020,3 +1020,67 @@ test("keeps the current QR when an old writer finishes last", async () => {
   expect((await current.qr(query("qr"), ORDER)).status).toBe(200);
   expect((await old.qr(query("qr"), ORDER)).status).toBe(200);
 });
+
+test("keeps the current QR when an old writer is already inside its SQL", async () => {
+  if (!db) throw new Error("The database fixture was not opened");
+  const pool = db.pool;
+  const shared = createPostgresQrStore(pool, { now: () => new Date(nowMs) });
+  // The first QR write stops inside its own statement, after its snapshot is taken, until the test lets it go.
+  // A sequence, not a table: its value is visible to every session at once, committed or not.
+  await pool.query("CREATE SEQUENCE qr_hold_seq");
+  await pool.query(`CREATE FUNCTION qr_hold() RETURNS trigger AS $$
+    BEGIN
+      IF nextval('qr_hold_seq') = 1 THEN
+        PERFORM pg_advisory_lock(991199);
+        PERFORM pg_advisory_unlock(991199);
+      END IF;
+      RETURN NEW;
+    END $$ LANGUAGE plpgsql`);
+  await pool.query(
+    "CREATE TRIGGER qr_hold BEFORE INSERT ON pagaqr_qr_material FOR EACH ROW EXECUTE FUNCTION qr_hold()",
+  );
+  const gate = await pool.connect();
+  try {
+    await gate.query("SELECT pg_advisory_lock(991199)");
+    const snapshots = new Map([[ORDER, order(ORDER, 1)]]);
+    const old = await setup({ qrStore: shared }, snapshots);
+    const current = await setup({ qrStore: shared }, snapshots);
+    const oldCharge = old.charge(chargeRequest());
+    // The old writer is inside its SQL when it waits on the test lock.
+    for (let tries = 0; ; tries++) {
+      const { rows } = await pool.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND objid = 991199 AND NOT granted",
+      );
+      if ((rows[0]?.n ?? 0) > 0) break;
+      if (tries > 250) throw new Error("the old writer never reached its SQL");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    snapshots.set(ORDER, order(ORDER, 2));
+    const currentCharge = current.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 2 }));
+    // Without the order lock in the write the current charge finishes before the old writer resumes; with it, the
+    // current charge waits on the order's lock. Either way the old writer is released only then.
+    let settled = false;
+    void currentCharge.then(() => (settled = true));
+    for (let tries = 0; !settled; tries++) {
+      const { rows } = await pool.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND classid = 4718202 AND NOT granted",
+      );
+      if ((rows[0]?.n ?? 0) > 0) break;
+      if (tries > 250) throw new Error("the current charge neither finished nor waited");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await gate.query("SELECT pg_advisory_unlock(991199)");
+    await oldCharge;
+    expect((await currentCharge).status).toBe(201);
+    const [latest] = gatewayMock().creations().slice(-1);
+    const { rows } = await pool.query<{ charge_id: string }>(
+      "SELECT charge_id FROM pagaqr_qr_material WHERE order_id = $1",
+      [ORDER],
+    );
+    expect(rows[0]?.charge_id).toBe(latest?.id);
+    expect((await old.qr(query("qr"), ORDER)).status).toBe(200);
+  } finally {
+    await gate.query("SELECT pg_advisory_unlock_all()").catch(() => undefined);
+    gate.release();
+  }
+});

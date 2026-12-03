@@ -44,12 +44,33 @@ const material = (expiresInMs: number) => ({
   expiresAtMs: nowMs + expiresInMs,
 });
 
+/** The live charge the QR belongs to: the store keeps only the QR of an issued, uncancelled charge. */
+async function liveCharge(state = "charge_issued", cancelled = false) {
+  await db.pool.query(
+    `INSERT INTO pagaqr_attempts (attempt_id, order_id, order_version, amount, channel, state, charge_id, expires_at, cancelled)
+     VALUES ('att-shared', $1, 1, 15000, 'qr', $2, 'chg-shared', now() + interval '1 hour', $3)`,
+    [ORDER, state, cancelled],
+  );
+}
+
 test("does not serve an expired QR from the shared store", async () => {
+  await liveCharge();
   await createPostgresQrStore(app, clock).put(ORDER, material(60_000));
   const other = createPostgresQrStore(app, clock);
   expect(await other.get(ORDER)).toEqual(material(60_000));
   nowMs += 60_000;
   expect(await other.get(ORDER)).toBeUndefined();
+});
+
+test.each([
+  ["no attempt", undefined],
+  ["an expired attempt", "expired"],
+  ["a cancelled attempt", "cancelled"],
+])("keeps no QR for a charge with %s", async (_name, kind) => {
+  if (kind === "expired") await liveCharge("expired");
+  if (kind === "cancelled") await liveCharge("charge_issued", true);
+  await createPostgresQrStore(app, clock).put(ORDER, material(60_000));
+  expect(await createPostgresQrStore(app, clock).get(ORDER)).toBeUndefined();
 });
 
 /** Whether `n` sessions of this database come to wait on the counter's session lock. */

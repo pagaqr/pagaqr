@@ -8,6 +8,8 @@ const ROUTES = {
   cron: () => import("../../src/app/api/pagaqr/cron/route"),
 };
 const ALLOWED = { charge: "POST", status: "GET", qr: "GET", notice: "POST", cron: "GET" } as const;
+// The methods the App Router hands to a route module. Any other one (TRACE, CONNECT, a custom verb) never reaches the
+// module: Next's server rejects it first, which the HTTP run against `next start` covers.
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;
 
 describe("the payment routes Next mounts", () => {
@@ -28,9 +30,7 @@ describe("the payment routes Next mounts", () => {
         const handle = route[method];
         expect(typeof handle, `${name} ${method}`).toBe("function");
         const response = await (handle as (r: Request) => Promise<Response>)(
-          new Request("http://localhost:3000/x", {
-            method: method === "HEAD" || method === "GET" ? method : "POST",
-          }),
+          new Request("http://localhost:3000/x", { method }),
         );
         expect(response.status, `${name} ${method}`).toBe(405);
         expect(response.headers.get("Allow")).toBe(allow);

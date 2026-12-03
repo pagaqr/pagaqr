@@ -56,7 +56,7 @@ const isUniqueViolation = (error: unknown) =>
 
 // Serializes what reads or writes one order: a reservation and a confirmation of the same order
 // never interleave. The two-key form keeps it apart from the migration's single-key session lock.
-const ORDER_LOCK_SPACE = 4_718_202;
+export const ORDER_LOCK_SPACE = 4_718_202;
 // The send limits span orders: one phone, and the whole store, are counted one reservation at a
 // time. Always taken after the order's lock and in this order, so no two reservations deadlock.
 const PHONE_LOCK_SPACE = 4_718_203;

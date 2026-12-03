@@ -5,6 +5,7 @@ import type { ClockPort, OrderId } from "pagaqr";
 import type { FetchQrMaterial, FetchQrStore, SessionPhoneCounter } from "pagaqr/fetch";
 import type { Pool } from "pg";
 import { checkout } from "./client.js";
+import { ORDER_LOCK_SPACE } from "./persistence.js";
 
 const systemClock: ClockPort = { now: () => new Date() };
 
@@ -32,24 +33,40 @@ export function createPostgresQrStore(pool: Pool, clock: ClockPort = systemClock
     },
     async put(orderId: OrderId, material: FetchQrMaterial): Promise<void> {
       await pool.query("DELETE FROM pagaqr_qr_material WHERE expires_at <= $1", [clock.now()]);
-      await pool.query(
-        `INSERT INTO pagaqr_qr_material (order_id, charge_id, payload, image, expires_at)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (order_id) DO UPDATE SET charge_id = EXCLUDED.charge_id, payload = EXCLUDED.payload,
-           image = EXCLUDED.image, expires_at = EXCLUDED.expires_at
-         -- A writer that finishes last never replaces the current QR with one of a superseded charge.
-         WHERE EXISTS (
-           SELECT 1 FROM pagaqr_attempts a
-           WHERE a.charge_id = EXCLUDED.charge_id AND a.state = 'charge_issued' AND NOT a.cancelled
-         )`,
-        [
-          orderId,
-          material.chargeId,
-          material.payload,
-          material.image ?? null,
-          new Date(material.expiresAtMs),
-        ],
-      );
+      // Under the order's lock, the same one a reservation takes: a reservation that cancels this charge either ends
+      // before the check below, which then sees it cancelled, or waits until this write is done.
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
+        await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [ORDER_LOCK_SPACE, orderId]);
+        // A statement of its own, after the lock: its snapshot already holds whatever the lock waited for.
+        const live = await client.query(
+          `SELECT 1 FROM pagaqr_attempts
+           WHERE charge_id = $1 AND order_id = $2 AND state = 'charge_issued' AND NOT cancelled`,
+          [material.chargeId, orderId],
+        );
+        if (live.rowCount === 1) {
+          await client.query(
+            `INSERT INTO pagaqr_qr_material (order_id, charge_id, payload, image, expires_at)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (order_id) DO UPDATE SET charge_id = EXCLUDED.charge_id, payload = EXCLUDED.payload,
+               image = EXCLUDED.image, expires_at = EXCLUDED.expires_at`,
+            [
+              orderId,
+              material.chargeId,
+              material.payload,
+              material.image ?? null,
+              new Date(material.expiresAtMs),
+            ],
+          );
+        }
+        await client.query("COMMIT");
+      } catch (cause) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw cause;
+      } finally {
+        client.release();
+      }
     },
   };
 }
