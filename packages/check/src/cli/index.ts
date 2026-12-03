@@ -132,6 +132,7 @@ const CONTEXT_NAMES = {
   ci: "El CI",
   "vercel-preview": "Un preview de Vercel",
   "vercel-development": "Un despliegue de desarrollo de Vercel",
+  "vercel-unknown": "Una build de Vercel sin VERCEL_ENV",
 } as const;
 
 /** Real pey credentials outside production fail the run; only variable names are ever written. */

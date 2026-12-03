@@ -115,6 +115,10 @@ proyecto independiente de la tienda.
 
 ### Comprobar el despliegue antes de cobrar
 
+`deploy-verify` comprueba el candidato antes de promoverlo: en su URL generada,
+las tres rutas responden `404`, porque la sonda solo atiende su dominio estable.
+Lo que sigue se comprueba en el dominio estable, ya promovido.
+
 En Production, desde un equipo autorizado ejecuta estas peticiones sin
 cuerpo de aviso, firma ni credenciales.
 

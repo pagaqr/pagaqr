@@ -2,14 +2,23 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
 import {
-  type CheckRun,
   type Deployment,
+  type Job,
+  type WorkflowRun,
+  directive,
+  finalState,
   gateVerdict,
+  hstsSeconds,
+  latestCiRun,
+  ownsUrl,
   projectOf,
+  statusContext,
   verifyDeployment,
 } from "../../tools/deploy-verify.js";
 
 interface Step {
+  id?: string;
+  if?: string;
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
@@ -18,47 +27,75 @@ interface Step {
 interface Workflow {
   on?: Record<string, unknown>;
   permissions?: Record<string, string>;
-  jobs?: Record<string, { name?: string; permissions?: Record<string, string>; steps?: Step[] }>;
+  jobs?: Record<
+    string,
+    { name?: string; permissions?: Record<string, string>; env?: Record<string, string>; steps?: Step[] }
+  >;
 }
 const workflow = (name: string) =>
   parse(readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8")) as Workflow;
 
-const run = (over: Partial<CheckRun> = {}): CheckRun => ({
-  name: "pagaqr-ci-required",
-  app: { slug: "github-actions" },
+const SHA = "a".repeat(40);
+const ciRun = (over: Partial<WorkflowRun> = {}): WorkflowRun => ({
+  id: 1,
+  path: ".github/workflows/ci.yml",
+  head_sha: SHA,
+  created_at: "2026-12-03T08:00:00Z",
   status: "completed",
   conclusion: "success",
-  started_at: "2026-12-03T08:00:00Z",
+  ...over,
+});
+const gateJob = (over: Partial<Job> = {}): Job => ({
+  name: "pagaqr-ci-required",
+  status: "completed",
+  conclusion: "success",
   ...over,
 });
 
 describe("the gate of the deployed SHA", () => {
-  test("lets a deployment through when its SHA has a green gate", () => {
-    expect(gateVerdict([run()])).toEqual({ ok: true });
+  test("lets a deployment through when the latest CI run of its SHA has a green gate", () => {
+    expect(gateVerdict(ciRun(), [gateJob({ name: "test" }), gateJob()])).toEqual({ ok: true });
   });
 
   test("refuses a deployment whose SHA has a red gate", () => {
-    expect(gateVerdict([run({ conclusion: "failure" })])).toMatchObject({ ok: false });
+    expect(gateVerdict(ciRun({ conclusion: "failure" }), [gateJob({ conclusion: "failure" })]).ok).toBe(
+      false,
+    );
+    expect(gateVerdict(ciRun(), [gateJob({ conclusion: "cancelled" })]).ok).toBe(false);
+    expect(gateVerdict(ciRun(), [gateJob({ name: "test" })]).ok).toBe(false);
   });
 
   test("refuses a SHA the CI never ran, and says how to run it", () => {
-    const verdict = gateVerdict([]);
+    const verdict = gateVerdict(undefined, []);
     expect(verdict.ok).toBe(false);
     expect(verdict.ok ? "" : verdict.reason).toContain("gh workflow run ci.yml");
   });
 
-  test("counts only the GitHub Actions gate, and only finished", () => {
-    expect(gateVerdict([run({ app: { slug: "otra-app" } })]).ok).toBe(false);
-    expect(gateVerdict([run({ app: null })]).ok).toBe(false);
-    expect(gateVerdict([run({ status: "in_progress", conclusion: null })]).ok).toBe(false);
-    expect(gateVerdict([run({ name: "test" })]).ok).toBe(false);
+  test("refuses while the latest run of the SHA is still going, even after an older green one", () => {
+    const olderGreen = ciRun({ id: 1, created_at: "2026-12-03T08:00:00Z" });
+    const newerQueued = ciRun({
+      id: 2,
+      created_at: "2026-12-03T09:00:00Z",
+      status: "queued",
+      conclusion: null,
+    });
+    const latest = latestCiRun([olderGreen, newerQueued], SHA);
+    expect(latest?.id).toBe(2);
+    expect(gateVerdict(latest, [gateJob()]).ok).toBe(false);
   });
 
-  test("follows the latest run of the gate", () => {
-    const older = run({ started_at: "2026-12-03T08:00:00Z" });
-    const newerRed = run({ started_at: "2026-12-03T09:00:00Z", conclusion: "failure" });
-    expect(gateVerdict([older, newerRed]).ok).toBe(false);
-    expect(gateVerdict([newerRed, run({ started_at: "2026-12-03T10:00:00Z" })]).ok).toBe(true);
+  test("follows the latest run, by creation and then by id", () => {
+    const runs = [
+      ciRun({ id: 5, created_at: "2026-12-03T08:00:00Z" }),
+      ciRun({ id: 9, created_at: "2026-12-03T10:00:00Z" }),
+      ciRun({ id: 7, created_at: "2026-12-03T10:00:00Z" }),
+    ];
+    expect(latestCiRun(runs, SHA)?.id).toBe(9);
+  });
+
+  test("counts only runs of ci.yml for exactly that SHA", () => {
+    expect(latestCiRun([ciRun({ path: ".github/workflows/other.yml" })], SHA)).toBeUndefined();
+    expect(latestCiRun([ciRun({ head_sha: "b".repeat(40) })], SHA)).toBeUndefined();
   });
 });
 
@@ -70,6 +107,27 @@ describe("which project a deployment belongs to", () => {
     expect(projectOf("otro", vars)).toBeUndefined();
     expect(projectOf("pagaqr-demo", {})).toBeUndefined();
     expect(projectOf("", { PAGAQR_DEMO_VERCEL_PROJECT: "" })).toBeUndefined();
+  });
+
+  test("trusts the bypass secret only to a URL Vercel generated for that project", () => {
+    expect(ownsUrl("pagaqr-demo", new URL("https://pagaqr-demo-abc123-equipo.vercel.app"))).toBe(true);
+    expect(ownsUrl("pagaqr-demo", new URL("https://pagaqr-demo.example.mx"))).toBe(false);
+    expect(ownsUrl("pagaqr-demo", new URL("https://otro-abc.vercel.app"))).toBe(false);
+    expect(ownsUrl("pagaqr-demo", new URL("http://pagaqr-demo-abc.vercel.app"))).toBe(false);
+    expect(ownsUrl("", new URL("https://-abc.vercel.app"))).toBe(false);
+  });
+});
+
+describe("reading security headers", () => {
+  test("reads a CSP directive by its exact name", () => {
+    expect(directive("script-src-elem 'nonce-x'; script-src 'self'", "script-src")).toEqual(["'self'"]);
+    expect(directive("default-src 'self'", "script-src")).toBeUndefined();
+  });
+
+  test("reads the HSTS max-age, and zero when it is missing", () => {
+    expect(hstsSeconds("max-age=31536000; includeSubDomains")).toBe(31536000);
+    expect(hstsSeconds("includeSubDomains; max-age=0")).toBe(0);
+    expect(hstsSeconds("")).toBe(0);
   });
 });
 
@@ -98,9 +156,9 @@ function demoReplies(environment: "production" | "preview"): Record<string, Repl
   };
 }
 const probeReplies = (): Record<string, Reply> => ({
-  "GET /api/pey-capture": { status: 405, headers: { allow: "POST", "cache-control": "no-store" } },
-  "POST /api/pey-capture": { status: 401, headers: { "cache-control": "no-store" } },
-  "GET /api/capture-purge": { status: 401, headers: { "cache-control": "no-store" } },
+  "GET /api/pey-capture": { status: 404 },
+  "POST /api/pey-capture": { status: 404 },
+  "GET /api/capture-purge": { status: 404 },
 });
 
 function site(replies: Record<string, Reply>) {
@@ -119,8 +177,9 @@ function site(replies: Record<string, Reply>) {
 
 const deployment = (over: Partial<Deployment> = {}): Deployment => ({
   project: "demo",
+  projectName: "pagaqr-demo",
   environment: "production",
-  url: "https://pagaqr-demo-abc.vercel.app",
+  url: "https://pagaqr-demo-abc-equipo.vercel.app",
   ...over,
 });
 
@@ -131,26 +190,30 @@ describe("the surface of a deployment", () => {
     expect(await verifyDeployment(preview, site(demoReplies("preview")).fetch)).toEqual([]);
   });
 
+  const withHeader = (name: string, value: string): Reply => ({
+    status: 200,
+    headers: { ...HTML_HEADERS, [name]: value },
+  });
   test.each([
-    ["GET /", { status: 200, headers: { ...HTML_HEADERS, "content-security-policy": "script-src 'self'" } }],
+    ["GET /", withHeader("content-security-policy", "script-src 'self'")],
+    ["GET /", withHeader("content-security-policy", "script-src 'self' 'nonce-abc' 'unsafe-inline'")],
     [
       "GET /",
-      {
-        status: 200,
-        headers: {
-          ...HTML_HEADERS,
-          "content-security-policy": "script-src 'self' 'nonce-abc' 'unsafe-inline'",
-        },
-      },
+      withHeader("content-security-policy", "script-src-elem 'nonce-abc'; script-src 'unsafe-inline'"),
     ],
-    ["GET /", { status: 200, headers: { ...HTML_HEADERS, "x-content-type-options": "" } }],
-    ["GET /", { status: 200, headers: { ...HTML_HEADERS, "referrer-policy": "origin" } }],
-    ["GET /", { status: 200, headers: { ...HTML_HEADERS, "strict-transport-security": "" } }],
+    ["GET /", withHeader("content-security-policy", "default-src 'self'")],
+    ["GET /", withHeader("x-content-type-options", "")],
+    ["GET /", withHeader("referrer-policy", "origin")],
+    ["GET /", withHeader("strict-transport-security", "")],
+    ["GET /", withHeader("strict-transport-security", "max-age=0")],
+    ["GET /", { status: 302, headers: { ...HTML_HEADERS, location: "https://otro.example" } }],
     ["GET /", { status: 500, headers: HTML_HEADERS }],
     ["GET /vista-de-pago", { status: 200 }],
     ["PUT /api/pagaqr/charge", { status: 405, headers: { allow: "GET, POST", ...NO_STORE } }],
     ["PUT /api/pagaqr/charge", { status: 405, headers: { allow: "POST" } }],
+    ["PUT /api/pagaqr/charge", { status: 405, headers: { allow: "POST", "cache-control": "x-no-store" } }],
     ["GET /api/pagaqr/cron", { status: 200, headers: NO_STORE }],
+    ["GET /api/pagaqr/cron", { status: 401 }],
   ] as [string, Reply][])("fails the demo when %s answers otherwise (case %#)", async (key, reply) => {
     const replies = { ...demoReplies("production"), [key]: reply };
     const failures = await verifyDeployment(deployment(), site(replies).fetch);
@@ -159,22 +222,37 @@ describe("the surface of a deployment", () => {
   });
 
   test("requires the payments to start in production", async () => {
-    const replies = { ...demoReplies("production"), [ORDER_STATUS]: demoReplies("preview")[ORDER_STATUS]! };
-    expect(await verifyDeployment(deployment(), site(replies).fetch)).toHaveLength(1);
+    for (const reply of [
+      { status: 503, headers: NO_STORE, body: { error: "unavailable" } },
+      { status: 404, headers: NO_STORE, body: { error: "unavailable" } },
+      { status: 404, body: { error: "order_not_found" } },
+    ]) {
+      const replies = { ...demoReplies("production"), [ORDER_STATUS]: reply };
+      expect(await verifyDeployment(deployment(), site(replies).fetch)).toHaveLength(1);
+    }
   });
 
   test("requires a preview without pey credentials", async () => {
-    const replies = { ...demoReplies("preview"), [ORDER_STATUS]: demoReplies("production")[ORDER_STATUS]! };
     const preview = deployment({ environment: "preview" });
-    expect(await verifyDeployment(preview, site(replies).fetch)).toHaveLength(1);
+    for (const reply of [
+      { status: 404, headers: NO_STORE, body: { error: "order_not_found" } },
+      { status: 200, headers: NO_STORE, body: { error: "unavailable" } },
+    ]) {
+      const replies = { ...demoReplies("preview"), [ORDER_STATUS]: reply };
+      expect(await verifyDeployment(preview, site(replies).fetch)).toHaveLength(1);
+    }
   });
 
-  test("accepts the probe in production and checks each of its doors", async () => {
-    const probe = deployment({ project: "probe" });
+  test("accepts a probe candidate that answers only on its stable host", async () => {
+    const probe = deployment({ project: "probe", projectName: "pagaqr-sonda" });
     expect(await verifyDeployment(probe, site(probeReplies()).fetch)).toEqual([]);
     for (const key of Object.keys(probeReplies())) {
-      const replies = { ...probeReplies(), [key]: { status: 200 } };
-      expect(await verifyDeployment(probe, site(replies).fetch), key).toHaveLength(1);
+      for (const status of [200, 401, 405]) {
+        const replies = { ...probeReplies(), [key]: { status } };
+        expect(await verifyDeployment(probe, site(replies).fetch), `${key} ${String(status)}`).toHaveLength(
+          1,
+        );
+      }
     }
   });
 
@@ -187,13 +265,20 @@ describe("the surface of a deployment", () => {
     expect(await verifyDeployment(unknown, site(demoReplies("production")).fetch)).not.toEqual([]);
   });
 
-  test("sends the protection bypass only when there is one, and never follows a redirect", async () => {
-    const withBypass = site(demoReplies("production"));
-    await verifyDeployment(deployment({ bypassSecret: "secreto-de-bypass" }), withBypass.fetch);
-    expect(
-      withBypass.seen.every((r) => r.headers.get("x-vercel-protection-bypass") === "secreto-de-bypass"),
-    ).toBe(true);
-    expect(withBypass.seen.every((r) => r.redirect === "manual")).toBe(true);
+  test("sends the protection bypass only to its own project's URL, and never follows a redirect", async () => {
+    const own = site(demoReplies("production"));
+    await verifyDeployment(deployment({ bypassSecret: "secreto-de-bypass" }), own.fetch);
+    expect(own.seen.every((r) => r.headers.get("x-vercel-protection-bypass") === "secreto-de-bypass")).toBe(
+      true,
+    );
+    expect(own.seen.every((r) => r.redirect === "manual")).toBe(true);
+    const foreign = site(demoReplies("production"));
+    await verifyDeployment(
+      deployment({ bypassSecret: "secreto-de-bypass", url: "https://elsewhere.example.mx" }),
+      foreign.fetch,
+    );
+    expect(foreign.seen.length).toBeGreaterThan(0);
+    expect(foreign.seen.some((r) => r.headers.has("x-vercel-protection-bypass"))).toBe(false);
     const without = site(demoReplies("production"));
     await verifyDeployment(deployment(), without.fetch);
     expect(without.seen.some((r) => r.headers.has("x-vercel-protection-bypass"))).toBe(false);
@@ -206,9 +291,24 @@ describe("the surface of a deployment", () => {
   });
 });
 
+describe("the status Vercel waits for", () => {
+  test("is green only when the verification step succeeded", () => {
+    expect(finalState("success")).toBe("success");
+    for (const outcome of ["failure", "cancelled", "skipped", ""])
+      expect(finalState(outcome), outcome).toBe("failure");
+  });
+
+  test("is named by project and environment", () => {
+    expect(statusContext("pagaqr-demo", "production")).toBe(
+      "pagaqr-deploy-verify (pagaqr-demo - production)",
+    );
+  });
+});
+
 describe("the deploy-verify workflow", () => {
   const definition = workflow("deploy-verify.yml");
   const job = definition.jobs?.["verify"];
+  const steps = job?.steps ?? [];
 
   test("runs only when Vercel says a deployment is ready, before its checks", () => {
     expect(definition.on).toEqual({ repository_dispatch: { types: ["vercel.deployment.ready"] } });
@@ -217,32 +317,32 @@ describe("the deploy-verify workflow", () => {
 
   test("holds no more permissions than it uses", () => {
     expect(definition.permissions).toEqual({});
-    expect(job?.permissions).toEqual({
-      actions: "read",
-      checks: "read",
-      contents: "read",
-      statuses: "write",
-    });
+    expect(job?.permissions).toEqual({ actions: "read", contents: "read", statuses: "write" });
   });
 
-  test("reports to Vercel before it verifies", () => {
-    const steps = job?.steps ?? [];
-    expect(steps[0]?.uses).toBe(
-      "vercel/repository-dispatch/actions/status@30f760c6640485cd92f8c785ef361382555fb712",
-    );
+  test("runs the verifier of the default branch, never the deployed SHA's", () => {
     const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout@"));
-    expect(checkout?.with).toMatchObject({
-      ref: "${{ github.event.client_payload.git.sha }}",
-      "persist-credentials": false,
-    });
+    expect(checkout?.with).toEqual({ "persist-credentials": false });
     for (const step of steps) if (step.uses) expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
-    const verify = steps.find((s) => s.run?.includes("tools/deploy-verify.ts"));
-    expect(verify?.env).toMatchObject({
-      GH_TOKEN: "${{ github.token }}",
+  });
+
+  test("marks pending before it verifies, and reports the outcome of the verification step always", () => {
+    const runs = steps.map((s) => s.run ?? "");
+    const pending = runs.indexOf("node tools/deploy-verify.ts pending");
+    const verify = steps.findIndex((s) => s.id === "verify");
+    const report = runs.indexOf("node tools/deploy-verify.ts report");
+    expect(pending).toBeGreaterThanOrEqual(0);
+    expect(pending).toBeLessThan(verify);
+    expect(verify).toBeLessThan(report);
+    expect(steps[verify]?.run).toBe("node tools/deploy-verify.ts verify");
+    expect(steps[report]?.if).toBe("${{ always() }}");
+    expect(steps[report]?.env).toEqual({ PAGAQR_VERIFY_OUTCOME: "${{ steps.verify.outcome }}" });
+    expect(steps[verify]?.env).toEqual({
       PAGAQR_DEMO_VERCEL_PROJECT: "${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}",
       PAGAQR_PROBE_VERCEL_PROJECT: "${{ vars.PAGAQR_PROBE_VERCEL_PROJECT }}",
       VERCEL_AUTOMATION_BYPASS_SECRET: "${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}",
     });
+    expect(job?.env).toEqual({ GH_TOKEN: "${{ github.token }}" });
   });
 });
 

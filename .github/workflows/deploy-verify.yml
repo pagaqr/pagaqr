@@ -1,7 +1,8 @@
-# Vercel holds every production deployment until this job is green (Deployment Checks). It runs when Vercel
-# says a deployment is ready: the deployed SHA must have the CI gate in green, and the deployment must answer
-# like the store it claims to be. The status action goes first: it marks the SHA pending now and, in its post
-# step, failure or success by the steps of this job.
+# Vercel holds every production deployment until the commit status this job sets on the deployed SHA is
+# green (Deployment Checks). It runs when Vercel says a deployment is ready. The verifier comes from the
+# default branch, never from the deployed SHA, which is only data: the commit being judged does not get to
+# rewrite its judge. The status is pending first and, in a step that always runs, green only when the
+# verification step itself succeeded; a cancelled or skipped verification leaves it red.
 name: deploy-verify
 on:
   repository_dispatch:
@@ -16,23 +17,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      checks: read
       contents: read
       statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: vercel/repository-dispatch/actions/status@30f760c6640485cd92f8c785ef361382555fb712 # v1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.client_payload.git.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Verify the gate of the deployed SHA and the deployment itself
-        run: node tools/deploy-verify.ts
+      - name: Mark the deployment as being verified
+        run: node tools/deploy-verify.ts pending
+      - id: verify
+        name: Verify the gate of the deployed SHA and the deployment itself
+        run: node tools/deploy-verify.ts verify
         env:
-          GH_TOKEN: ${{ github.token }}
           PAGAQR_DEMO_VERCEL_PROJECT: ${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}
           PAGAQR_PROBE_VERCEL_PROJECT: ${{ vars.PAGAQR_PROBE_VERCEL_PROJECT }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - name: Report the result to Vercel
+        if: ${{ always() }}
+        run: node tools/deploy-verify.ts report
+        env:
+          PAGAQR_VERIFY_OUTCOME: ${{ steps.verify.outcome }}

@@ -59,7 +59,12 @@ mostrando su catálogo.
    - build `pnpm run build`, que compila el SDK y luego la tienda.
      Antes de `next build` corre `pagaqr-check env`: en un preview o un
      despliegue de desarrollo de Vercel, una llave de pey que no apunta al
-     simulador detiene la build y nombra la variable, nunca su valor.
+     simulador detiene la build y nombra la variable, nunca su valor;
+   - **Automatically expose System Environment Variables** activado, para que
+     la build vea `VERCEL_ENV`. Sin ella, `pagaqr-check env` trata la build
+     como fuera de producción y la detiene si hay llave;
+   - que la build pueda leer el workspace fuera de `apps/demo` (el SDK y Check
+     se compilan desde ahí).
 2. **Las variables** de la tabla, solo en Production.
 3. **Despliega.** `vercel.json` registra el trabajo programado
    `/api/pagaqr/cron` cada minuto.
@@ -76,9 +81,11 @@ Vercel retiene cada despliegue de Production hasta que pasan sus
 *Deployment Checks*. El de este repositorio es `deploy-verify`
 ([el workflow](../../.github/workflows/deploy-verify.yml)): corre cuando Vercel
 avisa que el despliegue está listo (`vercel.deployment.ready`) y comprueba dos
-cosas.
+cosas. El verificador es siempre el de la rama por defecto: el SHA desplegado
+es un dato y no decide cómo se le juzga.
 
-- **El gate del CI del SHA desplegado,** `pagaqr-ci-required`, en verde. Los
+- **El gate del CI del SHA desplegado:** la corrida más reciente de `ci.yml`
+  para ese SHA, terminada y con su job `pagaqr-ci-required` en verde. Los
   push llevan `[skip ci]`, así que antes de desplegar a Production se corre el
   CI para ese SHA: `gh workflow run ci.yml --ref main`.
 - **La superficie del despliegue,** sin credenciales:
@@ -86,7 +93,14 @@ cosas.
   - `/vista-de-pago` en `404`;
   - `405` con `Allow: POST` en el cobro y `401` en el cron sin secreto;
   - en Production, el estado de un pedido inexistente en `404`: el SDK arrancó con la base, la llave y la cuenta;
-  - en un preview, esa misma ruta en `503`: un preview no lleva las variables de pey.
+  - en un preview, esa misma ruta en `503`: los pagos no están disponibles. Que
+    no haya llave lo garantiza `pagaqr-check env` en la build; el `503` solo no
+    distingue una llave ausente de un arranque fallido.
+
+El resultado queda como estado del commit,
+`pagaqr-deploy-verify (<proyecto> - <ambiente>)`: `pending` al empezar y
+`success` solo si la verificación terminó con éxito. Cancelada u omitida, queda
+en `failure`.
 
 **Configuración, una sola vez:**
 
@@ -96,11 +110,15 @@ cosas.
    sonda. Un despliegue de otro proyecto falla.
 2. **Si el proyecto tiene Deployment Protection,** crea en Vercel el secreto
    *Protection Bypass for Automation* y cárgalo en GitHub como el secreto de
-   Actions `VERCEL_AUTOMATION_BYPASS_SECRET`.
+   Actions `VERCEL_AUTOMATION_BYPASS_SECRET`. Solo viaja a una URL generada por
+   Vercel para ese proyecto (`<proyecto>-….vercel.app`). Si la demo y la sonda
+   tienen protección, usa el mismo secreto en los dos proyectos.
 3. **En Vercel** (*Settings → Deployment Checks*), agrega como requerido el
    estado que deja la primera corrida de `deploy-verify`:
-   `deploy-verify | verify (<proyecto> - production)`. Requiere
-   *auto-assign custom production domains* activado.
+   `pagaqr-deploy-verify (<proyecto> - production)`. Requiere
+   *auto-assign custom production domains* activado. Dos despliegues del mismo
+   SHA en el mismo proyecto comparten ese estado: el último que se verifica lo
+   escribe.
 
 **La demostración, una sola vez, para el rastro:**
 

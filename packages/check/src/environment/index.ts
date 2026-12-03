@@ -4,7 +4,7 @@
  * everyone who can push a branch.
  */
 
-export type EnvironmentContext = "ci" | "vercel-preview" | "vercel-development";
+export type EnvironmentContext = "ci" | "vercel-preview" | "vercel-development" | "vercel-unknown";
 
 export type EnvironmentInspection =
   | { readonly applies: false; readonly ok: true }
@@ -20,22 +20,32 @@ export type EnvironmentInspection =
 
 const TRUE_VALUES = new Set(["true", "1", "yes"]);
 
+/**
+ * On Vercel (`VERCEL=1`), its own environment decides: production is the one place for real credentials,
+ * and a build without `VERCEL_ENV` exposed counts as outside production, so it fails closed. Anywhere
+ * else a CI decides, whatever `VERCEL_ENV` it happens to carry.
+ */
 function contextOf(env: NodeJS.ProcessEnv): EnvironmentContext | undefined {
-  const vercel = env["VERCEL_ENV"];
-  if (vercel === "preview") return "vercel-preview";
-  if (vercel === "development") return "vercel-development";
-  if (vercel === "production") return undefined;
+  if (env["VERCEL"] === "1") {
+    const vercel = env["VERCEL_ENV"];
+    if (vercel === "production") return undefined;
+    if (vercel === "preview") return "vercel-preview";
+    if (vercel === "development") return "vercel-development";
+    return "vercel-unknown";
+  }
   return TRUE_VALUES.has((env["CI"] ?? "").toLowerCase()) ? "ci" : undefined;
 }
 
 /** Loopback only: the simulator listens there, and nothing else is the simulator. */
 function isLoopback(raw: string): boolean {
-  let host: string;
+  let url: URL;
   try {
-    host = new URL(raw).hostname;
+    url = new URL(raw);
   } catch {
     return false;
   }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  const host = url.hostname;
   if (host === "localhost" || host === "[::1]") return true;
   const octets = host.split(".");
   return (
