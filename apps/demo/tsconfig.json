@@ -12,7 +12,8 @@
       }
     ],
     "paths": {
-      "pagaqr": ["../../packages/pagaqr/src/index.ts"]
+      "pagaqr": ["../../packages/pagaqr/src/index.ts"],
+      "@pagaqr/checkout-react": ["../../packages/checkout-react/src/index.ts"]
     }
   },
   "include": [

@@ -1,5 +1,7 @@
+import { PagaqrCheckout } from "@pagaqr/checkout-react";
 import { notFound } from "next/navigation";
 import { orderRepository } from "../../../store/instance";
+import { MERCHANT_NAME } from "../../../store/merchant";
 import { formatMXN } from "../../../store/money";
 import { toOrderId } from "../../../store/order-id";
 
@@ -15,9 +17,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         <h1>Tu pedido</h1>
       </div>
       <section className="section panel">
-        <p className={order.cancelled ? "status cancelled" : "status"}>
-          {order.cancelled ? "Cancelado" : "Pago pendiente"}
-        </p>
+        {order.cancelled ? <p className="status cancelled">Cancelado</p> : null}
         <table>
           <thead>
             <tr>
@@ -42,7 +42,16 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </tr>
           </tfoot>
         </table>
-        {order.cancelled ? null : <div data-slot="checkout"></div>}
+        {order.cancelled ? null : (
+          <div data-slot="checkout">
+            <PagaqrCheckout
+              orderId={order.id}
+              orderVersion={order.version}
+              totalCentavos={order.totalCentavos}
+              merchantName={MERCHANT_NAME}
+            />
+          </div>
+        )}
       </section>
     </main>
   );

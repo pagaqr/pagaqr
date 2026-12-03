@@ -9,10 +9,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter pagaqr build && next dev",
-    "build": "pnpm --filter pagaqr build && next build"
+    "dev": "pnpm --filter pagaqr --filter @pagaqr/checkout-react build && next dev",
+    "build": "pnpm --filter pagaqr --filter @pagaqr/checkout-react build && next build"
   },
   "dependencies": {
+    "@pagaqr/checkout-react": "workspace:*",
     "next": "catalog:",
     "pagaqr": "workspace:*",
     "react": "catalog:",

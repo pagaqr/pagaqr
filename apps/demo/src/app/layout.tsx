@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CartCount } from "./cart-count";
+import "@pagaqr/checkout-react/styles.css";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Tienda de demostración de PagaQR" };

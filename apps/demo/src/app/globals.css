@@ -388,6 +388,18 @@ input[type="number"] {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+@media (max-width: 360px) {
+  .mainbar .container {
+    gap: 8px;
+  }
+  .nav {
+    gap: 2px;
+  }
+  .nav a {
+    padding: 6px;
+    letter-spacing: 0.04em;
+  }
+}
 @media (max-width: 480px) {
   th.hide-sm,
   td.hide-sm {
@@ -952,4 +964,50 @@ footer {
   font-size: 0.8rem;
   font-weight: 300;
   text-align: center;
+}
+
+/* Checkout: the store's tokens for the pagaqr component, and the development preview. */
+[data-slot="checkout"],
+.preview {
+  --pagaqr-ink: var(--ink);
+  --pagaqr-paper: var(--paper);
+  --pagaqr-muted: var(--grey);
+  --pagaqr-line: var(--hair);
+  --pagaqr-accent: var(--ink);
+  --pagaqr-on-accent: var(--paper);
+  --pagaqr-danger: var(--danger);
+}
+[data-slot="checkout"] {
+  margin-top: 1.5rem;
+}
+[data-slot="checkout"] .pagaqr-checkout {
+  max-width: none;
+}
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 28rem;
+}
+.preview-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.preview-controls label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.preview-controls .btn {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 1rem;
+}
+.preview-controls select {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font: inherit;
 }
