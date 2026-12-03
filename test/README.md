@@ -39,6 +39,7 @@ Las pruebas viven junto al dueño de cada comportamiento:
 | `apps/demo/test/unit/` | `demo-unit` | Dominio de la tienda de demostración, carrito y contraste |
 | `apps/demo/test/types/` | `demo-tipos` | La foto del pedido contra el puerto del SDK |
 | `apps/demo/test/integration/` | `demo-integracion` | Rutas, páginas, fronteras y build de la tienda |
+| `apps/demo/test/postgres/` | `demo-postgres` | La tienda con PostgreSQL real: pedidos, pagos y varias instancias |
 
 Cada batería tiene una entrada en
 [la configuración de proyectos](setup/vitest-projects.ts) y una fila en la

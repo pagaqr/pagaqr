@@ -384,6 +384,9 @@ importers:
       '@fast-check/vitest':
         specifier: 'catalog:'
         version: 0.6.1(vitest@5.1.2)
+      '@pagaqr/check':
+        specifier: workspace:*
+        version: link:../../packages/check
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11

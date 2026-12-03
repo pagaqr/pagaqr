@@ -33,6 +33,8 @@ const writeEntry = (entry: unknown) => {
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
   const pool = new Pool({ connectionString: config.databaseUrl, max: 5, connectionTimeoutMillis: 5_000 });
+  // An idle connection the database closes (a restart, a failover) must not bring the store down.
+  pool.on("error", () => process.stderr.write(JSON.stringify({ event: "payments_database_error" }) + "\n"));
   try {
     await migrate(pool);
     await store.migrateStore?.(pool);

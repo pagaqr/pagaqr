@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
+    "@pagaqr/check": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",

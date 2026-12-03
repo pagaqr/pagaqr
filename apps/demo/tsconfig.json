@@ -16,7 +16,8 @@
       "pagaqr/app": ["../../packages/pagaqr/src/entry/app.ts"],
       "pagaqr/fetch": ["../../packages/pagaqr/src/adapters/fetch/index.ts"],
       "pagaqr/pey": ["../../packages/pagaqr/src/adapters/pey/index.ts"],
-      "@pagaqr/postgres": ["../../packages/postgres/src/index.ts"]
+      "@pagaqr/postgres": ["../../packages/postgres/src/index.ts"],
+      "@pagaqr/check/pey-mock": ["../../packages/check/src/pey-mock/index.ts"]
     }
   },
   "include": [

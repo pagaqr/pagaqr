@@ -1,12 +1,44 @@
+import { Pool } from "pg";
 import { catalog } from "./catalog";
 import { createInMemoryOrderRepository, type OrderRepository } from "./order-repository";
 import { createOrderService } from "./order-service";
 import { createOrderSnapshotPort } from "./order-snapshot";
+import { createPostgresOrderRepository } from "./postgres-orders";
 
-// The one module that knows the orders live in memory. Next loads route handlers and pages as
-// separate module graphs, so the repository is kept on globalThis to be shared by all of them.
+type Env = Readonly<Record<string, string | undefined>>;
+
+/**
+ * Postgres when DATABASE_URL is set; the memory only outside production, where losing the orders on a restart is
+ * acceptable. A production store without a database fails on its first request, never silently in memory.
+ */
+export function chooseOrderRepository(env: Env): OrderRepository {
+  const url = env["DATABASE_URL"];
+  if (url) {
+    const pool = new Pool({ connectionString: url, max: 5 });
+    // An idle connection the database closes (a restart, a failover) must not bring the store down.
+    pool.on("error", () => process.stderr.write(JSON.stringify({ event: "orders_database_error" }) + "\n"));
+    return createPostgresOrderRepository(pool);
+  }
+  if (env["NODE_ENV"] === "production")
+    throw new Error("DATABASE_URL is required to keep orders in production");
+  return createInMemoryOrderRepository();
+}
+
+/** Resolves the repository on first use, so a build or an import never needs the database. */
+function lazyRepository(choose: () => OrderRepository): OrderRepository {
+  let chosen: OrderRepository | undefined;
+  const repository = () => (chosen ??= choose());
+  return {
+    get: (id) => repository().get(id),
+    insert: (order) => repository().insert(order),
+    replace: (order, expectedVersion) => repository().replace(order, expectedVersion),
+  };
+}
+
+// The one module that knows where the orders live. Next loads route handlers and pages as separate module graphs,
+// so the repository is kept on globalThis to be shared by all of them.
 const holder = globalThis as typeof globalThis & { __pagaqrDemoOrders?: OrderRepository };
-const repository = (holder.__pagaqrDemoOrders ??= createInMemoryOrderRepository());
+const repository = (holder.__pagaqrDemoOrders ??= lazyRepository(() => chooseOrderRepository(process.env)));
 
 export const orderService = createOrderService(repository, catalog);
 export const orderRepository = repository;

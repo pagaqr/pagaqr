@@ -25,6 +25,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "demo-unit": "unit",
   "demo-tipos": "types",
   "demo-integracion": "integration",
+  "demo-postgres": "postgres",
 };
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -241,6 +242,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       include: ["apps/demo/test/integration/**/*.test.ts"],
       testTimeout: 120_000,
       fileParallelism: false,
+    },
+  });
+  projects.push({
+    test: {
+      name: "demo-postgres",
+      maxWorkers: workers("postgres"),
+      include: ["apps/demo/test/postgres/**/*.test.ts"],
+      testTimeout: 60_000,
     },
   });
   return projects.map((project, index) => ({

@@ -1,0 +1,97 @@
+import type { OrderId } from "pagaqr";
+import type { Pool } from "pg";
+import type { OrderRepository } from "./order-repository";
+import type { Order, OrderLine } from "./orders";
+
+// The store's own table, apart from the SDK's: the store owns its orders, the SDK only reads their snapshot.
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS store_orders (
+  order_id text PRIMARY KEY,
+  version integer NOT NULL CHECK (version >= 1),
+  lines jsonb NOT NULL,
+  total_centavos bigint NOT NULL CHECK (total_centavos > 0),
+  cancelled boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+)`;
+
+// One lock space per schema owner, so two instances never create the table at the same time.
+const STORE_SCHEMA_LOCK = 4_718_301;
+
+/** Creates the store's tables; safe to run on every startup and from several instances at once. */
+export async function migrateStore(pool: Pool): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock($1)", [STORE_SCHEMA_LOCK]);
+    await client.query(SCHEMA);
+    await client.query("COMMIT");
+  } catch (cause) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw cause;
+  } finally {
+    client.release();
+  }
+}
+
+interface Row {
+  order_id: string;
+  version: number;
+  lines: OrderLine[];
+  total_centavos: string;
+  cancelled: boolean;
+}
+
+const toOrder = (row: Row): Order => ({
+  id: row.order_id as OrderId,
+  version: row.version,
+  lines: row.lines,
+  totalCentavos: Number(row.total_centavos),
+  cancelled: row.cancelled,
+});
+
+/** The order repository on Postgres: a change applies only over the version it was computed from. */
+export function createPostgresOrderRepository(pool: Pool): OrderRepository {
+  let ready: Promise<void> | undefined;
+  const migrated = () => {
+    ready ??= migrateStore(pool).catch((cause: unknown) => {
+      ready = undefined;
+      throw cause;
+    });
+    return ready;
+  };
+  return {
+    async get(id) {
+      await migrated();
+      const { rows } = await pool.query<Row>(
+        "SELECT order_id, version, lines, total_centavos, cancelled FROM store_orders WHERE order_id = $1",
+        [id],
+      );
+      return rows[0] ? toOrder(rows[0]) : undefined;
+    },
+    async insert(order) {
+      await migrated();
+      const result = await pool.query(
+        `INSERT INTO store_orders (order_id, version, lines, total_centavos, cancelled)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (order_id) DO NOTHING`,
+        [order.id, order.version, JSON.stringify(order.lines), order.totalCentavos, order.cancelled],
+      );
+      return result.rowCount === 1;
+    },
+    async replace(order, expectedVersion) {
+      await migrated();
+      const result = await pool.query(
+        `UPDATE store_orders SET version = $2, lines = $3, total_centavos = $4, cancelled = $5
+         WHERE order_id = $1 AND version = $6`,
+        [
+          order.id,
+          order.version,
+          JSON.stringify(order.lines),
+          order.totalCentavos,
+          order.cancelled,
+          expectedVersion,
+        ],
+      );
+      return result.rowCount === 1;
+    },
+  };
+}
