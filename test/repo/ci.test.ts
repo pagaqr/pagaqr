@@ -116,6 +116,8 @@ test("pnpm verify runs the same checks as the CI", () => {
   const verify = scripts["verify"] ?? "";
   for (const step of [
     "pnpm lint",
+    "pnpm format",
+    "pnpm lint:md",
     "pnpm typecheck",
     "pnpm lint:arch",
     "pnpm check:catalog",
@@ -124,6 +126,12 @@ test("pnpm verify runs the same checks as the CI", () => {
   ]) {
     expect(verify, step).toContain(step);
   }
+});
+
+// Breaks with: dropping the format or Markdown check from the CI lint job, so unformatted code reaches main.
+test("the CI checks formatting and Markdown like the local verification", () => {
+  const runs = (ciJobs()["lint"]?.steps ?? []).map((step) => step.run);
+  expect(runs).toEqual(expect.arrayContaining(["pnpm lint", "pnpm format", "pnpm lint:md"]));
 });
 
 test("the CI reproduces the local verification", () => {
