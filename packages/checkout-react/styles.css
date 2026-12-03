@@ -1,0 +1,189 @@
+/*
+ * Styles for the pagaqr checkout. Every color and font is a custom property with a default,
+ * so a store can match its own look by redefining --pagaqr-* on any ancestor.
+ */
+.pagaqr-checkout {
+  --pagaqr-ink: #0d0d0d;
+  --pagaqr-paper: #ffffff;
+  --pagaqr-muted: #5c5c58;
+  --pagaqr-line: #dcdcd8;
+  --pagaqr-accent: #0d0d0d;
+  --pagaqr-on-accent: #ffffff;
+  --pagaqr-danger: #b3261e;
+  --pagaqr-font: inherit;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 28rem;
+  padding: 1.25rem;
+  border: 1px solid var(--pagaqr-ink);
+  background: var(--pagaqr-paper);
+  color: var(--pagaqr-ink);
+  font-family: var(--pagaqr-font);
+  overflow-wrap: anywhere;
+}
+.pagaqr-checkout *,
+.pagaqr-checkout *::before,
+.pagaqr-checkout *::after {
+  box-sizing: inherit;
+}
+.pagaqr-summary {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--pagaqr-line);
+}
+.pagaqr-summary div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.pagaqr-summary dt {
+  color: var(--pagaqr-muted);
+}
+.pagaqr-summary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.pagaqr-amount {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.pagaqr-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.pagaqr-title:focus {
+  outline: none;
+}
+.pagaqr-title:focus-visible {
+  outline: 2px solid var(--pagaqr-accent);
+  outline-offset: 4px;
+}
+.pagaqr-options {
+  display: grid;
+  gap: 0.75rem;
+}
+.pagaqr-button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--pagaqr-accent);
+  background: var(--pagaqr-accent);
+  color: var(--pagaqr-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pagaqr-button--secondary {
+  background: var(--pagaqr-paper);
+  color: var(--pagaqr-accent);
+}
+.pagaqr-button--last {
+  box-shadow:
+    0 0 0 3px var(--pagaqr-paper),
+    0 0 0 5px var(--pagaqr-accent);
+}
+.pagaqr-button:focus-visible {
+  outline: 3px solid var(--pagaqr-accent);
+  outline-offset: 3px;
+}
+.pagaqr-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.pagaqr-push {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.pagaqr-push label {
+  font-weight: 600;
+}
+.pagaqr-push input {
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--pagaqr-ink);
+  font: inherit;
+  font-size: 1.125rem;
+  letter-spacing: 0.08em;
+}
+.pagaqr-push input[aria-invalid="true"] {
+  border-color: var(--pagaqr-danger);
+}
+.pagaqr-hint,
+.pagaqr-countdown {
+  margin: 0;
+  color: var(--pagaqr-muted);
+}
+.pagaqr-error,
+.pagaqr-notice {
+  margin: 0 0 0.75rem;
+  color: var(--pagaqr-danger);
+  font-weight: 600;
+}
+.pagaqr-qr {
+  display: block;
+  width: min(100%, 280px);
+  min-width: 240px;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto 0.75rem;
+  image-rendering: pixelated;
+}
+.pagaqr-countdown {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pagaqr-waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  color: var(--pagaqr-muted);
+}
+.pagaqr-waiting::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--pagaqr-accent);
+  animation: pagaqr-pulse 1.4s ease-in-out infinite;
+}
+.pagaqr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes pagaqr-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagaqr-waiting::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+@media (max-width: 360px) {
+  .pagaqr-checkout {
+    padding: 1rem;
+  }
+}
