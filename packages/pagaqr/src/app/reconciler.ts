@@ -14,6 +14,8 @@ import { announceIncident, decisionAfterSettlement } from "./settled-decision.js
 
 /** How long after its expiry an attempt is still reconciled: a payment made in time can arrive late. */
 export const RECONCILE_GRACE_MS = 30 * 60_000;
+/** Give an in-flight gateway request time to finish recording its charge. */
+const PENDING_RECONCILE_DELAY_MS = 60_000;
 /** pey's clock and the store's may drift: a payment proves the listing reached before an attempt only by more than this. */
 const CLOCK_MARGIN_MS = 5 * 60_000;
 /** The listing is walked at most this many pages; a cursor that does not advance stops it sooner. */
@@ -100,7 +102,11 @@ export function createReconciler(deps: ReconcilerDeps) {
   }): Promise<readonly PaymentDecision[]> {
     const now = deps.clock.now();
     const attempts = (
-      await deps.persistence.listAttemptsToReconcile({ now, graceMs: RECONCILE_GRACE_MS })
+      await deps.persistence.listAttemptsToReconcile({
+        now,
+        graceMs: RECONCILE_GRACE_MS,
+        pendingBefore: new Date(now.getTime() - PENDING_RECONCILE_DELAY_MS),
+      })
     ).filter((attempt) => input.orderId === undefined || attempt.orderId === input.orderId);
     if (attempts.length === 0) return [];
     const walked = await listing();
@@ -126,7 +132,7 @@ export function createReconciler(deps: ReconcilerDeps) {
       }
       // An uncertain attempt learns its charge from the match by reference.
       const chargeId = attempt.chargeId ?? found.chargeId;
-      if (attempt.chargeId === null && chargeId !== undefined) {
+      if (attempt.state !== "pending" && attempt.chargeId === null && chargeId !== undefined) {
         await deps.persistence.recordChargeIssued({ attemptId: attempt.attemptId, chargeId });
       }
       const decision = decidePayment(
@@ -156,6 +162,9 @@ export function createReconciler(deps: ReconcilerDeps) {
         attemptId: attempt.attemptId,
         decidedAt: now,
         decision,
+        ...(attempt.state === "pending" && decision.kind === "confirm" && chargeId !== undefined
+          ? { recoveredChargeId: chargeId }
+          : {}),
       });
       // Its money is already an incident, recorded by another path: the attempt has nothing left.
       if (

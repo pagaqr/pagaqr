@@ -1,6 +1,6 @@
 import "server-only";
 import { orderService, orderSnapshots } from "../store/instance";
-import { migrateStore } from "../store/postgres-orders";
+import { migrateStore, readPostgresOrderSnapshot } from "../store/postgres-orders";
 import { createOrderAccess } from "./access";
 import { startPayments, type Payments } from "./compose";
 import { createPaymentsLoader, type PaymentsLoader } from "./loader";
@@ -15,5 +15,6 @@ export const payments = (holder.__pagaqrDemoPayments ??= createPaymentsLoader({
       orders: orderSnapshots,
       authorizeOrderAccess: createOrderAccess((id) => orderService.ownerOf(id)),
       migrateStore,
+      readOrderSnapshot: readPostgresOrderSnapshot,
     }),
 }));

@@ -5,6 +5,7 @@ import {
   createPostgresQrStore,
   migrate,
 } from "@pagaqr/postgres";
+import type { ReadPostgresOrderSnapshot } from "@pagaqr/postgres";
 import { createSafeLogger, systemClock, type ClockPort, type OrderSnapshotPort } from "pagaqr";
 import { createPagaqr } from "pagaqr/app";
 import {
@@ -23,6 +24,7 @@ export interface StoreSide {
   readonly authorizeOrderAccess: AuthorizeOrderAccess;
   /** Runs the store's own migrations after the SDK's. */
   readonly migrateStore?: (pool: Pool) => Promise<void>;
+  readonly readOrderSnapshot?: ReadPostgresOrderSnapshot;
   /** The store's clock; the system's unless a test drives the time. */
   readonly clock?: ClockPort;
 }
@@ -78,7 +80,10 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
         fetch: (input, init) =>
           fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(10_000) }),
       }),
-      persistence: createPostgresPersistence(pool),
+      persistence: createPostgresPersistence(
+        pool,
+        store.readOrderSnapshot ? { readOrderSnapshot: store.readOrderSnapshot } : undefined,
+      ),
       orders: store.orders,
       store: { bankAccountId: config.bankAccountId, apiKeyId: config.peyApiKeyId },
       clock,

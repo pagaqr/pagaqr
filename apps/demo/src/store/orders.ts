@@ -78,7 +78,18 @@ export function createOrder(id: OrderId, catalog: Catalog, items: readonly ItemI
 }
 
 const sameLines = (a: readonly OrderLine[], b: readonly OrderLine[]) =>
-  a.length === b.length && a.every((line, i) => JSON.stringify(line) === JSON.stringify(b[i]));
+  a.length === b.length &&
+  a.every((line, index) => {
+    const other = b[index];
+    return (
+      other !== undefined &&
+      line.productId === other.productId &&
+      line.name === other.name &&
+      line.quantity === other.quantity &&
+      line.unitPriceCentavos === other.unitPriceCentavos &&
+      line.subtotalCentavos === other.subtotalCentavos
+    );
+  });
 
 export function changeOrder(order: Order, catalog: Catalog, items: readonly ItemInput[]): OrderResult {
   if (order.cancelled) return { ok: false, error: { kind: "conflict" } };
