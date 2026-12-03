@@ -145,6 +145,19 @@ describe("which deployment it is, by Vercel's own account", () => {
     expect(identityProblem({ ...PAYLOAD, environment: "preview" }, { ...CONFIRMED, target: null })).toBe("");
   });
 
+  test("matches the environment exactly: production to production, preview to no target, nothing else", () => {
+    expect(
+      identityProblem({ ...PAYLOAD, environment: "preview" }, { ...CONFIRMED, target: "staging" }),
+    ).not.toBe("");
+    expect(identityProblem({ ...PAYLOAD, environment: "" }, { ...CONFIRMED, target: null })).not.toBe("");
+    expect(
+      identityProblem({ ...PAYLOAD, environment: "staging" }, { ...CONFIRMED, target: "staging" }),
+    ).not.toBe("");
+    expect(
+      identityProblem({ ...PAYLOAD, environment: "production" }, { ...CONFIRMED, target: null }),
+    ).not.toBe("");
+  });
+
   test.each([
     ["project", { ...CONFIRMED, name: "otro" }],
     ["commit", { ...CONFIRMED, meta: { githubCommitSha: "b".repeat(40) } }],
@@ -185,12 +198,15 @@ describe("reading security headers", () => {
     expect(hstsSeconds("includeSubDomains; max-age=0")).toBe(0);
     expect(hstsSeconds('max-age="31536000')).toBe(0);
     expect(hstsSeconds('max-age=31536000"')).toBe(0);
+    expect(hstsSeconds('foo="; max-age=31536000"; max-age=0')).toBe(0);
+    expect(hstsSeconds('foo="\\"; max-age=31536000"')).toBe(0);
     expect(hstsSeconds("")).toBe(0);
   });
 
   test("reads Cache-Control directives without splitting a quoted argument", () => {
     expect(directives("private, no-store")).toEqual(["private", "no-store"]);
     expect(directives('private="set-cookie, no-store"')).toEqual(['private="set-cookie, no-store"']);
+    expect(directives('private="a\\", no-store"')).toEqual(['private="a\\", no-store"']);
   });
 });
 
@@ -399,7 +415,7 @@ const probed = (calls: { url: string; headers: Headers }[]) =>
 describe("verifying a candidate end to end", () => {
   test("asks GitHub for this SHA's ci.yml runs and that run's jobs, then Vercel for this deployment", async () => {
     const { fetcher, calls } = world();
-    await verifyCandidate(PAYLOAD, ENV, fetcher);
+    await expect(verifyCandidate(PAYLOAD, ENV, fetcher)).resolves.toBeUndefined();
     expect(calls[0]?.url).toBe(
       `https://api.github.com/repos/pagaqr/pagaqr/actions/workflows/ci.yml/runs?head_sha=${SHA}&per_page=100`,
     );

@@ -60,10 +60,11 @@ mostrando su catálogo.
      Antes de `next build` corre `pagaqr-check env`: en un preview o un
      despliegue de desarrollo de Vercel, una llave de pey que no apunta al
      simulador detiene la build y nombra la variable, nunca su valor;
-   - **Automatically expose System Environment Variables** activado, para que
-     la build vea `VERCEL` y `VERCEL_ENV`. Sin ellas, `pagaqr-check env` solo
-     ve el `CI` de la build y la trata como fuera de producción: con llave, se
-     detiene también la de Production;
+   - **Automatically expose System Environment Variables** activado, y es
+     obligatorio: con `VERCEL=1`, `pagaqr-check env` decide por `VERCEL_ENV` y
+     detiene un preview con llave. Sin esas variables ya no reconoce la build
+     como de Vercel: la detiene solo si `CI` es verdadero, y si no, responde «no
+     aplica» y el preview queda sin protección;
    - que la build pueda leer el workspace fuera de `apps/demo` (el SDK y Check
      se compilan desde ahí).
 2. **Las variables** de la tabla, solo en Production.

@@ -97,9 +97,16 @@ export interface Payload {
 export function identityProblem(payload: Payload, deployment: VercelDeployment): string {
   if (deployment.name !== payload.projectName) return "Vercel atribuye el despliegue a otro proyecto.";
   if (deployment.meta?.githubCommitSha !== payload.sha) return "Vercel atribuye el despliegue a otro commit.";
-  const production = deployment.target === "production";
-  if (production !== (payload.environment === "production"))
+  // Vercel's target is "production" for Production and null for Preview; any other environment is refused.
+  const expected =
+    payload.environment === "production"
+      ? "production"
+      : payload.environment === "preview"
+        ? null
+        : undefined;
+  if (expected === undefined || deployment.target !== expected) {
     return "Vercel atribuye el despliegue a otro ambiente.";
+  }
   if (deployment.readyState !== "READY") return "Vercel no da el despliegue por listo.";
   return "";
 }
@@ -143,20 +150,33 @@ const header =
   (response) =>
     Promise.resolve(ok(response.headers.get(name) ?? "") ? "" : `${name}: ${what}`);
 
-/** The directives of a list such as Cache-Control; a comma inside a quoted argument does not split. */
-export function directives(value: string): string[] {
+/**
+ * The members of a header list split by `separator`, outside quoted strings (RFC 9110 §5.6.4): a separator
+ * inside quotes, or a quote escaped with a backslash, does not end a member.
+ */
+export function splitList(value: string, separator: "," | ";"): string[] {
   const parts: string[] = [];
   let current = "";
   let quoted = false;
+  let escaped = false;
   for (const char of value) {
-    if (char === '"') quoted = !quoted;
-    if (char === "," && !quoted) {
+    if (escaped) escaped = false;
+    else if (quoted && char === "\\") escaped = true;
+    else if (char === '"') quoted = !quoted;
+    else if (char === separator && !quoted) {
       parts.push(current);
       current = "";
-    } else current += char;
+      continue;
+    }
+    current += char;
   }
   parts.push(current);
-  return parts.map((part) => part.trim().toLowerCase());
+  return parts.map((part) => part.trim());
+}
+
+/** The directives of a list such as Cache-Control, lowercased, never split inside a quoted argument. */
+export function directives(value: string): string[] {
+  return splitList(value, ",").map((part) => part.toLowerCase());
 }
 
 const noStore = header("cache-control", (v) => directives(v).includes("no-store"), "sin no-store");
@@ -181,10 +201,13 @@ export function directive(policy: string, name: string): string[] | undefined {
   return undefined;
 }
 
-/** The HSTS max-age, bare or between matched quotes; zero when it is missing or malformed. */
+/** The HSTS max-age directive, bare or between matched quotes; zero when it is missing or malformed. */
 export function hstsSeconds(value: string): number {
-  const match = /(?:^|;)\s*max-age\s*=\s*(?:"(\d+)"|(\d+))\s*(?:;|$)/i.exec(value);
-  return match ? Number(match[1] ?? match[2]) : 0;
+  for (const member of splitList(value, ";")) {
+    const match = /^max-age\s*=\s*(?:"(\d+)"|(\d+))$/i.exec(member);
+    if (match) return Number(match[1] ?? match[2]);
+  }
+  return 0;
 }
 
 function demoProbes(environment: string): Probe[] {
