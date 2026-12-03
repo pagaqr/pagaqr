@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import expectedWorkers from "../test/setup/ci-inventory.json" with { type: "json" };
 import browserInventory from "../test/setup/ci-browser-inventory.json" with { type: "json" };
+import serialBatteries from "../test/setup/ci-serial-batteries.json" with { type: "json" };
 
 import matrix from "./ci-contract-inventory.json" with { type: "json" };
 
@@ -41,6 +42,15 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/**
+ * The workers a battery really runs on a runner: its profile budget, capped by the cores. A serial battery
+ * (`fileParallelism: false`) runs one, whatever its budget says.
+ */
+export function expectedCiWorkers(name: string, ceiling: number, processors: number): number {
+  if ((serialBatteries as readonly string[]).includes(name)) return 1;
+  return Math.max(1, Math.min(processors - 1, ceiling));
+}
+
 export function verifyEvidence(value: unknown, sha: string): void {
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid expected commit SHA");
   const data = record(value) as unknown as Evidence;
@@ -57,7 +67,7 @@ export function verifyEvidence(value: unknown, sha: string): void {
     if (ceiling === undefined) throw new Error("Duplicate or unexpected CI battery");
     expected.delete(row.name);
     if (!Number.isSafeInteger(row.count) || row.count < 1) throw new Error("A CI battery ran no tests");
-    if (row.workers !== Math.max(1, Math.min(data.processors - 1, ceiling)))
+    if (row.workers !== expectedCiWorkers(row.name, ceiling, data.processors))
       throw new Error("Unexpected effective CI worker count");
   }
   if (expected.size !== 0) throw new Error("Missing CI batteries");

@@ -51,6 +51,12 @@ La tabla vive en [setup/execution-profiles.ts](setup/execution-profiles.ts)
 Cada valor, también el de `VITEST_MAX_WORKERS`, se acota a núcleos − 1 (nunca
 menos de 1). `vitest.config.ts` le pasa a Vitest el override ya acotado.
 
+**Las baterías en serie** (`fileParallelism: false`: `arch-mutants` y
+`demo-integracion`) corren un solo worker, digan lo que digan su perfil y los
+núcleos. El gate del CI las lee de
+[`ci-serial-batteries.json`](setup/ci-serial-batteries.json), y una prueba exige
+que esa lista sea exactamente la de los proyectos en serie.
+
 ## Procesos que el perfil no controla
 
 El perfil limita los workers de Vitest. Las cargas que no pasan por él

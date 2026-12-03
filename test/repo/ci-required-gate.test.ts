@@ -7,14 +7,16 @@ import { parse } from "yaml";
 import {
   requireGreenJobs,
   BROWSER_WORKERS,
+  expectedCiWorkers,
   REQUIRED_JOBS,
   verifyContractEvidence,
   verifyEvidence,
 } from "../../tools/ci-required.js";
 import inventory from "../setup/ci-inventory.json" with { type: "json" };
+import serialBatteries from "../setup/ci-serial-batteries.json" with { type: "json" };
 import browserInventory from "../setup/ci-browser-inventory.json" with { type: "json" };
 import { workersFor } from "../setup/execution-profiles.js";
-import { PROJECT_BATTERIES } from "../setup/vitest-projects.js";
+import { PROJECT_BATTERIES, vitestProjects } from "../setup/vitest-projects.js";
 
 import matrix from "../../tools/ci-contract-inventory.json" with { type: "json" };
 
@@ -48,7 +50,7 @@ function evidence() {
     status: "success",
     batteries: Object.entries(inventory).map(([name, limit]) => ({
       name,
-      workers: Math.min(limit, 3),
+      workers: expectedCiWorkers(name, limit, 4),
       count: 1,
     })),
   };
@@ -225,6 +227,28 @@ test("rejects a missing or repeated battery, no executed case and a displaced wo
     expect(() => verifyEvidence({ ...report, batteries }, SHA)).toThrow();
   }
   expect(() => verifyEvidence({ ...report, profile: "ligero" }, SHA)).toThrow("profile");
+});
+
+// A serial project (`fileParallelism: false`) runs one worker whatever its budget says, and Vitest reports it so.
+// On a two-core runner every budget collapses to one, which hid the difference until a larger runner exposed it.
+test("expects the workers each project really runs, on any runner size", () => {
+  for (const cpus of [2, 4, 8, 16]) {
+    for (const project of vitestProjects({ TEST_PROFILE: "eficiente" }, cpus)) {
+      const name = typeof project.test?.name === "string" ? project.test.name : "";
+      const ceiling = (inventory as Record<string, number>)[name];
+      if (ceiling === undefined) continue;
+      const effective = project.test?.fileParallelism === false ? 1 : project.test?.maxWorkers;
+      expect(expectedCiWorkers(name, ceiling, cpus), `${name} con ${String(cpus)} CPU`).toBe(effective);
+    }
+  }
+});
+
+test("lists as serial exactly the projects that run their files one at a time", () => {
+  const serial = vitestProjects({ TEST_PROFILE: "eficiente" }, 4)
+    .filter((project) => project.test?.fileParallelism === false)
+    .map((project) => (typeof project.test?.name === "string" ? project.test.name : ""))
+    .sort();
+  expect([...serialBatteries].sort()).toEqual(serial);
 });
 
 test("requires the explicit CI execution profile", () => {
