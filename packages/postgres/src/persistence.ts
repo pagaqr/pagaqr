@@ -72,11 +72,13 @@ async function lockTransaction(client: PoolClient, transactionId: string): Promi
 async function lockOrder(client: PoolClient, orderId: string): Promise<void> {
   await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [ORDER_LOCK_SPACE, orderId]);
 }
-async function lockOrderOf(client: PoolClient, attemptId: AttemptId): Promise<void> {
-  await client.query(
-    "SELECT pg_advisory_xact_lock($1, hashtext(order_id)) FROM pagaqr_attempts WHERE attempt_id = $2",
+async function lockOrderOf(client: PoolClient, attemptId: AttemptId) {
+  const { rows } = await client.query<Pick<AttemptRow, "order_id" | "order_version">>(
+    `SELECT order_id, order_version, pg_advisory_xact_lock($1, hashtext(order_id))
+     FROM pagaqr_attempts WHERE attempt_id = $2`,
     [ORDER_LOCK_SPACE, attemptId],
   );
+  return rows[0];
 }
 
 async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -101,6 +103,61 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
   }
 }
 
+/** The store queries its order through the connection that holds the SDK's order lock. */
+export type ReadPostgresOrderSnapshot = (
+  client: Pick<PoolClient, "query">,
+  orderId: OrderId,
+) => Promise<OrderSnapshot | undefined>;
+
+/** Runs a store edit under the same order lock as reservation and confirmation. */
+export function editUnpaidOrder(
+  pool: Pool,
+  orderId: OrderId,
+  edit: (client: Pick<PoolClient, "query">) => Promise<boolean>,
+): Promise<boolean> {
+  return inTransaction(pool, async (client) => {
+    await lockOrder(client, orderId);
+    // The store can accept edits before its first payment startup has run the SDK migrations.
+    const { rows } = await client.query<{ exists: boolean }>(
+      "SELECT to_regclass('pagaqr_confirmations') IS NOT NULL AS exists",
+    );
+    if (rows[0]?.exists) {
+      const paid = await client.query("SELECT 1 FROM pagaqr_confirmations WHERE order_id = $1", [orderId]);
+      if (paid.rowCount) return false;
+    }
+    return edit(client);
+  });
+}
+
+function settlementConflict(
+  current: OrderSnapshot | undefined,
+  orderId: OrderId,
+  version: number,
+  amount: Centavos,
+): "stale_order_version" | "late_payment" | "amount_short" | "amount_excess" | undefined {
+  if (!current || current.orderId !== orderId || current.version !== version) return "stale_order_version";
+  if (current.cancelled) return "late_payment";
+  if (amount < current.total) return "amount_short";
+  return amount > current.total ? "amount_excess" : undefined;
+}
+
+async function recordUnconfirmedIncident(
+  client: PoolClient,
+  attemptId: AttemptId | null,
+  transactionId: string,
+  reason: IncidentReason,
+  at: Date,
+): Promise<boolean> {
+  const kept = await client.query(
+    `INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at)
+     SELECT $1, $2, $3, $4
+     WHERE NOT EXISTS (SELECT 1 FROM pagaqr_confirmations WHERE transaction_id = $2)
+     ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING`,
+    [attemptId, transactionId, reason, at],
+  );
+  return !!kept.rowCount;
+}
+
 /**
  * Confirms the attempt, or records the incident, inside the caller's transaction. A confirmation
  * writes its fulfillment order in the same transaction. If another transaction already confirmed
@@ -111,6 +168,8 @@ async function settle(
   attemptId: AttemptId,
   decision: SettlingDecision,
   at: Date,
+  readOrderSnapshot?: ReadPostgresOrderSnapshot,
+  recoveredChargeId?: string,
 ): Promise<ApplyResult> {
   if (decision.kind === "incident") {
     const kept = await client.query(
@@ -122,18 +181,34 @@ async function settle(
   }
   // The savepoint undoes both confirmation writes, not the caller's earlier writes, if the order
   // turns out to be confirmed already.
-  await lockOrderOf(client, attemptId);
+  const attempt = await lockOrderOf(client, attemptId);
   await lockTransaction(client, decision.transactionId);
+  if (attempt && readOrderSnapshot) {
+    const id = attempt.order_id as OrderId;
+    const reason = settlementConflict(
+      await readOrderSnapshot(client, id),
+      id,
+      attempt.order_version,
+      decision.amount,
+    );
+    if (reason) {
+      if (!(await recordUnconfirmedIncident(client, attemptId, decision.transactionId, reason, at)))
+        return "duplicate";
+      return reason === "late_payment" ? "not_pending" : reason;
+    }
+  }
   await client.query("SAVEPOINT confirmation");
-  const updated = await client.query<{ order_id: string }>(
-    `UPDATE pagaqr_attempts SET state = 'paid'
-     WHERE attempt_id = $1 AND state IN ('charge_issued', 'charge_uncertain') AND NOT cancelled
-     RETURNING order_id`,
-    [attemptId],
-  );
-  const orderId = updated.rows[0]?.order_id;
-  if (orderId !== undefined) {
-    try {
+  try {
+    const updated = await client.query<{ order_id: string }>(
+      `UPDATE pagaqr_attempts SET state = 'paid', charge_id = COALESCE(charge_id, $2)
+       WHERE attempt_id = $1 AND NOT cancelled
+         AND (state IN ('charge_issued', 'charge_uncertain') OR (state = 'pending' AND $2::text IS NOT NULL))
+         AND ($2::text IS NULL OR charge_id IS NULL OR charge_id = $2)
+       RETURNING order_id`,
+      [attemptId, recoveredChargeId ?? null],
+    );
+    const orderId = updated.rows[0]?.order_id;
+    if (orderId !== undefined) {
       await client.query(
         `INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)
          VALUES ($1, $2, $3, $4, $5)`,
@@ -154,11 +229,25 @@ async function settle(
         [decision.transactionId, at],
       );
       return "confirmed";
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
     }
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
   }
   await client.query("ROLLBACK TO SAVEPOINT confirmation");
+  if (recoveredChargeId !== undefined) {
+    const conflict = await client.query(
+      `SELECT 1 FROM pagaqr_attempts
+       WHERE (attempt_id = $1 AND charge_id <> $2)
+          OR (attempt_id <> $1 AND charge_id = $2)`,
+      [attemptId, recoveredChargeId],
+    );
+    if (conflict.rowCount) {
+      // A conflicting association is not evidence about the actual attempt.
+      return (await recordUnconfirmedIncident(client, null, decision.transactionId, "unknown_attempt", at))
+        ? "unknown_attempt"
+        : "duplicate";
+    }
+  }
   const confirmed = await client.query<{ transaction_id: string }>(
     `SELECT c.transaction_id FROM pagaqr_confirmations c
      JOIN pagaqr_attempts a ON a.order_id = c.order_id WHERE a.attempt_id = $1`,
@@ -182,7 +271,10 @@ async function settle(
 }
 
 /** The pagaqr persistence on the store's own Postgres pool. Every write is one atomic statement or transaction. */
-export function createPostgresPersistence(pool: Pool): PersistencePort {
+export function createPostgresPersistence(
+  pool: Pool,
+  options: { readonly readOrderSnapshot?: ReadPostgresOrderSnapshot } = {},
+): PersistencePort {
   return {
     reserveCharge(input: {
       readonly snapshot: OrderSnapshot;
@@ -206,6 +298,17 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
         return Promise.reject(new Error("A store limit needs a positive whole max and window"));
       return inTransaction(pool, async (client): Promise<ReserveChargeResult> => {
         await lockOrder(client, snapshot.orderId);
+        if (options.readOrderSnapshot) {
+          const current = await options.readOrderSnapshot(client, snapshot.orderId);
+          if (current?.cancelled) return { reserved: false, reason: "order_cancelled" };
+          if (
+            !current ||
+            current.orderId !== snapshot.orderId ||
+            current.version !== snapshot.version ||
+            current.total !== snapshot.total
+          )
+            return { reserved: false, reason: "order_changed" };
+        }
         // A cancelled order, or a newer version of it, cancels the active attempt. These writes
         // commit even when the reservation is refused below.
         if (snapshot.cancelled) {
@@ -344,14 +447,17 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
     async listAttemptsToReconcile(input: {
       readonly now: Date;
       readonly graceMs: number;
+      readonly pendingBefore?: Date;
     }): Promise<readonly ChargeAttempt[]> {
       const result = await pool.query<AttemptRow>(
         `SELECT a.* FROM pagaqr_attempts a
          WHERE NOT a.cancelled
-           AND (a.state IN ('charge_issued', 'charge_uncertain') OR (a.state = 'expired' AND a.expires_at <= $2 AND a.expires_at > $1))
+           AND (a.state IN ('charge_issued', 'charge_uncertain')
+             OR (a.state = 'expired' AND a.expires_at <= $2 AND a.expires_at > $1)
+             OR (a.state = 'pending' AND a.created_at <= $3))
            AND NOT EXISTS (SELECT 1 FROM pagaqr_incidents i WHERE i.attempt_id = a.attempt_id)
          ORDER BY a.created_at`,
-        [new Date(input.now.getTime() - input.graceMs), input.now],
+        [new Date(input.now.getTime() - input.graceMs), input.now, input.pendingBefore ?? null],
       );
       return result.rows.map(toAttempt);
     },
@@ -377,7 +483,7 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
           [input.eventId, input.receivedAt],
         );
         if (event.rowCount === 0) return "duplicate";
-        return settle(client, input.attemptId, input.decision, input.receivedAt);
+        return settle(client, input.attemptId, input.decision, input.receivedAt, options.readOrderSnapshot);
       });
     },
 
@@ -412,9 +518,17 @@ export function createPostgresPersistence(pool: Pool): PersistencePort {
       readonly attemptId: AttemptId;
       readonly decidedAt: Date;
       readonly decision: SettlingDecision;
+      readonly recoveredChargeId?: string;
     }): Promise<ApplyResult> {
       return inTransaction(pool, (client) =>
-        settle(client, input.attemptId, input.decision, input.decidedAt),
+        settle(
+          client,
+          input.attemptId,
+          input.decision,
+          input.decidedAt,
+          options.readOrderSnapshot,
+          input.recoveredChargeId,
+        ),
       );
     },
 

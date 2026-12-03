@@ -49,12 +49,26 @@ export type ReserveChargeResult =
   | {
       readonly reserved: false;
       readonly reason:
-        "active_attempt" | "push_limit" | "store_limit" | "order_already_paid" | "order_cancelled";
+        | "active_attempt"
+        | "push_limit"
+        | "store_limit"
+        | "order_already_paid"
+        | "order_cancelled"
+        | "order_changed";
     };
 
 /** What applying a decided notice or reconciliation did, in one transaction. */
 export type ApplyResult =
-  "confirmed" | "not_pending" | "already_confirmed" | "duplicate_payment" | "incident" | "duplicate";
+  | "confirmed"
+  | "not_pending"
+  | "already_confirmed"
+  | "duplicate_payment"
+  | "stale_order_version"
+  | "amount_short"
+  | "amount_excess"
+  | "unknown_attempt"
+  | "incident"
+  | "duplicate";
 
 /** A decision that settles something; a pending one is never applied. */
 export type SettlingDecision = Exclude<PaymentDecision, { kind: "pending" }>;
@@ -102,11 +116,13 @@ export interface PersistencePort {
 
   /**
    * Attempts whose notice may have been lost: issued or uncertain and not cancelled, plus those
-   * that expired less than `graceMs` ago. One that already has an incident is never listed again.
+   * that expired less than `graceMs` ago. If `pendingBefore` is set, an unissued reservation
+   * at or before it can be recovered. One that already has an incident is never listed again.
    */
   listAttemptsToReconcile(input: {
     readonly now: Date;
     readonly graceMs: number;
+    readonly pendingBefore?: Date;
   }): Promise<readonly ChargeAttempt[]>;
 
   /** The transaction that already confirmed the order, if any. */
@@ -141,6 +157,8 @@ export interface PersistencePort {
     readonly attemptId: AttemptId;
     readonly decidedAt: Date;
     readonly decision: SettlingDecision;
+    /** Authenticated charge matched by reference for a pending reservation. Links on confirmation. */
+    readonly recoveredChargeId?: string;
   }): Promise<ApplyResult>;
 
   /**

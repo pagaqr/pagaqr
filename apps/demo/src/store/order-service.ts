@@ -25,7 +25,7 @@ export function createOrderService(repo: OrderRepository, catalog: Catalog): Ord
     const current = await repo.get(id);
     if (!current) return { ok: false, error: { kind: "not_found" } };
     const result = apply(current);
-    if (!result.ok || result.value === current) return result;
+    if (!result.ok) return result;
     return (await repo.replace(result.value, current.version))
       ? result
       : { ok: false, error: { kind: "conflict" } };

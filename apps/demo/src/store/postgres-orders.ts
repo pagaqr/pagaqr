@@ -1,3 +1,6 @@
+import { editUnpaidOrder } from "@pagaqr/postgres";
+import type { ReadPostgresOrderSnapshot } from "@pagaqr/postgres";
+import { centavos } from "pagaqr";
 import type { OrderId } from "pagaqr";
 import type { Pool } from "pg";
 import type { OrderRepository } from "./order-repository";
@@ -53,6 +56,19 @@ const toOrder = (row: Row): Order => ({
   cancelled: row.cancelled,
 });
 
+/** Reads the live order using the SDK transaction that holds its order lock. */
+export const readPostgresOrderSnapshot: ReadPostgresOrderSnapshot = async (client, orderId) => {
+  const { rows } = await client.query<Pick<Row, "version" | "total_centavos" | "cancelled">>(
+    "SELECT version, total_centavos, cancelled FROM store_orders WHERE order_id = $1",
+    [orderId],
+  );
+  const row = rows[0];
+  if (!row) return undefined;
+  const total = centavos(Number(row.total_centavos));
+  if (!total.ok) return undefined;
+  return { orderId, version: row.version, total: total.value, cancelled: row.cancelled };
+};
+
 /** The order repository on Postgres: a change applies only over the version it was computed from. */
 export function createPostgresOrderRepository(pool: Pool): OrderRepository {
   let ready: Promise<void> | undefined;
@@ -90,19 +106,21 @@ export function createPostgresOrderRepository(pool: Pool): OrderRepository {
     },
     async replace(order, expectedVersion) {
       await migrated();
-      const result = await pool.query(
-        `UPDATE store_orders SET version = $2, lines = $3, total_centavos = $4, cancelled = $5
-         WHERE order_id = $1 AND version = $6`,
-        [
-          order.id,
-          order.version,
-          JSON.stringify(order.lines),
-          order.totalCentavos,
-          order.cancelled,
-          expectedVersion,
-        ],
-      );
-      return result.rowCount === 1;
+      return editUnpaidOrder(pool, order.id, async (client) => {
+        const result = await client.query(
+          `UPDATE store_orders SET version = $2, lines = $3, total_centavos = $4, cancelled = $5
+           WHERE order_id = $1 AND version = $6`,
+          [
+            order.id,
+            order.version,
+            JSON.stringify(order.lines),
+            order.totalCentavos,
+            order.cancelled,
+            expectedVersion,
+          ],
+        );
+        return result.rowCount === 1;
+      });
     },
     async ownerOf(id) {
       await migrated();
