@@ -43,6 +43,7 @@ test("requires the verified SHA through one independent CI gate", () => {
   expect(required?.if).toBe("${{ always() }}");
   expect(required?.needs?.slice().sort()).toEqual([
     "arquitectura",
+    "browser",
     "contract",
     "lint",
     "secret-scan",
@@ -52,6 +53,7 @@ test("requires the verified SHA through one independent CI gate", () => {
   const verify = required?.steps?.find(({ run }) => run === "node tools/ci-required.ts verify");
   expect(verify?.env?.["PAGAQR_CI_NEEDS"]).toBe("${{ toJSON(needs) }}");
   expect(ci?.jobs["test"]?.outputs?.["evidence"]).toBe("${{ steps.evidence.outputs.evidence }}");
+  expect(ci?.jobs["browser"]?.outputs?.["evidence"]).toBe("${{ steps.evidence.outputs.evidence }}");
   for (const [index, workflow] of workflows.entries()) {
     const { on } = workflow;
     const triggers = typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on);

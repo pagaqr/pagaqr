@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { parse } from "yaml";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -10,6 +11,7 @@ interface Step {
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
+  env?: Record<string, string>;
 }
 interface Job {
   name?: string;
@@ -42,6 +44,7 @@ function ciJobs(): Record<string, Job> {
 test("the CI runs lint, typecheck, tests and architecture as separate jobs", () => {
   expect(Object.keys(ciJobs()).sort()).toEqual([
     "arquitectura",
+    "browser",
     "contract",
     "lint",
     "required",
@@ -111,7 +114,14 @@ test("pnpm verify runs the same checks as the CI", () => {
     JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> }
   ).scripts;
   const verify = scripts["verify"] ?? "";
-  for (const step of ["pnpm lint", "pnpm typecheck", "pnpm lint:arch", "pnpm check:catalog", "pnpm test"]) {
+  for (const step of [
+    "pnpm lint",
+    "pnpm typecheck",
+    "pnpm lint:arch",
+    "pnpm check:catalog",
+    "pnpm test",
+    "pnpm -C apps/demo e2e",
+  ]) {
     expect(verify, step).toContain(step);
   }
 });
@@ -119,6 +129,7 @@ test("pnpm verify runs the same checks as the CI", () => {
 test("the CI reproduces the local verification", () => {
   expect(Object.keys(ciJobs()).sort()).toEqual([
     "arquitectura",
+    "browser",
     "contract",
     "lint",
     "required",
@@ -127,4 +138,75 @@ test("the CI reproduces the local verification", () => {
     "typecheck",
   ]);
   expect(ciJobs()["test"]?.env?.["TEST_PROFILE"]).toBe("eficiente");
+});
+
+test("runs the browser job with a lockfile-keyed Chromium cache and recorded evidence", () => {
+  const job = ciJobs()["browser"];
+  expect(job?.env?.["TEST_PROFILE"]).toBe("eficiente");
+  const steps = job?.steps ?? [];
+  const run = steps.map((step) => step.run);
+  expect(run.filter(Boolean)).toEqual([
+    "pnpm install --frozen-lockfile",
+    "pnpm -C apps/demo exec playwright install --with-deps chromium",
+    "pnpm -C apps/demo e2e",
+    "node tools/ci-required.ts emit-browser",
+  ]);
+  const cache = steps.find((step) => step.uses?.startsWith("actions/cache@"));
+  const browserPath = "${{ runner.temp }}/pagaqr-playwright";
+  expect(cache?.with?.["path"]).toBe(browserPath);
+  expect(cache?.with?.["key"]).toContain("hashFiles('pnpm-lock.yaml')");
+  expect(Object.values(job?.env ?? {}).join(" ")).not.toContain("runner.temp");
+  const install = steps.find((step) => step.run?.includes("playwright install"));
+  const smoke = steps.find((step) => step.run === "pnpm -C apps/demo e2e");
+  const emit = steps.find((step) => step.run === "node tools/ci-required.ts emit-browser");
+  expect(install?.env?.["PLAYWRIGHT_BROWSERS_PATH"]).toBe(browserPath);
+  expect(smoke?.env?.["PLAYWRIGHT_BROWSERS_PATH"]).toBe(browserPath);
+  const evidencePath = "${{ runner.temp }}/pagaqr-ci-browser.json";
+  expect(smoke?.env?.["PAGAQR_CI_E2E_EVIDENCE_FILE"]).toBe(evidencePath);
+  expect(emit?.env?.["PAGAQR_CI_E2E_EVIDENCE_FILE"]).toBe(evidencePath);
+});
+
+test("starts the built demo in Chromium without reusing a listening server", async () => {
+  vi.stubEnv("PAGAQR_E2E_PORT", "49152");
+  vi.stubEnv("DATABASE_URL", "postgres://pagaqr:fixture@127.0.0.1:55432/pagaqr_test_fixture");
+  vi.stubEnv("TEST_PROFILE", undefined);
+  vi.stubEnv("VITEST_MAX_WORKERS", undefined);
+  try {
+    const { default: config } = await import("../../apps/demo/playwright.config.js");
+    const { productionCommand } = await import("../../apps/demo/e2e/support/production.js");
+    const launch = productionCommand(49152);
+    expect(launch.file).toBe(process.execPath);
+    expect(launch.args[0]?.replaceAll("\\", "/")).toMatch(/\/next\/dist\/bin\/next$/);
+    expect(launch.args.slice(1)).toEqual(["start", "--hostname", "127.0.0.1", "--port", "49152"]);
+    expect(config.use.baseURL).toBe("http://127.0.0.1:49152");
+    expect(config.projects).toEqual([{ name: "chromium", use: { browserName: "chromium" } }]);
+    expect(config.workers).toBe(1);
+    const demo = JSON.parse(readFileSync(join(ROOT, "apps/demo/package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    expect(demo.scripts["build"]?.split("&&").at(-1)?.trim()).toBe("next build");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("does not count skipped browser cases as passed", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pagaqr-browser-evidence-"));
+  const file = join(dir, "evidence.json");
+  vi.stubEnv("PAGAQR_CI_E2E_EVIDENCE_FILE", file);
+  try {
+    const { default: CiReporter } = await import("../../apps/demo/e2e/support/ci-reporter.js");
+    const reporter = new CiReporter();
+    reporter.onBegin(
+      { workers: 1, projects: [{ name: "chromium" }] } as Parameters<typeof reporter.onBegin>[0],
+      {
+        allTests: () => [{ results: [{ status: "passed" }] }, { results: [{ status: "skipped" }] }],
+      } as Parameters<typeof reporter.onBegin>[1],
+    );
+    reporter.onEnd({ status: "passed", startTime: new Date(), duration: 0 });
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ count: 2, passed: 1 });
+  } finally {
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true });
+  }
 });

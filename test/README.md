@@ -42,8 +42,9 @@ Las pruebas viven junto al dueño de cada comportamiento:
 | `apps/demo/test/postgres/` | `demo-postgres` | La tienda con PostgreSQL real: pedidos, pagos y varias instancias |
 | `packages/checkout-react/test/unit/` | `checkout-unit` | El checkout del comprador en `jsdom`, contra el doble del contrato HTTP |
 | `packages/checkout-react/test/types/` | `checkout-tipos` | Los estados del checkout contra los del SDK |
+| `apps/demo/e2e/` | `chromium` (Playwright) | La tienda compilada, el carrito y la creación de un pedido en navegador |
 
-Cada batería tiene una entrada en
+Cada batería de Vitest tiene una entrada en
 [la configuración de proyectos](setup/vitest-projects.ts) y una fila en la
 tabla de perfiles. Una prueba del repo comprueba que este índice coincida
 con la configuración.
@@ -53,12 +54,20 @@ con la configuración.
 | Orden | Para qué |
 | --- | --- |
 | `pnpm vitest run --project <batería> <archivo>` | Durante el trabajo: solo lo tocado |
-| `pnpm test` | Todas las baterías en una sola invocación |
+| `pnpm test` | Todas las baterías de Vitest en una sola invocación |
+| `pnpm -C apps/demo e2e` | Chromium contra la compilación de producción de la demo |
 | `pnpm verify` | Lo mismo que el CI |
 
 Las corridas usan **perfiles de ejecución**, con `ligero` por defecto: ver
 [execution-profiles.md](execution-profiles.md). Una sola corrida a la vez en la
 máquina.
+
+Para ejecutar las pruebas de navegador, inicia el Postgres de pruebas y
+descarga Chromium con `pnpm -C apps/demo exec playwright install chromium`.
+En Linux instala también las dependencias del sistema con
+`pnpm -C apps/demo exec playwright install --with-deps chromium`.
+`pnpm verify` incluye la batería de navegador después de Vitest. Cada
+corrida crea su base desechable en el Postgres de pruebas.
 
 ## Guías
 
@@ -69,8 +78,8 @@ máquina.
 
 ## Requisitos para una prueba nueva
 
-1. Vive en la batería de su dueño y la recoge un proyecto de Vitest (una
-   selección vacía falla: no hay `passWithNoTests`).
+1. Vive en la batería de su dueño y la recoge su ejecutor. Una selección
+   vacía explícita falla.
 2. Se ve roja por su aserción antes de la implementación.
 3. Su nombre describe el comportamiento, en inglés, sin identificadores de
    planes ni tareas.
