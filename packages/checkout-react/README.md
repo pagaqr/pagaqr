@@ -74,6 +74,7 @@ Cualquier respuesta que no sea exactamente una del contrato se trata como dudosa
 - Cada consulta se corta a los 10 segundos.
 - Tras un fallo espera 6, 12 y luego 15 segundos; con una respuesta buena vuelve al intervalo normal. Tras cinco fallos seguidos avisa una vez y sigue consultando.
 - Se pausa con la pestaña oculta y consulta en cuanto vuelve a verse.
+- Si se pierde la respuesta de un cobro, espera 15 segundos desde que lo mandó antes de volver a ofrecer los canales: el cobro pudo llegar al servidor y todavía no verse.
 - Se detiene cuando el pedido queda pagado, cancelado o vencido. El vencimiento lo decide el servidor, nunca el reloj del navegador.
 
 ## Seguridad

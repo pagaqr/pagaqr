@@ -32,6 +32,7 @@ const NOTICES: Readonly<Record<Notice, string>> = {
   store_limit: "La tienda recibió demasiados intentos. Prueba en unos minutos.",
   gateway_rejected: "No se pudo emitir el cobro. Inténtalo de nuevo.",
   charges_disabled: "El cobro no está disponible ahora.",
+  no_charge: "No se creó ningún cobro. Puedes intentarlo de nuevo",
 };
 
 const TROUBLE = "Estamos teniendo problemas para confirmar. No pagues de nuevo.";

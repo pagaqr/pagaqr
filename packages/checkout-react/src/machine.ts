@@ -17,7 +17,7 @@ export type View =
   | { readonly kind: "forbidden" };
 
 /** A charge error the buyer can act on from the channel choice. */
-export type Notice =
+export type ChargeNotice =
   | "invalid_request"
   | "forbidden"
   | "method_not_allowed"
@@ -26,8 +26,11 @@ export type Notice =
   | "gateway_rejected"
   | "charges_disabled";
 
+/** What the channel choice tells the buyer: a charge error, or that a lost answer created nothing. */
+export type Notice = ChargeNotice | "no_charge";
+
 export type ChargeError =
-  | Notice
+  | ChargeNotice
   | "order_not_found"
   | "active_attempt"
   | "order_already_paid"
@@ -48,9 +51,11 @@ export type Event =
       readonly type: "status";
       readonly state: CheckoutPaymentState | "unrecognized";
       readonly channel?: Channel;
+      /** When the answer arrived, in epoch ms. */
+      readonly at?: number;
     }
   | { readonly type: "statusFailed"; readonly failure: StatusFailure }
-  | { readonly type: "chargeStarted"; readonly channel: Channel }
+  | { readonly type: "chargeStarted"; readonly channel: Channel; readonly at: number }
   | { readonly type: "chargeSettled"; readonly outcome: ChargeOutcome }
   | { readonly type: "imageFailed" }
   | { readonly type: "reloadImage" }
@@ -74,9 +79,16 @@ export interface State {
   readonly unreadable: boolean;
   /** Bumped whenever the status must be read right away. */
   readonly checkNow: number;
+  /** When the last charge request was sent, in epoch ms. */
+  readonly chargeSentAt: number | undefined;
+  /** After a lost charge answer, a pending read cannot reopen the choice before this time. */
+  readonly holdUntil: number | undefined;
 }
 
 export const TROUBLE_AFTER = 5;
+
+/** How long a lost charge answer keeps the choice closed: longer than the store waits on pey. */
+export const LOST_ANSWER_HOLD_MS = 15_000;
 
 export const initialState: State = {
   view: { kind: "loading" },
@@ -90,6 +102,8 @@ export const initialState: State = {
   trouble: false,
   unreadable: false,
   checkNow: 0,
+  chargeSentAt: undefined,
+  holdUntil: undefined,
 };
 
 const FINAL_VIEWS: ReadonlySet<View["kind"]> = new Set([
@@ -130,6 +144,11 @@ function onStatus(current: State, event: Extract<Event, { type: "status" }>): St
   const read = { ...current, failures: 0, trouble: false, unreadable: false };
   if (event.state === "unrecognized") return { ...read, view: { kind: "unknown" } };
   if (event.state === "pending" && !event.channel && current.submitting) return read;
+  if (event.state === "pending" && !event.channel && current.holdUntil !== undefined) {
+    // Until the hold ends the charge may still be on its way; after it, the server says none exists.
+    if ((event.at ?? Number.NEGATIVE_INFINITY) < current.holdUntil) return read;
+    return { ...read, view: { kind: "choose" }, notice: "no_charge", holdUntil: undefined };
+  }
   const channel = event.channel ?? (event.state === "charge_issued" ? current.lastChannel : undefined);
   const view = viewForState(event.state, channel);
   const waiting = view.kind === "waiting";
@@ -140,6 +159,7 @@ function onStatus(current: State, event: Extract<Event, { type: "status" }>): St
     expiresAt: waiting ? current.expiresAt : undefined,
     qrBroken: waiting ? current.qrBroken : false,
     notice: view.kind === "choose" ? current.notice : undefined,
+    holdUntil: undefined,
   };
 }
 
@@ -157,7 +177,13 @@ function onCharge(current: State, outcome: ChargeOutcome): State {
     case "push_sent":
       return { ...settled, view: { kind: "waiting", channel: "push" }, expiresAt: outcome.expiresAt };
     case "ambiguous":
-      return { ...settled, view: { kind: "confirming" }, checkNow: current.checkNow + 1 };
+      return {
+        ...settled,
+        view: { kind: "confirming" },
+        checkNow: current.checkNow + 1,
+        holdUntil:
+          current.chargeSentAt === undefined ? undefined : current.chargeSentAt + LOST_ANSWER_HOLD_MS,
+      };
     case "rejected":
       return onRejected(settled, outcome.error);
   }
@@ -217,6 +243,8 @@ export function reduce(current: State, event: Event): State {
         lastChannel: event.channel,
         notice: undefined,
         expiresAt: undefined,
+        chargeSentAt: event.at,
+        holdUntil: undefined,
       };
     case "chargeSettled":
       return onCharge(current, event.outcome);
