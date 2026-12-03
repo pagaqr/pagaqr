@@ -49,15 +49,26 @@ async function chargeClick(page: Page, click: () => Promise<void>) {
 }
 
 async function payByQr(page: Page, id: string) {
-  const stored = page.waitForResponse((r) => matches(r, qrPath(id), "GET"));
+  // Bounded waits, so a QR the browser never loads (a policy that blocks it, a broken route) fails as an
+  // assertion that names it instead of as the test's own timeout.
+  const stored = page
+    .waitForResponse((r) => matches(r, qrPath(id), "GET"), { timeout: 10_000 })
+    .catch(() => undefined);
   const response = await chargeClick(page, () => qrButton(page).click());
   await expectContract(response, "charge-qr");
   expect(response.request().postDataJSON()).not.toHaveProperty("phone");
-  await expectContract(await stored, "qr-image");
+  const qr = await stored;
+  expect(qr, "the browser requests the QR image").toBeDefined();
+  if (qr) await expectContract(qr, "qr-image");
   const image = qrImage(page);
   await expect(image).toBeVisible();
   await expect(image).toHaveAttribute("src", new RegExp(qrPath(id)));
-  await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await expect
+    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+      message: "the QR image loads",
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(0);
 }
 
 async function payByPush(page: Page, phone: string) {

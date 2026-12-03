@@ -10,6 +10,8 @@ const demoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TRAPS = {
   DATABASE_URL: "postgres://pagaqr:trap-build-db-password@127.0.0.1:5432/trap",
   PEY_API_KEY: "trap-build-pey-api-key-0123456789",
+  // A simulator's key: in the CI, `pagaqr-check env` stops the build for a pey key that does not point to loopback.
+  PEY_BASE_URL: "http://127.0.0.1:4010",
   PEY_WEBHOOK_SECRETS: "whsec_dHJhcGJ1aWxkd2ViaG9va3NlY3JldDAxMjM0NTY3",
   PAGAQR_PHONE_KEY_SECRET: "trap-build-phone-key-secret-0123456789",
   CRON_SECRET: "trap-build-cron-secret-0123456789abcdef",
