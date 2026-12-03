@@ -6,5 +6,6 @@
   "payment.spec.ts > pays an order by QR and sees it paid without reloading",
   "payment.spec.ts > pays an order by phone push",
   "payment.spec.ts > refuses a charge from another origin",
+  "payment.spec.ts > reopens the expired checkout and pays the replacement through the UI",
   "payment.spec.ts > shows no sentinel value on success or error"
 ]
