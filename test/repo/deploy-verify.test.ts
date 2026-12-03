@@ -304,6 +304,26 @@ describe("the surface of a deployment", () => {
     expect(failures[0]).toContain(key.split(" ")[1]);
   });
 
+  test("refuses an HSTS max-age hidden in another directive's argument", async () => {
+    const value = 'foo="x; max-age=31536000; y"; max-age=0';
+    const replies = { ...demoReplies("production"), "GET /": withHeader("strict-transport-security", value) };
+    expect(await verifyDeployment(deployment(), site(replies).fetch)).toEqual([
+      "GET /: strict-transport-security: HSTS ausente o de menos de un año",
+    ]);
+  });
+
+  test("refuses a no-store hidden in a quoted Cache-Control argument", async () => {
+    for (const value of ['private="a, no-store, b"', 'private="a\\", no-store, b"']) {
+      const replies = {
+        ...demoReplies("production"),
+        "PUT /api/pagaqr/charge": { status: 405, headers: { allow: "POST", "cache-control": value } },
+      };
+      expect(await verifyDeployment(deployment(), site(replies).fetch), value).toEqual([
+        "PUT /api/pagaqr/charge: cache-control: sin no-store",
+      ]);
+    }
+  });
+
   test("refuses an HSTS policy shorter than a year", async () => {
     for (const value of ["max-age=0", "max-age=86400; includeSubDomains"]) {
       const replies = {
@@ -452,6 +472,14 @@ describe("verifying a candidate end to end", () => {
       await expect(verifyCandidate(PAYLOAD, ENV, fetcher), JSON.stringify(over)).rejects.toThrow();
       expect(probed(calls), JSON.stringify(over)).toEqual([]);
     }
+  });
+
+  test("never probes a deployment Vercel places in another environment", async () => {
+    const { fetcher, calls } = world({ vercel: { ...CONFIRMED, target: "staging" } });
+    await expect(verifyCandidate({ ...PAYLOAD, environment: "preview" }, ENV, fetcher)).rejects.toThrow(
+      /ambiente/,
+    );
+    expect(probed(calls)).toEqual([]);
   });
 
   test("refuses to judge without a Vercel token", async () => {
