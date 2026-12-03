@@ -83,6 +83,8 @@ export interface State {
   readonly chargeSentAt: number | undefined;
   /** After a lost charge answer, a pending read cannot reopen the choice before this time. */
   readonly holdUntil: number | undefined;
+  /** The buyer asked for a new charge: until another state arrives, expired means the order can be charged. */
+  readonly regenerating: boolean;
 }
 
 export const TROUBLE_AFTER = 5;
@@ -104,6 +106,7 @@ export const initialState: State = {
   checkNow: 0,
   chargeSentAt: undefined,
   holdUntil: undefined,
+  regenerating: false,
 };
 
 const FINAL_VIEWS: ReadonlySet<View["kind"]> = new Set([
@@ -141,7 +144,10 @@ function viewForState(state: CheckoutPaymentState, channel: Channel | undefined)
 }
 
 function onStatus(current: State, event: Extract<Event, { type: "status" }>): State {
-  const read = { ...current, failures: 0, trouble: false, unreadable: false };
+  const read = { ...current, failures: 0, trouble: false, unreadable: false, regenerating: false };
+  if (event.state === "expired" && current.regenerating) {
+    return { ...read, view: { kind: "choose" }, expiresAt: undefined, qrBroken: false, notice: undefined };
+  }
   if (event.state === "unrecognized") return { ...read, view: { kind: "unknown" } };
   if (event.state === "pending" && !event.channel && current.submitting) return read;
   if (event.state === "pending" && !event.channel && current.holdUntil !== undefined) {
@@ -253,7 +259,7 @@ export function reduce(current: State, event: Event): State {
     case "reloadImage":
       return { ...current, qrRevision: current.qrRevision + 1, qrBroken: false };
     case "checkAgain":
-      return { ...current, view: { kind: "loading" }, checkNow: current.checkNow + 1 };
+      return { ...current, view: { kind: "loading" }, checkNow: current.checkNow + 1, regenerating: true };
     case "reset":
       return initialState;
   }
