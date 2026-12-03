@@ -41,6 +41,10 @@ pnpm vitest run --project demo-integracion
 | `/pedido/[orderId]` | Líneas, total y estado del pedido. Si está abierto, deja vacío el contenedor `data-slot="checkout"`. |
 | `POST /api/store/orders` | Crea el pedido. Acepta solo `{ items: [{ productId, quantity }] }` y responde 201. |
 | `PATCH /api/store/orders/[orderId]` | Cambia las líneas con `{ items }` o cancela con `{ cancel: true }`. |
+| `POST /api/pagaqr/charge` | Inicia el cobro de un pedido por QR o por push. Ver el contrato en el README de `pagaqr` |
+| `GET /api/pagaqr/orders/[orderId]/status` y `/qr` | El estado del pago y la imagen del QR vigente |
+| `POST /api/pagaqr/webhooks/pey` | El aviso firmado de pey |
+| `GET /api/pagaqr/cron` | El trabajo programado que concilia y entrega; exige `Authorization: Bearer <CRON_SECRET>` |
 
 Reglas que cumple el servidor:
 
@@ -48,7 +52,9 @@ Reglas que cumple el servidor:
 - **Límites:** de 1 a 10 piezas por producto, hasta 20 productos distintos y un total de hasta $1,000,000.00. Un pedido vacío nunca se crea.
 - **Versión:** cada cambio sube la versión. Un cambio que deja el pedido igual no la sube.
 - **Cancelado es final:** cambiar o cancelar un pedido cancelado responde 409.
-- **Mismo 404:** un pedido inexistente y un identificador mal formado reciben la misma respuesta.
+- **Mismo 404:** un pedido inexistente, uno mal formado y uno de otra sesión reciben la misma respuesta.
+- **El pedido es de su sesión:** crearlo emite una cookie de 128 bits (`HttpOnly`, `SameSite=Lax`; con `__Host-` y `Secure` en HTTPS). La página, el cambio y las rutas del pago solo responden a esa sesión. El pedido guarda la huella SHA-256 de la sesión, nunca la sesión.
+- **Solo desde la tienda:** crear o cambiar un pedido exige que `Origin` sea el de la tienda.
 - **Identificadores:** 128 bits aleatorios en base64url; no llevan fecha ni datos de la persona.
 
 ## Cómo se organiza
@@ -61,15 +67,37 @@ src/
     orders.ts         crear, cambiar y cancelar, como funciones puras
     order-service.ts  orquesta el repositorio con versión esperada
     order-snapshot.ts lo que lee el SDK: versión, total y si está cancelado
-    instance.ts       el único módulo que conoce el almacenamiento en memoria
+    instance.ts       el único módulo que elige dónde viven los pedidos
+    postgres-orders.ts los pedidos en PostgreSQL, con su esquema
+    buyer-session.ts  la sesión del comprador y su huella
+  pagaqr/         la composición del SDK, solo en el servidor
+    config.ts         lee y valida las variables
+    loader.ts         compone una vez por instancia y falla cerrado
+    compose.ts        el SDK con Postgres y los almacenes compartidos
+    access.ts         abre cada pedido solo a su sesión
+    cron.ts           concilia y entrega, protegido por secreto
+  proxy.ts        la CSP con nonce y las cabeceras de seguridad
 ```
 
 - **Servidor y navegador:** los componentes cliente solo importan `formatMXN` y el carrito. Una prueba recorre `src/` y falla si un componente cliente importa el SDK o el dominio, si algo lee variables `PEY_*`, o si aparece HTML crudo o un recurso externo.
-- **Pedidos en memoria:** el repositorio vive en `globalThis` para que rutas y páginas, que Next carga por separado, vean los mismos pedidos. Se pierden al reiniciar el servidor.
+- **Dónde viven los pedidos:** con `DATABASE_URL`, en PostgreSQL. Sin ella, en memoria y solo fuera de producción: se pierden al reiniciar. El repositorio vive en `globalThis` para que rutas y páginas, que Next carga por separado, lo compartan.
+- **La composición del SDK** (`src/pagaqr/`) declara `server-only`; la prueba de fronteras impide que un componente cliente la alcance.
+- **CSP:** cada documento recibe un *nonce* nuevo, y las páginas se renderizan por solicitud para llevarlo en sus scripts.
 - **Imágenes:** son SVG locales en `public/products/`; la tienda no carga fuentes, scripts ni imágenes de otros dominios.
 
-## Qué falta para cobrar
+## Pagos
 
-- **El componente de pago** va dentro de `data-slot="checkout"` en la página del pedido. Las rutas del pago (`src/app/api/pagaqr/`) y la composición del SDK (`src/pagaqr/`) son de otro carril.
-- **`createOrderSnapshotPort`** de `src/store/order-snapshot.ts` ya implementa el puerto `OrderSnapshotPort` del SDK sobre el repositorio de la tienda.
-- **Persistencia real:** para producción, `instance.ts` cambia el repositorio en memoria por uno con base de datos.
+**Para correrla con pagos sin pey:** con el Postgres de pruebas del repositorio levantado:
+
+```bash
+pnpm -C apps/demo dev:pagos
+```
+
+- **Qué levanta:** el simulador de pey, la base `pagaqr_demo` y la tienda con variables de prueba.
+- **Cómo pagar:** para pagar el último cobro como lo haría el banco, `curl -X POST http://127.0.0.1:3002/pay-latest`.
+
+**Las variables y el despliegue** están en el [runbook de despliegue](../../docs/runbooks/desplegar-la-demo.md).
+
+**Lo que sigue:**
+- El componente de pago va dentro de `data-slot="checkout"` en la página del pedido.
+- `checkoutPropsFor(order)` de `src/pagaqr/checkout-props.ts` le da sus props: el pedido, su versión y su total de la misma lectura, y la razón social de `PAGAQR_MERCHANT_NAME`.

@@ -1,0 +1,103 @@
+# Desplegar la tienda de demo con pagos
+
+> **Última actualización:** 2026-12-02
+
+La tienda de demo (`apps/demo`) cobra con CoDi a través de pey. Este runbook la
+despliega en Vercel con PostgreSQL y la cuenta de prueba de pey. Cuando la
+cuenta de producción esté activa, el procedimiento es el mismo con otras
+variables.
+
+## Responsables
+
+- **Erasmo** opera Vercel, la base de datos y el Portal de pey: crea la llave
+  «PagaQR demo», registra el webhook y carga las variables.
+- **La coordinación** verifica el despliegue con las comprobaciones del final.
+- **Los secretos nunca pasan por un chat** ni por un mensaje. Se generan y se
+  cargan directo en Vercel, marcados como sensibles.
+
+## Requisitos
+
+| Qué | Por qué |
+| --- | --- |
+| Plan Vercel **Pro** | El trabajo programado corre cada minuto. El plan Hobby solo lo permite una vez al día |
+| Una base PostgreSQL, por ejemplo Neon | La tienda guarda pedidos, intentos, QR y celulares por sesión. Varias instancias deben compartirlos |
+| La llave «PagaQR demo» de pey y su identificador | Es una llave distinta de la de la sonda de captura |
+
+**La conexión a la base es directa,** no por el *pooler*. Usa `sslmode=verify-full`.
+- Cada instancia abre como máximo dos pools de cinco conexiones: uno para los pedidos y otro para los pagos.
+- Cada consulta espera como máximo 10 s, y cada candado, 5 s.
+
+## Variables
+
+Se cargan en Vercel solo en el entorno **Production**. Las marcadas como secretas van como *Sensitive*.
+
+| Variable | Valor | Secreta |
+| --- | --- | --- |
+| `DATABASE_URL` | La conexión directa, `postgres://…?sslmode=verify-full` | Sí |
+| `PAGAQR_ENVIRONMENT` | `test` con la cuenta de prueba; `production` con la cuenta productiva | No |
+| `PEY_BASE_URL` | `https://api.pey.mx`. En `production` no admite otra | No |
+| `PEY_API_KEY` | La llave «PagaQR demo» | Sí |
+| `PEY_API_KEY_ID` | El identificador que el Portal asignó a esa llave | No |
+| `PEY_BANK_ACCOUNT_ID` | El identificador de la cuenta de cobro | No |
+| `PEY_APPROVED_CLABE` | La CLABE aprobada de esa cuenta, 18 dígitos | No |
+| `PEY_WEBHOOK_SECRETS` | El secreto `whsec_…` del webhook. Al rotarlo, los dos separados por coma mientras dura el cambio | Sí |
+| `PAGAQR_PHONE_KEY_SECRET` | Al menos 32 bytes aleatorios: `openssl rand -base64 48` | Sí |
+| `PAGAQR_STORE_ORIGIN` | El origen canónico de la tienda, sin ruta ni barra final, por ejemplo `https://demo.pagaqr.mx` | No |
+| `PAGAQR_MERCHANT_NAME` | La razón social que el comprador ve como «Pagarás a» | No |
+| `CRON_SECRET` | Al menos 32 bytes aleatorios: `openssl rand -hex 32`. Vercel Cron lo envía como `Authorization: Bearer` | Sí |
+
+**Si falta o es inválida una variable,** las rutas del pago responden `503` y
+el log dice cuál es (`payments_unavailable`), nunca su valor. La tienda sigue
+mostrando su catálogo.
+
+## Despliegue
+
+1. **Proyecto de Vercel** sobre el repositorio:
+   - directorio raíz `apps/demo`;
+   - Node 26;
+   - instalación con `pnpm install --frozen-lockfile` desde la raíz del repositorio;
+   - build `pnpm run build`, que compila el SDK y luego la tienda.
+2. **Las variables** de la tabla, solo en Production.
+3. **Despliega.** `vercel.json` registra el trabajo programado
+   `/api/pagaqr/cron` cada minuto.
+4. **El webhook en el Portal de pey,** para la llave «PagaQR demo»:
+   - la URL es el origen canónico más `/api/pagaqr/webhooks/pey`;
+   - copia el secreto que muestra el Portal a `PEY_WEBHOOK_SECRETS` y vuelve a desplegar.
+5. **Las migraciones** corren solas en la primera solicitud de pago, primero las
+   del SDK y luego las de la tienda. Son idempotentes, y dos instancias que
+   arrancan a la vez no chocan.
+
+## Comprobaciones posteriores
+
+La coordinación las corre al terminar.
+- Con `curl`, en las tres primeras.
+- Con la tienda abierta en un navegador, en las demás.
+
+| Comprobación | Resultado esperado |
+| --- | --- |
+| `curl -sI https://<origen>/` | `200`, `Content-Security-Policy` con `'nonce-…'` y `'strict-dynamic'`, `Referrer-Policy: same-origin` y `Strict-Transport-Security` |
+| `curl -s -o /dev/null -w "%{http_code}" https://<origen>/api/pagaqr/cron` | `401`, sin el secreto |
+| `curl -s -H "Authorization: Bearer $CRON_SECRET" https://<origen>/api/pagaqr/cron` | `200` con `{"confirmed":…,"incidents":…,"fulfilled":…}` |
+| Crear un pedido y abrir su página en el mismo navegador | La página del pedido |
+| Abrir la misma URL en una ventana privada | El mismo `404` que un pedido inexistente |
+| Pagar con QR desde la app de un banco | La página pasa a «Pagado» en segundos, por el aviso o, a más tardar, por el trabajo programado |
+| Logs de Vercel tras el pago | Ninguna llave, secreto, CLABE ni celular. Solo los eventos de la lista del logger |
+
+## Si algo sale mal
+
+- **`503` en las rutas del pago:** busca `payments_unavailable` en el log. Sus
+  `codes` dicen qué variable falta o qué violación encontró el arranque del SDK
+  (`gateway_credential_mismatch`, `store_account_mismatch`…). El arranque se
+  reintenta solo cada 5 s.
+- **El pago no se confirma:**
+  - revisa en el Portal que el webhook apunte a la URL canónica;
+  - revisa que el secreto coincida;
+  - el trabajo programado lo recupera de todos modos al minuto siguiente.
+- **Volver atrás:** «Promote» del despliegue anterior en Vercel. La base no se
+  toca, porque las migraciones solo agregan.
+
+## Otros destinos
+
+La tienda no depende de Vercel. En cualquier otro destino:
+- se configuran las mismas variables;
+- un programador llama `GET /api/pagaqr/cron` cada minuto con `Authorization: Bearer <CRON_SECRET>`.

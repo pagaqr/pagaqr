@@ -38,6 +38,23 @@ fábrica. Comprueba el runtime con `process.versions.node` y rechaza Edge.
 
 [Ejemplo de composición](../packages/pagaqr/README.md#composición).
 
+## Tienda de demo
+
+Las lee `apps/demo/src/pagaqr/config.ts`. Cada una ausente o inválida deja las rutas del pago en `503` y aparece por su nombre, nunca por su valor, en el evento `payments_unavailable`. Cómo cargarlas: [desplegar la demo](runbooks/desplegar-la-demo.md).
+
+| Variable | Rango | Notas |
+| --- | --- | --- |
+| `DATABASE_URL` | URL `postgres://` o `postgresql://` | Pedidos, pagos y almacenes compartidos |
+| `PAGAQR_ENVIRONMENT` | `production` o `test` | En `production`, `PEY_BASE_URL` es la oficial y el origen es HTTPS |
+| `PEY_BASE_URL` | URL HTTP o HTTPS | En `production`, exactamente `https://api.pey.mx` |
+| `PEY_API_KEY`, `PEY_API_KEY_ID`, `PEY_BANK_ACCOUNT_ID` | No vacías | La llave, su identificador y la cuenta de cobro |
+| `PEY_APPROVED_CLABE` | 18 dígitos | La CLABE aprobada de la cuenta |
+| `PEY_WEBHOOK_SECRETS` | Uno o más `whsec_…`, separados por coma | Varios mientras dura una rotación |
+| `PAGAQR_PHONE_KEY_SECRET` | Al menos 32 bytes | Clave de la huella del celular |
+| `PAGAQR_STORE_ORIGIN` | Origen canónico, sin ruta ni barra final | HTTPS en `production` |
+| `PAGAQR_MERCHANT_NAME` | No vacía, hasta 120 caracteres | El «Pagarás a» del checkout |
+| `CRON_SECRET` | Al menos 32 bytes | El Bearer del trabajo programado; Vercel Cron lo envía con ese nombre |
+
 ## Pruebas
 
 | Variable | Valores | Por defecto | Qué hace |

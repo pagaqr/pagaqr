@@ -36,6 +36,7 @@ disparan.
 | [CI por SHA](ci-por-sha.md) | Reproducción de gate verde y rojo en GitHub | Pendiente de autorización |
 | [Contrato con pey real](contrato-pey-real.md) | Cotejo supervisado con ambiente protegido | Pendiente de cuenta y revisión |
 | [Publicar paquetes](publicar-paquetes.md) | Empaquetar y solicitar stage en npm | Pendiente de cuenta y revisión |
+| [Desplegar la demo](desplegar-la-demo.md) | Variables, webhook, trabajo programado y comprobaciones de la tienda con pagos | Listo para operación; sin ensayo |
 
 ---
 
