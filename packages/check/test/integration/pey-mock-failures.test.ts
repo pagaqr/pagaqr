@@ -1,6 +1,33 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
 import { startPeyMock } from "../../src/pey-mock/index.js";
 import { setTimeout as delay } from "node:timers/promises";
+
+test("uses the supplied synthetic credentials and reports only the phone fingerprint", async () => {
+  const credentials = {
+    apiKey: "isolated-browser-key",
+    apiKeyId: "01ARZ3NDEKTSV4RRFFQ69G5FAY",
+    webhookSecret: "whsec_" + Buffer.alloc(32, 42).toString("base64"),
+  };
+  const phone = "5511110000";
+  const mock = await startPeyMock({ credentials, fingerprintPushPhone: true });
+  try {
+    expect(mock).toMatchObject(credentials);
+    const response = await fetch(`${mock.baseUrl}/codi/pn`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${credentials.apiKey}` },
+      body: `{"amount":1.00,"phoneNumber":"${phone}"}`,
+    });
+    await response.body?.cancel();
+    expect(response.status).toBe(200);
+    expect(mock.creations()).toMatchObject([
+      { path: "/codi/pn", phoneFingerprint: createHash("sha256").update(phone).digest("hex") },
+    ]);
+    expect(JSON.stringify(mock.creations())).not.toContain(phone);
+  } finally {
+    await mock.close();
+  }
+});
 
 test("closes a retained response without a client abort", async () => {
   const mock = await startPeyMock();

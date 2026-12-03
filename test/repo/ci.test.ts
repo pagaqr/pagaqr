@@ -167,7 +167,7 @@ test("runs the browser job with a lockfile-keyed Chromium cache and recorded evi
 });
 
 test("starts the built demo in Chromium without reusing a listening server", async () => {
-  vi.stubEnv("PAGAQR_E2E_PORT", "49152");
+  vi.stubEnv("PAGAQR_E2E_RUN", "a".repeat(36));
   vi.stubEnv("DATABASE_URL", "postgres://pagaqr:fixture@127.0.0.1:55432/pagaqr_test_fixture");
   vi.stubEnv("TEST_PROFILE", undefined);
   vi.stubEnv("VITEST_MAX_WORKERS", undefined);
@@ -178,7 +178,7 @@ test("starts the built demo in Chromium without reusing a listening server", asy
     expect(launch.file).toBe(process.execPath);
     expect(launch.args[0]?.replaceAll("\\", "/")).toMatch(/\/next\/dist\/bin\/next$/);
     expect(launch.args.slice(1)).toEqual(["start", "--hostname", "127.0.0.1", "--port", "49152"]);
-    expect(config.use.baseURL).toBe("http://127.0.0.1:49152");
+    expect(config.forbidOnly).toBe(true);
     expect(config.projects).toEqual([{ name: "chromium", use: { browserName: "chromium" } }]);
     expect(config.workers).toBe(1);
     const demo = JSON.parse(readFileSync(join(ROOT, "apps/demo/package.json"), "utf8")) as {

@@ -42,7 +42,7 @@ Las pruebas viven junto al dueño de cada comportamiento:
 | `apps/demo/test/postgres/` | `demo-postgres` | La tienda con PostgreSQL real: pedidos, pagos y varias instancias |
 | `packages/checkout-react/test/unit/` | `checkout-unit` | El checkout del comprador en `jsdom`, contra el doble del contrato HTTP |
 | `packages/checkout-react/test/types/` | `checkout-tipos` | Los estados del checkout contra los del SDK |
-| `apps/demo/e2e/` | `chromium` (Playwright) | La tienda compilada, el carrito y la creación de un pedido en navegador |
+| `apps/demo/e2e/` | `chromium` (Playwright) | Catálogo, pedido, QR y push, respuestas de error, política de contenido y privacidad sobre la tienda compilada |
 
 Cada batería de Vitest tiene una entrada en
 [la configuración de proyectos](setup/vitest-projects.ts) y una fila en la
