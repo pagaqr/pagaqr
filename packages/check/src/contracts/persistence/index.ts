@@ -444,7 +444,7 @@ export function describePersistenceContract(
       expect(await port.findAttempt({ attemptId: other.attempt.attemptId })).toMatchObject({
         state: "charge_uncertain",
       });
-      // Paid, failed and cancelled attempts have nothing left to reconcile.
+      // Paid and failed attempts have nothing left to reconcile here. A replaced charge can still be paid.
       const paid = await issued();
       await port.applyNotice({
         eventId: "evt-r",
@@ -457,7 +457,77 @@ export function describePersistenceContract(
       const replaced = await issued();
       await reserve({ ...replaced.snapshot, version: 2 });
       const reconcile = await port.listAttemptsToReconcile({ now, graceMs: minutes(30) });
-      expect(reconcile.map((a) => a.attemptId).sort()).toEqual([attemptId, other.attempt.attemptId].sort());
+      expect(reconcile.map((a) => a.attemptId).sort()).toEqual(
+        [attemptId, other.attempt.attemptId, replaced.attemptId].sort(),
+      );
+    });
+
+    test("lists eligible pending attempts within the recovery window", async () => {
+      const held = await reserve(order());
+      if (!held.reserved) throw new Error("not reserved");
+      const list = async (at: Date, pendingBefore?: Date) =>
+        (
+          await port.listAttemptsToReconcile({
+            now: at,
+            graceMs: minutes(30),
+            ...(pendingBefore ? { pendingBefore } : {}),
+          })
+        ).map((attempt) => attempt.attemptId);
+      const eligibility = new Date(now.getTime() + minutes(1));
+      expect(await list(eligibility)).toEqual([]);
+      expect(await list(eligibility, new Date(now.getTime() - 1))).toEqual([]);
+      expect(await list(eligibility, now)).toEqual([held.attempt.attemptId]);
+      const cutoff = held.attempt.expiresAt.getTime() + minutes(60);
+      expect(await list(new Date(cutoff - 1), now)).toEqual([held.attempt.attemptId]);
+      expect(await list(new Date(cutoff), now)).toEqual([]);
+    });
+
+    test("lists a replaced attempt only within the reconciliation grace", async () => {
+      const snapshot = order();
+      const held = await reserve(snapshot);
+      if (!held.reserved) throw new Error("not reserved");
+      expect(await reserve({ ...snapshot, version: 2 })).toMatchObject({ reserved: true });
+      const cutoff = held.attempt.expiresAt.getTime() + minutes(30);
+      const list = (at: number) => port.listAttemptsToReconcile({ now: new Date(at), graceMs: minutes(30) });
+      expect(await list(cutoff - 1)).toMatchObject([
+        { attemptId: held.attempt.attemptId, state: "cancelled", chargeId: null },
+      ]);
+      expect(await list(cutoff)).toEqual([]);
+    });
+
+    test("confirms a pending attempt with its recovered charge exactly once", async () => {
+      const snapshot = order();
+      const held = await reserve(snapshot);
+      if (!held.reserved) throw new Error("not reserved");
+      const input = {
+        attemptId: held.attempt.attemptId,
+        decidedAt: new Date(now.getTime() + minutes(1)),
+        decision: confirm("tx-recovered"),
+        recoveredChargeId: "chg-recovered",
+      };
+      expect(await port.applyReconciliation(input)).toBe("confirmed");
+      expect(await port.findAttempt({ chargeId: input.recoveredChargeId })).toMatchObject({
+        attemptId: input.attemptId,
+        state: "paid",
+      });
+      expect(await port.applyReconciliation(input)).toBe("already_confirmed");
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBe("tx-recovered");
+      expect(
+        await port.takeFulfillmentOrders({ limit: 10, leaseMs: 1_000, now: input.decidedAt }),
+      ).toMatchObject([{ orderId: snapshot.orderId, transactionId: "tx-recovered" }]);
+    });
+
+    test("does not confirm a pending attempt without a recovered charge", async () => {
+      const snapshot = order();
+      const held = await reserve(snapshot);
+      if (!held.reserved) throw new Error("not reserved");
+      const { attemptId } = held.attempt;
+      expect(
+        await port.applyReconciliation({ attemptId, decidedAt: now, decision: confirm("tx-no-charge") }),
+      ).toBe("not_pending");
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBeNull();
+      expect(await port.findAttempt({ attemptId })).toMatchObject({ state: "pending", chargeId: null });
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 1_000, now })).toEqual([]);
     });
 
     test("an uncertain attempt still blocks a new charge until it expires", async () => {

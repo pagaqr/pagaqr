@@ -79,12 +79,17 @@ export function createReconciler(deps: ReconcilerDeps) {
   }
 
   /**
-   * An issued or uncertain attempt nobody paid is retired once its payment can no longer exist:
+   * A live attempt nobody paid is retired once its payment can no longer exist:
    * past its expiry and the grace, and with a listing that covers its whole life (the end of the
-   * history, or a payment older than the attempt). Otherwise it stays listed: a payment is never lost.
+   * history, or a payment older than the attempt). A partial listing leaves it unchanged.
    */
   function abandoned(attempt: ChargeAttempt, walked: Listing, now: Date): boolean {
-    if (attempt.state !== "charge_issued" && attempt.state !== "charge_uncertain") return false;
+    if (
+      attempt.state !== "pending" &&
+      attempt.state !== "charge_issued" &&
+      attempt.state !== "charge_uncertain"
+    )
+      return false;
     if (attempt.expiresAt.getTime() + RECONCILE_GRACE_MS > now.getTime()) return false;
     return (
       walked.complete ||

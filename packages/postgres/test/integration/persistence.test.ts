@@ -1,8 +1,14 @@
 import { centavosSinValidar, type AttemptId, type OrderId, type PaymentDecision } from "pagaqr";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import pg from "pg";
-import { createPostgresPersistence, migrate, type PostgresPersistence } from "../../src/index.js";
+import {
+  createPostgresPersistence,
+  editUnpaidOrder,
+  migrate,
+  type PostgresPersistence,
+  type ReadPostgresOrderSnapshot,
+} from "../../src/index.js";
 
 let db: IsolatedDatabase;
 beforeEach(async () => {
@@ -35,6 +41,78 @@ async function issuedAttempt() {
 
 const count = async (table: string) =>
   (await db.pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]?.n;
+
+test("edits an unpaid order but never calls the edit for a paid order", async () => {
+  const { persistence, attemptId } = await issuedAttempt();
+  const orderId = "ord-1" as OrderId;
+  await db.pool.query("CREATE TABLE fixture_cart (version int); INSERT INTO fixture_cart VALUES (1)");
+  expect(
+    await editUnpaidOrder(db.pool, orderId, async (client) => {
+      const updated = await client.query("UPDATE fixture_cart SET version = 2 WHERE version = 1");
+      return updated.rowCount === 1;
+    }),
+  ).toBe(true);
+  expect(await persistence.applyReconciliation({ attemptId, decidedAt: new Date(), decision: confirm })).toBe(
+    "confirmed",
+  );
+  const forbidden = vi.fn(() => Promise.resolve(true));
+  expect(await editUnpaidOrder(db.pool, orderId, forbidden)).toBe(false);
+  expect(forbidden).not.toHaveBeenCalled();
+  expect((await db.pool.query("SELECT version FROM fixture_cart")).rows).toEqual([{ version: 2 }]);
+});
+
+test("reads the store snapshot on the transaction connection", async () => {
+  const orderId = "ord-live" as OrderId;
+  const at = new Date("2026-12-02T12:00:00Z");
+  await db.pool.query("CREATE TABLE fixture_cart (version int); INSERT INTO fixture_cart VALUES (2)");
+  const snapshot = { orderId, version: 1, total: centavosSinValidar(15000), cancelled: false };
+  const readOrderSnapshot = vi.fn<ReadPostgresOrderSnapshot>(async (client, id) => {
+    expect(id).toBe(orderId);
+    const { rows } = await client.query<{ version: number; locked: boolean }>(
+      `SELECT version, EXISTS (
+           SELECT 1 FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory'
+             AND classid = 4718202 AND objid = hashtext($1)::oid AND objsubid = 2 AND granted
+         ) AS locked FROM fixture_cart`,
+      [id],
+    );
+    const row = rows[0];
+    expect(row?.locked).toBe(true);
+    return row && { ...snapshot, version: row.version };
+  });
+  const persistence = createPostgresPersistence(db.pool, { readOrderSnapshot });
+  expect(
+    await persistence.reserveCharge({
+      snapshot,
+      channel: "qr",
+      now: at,
+      expiresAt: new Date(at.getTime() + 600_000),
+    }),
+  ).toEqual({ reserved: false, reason: "order_changed" });
+  expect(readOrderSnapshot).toHaveBeenCalledTimes(1);
+  expect(await persistence.findAttempt({ orderId })).toBeUndefined();
+});
+
+test.each(["missing", "different"] as const)(
+  "refuses a reservation when the reader returns a %s order",
+  async (result) => {
+    const orderId = "ord-live" as OrderId;
+    const snapshot = { orderId, version: 1, total: centavosSinValidar(15000), cancelled: false };
+    const persistence = createPostgresPersistence(db.pool, {
+      readOrderSnapshot: () =>
+        Promise.resolve(result === "missing" ? undefined : { ...snapshot, orderId: "ord-other" as OrderId }),
+    });
+    const now = new Date("2026-12-02T12:00:00Z");
+    expect(
+      await persistence.reserveCharge({
+        snapshot,
+        channel: "qr",
+        now,
+        expiresAt: new Date(now.getTime() + 60_000),
+      }),
+    ).toEqual({ reserved: false, reason: "order_changed" });
+    expect(await persistence.findAttempt({ orderId })).toBeUndefined();
+  },
+);
 
 test("applies a notice once: records the event and confirms the order in one transaction", async () => {
   const { persistence, attemptId } = await issuedAttempt();

@@ -109,11 +109,11 @@ persistencia con `READ COMMITTED`, cualquiera que sea el aislamiento
 predeterminado de la base. Después de esperar un candado, la consulta puede
 ver los cambios que confirmó la transacción anterior.
 
-Una tienda que guarda sus pedidos en la misma base puede pasar
-`readOrderSnapshot` a `createPostgresPersistence`. El lector consulta la
-foto vigente mediante el cliente que recibe del adaptador. La reserva y
-la confirmación comprueban esa foto dentro del candado por pedido.
-La tienda ejecuta sus cambios con `editUnpaidOrder` y conserva su
+Para garantizar la versión del pedido durante la reserva y la confirmación,
+una tienda que edita pedidos debe guardarlos en la misma base, pasar
+`readOrderSnapshot` a `createPostgresPersistence` y ejecutar sus cambios con
+`editUnpaidOrder`. El lector consulta la foto vigente mediante el cliente
+que recibe del adaptador, dentro del candado por pedido. La tienda conserva su
 comparación de versión dentro del callback de SQL. El helper devuelve
 `false` si el pedido ya está confirmado. Así un pago de una versión
 anterior queda como incidencia y un pedido confirmado conserva su foto.
@@ -122,7 +122,12 @@ Las llamadas a la pasarela se hacen fuera de estas transacciones.
 El conciliador busca también reservas sin emisión registrada a partir de
 los 60 segundos. Con evidencia autenticada por referencia, Postgres
 asocia el identificador del cobro y confirma dentro de la misma
-transacción. Sin coincidencia, la conciliación conserva la reserva.
+transacción. Si el intento fue sustituido, el pago de la versión anterior
+se registra como incidencia, incluso si faltaba el identificador del cobro.
+El conciliador busca esos intentos hasta el vencimiento más la gracia.
+Una reserva sin coincidencia se retira después de ese plazo cuando el listado
+cubre toda su vida. Para las reservas que siguen pendientes, el selector
+conserva una gracia adicional en la que el conciliador puede hacer el retiro.
 
 El puerto de persistencia recibe `acknowledgeFulfillment({ orderId, now })`.
 Guarda `now` en el primer acuse de la entrega y conserva ese instante en
