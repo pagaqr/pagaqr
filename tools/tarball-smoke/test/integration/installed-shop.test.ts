@@ -73,10 +73,11 @@ test("loads the SDK and Check from installed tarballs only", () => {
   expect(() => assertArchiveHash(changed, sdk.sha256)).toThrow("SHA-256 mismatch");
 
   for (const { store, packageFiles } of [development, production]) {
+    expect(store).toBe(realpathSync.native(store));
     const { packages } = json<Lock>(join(store, "package-lock.json"));
     for (const { id, file, sha256, declaration } of packageFiles) {
       assertArchiveHash(file, sha256);
-      const directory = join(realpathSync(store), "node_modules", id);
+      const directory = join(store, "node_modules", id);
       expect(packages[`node_modules/${id}`], id).toMatchObject({
         resolved: declaration,
         integrity: "sha512-" + sha(file, "sha512", "base64"),
@@ -102,9 +103,7 @@ test("loads the SDK and Check from installed tarballs only", () => {
   expect(resolved).toHaveLength(ENTRIES.length);
   for (const [i, entry] of ENTRIES.entries()) {
     const id = entry.startsWith("@") ? entry.split("/").slice(0, 2).join("/") : "pagaqr";
-    expect(resolved[i], entry).toContain(
-      join(realpathSync(development.store), "node_modules", id, "dist") + sep,
-    );
+    expect(resolved[i], entry).toContain(join(development.store, "node_modules", id, "dist") + sep);
   }
 });
 

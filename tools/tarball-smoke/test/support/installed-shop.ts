@@ -68,9 +68,10 @@ export function prepareShop(
   archives: ReturnType<typeof pack>,
   env: NodeJS.ProcessEnv,
 ) {
-  const store = join(root, mode);
-  mkdirSync(store);
-  if (realpathSync(store).startsWith(realpathSync(ROOT) + sep)) {
+  const storePath = join(root, mode);
+  mkdirSync(storePath);
+  const store = realpathSync.native(storePath);
+  if (store.startsWith(realpathSync.native(ROOT) + sep)) {
     throw new Error("The consumer must be outside the workspace");
   }
   const { catalog } = parse(readFileSync(join(ROOT, "pnpm-workspace.yaml"), "utf8")) as {

@@ -1,5 +1,5 @@
 import { spawn, spawnSync, execFileSync, execSync } from "node:child_process";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -88,20 +88,26 @@ export async function requestMcp(
     useCwd?: boolean;
     installer?: boolean;
     templateWrite?: boolean;
+    useProjectAlias?: boolean;
   } = {},
 ) {
-  const cwd = options.launchDirectory ?? project;
+  const projectRoot = realpathSync.native(project);
+  const cwd = options.launchDirectory ? realpathSync.native(options.launchDirectory) : projectRoot;
+  const packageRoot = realpathSync.native(options.installedRoot ?? PACKAGE);
+  const workspaceModules = realpathSync.native(join(WORKSPACE, "node_modules"));
+  const projectArgument = options.useProjectAlias ? project : projectRoot;
   const child = spawn(
     process.execPath,
     [
       "--permission",
-      `--allow-fs-read=${project}`,
-      ...(options.templateWrite ? [`--allow-fs-write=${project}`] : []),
-      ...(cwd === project ? [] : [`--allow-fs-read=${cwd}`]),
-      `--allow-fs-read=${options.installedRoot ?? PACKAGE}`,
-      `--allow-fs-read=${join(WORKSPACE, "node_modules")}`,
-      entry,
-      ...(options.useCwd ? [] : ["--project", project]),
+      `--allow-fs-read=${projectRoot}`,
+      ...(projectArgument === projectRoot ? [] : [`--allow-fs-read=${projectArgument}`]),
+      ...(options.templateWrite ? [`--allow-fs-write=${projectRoot}`] : []),
+      ...(cwd === projectRoot ? [] : [`--allow-fs-read=${cwd}`]),
+      `--allow-fs-read=${packageRoot}`,
+      `--allow-fs-read=${workspaceModules}`,
+      realpathSync.native(entry),
+      ...(options.useCwd ? [] : ["--project", projectArgument]),
       ...(options.installer ? ["--install"] : []),
       ...(options.webhookUrl ? ["--webhook-url", options.webhookUrl] : []),
     ],

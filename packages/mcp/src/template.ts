@@ -110,9 +110,9 @@ function writeTemplate(root: string): TemplateStatus {
   }
 }
 
-export function bindTemplate(project: string): () => TemplateStatus {
+export function bindTemplate(root: string | undefined): () => TemplateStatus {
+  if (root === undefined) return () => "unavailable";
   try {
-    const root = realpathSync(project);
     const identity = currentDirectory(root);
     if (!identity) return () => "unavailable";
     return () => {

@@ -4,6 +4,7 @@ import {
   globSync,
   linkSync,
   mkdtempDisposableSync,
+  mkdirSync,
   readFileSync,
   renameSync,
   symlinkSync,
@@ -15,11 +16,13 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { parse } from "yaml";
 import { usesCatalogue } from "../src/catalogue.js";
+import { resolveProjectDirectory } from "../src/diagnose.js";
 import { bindTemplate } from "../src/template.js";
 import { build, PACKAGE, requestMcp, writeJson } from "./support.js";
 
 const ROOT = join(PACKAGE, "..", "..");
 const LIST = { method: "tools/call", params: { name: "installation_catalog" } };
+const DIAGNOSE = { method: "tools/call", params: { name: "diagnose_installation" } };
 const APPLY = {
   method: "tools/call",
   params: { name: "apply_installation_template", arguments: { profile: "next-postgres" } },
@@ -28,6 +31,7 @@ const TOOL_LIST = { method: "tools/list" };
 const CANARY = "synthetic-template-data-89238";
 let entry: string | undefined;
 const executable = () => (entry ??= build());
+const templateFor = (directory: string) => bindTemplate(resolveProjectDirectory(directory));
 
 function project(data: Record<string, unknown> = {}) {
   const folder = mkdtempDisposableSync(join(tmpdir(), "pagaqr-installer-fixture-"));
@@ -54,6 +58,35 @@ test("lists the local preview without claiming published recipes", async () => {
   expect(results[0]).toMatchObject({
     structuredContent: { published: [], preview: { profile: "next-postgres", checkout: "pending" } },
   });
+});
+
+test("diagnoses and prepares a project beneath a linked directory", async () => {
+  using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-linked-project-"));
+  const realParent = join(scratch.path, "real");
+  const alias = join(scratch.path, "alias");
+  const realProject = join(realParent, "store");
+  const modules = join(realProject, "node_modules");
+  const packaged = join(".pnpm", "pagaqr@1.0.0", "node_modules", "pagaqr");
+  const linkType = process.platform === "win32" ? "junction" : "dir";
+  mkdirSync(join(modules, packaged), { recursive: true });
+  writeJson(join(realProject, "package.json"), { name: "synthetic-store" });
+  writeJson(join(modules, packaged, "package.json"), { name: "pagaqr", version: "1.0.0" });
+  symlinkSync(realParent, alias, linkType);
+  const projectAlias = join(alias, "store");
+  symlinkSync(join(projectAlias, "node_modules", packaged), join(modules, "pagaqr"), linkType);
+
+  const { results } = await requestMcp(executable(), projectAlias, [DIAGNOSE, APPLY], {
+    installer: true,
+    templateWrite: true,
+    useProjectAlias: true,
+  });
+  expect(results[0]).toMatchObject({
+    structuredContent: { project: "found", packages: [{ name: "pagaqr", installed: "present" }] },
+  });
+  expect(results[1]).toMatchObject({ structuredContent: { status: "prepared" } });
+  expect(readFileSync(join(realProject, "pagaqr-installation", "payment-routes.ts"), "utf8")).toContain(
+    "createPagaqr",
+  );
 });
 
 test("applies only the selected local preview in an isolated directory", async () => {
@@ -195,7 +228,7 @@ test("renders a synthetic checkout through the generated mount", async () => {
 
 test("typechecks the generated Fetch bridge against the SDK entrypoints", () => {
   using scratch = project();
-  expect(bindTemplate(scratch.path)()).toBe("prepared");
+  expect(templateFor(scratch.path)()).toBe("prepared");
   using assembly = mkdtempDisposableSync(join(PACKAGE, "node_modules", ".pagaqr-routes-"));
   writeJson(join(assembly.path, "package.json"), { type: "module" });
   writeFileSync(
@@ -241,17 +274,17 @@ test("checks workspace manifests against the catalogue without treating internal
 
 test("binds locally and classifies invalid or missing project metadata without writing", () => {
   using scratch = project({ dependencies: [] });
-  expect(bindTemplate(scratch.path)()).toBe("dependency_outside_catalogue");
+  expect(templateFor(scratch.path)()).toBe("dependency_outside_catalogue");
   using empty = mkdtempDisposableSync(join(tmpdir(), "pagaqr-installer-fixture-"));
-  expect(bindTemplate(empty.path)()).toBe("unavailable");
-  expect(bindTemplate(join(empty.path, "missing"))()).toBe("unavailable");
-  expect(bindTemplate(join(scratch.path, "package.json"))()).toBe("unavailable");
+  expect(templateFor(empty.path)()).toBe("unavailable");
+  expect(templateFor(join(empty.path, "missing"))()).toBe("unavailable");
+  expect(templateFor(join(scratch.path, "package.json"))()).toBe("unavailable");
   expect(existsSync(join(scratch.path, "pagaqr-installation"))).toBe(false);
 });
 
 test("writes a fresh template and rejects a second local write", () => {
   using scratch = project();
-  const apply = bindTemplate(scratch.path);
+  const apply = templateFor(scratch.path);
   expect(apply()).toBe("prepared");
   expect(apply()).toBe("conflict");
 });
@@ -261,7 +294,7 @@ test("rejects a hard-linked project manifest and a replaced project directory", 
   const local = join(linked.path, ".env.local");
   writeJson(local, { synthetic: CANARY });
   linkSync(local, join(linked.path, "package.json"));
-  expect(bindTemplate(linked.path)()).toBe("unavailable");
+  expect(templateFor(linked.path)()).toBe("unavailable");
   expect(existsSync(join(linked.path, "pagaqr-installation"))).toBe(false);
 
   using parent = mkdtempDisposableSync(join(tmpdir(), "pagaqr-installer-fixture-"));
@@ -269,7 +302,7 @@ test("rejects a hard-linked project manifest and a replaced project directory", 
   using first = project();
   using second = project();
   renameSync(first.path, live);
-  const apply = bindTemplate(live);
+  const apply = templateFor(live);
   renameSync(live, first.path);
   renameSync(second.path, live);
   try {
