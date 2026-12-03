@@ -76,7 +76,8 @@ export function parsePaymentConfig(env: Env): PaymentConfigResult {
     (v) => isOrigin(v) && (!production || v.startsWith("https:")),
   );
   const merchantName = read("PAGAQR_MERCHANT_NAME", (v) => filled(v) && v.trim().length <= 120);
-  const cronSecret = read("PAGAQR_CRON_SECRET", secret);
+  // CRON_SECRET is the name Vercel Cron and other schedulers send as the Bearer token.
+  const cronSecret = read("CRON_SECRET", secret);
 
   if (problems.length > 0) return { ok: false, problems };
   return {

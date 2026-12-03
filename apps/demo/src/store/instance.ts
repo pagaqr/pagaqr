@@ -14,7 +14,13 @@ type Env = Readonly<Record<string, string | undefined>>;
 export function chooseOrderRepository(env: Env): OrderRepository {
   const url = env["DATABASE_URL"];
   if (url) {
-    const pool = new Pool({ connectionString: url, max: 5 });
+    const pool = new Pool({
+      connectionString: url,
+      max: 5,
+      connectionTimeoutMillis: 5_000,
+      statement_timeout: 10_000,
+      lock_timeout: 5_000,
+    });
     // An idle connection the database closes (a restart, a failover) must not bring the store down.
     pool.on("error", () => process.stderr.write(JSON.stringify({ event: "orders_database_error" }) + "\n"));
     return createPostgresOrderRepository(pool);

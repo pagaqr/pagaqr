@@ -11,7 +11,10 @@ export function createOrderAccess(
   ownerOf: (id: OrderId) => Promise<string | undefined>,
 ): AuthorizeOrderAccess {
   return async (request, orderId) => {
-    const session = readBuyerSession(request.headers.get("cookie"));
+    const session = readBuyerSession(
+      request.headers.get("cookie"),
+      new URL(request.url).protocol === "https:",
+    );
     if (!session || !ownsOrder(await ownerOf(orderId), session)) return false;
     return { sessionId: buyerSessionHash(session) };
   };

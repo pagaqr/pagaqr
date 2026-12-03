@@ -12,7 +12,7 @@ const TRAPS = {
   PEY_API_KEY: "trap-build-pey-api-key-0123456789",
   PEY_WEBHOOK_SECRETS: "whsec_dHJhcGJ1aWxkd2ViaG9va3NlY3JldDAxMjM0NTY3",
   PAGAQR_PHONE_KEY_SECRET: "trap-build-phone-key-secret-0123456789",
-  PAGAQR_CRON_SECRET: "trap-build-cron-secret-0123456789abcdef",
+  CRON_SECRET: "trap-build-cron-secret-0123456789abcdef",
 };
 
 const files = (dir: string): string[] =>

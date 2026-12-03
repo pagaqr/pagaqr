@@ -186,9 +186,11 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
       if (selection) {
         if (confirmed !== null) return undefined;
         const charge = await deps.persistence.findAttempt(selection);
-        return charge && charge.orderId === orderId && !charge.cancelled
-          ? { state: charge.state }
-          : undefined;
+        if (!charge || charge.orderId !== orderId || charge.cancelled) return undefined;
+        // A charge speaks only for the version of the order it was issued for, while the order stays open.
+        const current = await deps.orders.getOrderSnapshot(orderId);
+        if (!current || current.cancelled || current.version !== charge.orderVersion) return undefined;
+        return { state: charge.state };
       }
       if (confirmed !== null) return { state: "paid" };
       const snapshot = await deps.orders.getOrderSnapshot(orderId);

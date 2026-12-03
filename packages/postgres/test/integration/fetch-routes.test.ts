@@ -961,7 +961,23 @@ describe("the order version the buyer saw", () => {
     };
     const routes = await setup({}, drifting);
     reads = 0;
-    const charged = await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 3 }));
-    expect(charged.status).toBe(201);
+    // A push charge reads the snapshot once in the use case and never again in the route.
+    const charged = await routes.charge(
+      chargeRequest({ orderId: ORDER, orderVersion: 3, channel: "push", phone: "5511111111" }),
+    );
+    expect(charged.status).toBe(202);
   });
+});
+
+test("never serves the QR of an older version of the order", async () => {
+  const snapshots = new Map([[ORDER, order(ORDER, 1)]]);
+  const routes = await setup({}, snapshots);
+  const other = await setup({}, snapshots);
+  expect((await routes.charge(chargeRequest())).status).toBe(201);
+  expect((await routes.qr(query("qr"), ORDER)).status).toBe(200);
+  snapshots.set(ORDER, order(ORDER, 2));
+  expect((await routes.qr(query("qr"), ORDER)).status).toBe(404);
+  expect((await other.qr(query("qr"), ORDER)).status).toBe(404);
+  snapshots.set(ORDER, { ...order(ORDER, 1), cancelled: true });
+  expect((await routes.qr(query("qr"), ORDER)).status).toBe(404);
 });

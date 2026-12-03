@@ -8,6 +8,7 @@ import { orderService } from "../../src/store/instance";
 // The page reads the buyer session through next/headers; each test is the buyer who created its orders.
 let session = newBuyerSession();
 vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers()),
   cookies: () => Promise.resolve({ get: () => ({ value: session }) }),
 }));
 beforeEach(() => {

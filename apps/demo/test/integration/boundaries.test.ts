@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, test } from "vitest";
 
 const SRC = join(import.meta.dirname, "../../src");
@@ -82,10 +82,12 @@ describe("server and browser boundary", () => {
   });
 
   test("uses no raw HTML, scripts or external resources", () => {
-    const forbidden =
-      /dangerouslySetInnerHTML|<script|next\/script|https?:\/\/|["'(]\s*\/\/[a-z0-9]|@import/i;
-    // The composition names the gateway's URL; it never reaches a page.
-    for (const path of walk(SRC, /\.(tsx?|css)$/).filter((p) => !p.startsWith(PAYMENTS)))
-      expect(read(path), relative(SRC, path)).not.toMatch(forbidden);
+    const rawHtml = /dangerouslySetInnerHTML|<script|next\/script|@import/i;
+    const external = /https?:\/\/|["'(]\s*\/\/[a-z0-9]/i;
+    for (const path of walk(SRC, /\.(tsx?|css)$/)) {
+      expect(read(path), relative(SRC, path)).not.toMatch(rawHtml);
+      // Only the composition names a URL: the gateway's, which never reaches a page.
+      if (!path.startsWith(PAYMENTS + sep)) expect(read(path), relative(SRC, path)).not.toMatch(external);
+    }
   });
 });

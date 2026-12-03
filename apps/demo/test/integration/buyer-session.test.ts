@@ -8,6 +8,7 @@ import { fixtureCatalog } from "../fixtures/catalog.js";
 // The cookie the page reads through next/headers, as the browser of each test would send it.
 let pageCookie: string | undefined;
 vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers()),
   cookies: () =>
     Promise.resolve({ get: () => (pageCookie === undefined ? undefined : { value: pageCookie }) }),
 }));
@@ -68,6 +69,23 @@ describe("the buyer session", () => {
   test("is marked Secure on an HTTPS store", async () => {
     const cookie = (await store().post(undefined, "https://demo.example.mx")).headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/; Secure$/);
+  });
+
+  test("carries the __Host- prefix over HTTPS and reads only that name there", async () => {
+    const { service, post } = store();
+    const created = await post(undefined, "https://demo.example.mx");
+    const cookie = created.headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/^__Host-pagaqr_buyer=[A-Za-z0-9_-]{22}; Path=\/;/);
+    expect(cookie).not.toMatch(/Domain/);
+    const session = /=([^;]+)/.exec(cookie)?.[1] ?? "";
+    const id = await idOf(created);
+    const { createOrderAccess } = await import("../../src/pagaqr/access");
+    const access = createOrderAccess((orderId) => service.ownerOf(orderId));
+    const request = (header: string) =>
+      new Request("https://demo.example.mx/x", { headers: { cookie: header } });
+    expect(await access(request("__Host-pagaqr_buyer=" + session), id as never)).not.toBe(false);
+    // A cookie without the prefix could have been planted from a parent domain.
+    expect(await access(request("pagaqr_buyer=" + session), id as never)).toBe(false);
   });
 
   test("keeps the session the buyer already has", async () => {

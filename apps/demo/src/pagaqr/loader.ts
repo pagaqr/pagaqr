@@ -1,4 +1,5 @@
 import "server-only";
+import { PagaqrStartupError } from "pagaqr/app";
 import { parsePaymentConfig, type PaymentConfig } from "./config";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -24,9 +25,8 @@ const writeLine = (line: string) => {
 
 function codesOf(cause: unknown): readonly string[] {
   if (cause instanceof PaymentsUnavailable) return cause.codes;
-  const codes = (cause as { codes?: unknown } | null)?.codes;
-  // A startup error of the SDK names its violations; anything else is reported by kind only.
-  return Array.isArray(codes) && codes.every((code) => typeof code === "string") ? codes : ["startup_failed"];
+  // Only the SDK's typed startup error names its violations; anything else may carry data and is reported by kind.
+  return cause instanceof PagaqrStartupError ? cause.codes : ["startup_failed"];
 }
 
 export function createPaymentsLoader<T>(deps: {

@@ -1,3 +1,4 @@
+import { PagaqrStartupError } from "pagaqr/app";
 import { describe, expect, test, vi } from "vitest";
 import { parsePaymentConfig, PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "../../src/pagaqr/config";
 import { createPaymentsLoader, unavailableResponse } from "../../src/pagaqr/loader";
@@ -15,7 +16,7 @@ const VALID = {
   PAGAQR_PHONE_KEY_SECRET: "trap-phone-key-secret-0123456789ab",
   PAGAQR_STORE_ORIGIN: "http://localhost:3000",
   PAGAQR_MERCHANT_NAME: "Café Origen S.A. de C.V.",
-  PAGAQR_CRON_SECRET: "trap-cron-secret-0123456789abcdef",
+  CRON_SECRET: "trap-cron-secret-0123456789abcdef",
 } as const;
 
 const problemsOf = (env: Record<string, string | undefined>) => {
@@ -83,7 +84,7 @@ describe("the payment configuration", () => {
     ["PAGAQR_STORE_ORIGIN", "http://localhost:3000/"],
     ["PAGAQR_STORE_ORIGIN", "http://localhost:3000/tienda"],
     ["PAGAQR_MERCHANT_NAME", "   "],
-    ["PAGAQR_CRON_SECRET", "c".repeat(31)],
+    ["CRON_SECRET", "c".repeat(31)],
   ])("names %s when it holds %j, without its value", (name, value) => {
     const problems = problemsOf({ ...VALID, [name]: value });
     expect(problems).toEqual([`${name}: invalid`]);
@@ -94,7 +95,7 @@ describe("the payment configuration", () => {
     const result = parsePaymentConfig({
       ...VALID,
       PAGAQR_PHONE_KEY_SECRET: "a".repeat(32),
-      PAGAQR_CRON_SECRET: "c".repeat(32),
+      CRON_SECRET: "c".repeat(32),
       PEY_WEBHOOK_SECRETS: `${VALID.PEY_WEBHOOK_SECRETS}, whsec_c2Vjb25kc2Vjb25kc2Vjb25kc2Vjb25k`,
     });
     expect(result.ok && result.config.webhookSecrets).toHaveLength(2);
@@ -136,9 +137,7 @@ describe("the payments startup", () => {
 
   test("keeps the startup codes and never the configuration values", async () => {
     const lines: string[] = [];
-    const failure = Object.assign(new Error(`bad ${VALID.PEY_API_KEY}`), {
-      codes: ["gateway_credential_mismatch"],
-    });
+    const failure = new PagaqrStartupError([{ code: "gateway_credential_mismatch" }] as never);
     const loader = createPaymentsLoader({
       env: () => VALID,
       start: () => Promise.reject(failure),
@@ -153,4 +152,17 @@ describe("the payments startup", () => {
     expect(logged).toContain("gateway_credential_mismatch");
     for (const value of Object.values(VALID)) if (value.length > 12) expect(logged).not.toContain(value);
   });
+});
+
+test("reports any other startup failure by kind only, whatever codes it claims", async () => {
+  const lines: string[] = [];
+  const foreign = Object.assign(new Error("database said no"), { codes: ["canary-secret-value"] });
+  const loader = createPaymentsLoader({
+    env: () => VALID,
+    start: () => Promise.reject(foreign),
+    log: (l) => lines.push(l),
+  });
+  await expect(loader.get()).rejects.toThrow();
+  expect(lines.join("\n")).toContain("startup_failed");
+  expect(lines.join("\n")).not.toContain("canary-secret-value");
 });
