@@ -17,5 +17,7 @@
   "mcp": 1,
   "demo-unit": 4,
   "demo-tipos": 1,
-  "demo-integracion": 2
+  "demo-integracion": 2,
+  "checkout-unit": 4,
+  "checkout-tipos": 1
 }

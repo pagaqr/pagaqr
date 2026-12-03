@@ -25,6 +25,8 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "demo-unit": "unit",
   "demo-tipos": "types",
   "demo-integracion": "integration",
+  "checkout-unit": "unit",
+  "checkout-tipos": "types",
 };
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -37,6 +39,7 @@ export const WORKSPACE_ALIASES = [
   { find: /^pagaqr$/, replacement: `${ROOT}packages/pagaqr/src/index.ts` },
   { find: /^pagaqr\/(pey|fetch)$/, replacement: `${ROOT}packages/pagaqr/src/adapters/$1/index.ts` },
   { find: /^pagaqr\/app$/, replacement: `${ROOT}packages/pagaqr/src/entry/app.ts` },
+  { find: /^@pagaqr\/checkout-react$/, replacement: `${ROOT}packages/checkout-react/src/index.ts` },
   { find: /^@pagaqr\/postgres$/, replacement: `${ROOT}packages/postgres/src/index.ts` },
   { find: /^@pagaqr\/check$/, replacement: `${ROOT}packages/check/src/index.ts` },
   {
@@ -239,6 +242,27 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       include: ["apps/demo/test/integration/**/*.test.ts"],
       testTimeout: 120_000,
       fileParallelism: false,
+    },
+  });
+  projects.push({
+    test: {
+      name: "checkout-unit",
+      maxWorkers: workers("unit"),
+      environment: "jsdom",
+      include: ["packages/checkout-react/test/unit/**/*.test.{ts,tsx}"],
+    },
+  });
+  projects.push({
+    test: {
+      name: "checkout-tipos",
+      maxWorkers: workers("types"),
+      include: ["packages/checkout-react/test/types/**/*.test-d.ts"],
+      typecheck: {
+        enabled: true,
+        only: true,
+        include: ["packages/checkout-react/test/types/**/*.test-d.ts"],
+        tsconfig: "packages/checkout-react/tsconfig.json",
+      },
     },
   });
   return projects.map((project, index) => ({
