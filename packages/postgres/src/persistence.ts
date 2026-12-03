@@ -298,20 +298,14 @@ export function createPostgresPersistence(
         return Promise.reject(new Error("A store limit needs a positive whole max and window"));
       return inTransaction(pool, async (client): Promise<ReserveChargeResult> => {
         await lockOrder(client, snapshot.orderId);
-        if (options.readOrderSnapshot) {
-          const current = await options.readOrderSnapshot(client, snapshot.orderId);
-          if (current?.cancelled) return { reserved: false, reason: "order_cancelled" };
-          if (
-            !current ||
-            current.orderId !== snapshot.orderId ||
-            current.version !== snapshot.version ||
-            current.total !== snapshot.total
-          )
-            return { reserved: false, reason: "order_changed" };
-        }
+        const current = options.readOrderSnapshot
+          ? await options.readOrderSnapshot(client, snapshot.orderId)
+          : snapshot;
+        if (!current || current.orderId !== snapshot.orderId)
+          return { reserved: false, reason: "order_changed" };
         // A cancelled order, or a newer version of it, cancels the active attempt. These writes
         // commit even when the reservation is refused below.
-        if (snapshot.cancelled) {
+        if (current.cancelled) {
           await client.query(
             `UPDATE pagaqr_attempts SET state = 'cancelled', cancelled = true
              WHERE order_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled`,
@@ -319,6 +313,9 @@ export function createPostgresPersistence(
           );
           return { reserved: false, reason: "order_cancelled" };
         }
+        if (current.version !== snapshot.version || current.total !== snapshot.total)
+          return { reserved: false, reason: "order_changed" };
+        if (snapshot.cancelled) return { reserved: false, reason: "order_cancelled" };
         const paid = await client.query("SELECT 1 FROM pagaqr_confirmations WHERE order_id = $1", [
           snapshot.orderId,
         ]);
@@ -449,15 +446,23 @@ export function createPostgresPersistence(
       readonly graceMs: number;
       readonly pendingBefore?: Date;
     }): Promise<readonly ChargeAttempt[]> {
+      // Keep one more grace window to retire a pending orphan after the grace elapses.
+      const pendingExpiryFloor = new Date(input.now.getTime() - 2 * input.graceMs);
       const result = await pool.query<AttemptRow>(
         `SELECT a.* FROM pagaqr_attempts a
-         WHERE NOT a.cancelled
-           AND (a.state IN ('charge_issued', 'charge_uncertain')
-             OR (a.state = 'expired' AND a.expires_at <= $2 AND a.expires_at > $1)
-             OR (a.state = 'pending' AND a.created_at <= $3))
+         WHERE (NOT a.cancelled
+                  AND (a.state IN ('charge_issued', 'charge_uncertain')
+                    OR (a.state = 'expired' AND a.expires_at <= $2 AND a.expires_at > $1)
+                    OR (a.state = 'pending' AND a.created_at <= $3 AND a.expires_at > $4))
+                OR (a.cancelled AND a.expires_at > $1))
            AND NOT EXISTS (SELECT 1 FROM pagaqr_incidents i WHERE i.attempt_id = a.attempt_id)
          ORDER BY a.created_at`,
-        [new Date(input.now.getTime() - input.graceMs), input.now, input.pendingBefore ?? null],
+        [
+          new Date(input.now.getTime() - input.graceMs),
+          input.now,
+          input.pendingBefore ?? null,
+          pendingExpiryFloor,
+        ],
       );
       return result.rows.map(toAttempt);
     },

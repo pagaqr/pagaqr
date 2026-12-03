@@ -1,10 +1,13 @@
-import { createPostgresPersistence, migrate } from "@pagaqr/postgres";
+import { setTimeout as delay } from "node:timers/promises";
+import { createPostgresPersistence, editUnpaidOrder, migrate } from "@pagaqr/postgres";
 import { createSafeLogger } from "pagaqr";
 import type { GatewayTransaction, PaymentGatewayPort, PersistencePort } from "pagaqr";
 import { PEY_PROFILE } from "pagaqr/pey";
 import { afterEach, expect, test, vi } from "vitest";
 import { createPagaqrPort } from "../../../../packages/pagaqr/src/app/create-pagaqr.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import type { Payments } from "../../src/pagaqr/compose";
+import { createCronHandler } from "../../src/pagaqr/cron";
 import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session";
 import { catalog } from "../../src/store/catalog";
 import { createOrderRoutes } from "../../src/store/order-routes";
@@ -19,6 +22,7 @@ const TX = "synthetic-transaction";
 const STORE = { bankAccountId: "synthetic-account", apiKeyId: "synthetic-key" };
 const item = (quantity: number) => ({ productId: "taza-barro", quantity });
 const startedAt = Date.parse("2026-12-02T12:00:00Z");
+const ORDER_LOCK_CLASS = 4_718_202;
 let db: IsolatedDatabase | undefined;
 
 afterEach(async () => {
@@ -37,6 +41,30 @@ function barrier() {
       await resumed.promise;
     },
   };
+}
+
+async function waitForAdvisoryLock(
+  pool: IsolatedDatabase["pool"],
+  lockClass: number,
+  orderId: string,
+  timeoutMs = 2_000,
+): Promise<boolean> {
+  const deadline = performance.now() + timeoutMs;
+  do {
+    const { rows } = await pool.query<{ waiting: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM pg_locks
+         WHERE locktype = 'advisory' AND NOT granted AND objsubid = 2
+           AND classid = $1::oid
+           AND objid = hashtext($2)::oid
+           AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+       ) AS waiting`,
+      [lockClass, orderId],
+    );
+    if (rows[0]?.waiting) return true;
+    await delay(10);
+  } while (performance.now() < deadline);
+  return false;
 }
 
 async function fixture() {
@@ -119,8 +147,8 @@ async function fixture() {
       phoneKeySecret: "synthetic-serialization-phone-key-01",
     });
   const sdk = sdkFor();
-  const charge = (port = sdk) =>
-    port.startCharge({ orderId, expectedVersion: 1, channel: "push", phone: "5511000000" });
+  const charge = (port = sdk, expectedVersion = 1) =>
+    port.startCharge({ orderId, expectedVersion, channel: "push", phone: "5511000000" });
   const notice = () => sdk.handlePaymentNotice({ rawBody: new Uint8Array(), headers: {} });
   const patch = (body: unknown) =>
     createOrderRoutes(service).PATCH(
@@ -139,7 +167,15 @@ async function fixture() {
     );
     return { confirmed, deliveries: rows[0]?.deliveries };
   };
+  const secret = "synthetic-cron-secret";
+  const runCron = (port = sdk) =>
+    createCronHandler({
+      loader: { get: () => Promise.resolve({ sdk: port } as Payments) },
+      secret: () => secret,
+      fulfill: (id) => repo.markFulfilled(id),
+    })(new Request(ORIGIN + "/api/pagaqr/cron", { headers: { authorization: `Bearer ${secret}` } }));
   return {
+    pool: database.pool,
     charge,
     emit,
     query,
@@ -152,22 +188,13 @@ async function fixture() {
     orderId,
     patch,
     outcome,
+    snapshot: () => orders.getOrderSnapshot(orderId),
+    runCron,
     read: () => repo.get(orderId),
     advance: (milliseconds: number) => (now = startedAt + milliseconds),
     beforeSnapshot: (callback: () => Promise<void>) => (beforeSnapshot = callback),
-    async editIsWaiting() {
-      for (let checked = 0; checked < 200; checked++) {
-        const { rows } = await database.pool.query<{ waiting: boolean }>(
-          `SELECT EXISTS (
-             SELECT 1 FROM pg_locks
-             WHERE locktype = 'advisory' AND NOT granted
-               AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
-           ) AS waiting`,
-        );
-        if (rows[0]?.waiting) return true;
-      }
-      return false;
-    },
+    editIsWaiting: (timeoutMs?: number) =>
+      waitForAdvisoryLock(database.pool, ORDER_LOCK_CLASS, orderId, timeoutMs),
     async bindExistingChargeToAnotherOrder() {
       const another = await service.create([item(1)], buyerSessionHash(session));
       if (!another.ok) throw new Error("Expected another demo order");
@@ -207,6 +234,55 @@ test("does not reserve or emit when the order change wins before reservation", a
   expect(await charging).toEqual({ kind: "rejected", reason: "order_changed" });
   expect(f.emit).not.toHaveBeenCalled();
   expect(await f.persistence.findAttempt({ orderId: f.orderId })).toBeUndefined();
+});
+
+test("reads the reservation snapshot only after acquiring the order lock", async () => {
+  const f = await fixture();
+  const held = barrier();
+  const reading = vi.fn(() => Promise.resolve());
+  f.beforeSnapshot(reading);
+  const editing = editUnpaidOrder(f.pool, f.orderId, async (client) => {
+    await held.wait();
+    const result = await client.query("UPDATE store_orders SET version = 2 WHERE order_id = $1", [f.orderId]);
+    return result.rowCount === 1;
+  });
+  await held.entered;
+  const charging = f.charge();
+  try {
+    expect(await f.editIsWaiting()).toBe(true);
+    expect(reading).not.toHaveBeenCalled();
+  } finally {
+    held.release();
+    await Promise.allSettled([editing, charging]);
+  }
+  expect(await editing).toBe(true);
+  expect(await charging).toEqual({ kind: "rejected", reason: "order_changed" });
+  expect(reading).toHaveBeenCalledTimes(1);
+  expect(f.emit).not.toHaveBeenCalled();
+  expect(await f.persistence.findAttempt({ orderId: f.orderId })).toBeUndefined();
+});
+
+test.each(["advisory lock class", "order"] as const)("ignores a waiter on another %s", async (kind) => {
+  const f = await fixture();
+  const lockClass = kind === "advisory lock class" ? ORDER_LOCK_CLASS + 100 : ORDER_LOCK_CLASS;
+  const lockedOrder = kind === "order" ? f.orderId + "-different" : f.orderId;
+  const lock = "SELECT pg_advisory_xact_lock($1, hashtext($2))";
+  const client = await f.pool.connect();
+  let waiter: Promise<unknown> | undefined;
+  try {
+    await client.query("BEGIN");
+    await client.query(lock, [lockClass, lockedOrder]);
+    waiter = f.pool.query(lock, [lockClass, lockedOrder]);
+    expect(await waitForAdvisoryLock(f.pool, lockClass, lockedOrder)).toBe(true);
+    expect(await f.editIsWaiting(60)).toBe(false);
+  } finally {
+    try {
+      await client.query("ROLLBACK");
+    } finally {
+      client.release();
+      await waiter;
+    }
+  }
 });
 
 test("notice does not settle a replaced order from an earlier snapshot", async () => {
@@ -305,6 +381,85 @@ async function interruptCharge(f: Awaited<ReturnType<typeof fixture>>) {
   });
 }
 
+test("keeps one incident for a recovered payment after its reservation was replaced", async () => {
+  const f = await fixture();
+  await interruptCharge(f);
+  const oldPayment = f.transaction();
+  const oldAttempt = await f.persistence.findAttempt({ orderId: f.orderId });
+  if (!oldAttempt) throw new Error("Expected the interrupted reservation");
+  expect((await f.patch({ items: [item(2)] })).status).toBe(200);
+  f.emit.mockResolvedValueOnce({ kind: "created", chargeId: "replacement-charge" });
+  expect(await f.charge(f.sdk, 2)).toMatchObject({ kind: "push_sent" });
+  expect(await f.persistence.findAttempt({ attemptId: oldAttempt.attemptId })).toMatchObject({
+    state: "cancelled",
+    cancelled: true,
+    chargeId: null,
+  });
+  f.advance(60_000);
+  f.listing.mockResolvedValueOnce({ items: [], nextCursor: null });
+  expect(await (await f.runCron()).json()).toEqual({ confirmed: 0, incidents: 0, fulfilled: 0 });
+  expect(await f.persistence.findAttempt({ attemptId: oldAttempt.attemptId })).toMatchObject({
+    state: "cancelled",
+    chargeId: null,
+  });
+  f.listing.mockResolvedValue({ items: [oldPayment], nextCursor: null });
+  const first = await f.runCron();
+  expect(first.status).toBe(200);
+  expect(await first.json()).toEqual({ confirmed: 0, incidents: 1, fulfilled: 0 });
+  expect(await f.outcome()).toEqual({ confirmed: null, deliveries: 0 });
+  expect(await (await f.runCron()).json()).toEqual({ confirmed: 0, incidents: 0, fulfilled: 0 });
+  expect(await f.persistence.listIncidents({ limit: 10 })).toMatchObject([
+    { attemptId: oldAttempt.attemptId, reason: "stale_order_version", transactionId: TX },
+  ]);
+});
+
+test("retires an orphan only after the grace with a complete listing", async () => {
+  const f = await fixture();
+  await interruptCharge(f);
+  f.listing.mockResolvedValue({ items: [], nextCursor: null });
+  f.advance(40 * 60_000 - 1);
+  await f.sdk.reconcile({});
+  expect(await f.persistence.findAttempt({ orderId: f.orderId })).toMatchObject({ state: "pending" });
+  f.advance(40 * 60_000);
+  f.listing.mockResolvedValue({ items: [], nextCursor: "repeated-cursor" });
+  await f.sdk.reconcile({});
+  expect(await f.persistence.findAttempt({ orderId: f.orderId })).toMatchObject({ state: "pending" });
+  f.listing.mockResolvedValue({ items: [], nextCursor: null });
+  await f.sdk.reconcile({});
+  expect(await f.persistence.findAttempt({ orderId: f.orderId })).toMatchObject({ state: "expired" });
+  expect(await f.outcome()).toEqual({ confirmed: null, deliveries: 0 });
+});
+
+test.each(["pending", "charge_issued", "charge_uncertain"] as const)(
+  "cancels a %s attempt when a reservation reads a cancelled order",
+  async (state) => {
+    const f = await fixture();
+    const snapshot = await f.snapshot();
+    if (!snapshot) throw new Error("Expected the original order");
+    const input = {
+      snapshot,
+      channel: "qr" as const,
+      now: new Date(startedAt),
+      expiresAt: new Date(startedAt + 600_000),
+    };
+    const reserved = await f.persistence.reserveCharge(input);
+    if (!reserved.reserved) throw new Error("Expected the active reservation");
+    const { attemptId } = reserved.attempt;
+    if (state === "charge_issued") await f.persistence.recordChargeIssued({ attemptId, chargeId: CHARGE });
+    if (state === "charge_uncertain") await f.persistence.recordChargeUncertain({ attemptId });
+    expect(await f.persistence.findAttempt({ attemptId })).toMatchObject({ state, cancelled: false });
+    expect((await f.patch({ cancel: true })).status).toBe(200);
+    expect(await f.persistence.reserveCharge({ ...input, now: new Date(startedAt + 1) })).toEqual({
+      reserved: false,
+      reason: "order_cancelled",
+    });
+    expect(await f.persistence.findAttempt({ attemptId })).toMatchObject({
+      state: "cancelled",
+      cancelled: true,
+    });
+  },
+);
+
 test("recovers a paid reservation after the charge process was interrupted", async () => {
   const f = await fixture();
   await interruptCharge(f);
@@ -324,6 +479,66 @@ test("recovers a paid reservation after the charge process was interrupted", asy
   expect(await f.outcome()).toEqual({ confirmed: TX, deliveries: 1 });
   expect(f.emit).toHaveBeenCalledTimes(1);
 });
+
+test.each(["paid", "fulfillment_queued"] as const)(
+  "keeps the recovered fulfillment when the original process records the charge from %s",
+  async (state) => {
+    const f = await fixture();
+    const issued = barrier();
+    const taking = barrier();
+    const charging = f.charge(
+      f.sdkFor({
+        ...f.persistence,
+        async recordChargeIssued(input) {
+          await issued.wait();
+          return f.persistence.recordChargeIssued(input);
+        },
+      }),
+    );
+    let run: Promise<Response> | undefined;
+    try {
+      expect(await Promise.race([issued.entered, charging])).toBeUndefined();
+      expect(await f.persistence.findAttempt({ orderId: f.orderId })).toMatchObject({
+        state: "pending",
+        chargeId: null,
+      });
+      f.advance(60_000);
+      if (state === "paid") {
+        run = f.runCron({
+          ...f.sdk,
+          async takeOrdersToFulfill(limit) {
+            await taking.wait();
+            return f.sdk.takeOrdersToFulfill(limit);
+          },
+        });
+        expect(await Promise.race([taking.entered, run])).toBeUndefined();
+      } else {
+        run = f.runCron();
+        expect((await run).status).toBe(200);
+      }
+      expect(await f.persistence.findAttempt({ orderId: f.orderId })).toMatchObject({
+        state,
+        chargeId: CHARGE,
+      });
+      issued.release();
+      expect(await charging).toMatchObject({ kind: "push_sent" });
+      expect(await f.persistence.findAttempt({ orderId: f.orderId })).toMatchObject({
+        state,
+        chargeId: CHARGE,
+      });
+    } finally {
+      issued.release();
+      taking.release();
+      await Promise.allSettled([charging, run]);
+    }
+    const recovered = await run;
+    expect(recovered?.status).toBe(200);
+    expect(await recovered?.json()).toEqual({ confirmed: 1, incidents: 0, fulfilled: 1 });
+    expect(await f.outcome()).toEqual({ confirmed: TX, deliveries: 1 });
+    expect(await (await f.runCron()).json()).toEqual({ confirmed: 0, incidents: 0, fulfilled: 0 });
+    expect(await f.persistence.listIncidents({ limit: 10 })).toEqual([]);
+  },
+);
 
 test("keeps an orphan reservation pending without a matching reference", async () => {
   const f = await fixture();
