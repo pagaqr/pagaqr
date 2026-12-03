@@ -144,7 +144,17 @@ El proyecto llegará a `1.0.0` cuando:
   - **Habla solo con las rutas HTTP de la tienda** y no depende de `pagaqr` en ejecución; una prueba de tipos vigila que sus estados coincidan con los del SDK.
   - **La demo lo monta en la página del pedido,** con la versión, el total y la razón social (`PAGAQR_MERCHANT_NAME`) de una sola lectura en el servidor. Sin esa variable, la página dice que el pago no está disponible.
   - **`/vista-de-pago`,** solo en desarrollo, recorre cada estado y error del checkout contra un doble de las rutas; en producción responde `404`.
-- **`deploy-verify`: la promoción a producción queda atada al SHA verificado** ([runbook de despliegue](docs/runbooks/desplegar-la-demo.md#promoción-atada-al-sha-verificado)). Con las *Deployment Checks* de Vercel, un despliegue solo se promueve si su SHA tiene el gate del CI en verde y si responde como la tienda segura: CSP con *nonce*, rutas cerradas, el SDK arrancado en producción y un preview sin las variables de pey. También comprueba la sonda.
+- **`deploy-verify`: la promoción a producción queda atada al SHA verificado** ([runbook de despliegue](docs/runbooks/desplegar-la-demo.md#promoción-atada-al-sha-verificado)). Con las *Deployment Checks* de Vercel, un despliegue solo se promueve si cumple tres cosas:
+  - **la última corrida de `ci.yml` de su SHA** tiene el gate `pagaqr-ci-required` en verde;
+  - **la API de Vercel confirma** el proyecto, el commit y el ambiente del despliegue (`VERCEL_TOKEN`);
+  - **responde como la tienda segura:** CSP con *nonce*, HSTS de un año, rutas cerradas, el SDK arrancado en producción y un preview sin las variables de pey. De la sonda comprueba su `404` fuera del dominio estable.
+  - El verificador corre desde la rama por defecto, y el estado del commit solo queda en verde si la verificación terminó con éxito.
+- **Pruebas de punta a punta en Chromium sobre la build de producción** (`pnpm -C apps/demo e2e`), con su job `pagaqr-ci-browser` dentro del gate. Cubren:
+  - el pago por QR y por celular hasta «Pagado»;
+  - la CSP aplicada en el navegador;
+  - ningún valor de configuración en lo que ve el navegador ni en los registros, en éxito y en error;
+  - otro origen y otra sesión;
+  - un cobro nuevo tras el vencimiento.
 - **El CI se puede correr para un SHA ya empujado** (`workflow_dispatch`), para desplegar a producción un commit que llevaba `[skip ci]`.
 
 ### 🔄 Changed
