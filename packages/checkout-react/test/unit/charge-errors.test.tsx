@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PagaqrCheckout } from "../../src/index.js";
 import { createContractDouble, type Reply } from "../fixtures/contract-double.js";
 import type { ExampleName } from "../fixtures/contract-examples.js";
@@ -78,6 +78,66 @@ describe("charge errors", () => {
       expect(posts(double)).toHaveLength(1);
     },
   );
+
+  describe("a charge whose answer was lost", () => {
+    const pendingReads = Array<ExampleName>(20).fill("status-pending");
+
+    it("waits before offering a new charge after a lost answer", async () => {
+      const { double } = await payingWith("network-down", ...pendingReads);
+      await settle(14_900);
+      expect(heading("Estamos confirmando con tu banco")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+      await settle(100);
+      expect(payByQr()).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Recibir el cobro en mi celular" })).toBeTruthy();
+      expect(screen.getByRole("status").textContent).toBe(
+        "No se creó ningún cobro. Puedes intentarlo de nuevo",
+      );
+      await settle(30_000);
+      expect(posts(double)).toHaveLength(1);
+    });
+
+    it("counts the wait from the charge request, not from its lost answer", async () => {
+      const { double, user } = renderCheckout(["status-pending"]);
+      await settle();
+      const held = double.hold();
+      double.respondWith(...pendingReads);
+      await user.click(payByQr());
+      await settle(2_000);
+      held.resolve("network-down");
+      await settle(12_900);
+      expect(screen.queryByRole("button", { name: "Pagar con QR" })).toBeNull();
+      await settle(100);
+      expect(payByQr()).toBeTruthy();
+      expect(posts(double)).toHaveLength(1);
+    });
+
+    it("follows an attempt that shows up while it waits", async () => {
+      const { double } = await payingWith(
+        "network-down",
+        "status-pending",
+        "status-pending",
+        ...Array<ExampleName>(10).fill("status-charge-issued-qr"),
+      );
+      await settle(3_000);
+      await settle(3_000);
+      expect(screen.getByRole("img", { name: "Código QR para pagar con CoDi" })).toBeTruthy();
+      await settle(30_000);
+      expect(posts(double)).toHaveLength(1);
+    });
+
+    it("shows the payment when the first read says paid", async () => {
+      const onPaid = vi.fn();
+      const { double, user } = renderCheckout(["status-pending"], { onPaid });
+      await settle();
+      double.respondWith("network-down", "status-paid");
+      await user.click(payByQr());
+      await settle(30_000);
+      expect(heading("Pagado")).toBeTruthy();
+      expect(onPaid).toHaveBeenCalledTimes(1);
+      expect(posts(double)).toHaveLength(1);
+    });
+  });
 
   it("follows the live charge instead of creating another", async () => {
     const double = createContractDouble();

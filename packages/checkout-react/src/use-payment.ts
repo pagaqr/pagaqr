@@ -82,8 +82,9 @@ export function usePayment(options: PaymentOptions): readonly [State, PaymentAct
       void fetch(request.url, request.init)
         .then(readStatus)
         .catch(() => ({ type: "statusFailed", failure: "transient" }) as const)
-        .then((event) => {
+        .then((answer) => {
           clearTimeout(deadline);
+          const event = answer.type === "status" ? { ...answer, at: Date.now() } : answer;
           if (disposed || mine !== sequence) return;
           inFlight = undefined;
           const failed = event.type === "statusFailed";
@@ -122,6 +123,13 @@ export function usePayment(options: PaymentOptions): readonly [State, PaymentAct
   }, [state.checkNow]);
 
   useEffect(() => {
+    const until = state.holdUntil;
+    if (until === undefined) return undefined;
+    const timer = setTimeout(() => readNow.current(), Math.max(0, until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [state.holdUntil]);
+
+  useEffect(() => {
     if (state.view.kind !== "paid" || paidReported.current) return;
     paidReported.current = true;
     onPaidRef.current?.();
@@ -131,7 +139,7 @@ export function usePayment(options: PaymentOptions): readonly [State, PaymentAct
     (choice: ChargeChoice) => {
       if (submitting.current) return;
       submitting.current = true;
-      dispatch({ type: "chargeStarted", channel: choice.channel });
+      dispatch({ type: "chargeStarted", channel: choice.channel, at: Date.now() });
       const request = chargeRequest(basePath, { orderId, orderVersion, ...choice });
       void fetch(request.url, request.init)
         .then(readCharge)
