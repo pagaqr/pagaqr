@@ -1090,3 +1090,18 @@ test("keeps the current QR when an old writer is already inside its SQL", async 
     gate.release();
   }
 });
+
+test("reports a charge past its expiry as expired, and lets the buyer charge again", async () => {
+  const routes = await setup();
+  expect((await routes.charge(chargeRequest())).status).toBe(201);
+  // The expiry passes with nothing paid: no reconciliation has run yet.
+  nowMs += 600_000;
+  expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "expired" });
+  expect((await routes.qr(query("qr"), ORDER)).status).toBe(404);
+  // Expired is chargeable: a new charge is issued for the same version.
+  expect((await routes.charge(chargeRequest())).status).toBe(201);
+  expect(await (await routes.status(query(), ORDER)).json()).toEqual({
+    state: "charge_issued",
+    channel: "qr",
+  });
+});

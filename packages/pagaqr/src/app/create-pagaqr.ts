@@ -206,9 +206,11 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
       ) {
         return { state: "pending" };
       }
-      return LIVE_STATES.has(attempt.state)
-        ? { state: attempt.state, channel: attempt.channel }
-        : { state: attempt.state };
+      if (!LIVE_STATES.has(attempt.state)) return { state: attempt.state };
+      // Past its expiry an attempt no longer holds the order, even before a reconciliation marks it: the buyer is told
+      // it expired, and a new charge may be issued. A late payment of it still becomes an incident.
+      if (attempt.expiresAt.getTime() <= deps.clock.now().getTime()) return { state: "expired" };
+      return { state: attempt.state, channel: attempt.channel };
     },
   };
 }

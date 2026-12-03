@@ -123,10 +123,10 @@ un identificador de la sesión verificada por el servidor.
 
 | Ruta de ejemplo | Manejador | Solicitud |
 | --- | --- | --- |
-| `POST /checkout/charge` | `charge(request)` | `Origin` exacto de la tienda, `orderId`, `orderVersion` y `channel`. `orderVersion` es la versión del pedido que vio el comprador: si cambió, responde `409 order_changed` antes de llamar a la pasarela. Para `push` incluye `phone` de 10 dígitos. Para `qr` se omite. El SDK obtiene el monto del pedido en el servidor |
-| `GET /checkout/:orderId/status` | `status(request, orderId)` | `{ state }`. Un pedido sin intento para su versión vigente es `pending`, o `cancelled` si la tienda lo canceló. Un intento vivo agrega su `channel` |
-| `GET /checkout/:orderId/qr` | `qr(request, orderId)` | Devuelve la imagen PNG del intento vigente |
-| `POST /webhooks/pey` | `notice(request)` | Entrega a la verificación el cuerpo crudo y las cabeceras de firma. Monta esta ruta antes de cualquier lector de JSON |
+| `POST /api/pagaqr/charge` | `charge(request)` | `Origin` exacto de la tienda, `orderId`, `orderVersion` y `channel`. `orderVersion` es la versión del pedido que vio el comprador: si cambió, responde `409 order_changed` antes de llamar a la pasarela. Para `push` incluye `phone` de 10 dígitos. Para `qr` se omite. El SDK obtiene el monto del pedido en el servidor |
+| `GET /api/pagaqr/orders/:orderId/status` | `status(request, orderId)` | `{ state }`. Un pedido sin intento para su versión vigente es `pending`, o `cancelled` si la tienda lo canceló. Un intento vivo agrega su `channel`. Un intento vencido es `expired`, aunque la conciliación aún no lo haya marcado, y admite un cobro nuevo |
+| `GET /api/pagaqr/orders/:orderId/qr` | `qr(request, orderId)` | Devuelve la imagen PNG del intento vigente |
+| `POST /api/pagaqr/webhooks/pey` | `notice(request)` | Entrega a la verificación el cuerpo crudo y las cabeceras de firma. Monta esta ruta antes de cualquier lector de JSON |
 
 Las rutas responden con `Cache-Control: private, no-store`. Un pedido ajeno y
 uno inexistente devuelven el mismo `404` en las rutas del comprador. La imagen
