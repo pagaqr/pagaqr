@@ -1,6 +1,7 @@
 import "server-only";
 import type { Payments } from "./compose";
 import { unavailableResponse, type PaymentsLoader } from "./loader";
+import { serveOrderTimeline } from "./timeline";
 
 type OrderContext = { readonly params: Promise<{ readonly orderId: string }> };
 
@@ -31,6 +32,10 @@ export function createPaymentHandlers(loader: PaymentsLoader<Payments>) {
     qr: async (request: Request, context: OrderContext) => {
       const { orderId } = await context.params;
       return withPayments((p) => p.qr(request, orderId));
+    },
+    timeline: async (request: Request, context: OrderContext) => {
+      const { orderId } = await context.params;
+      return withPayments((p) => serveOrderTimeline(request, orderId, p.sdk, p.authorizeOrderAccess));
     },
     notice: (request: Request) => withPayments((p) => p.notice(request)),
   };

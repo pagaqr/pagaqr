@@ -128,6 +128,17 @@ test("pays an order by QR and sees it paid without reloading", async ({ page, sh
     contentType: "application/json",
   });
   policy.assertClean();
+
+  const timelinePath = `/api/pagaqr/orders/${order.id}/timeline`;
+  const [timeline] = await Promise.all([
+    page.waitForResponse((reply) => matches(reply, timelinePath, "GET")),
+    page.getByRole("link", { name: "Ver cronología del pago" }).click(),
+  ]);
+  expect(timeline.status()).toBe(200);
+  expect(timeline.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+  expect(timeline.headers()["cache-control"]).toBe("private, no-store");
+  expect(timeline.headers()["x-content-type-options"]).toBe("nosniff");
+  await expect(page.getByText("Pago confirmado", { exact: false })).toBeVisible();
 });
 
 test("pays an order by phone push", async ({ page, shop }, info) => {

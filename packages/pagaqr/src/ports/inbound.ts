@@ -1,6 +1,6 @@
 import type { PaymentDecision } from "../core/decision.js";
 import type { PaymentState } from "../core/payment.js";
-import type { Channel, FulfillmentOrder, OrderId, PaymentIncident } from "./outbound.js";
+import type { Channel, FulfillmentOrder, OrderId, OrderTimelineEntry, PaymentIncident } from "./outbound.js";
 
 // Inbound ports: what a store asks of pagaqr. Framework adapters (Fetch,
 // Express) translate HTTP into these calls; the store never calls the core directly.
@@ -39,6 +39,9 @@ export interface OrderPaymentStatus {
 }
 
 export interface PagaqrInboundPort {
+  /** Reads the order's trace in insertion order. The store authorizes access before calling this. */
+  getOrderTimeline(orderId: OrderId): Promise<readonly OrderTimelineEntry[]>;
+
   /** Starts a charge for an order; the amount always comes from the server-side snapshot. */
   startCharge(input: {
     readonly orderId: OrderId;

@@ -80,7 +80,32 @@ export interface FulfillmentOrder {
   readonly amount: Centavos;
 }
 
+export type OrderTimelineKind =
+  | "attempt_reserved"
+  | "charge_issued"
+  | "charge_uncertain"
+  | "charge_failed"
+  | "attempt_cancelled"
+  | "attempt_expired"
+  | "payment_confirmed"
+  | "incident_recorded"
+  | "fulfillment_queued"
+  | "fulfillment_acknowledged"
+  | "incident_resolved";
+
+export interface OrderTimelineEntry {
+  readonly kind: OrderTimelineKind;
+  readonly occurredAt: Date;
+  readonly channel: Channel | null;
+  readonly amount: Centavos | null;
+  readonly orderVersion: number | null;
+  readonly reason: IncidentReason | "order_changed" | "order_cancelled" | null;
+}
+
 export interface PersistencePort {
+  /** Reads committed transitions in insertion order. An unknown order has no entries. */
+  getOrderTimeline(orderId: OrderId): Promise<readonly OrderTimelineEntry[]>;
+
   /**
    * Reserves the single active attempt of an order, counting the push send inside the same
    * transaction. An attempt past its expiry no longer blocks. A newer version of the order, or its

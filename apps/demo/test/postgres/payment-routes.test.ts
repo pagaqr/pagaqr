@@ -1,9 +1,11 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
+import type { OrderTimelineEntry } from "pagaqr";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createOrderAccess } from "../../src/pagaqr/access";
 import { startPayments, type Payments } from "../../src/pagaqr/compose";
+import { createCronHandler } from "../../src/pagaqr/cron";
 import { createPaymentHandlers } from "../../src/pagaqr/handlers";
 import { PaymentsUnavailable } from "../../src/pagaqr/loader";
 import { catalog } from "../../src/store/catalog";
@@ -17,10 +19,14 @@ const ORIGIN = "http://localhost:3000";
 let db: IsolatedDatabase;
 let pey: PeyMock;
 let payments: Payments | undefined;
+let peyNow: number;
+let storeNow: number;
 
 beforeEach(async () => {
   db = await isolatedDatabase();
-  pey = await startPeyMock();
+  peyNow = Date.now();
+  storeNow = peyNow;
+  pey = await startPeyMock({ clock: () => peyNow });
 });
 
 afterEach(async () => {
@@ -53,6 +59,7 @@ async function store() {
       orders: createOrderSnapshotPort(repository),
       authorizeOrderAccess: createOrderAccess((id) => service.ownerOf(id)),
       migrateStore,
+      clock: { now: () => new Date(storeNow) },
     },
   );
   const composed = payments;
@@ -95,7 +102,18 @@ async function store() {
       );
     return { order, cookie, charge, read, change };
   };
-  return { buyer, handlers };
+  const cron = createCronHandler({
+    loader: { get: () => Promise.resolve(composed) },
+    secret: () => composed.cronSecret,
+    fulfill: (orderId) => repository.markFulfilled(orderId),
+  });
+  const runCron = () =>
+    cron(
+      new Request(ORIGIN + "/api/pagaqr/cron", {
+        headers: { authorization: `Bearer ${composed.cronSecret}` },
+      }),
+    );
+  return { buyer, handlers, runCron };
 }
 
 // Acceptance: the mounted routes answer exactly what the checkout consumes.
@@ -153,6 +171,7 @@ test("hands the notice to the SDK with its exact bytes", async () => {
     "pagaqr_confirmations",
     "pagaqr_incidents",
     "pagaqr_fulfillments",
+    "pagaqr_order_timeline",
   ];
   const rows = async () =>
     Promise.all(
@@ -182,6 +201,169 @@ test("hands the notice to the SDK with its exact bytes", async () => {
   expect(await (await alice.read("status")).json()).toEqual({ state: "paid" });
   const confirmations = await db.pool.query("SELECT count(*)::int AS n FROM pagaqr_confirmations");
   expect(confirmations.rows[0]).toEqual({ n: 1 });
+});
+
+function timelineRequest(id: string, cookie: string) {
+  return new Request(`${ORIGIN}/api/pagaqr/orders/${id}/timeline`, { headers: { cookie } });
+}
+
+const orderContext = (orderId: string) => ({ params: Promise.resolve({ orderId }) });
+
+async function payLatest(handlers: ReturnType<typeof createPaymentHandlers>) {
+  const charge = pey.creations().at(-1);
+  if (!charge) throw new Error("expected a charge");
+  const { transactionId } = pey.pay(charge.id);
+  const { headers, body } = await pey.prepareWebhook(transactionId);
+  const notify = () =>
+    handlers.notice(
+      new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
+        method: "POST",
+        headers,
+        body,
+      }),
+    );
+  return { transactionId, notify };
+}
+
+const eventLines = (body: string) =>
+  body
+    .trim()
+    .split("\n")
+    .slice(2)
+    .map((line) => line.split(" · ").slice(1).join(" · "));
+
+test("shows one payment and delivery in the buyer timeline", async () => {
+  const { buyer, handlers, runCron } = await store();
+  const alice = await buyer();
+  expect(handlers.timeline).toBeTypeOf("function");
+  expect((await alice.charge({ channel: "qr" })).status).toBe(201);
+  const { transactionId, notify } = await payLatest(handlers);
+  expect((await notify()).status).toBe(200);
+  expect((await runCron()).status).toBe(200);
+  const view = () =>
+    handlers.timeline(timelineRequest(alice.order.id, alice.cookie), orderContext(alice.order.id));
+  const response = await view();
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  const body = await response.text();
+  expect(eventLines(body)).toEqual([
+    "Intento reservado · QR · $85.00 MXN · versión 1",
+    "Cobro emitido",
+    "Pago confirmado · $85.00 MXN",
+    "En cola de entrega",
+    "Entrega acusada",
+  ]);
+  expect(body).toContain(new Date(storeNow).toISOString());
+  expect(body).not.toContain(transactionId);
+  expect((await notify()).status).toBe(200);
+  expect(await (await runCron()).json()).toMatchObject({ fulfilled: 0 });
+  expect(await (await view()).text()).toBe(body);
+  expect((await db.pool.query("SELECT count(*)::int AS n FROM pagaqr_confirmations")).rows).toEqual([
+    { n: 1 },
+  ]);
+});
+
+test("hides the timeline from another buyer just like an unknown order", async () => {
+  const { buyer, handlers } = await store();
+  const alice = await buyer();
+  const bob = await buyer();
+  expect(handlers.timeline).toBeTypeOf("function");
+  expect((await alice.charge({ channel: "qr" })).status).toBe(201);
+  const other = await handlers.timeline(
+    timelineRequest(alice.order.id, bob.cookie),
+    orderContext(alice.order.id),
+  );
+  const absent = "AAAAAAAAAAAAAAAAAAAAAA";
+  const missing = await handlers.timeline(timelineRequest(absent, bob.cookie), orderContext(absent));
+  expect(other.status).toBe(404);
+  expect(missing.status).toBe(404);
+  expect(await other.text()).toBe(await missing.text());
+  expect(other.headers.get("Cache-Control")).toBe("private, no-store");
+});
+
+test("traces an order edit before another payment is requested", async () => {
+  const { buyer, handlers } = await store();
+  const alice = await buyer();
+  expect((await alice.charge({ channel: "qr" })).status).toBe(201);
+  const view = async () =>
+    eventLines(
+      await (
+        await handlers.timeline(timelineRequest(alice.order.id, alice.cookie), orderContext(alice.order.id))
+      ).text(),
+    );
+  expect((await alice.change({ items: [{ productId: "taza-barro", quantity: 1 }] })).status).toBe(200);
+  expect(await view()).toEqual(["Intento reservado · QR · $85.00 MXN · versión 1", "Cobro emitido"]);
+  expect((await alice.change({ items: [{ productId: "taza-barro", quantity: 2 }] })).status).toBe(200);
+  expect(await view()).toEqual([
+    "Intento reservado · QR · $85.00 MXN · versión 1",
+    "Cobro emitido",
+    "Intento cancelado · order_changed",
+  ]);
+
+  expect((await alice.charge({ channel: "qr", orderVersion: 2 })).status).toBe(201);
+  await db.pool.query(`
+    ALTER TABLE pagaqr_order_timeline ADD CONSTRAINT reject_cancellation CHECK (reason <> 'order_cancelled')
+  `);
+  await expect(alice.change({ cancel: true })).rejects.toMatchObject({ constraint: "reject_cancellation" });
+  expect(await (await alice.read("status")).json()).toEqual({ state: "charge_issued", channel: "qr" });
+  await db.pool.query("ALTER TABLE pagaqr_order_timeline DROP CONSTRAINT reject_cancellation");
+  expect((await alice.change({ cancel: true })).status).toBe(200);
+  expect((await view()).at(-1)).toBe("Intento cancelado · order_cancelled");
+});
+
+test("shows a late payment as an incident without confirming or delivering", async () => {
+  // Put pey a little ahead of the store at issuance. It accepts a payment at the end
+  // of its own window, after the store's expiry. Sign the notice close to wall time.
+  peyNow -= 599_000;
+  storeNow = peyNow - 2_000;
+  const { buyer, handlers, runCron } = await store();
+  const alice = await buyer();
+  expect((await alice.charge({ channel: "qr" })).status).toBe(201);
+  peyNow += 599_000;
+  storeNow = peyNow;
+  const { notify } = await payLatest(handlers);
+  expect((await notify()).status).toBe(200);
+  expect((await notify()).status).toBe(200);
+  expect(await (await runCron()).json()).toMatchObject({ fulfilled: 0 });
+  const response = await handlers.timeline(
+    timelineRequest(alice.order.id, alice.cookie),
+    orderContext(alice.order.id),
+  );
+  expect(eventLines(await response.text())).toEqual([
+    "Intento reservado · QR · $85.00 MXN · versión 1",
+    "Cobro emitido",
+    "Incidencia registrada · late_payment",
+  ]);
+  const { rows } = await db.pool.query("SELECT count(*)::int AS n FROM pagaqr_confirmations");
+  expect(rows).toEqual([{ n: 0 }]);
+});
+
+test("serves a marked reason as literal text", async () => {
+  // Exercise the public boundary with a marked reason supplied by a different adapter.
+  const { buyer, handlers } = await store();
+  const alice = await buyer();
+  const entry: OrderTimelineEntry = {
+    kind: "incident_recorded",
+    occurredAt: new Date(storeNow),
+    channel: null,
+    amount: null,
+    orderVersion: null,
+    reason: "Ajuste <b>literal</b>" as OrderTimelineEntry["reason"],
+  };
+  if (!payments) throw new Error("expected the shop");
+  const replacement: Payments = {
+    ...payments,
+    sdk: { ...payments.sdk, getOrderTimeline: () => Promise.resolve([entry]) },
+  };
+  const { timeline } = createPaymentHandlers({ get: () => Promise.resolve(replacement) });
+  expect(handlers.timeline).toBeTypeOf("function");
+  const response = await timeline(
+    timelineRequest(alice.order.id, alice.cookie),
+    orderContext(alice.order.id),
+  );
+  expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+  expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(await response.text()).toContain("Ajuste <b>literal</b>");
 });
 
 test("answers unavailable while the payments cannot start", async () => {

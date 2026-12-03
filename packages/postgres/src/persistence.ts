@@ -9,6 +9,7 @@ import type {
   IncidentReason,
   OrderId,
   OrderSnapshot,
+  OrderTimelineEntry,
   PaymentIncident,
   PaymentState,
   PersistencePort,
@@ -109,23 +110,32 @@ export type ReadPostgresOrderSnapshot = (
   orderId: OrderId,
 ) => Promise<OrderSnapshot | undefined>;
 
-/** Runs a store edit under the same order lock as reservation and confirmation. */
+/**
+ * Runs a store edit under the same order lock as reservation and confirmation. A store that
+ * passes the replacement version cancels its obsolete attempts as part of the same edit.
+ */
 export function editUnpaidOrder(
   pool: Pool,
   orderId: OrderId,
   edit: (client: Pick<PoolClient, "query">) => Promise<boolean>,
+  replacement?: Pick<OrderSnapshot, "version" | "cancelled">,
 ): Promise<boolean> {
   return inTransaction(pool, async (client) => {
     await lockOrder(client, orderId);
     // The store can accept edits before its first payment startup has run the SDK migrations.
-    const { rows } = await client.query<{ exists: boolean }>(
-      "SELECT to_regclass('pagaqr_confirmations') IS NOT NULL AS exists",
+    const { rows } = await client.query<{ has_payments: boolean; has_timeline: boolean }>(
+      `SELECT to_regclass('pagaqr_confirmations') IS NOT NULL AS has_payments,
+              to_regclass('pagaqr_order_timeline') IS NOT NULL AS has_timeline`,
     );
-    if (rows[0]?.exists) {
+    if (rows[0]?.has_payments) {
       const paid = await client.query("SELECT 1 FROM pagaqr_confirmations WHERE order_id = $1", [orderId]);
       if (paid.rowCount) return false;
     }
-    return edit(client);
+    const changed = await edit(client);
+    if (changed && replacement && rows[0]?.has_timeline) {
+      await cancelAttempts(client, orderId, replacement.cancelled ? null : replacement.version, null);
+    }
+    return changed;
   });
 }
 
@@ -141,21 +151,55 @@ function settlementConflict(
   return amount > current.total ? "amount_excess" : undefined;
 }
 
-async function recordUnconfirmedIncident(
+async function appendConfirmation(client: PoolClient, orderId: string, amount: Centavos, at: Date) {
+  await client.query(
+    `INSERT INTO pagaqr_order_timeline (order_id, kind, amount, occurred_at)
+     VALUES ($1, 'payment_confirmed', $2, $3)`,
+    [orderId, amount, at],
+  );
+}
+
+async function recordIncident(
   client: PoolClient,
   attemptId: AttemptId | null,
-  transactionId: string,
+  transactionId: string | null,
   reason: IncidentReason,
   at: Date,
+  onlyUnconfirmed = false,
 ): Promise<boolean> {
-  const kept = await client.query(
-    `INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at)
-     SELECT $1, $2, $3, $4
-     WHERE NOT EXISTS (SELECT 1 FROM pagaqr_confirmations WHERE transaction_id = $2)
-     ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING`,
-    [attemptId, transactionId, reason, at],
+  const { rows } = await client.query<{ kept: boolean }>(
+    `WITH recorded AS (
+       INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at)
+       SELECT $1, $2, $3, $4
+       WHERE NOT $5 OR NOT EXISTS (SELECT 1 FROM pagaqr_confirmations WHERE transaction_id = $2)
+       ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING
+       RETURNING attempt_id, reason, recorded_at
+     ), traced AS (
+       INSERT INTO pagaqr_order_timeline (order_id, kind, reason, occurred_at)
+       SELECT a.order_id, 'incident_recorded', r.reason, r.recorded_at
+       FROM recorded r JOIN pagaqr_attempts a ON a.attempt_id = r.attempt_id
+     )
+     SELECT EXISTS (SELECT FROM recorded) AS kept`,
+    [attemptId, transactionId, reason, at, onlyUnconfirmed],
   );
-  return !!kept.rowCount;
+  return rows[0]?.kept === true;
+}
+
+async function cancelAttempts(client: PoolClient, orderId: OrderId, version: number | null, at: Date | null) {
+  await client.query(
+    `WITH changed AS (
+       UPDATE pagaqr_attempts SET state = 'cancelled', cancelled = true
+       WHERE order_id = $1 AND ($2::integer IS NULL OR order_version < $2)
+         AND state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled
+       RETURNING order_id
+     )
+     INSERT INTO pagaqr_order_timeline (order_id, kind, reason, occurred_at)
+     SELECT order_id, 'attempt_cancelled',
+       CASE WHEN $2::integer IS NULL THEN 'order_cancelled' ELSE 'order_changed' END,
+       COALESCE($3::timestamptz, clock_timestamp())
+     FROM changed`,
+    [orderId, version, at],
+  );
 }
 
 /**
@@ -172,12 +216,10 @@ async function settle(
   recoveredChargeId?: string,
 ): Promise<ApplyResult> {
   if (decision.kind === "incident") {
-    const kept = await client.query(
-      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, $3, $4) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
-      [attemptId, decision.transactionId ?? null, decision.reason, at],
-    );
     // The same money is already an incident: nothing new to record or to announce.
-    return kept.rowCount === 0 ? "duplicate" : "incident";
+    return (await recordIncident(client, attemptId, decision.transactionId ?? null, decision.reason, at))
+      ? "incident"
+      : "duplicate";
   }
   // The savepoint undoes both confirmation writes, not the caller's earlier writes, if the order
   // turns out to be confirmed already.
@@ -192,12 +234,13 @@ async function settle(
       decision.amount,
     );
     if (reason) {
-      if (!(await recordUnconfirmedIncident(client, attemptId, decision.transactionId, reason, at)))
+      if (!(await recordIncident(client, attemptId, decision.transactionId, reason, at, true)))
         return "duplicate";
       return reason === "late_payment" ? "not_pending" : reason;
     }
   }
   await client.query("SAVEPOINT confirmation");
+  let confirmedOrderId: string | undefined;
   try {
     const updated = await client.query<{ order_id: string }>(
       `UPDATE pagaqr_attempts SET state = 'paid', charge_id = COALESCE(charge_id, $2)
@@ -219,19 +262,27 @@ async function settle(
          VALUES ($1, $2, $3, $4)`,
         [orderId, decision.transactionId, decision.amount, at],
       );
-      // A notice that found no attempt kept this money aside; now it is confirmed, so it is no
-      // longer the store's to refund.
-      await client.query(
-        `INSERT INTO pagaqr_incident_resolutions (incident_id, resolved_at)
-         SELECT incident_id, $2 FROM pagaqr_incidents
-         WHERE transaction_id = $1 AND reason = 'unknown_attempt'
-         ON CONFLICT (incident_id) DO NOTHING`,
-        [decision.transactionId, at],
-      );
-      return "confirmed";
+      confirmedOrderId = orderId;
     }
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
+  }
+  if (confirmedOrderId !== undefined) {
+    await appendConfirmation(client, confirmedOrderId, decision.amount, at);
+    // A notice that found no attempt kept this money aside. It now belongs to this order.
+    await client.query(
+      `WITH resolved AS (
+         INSERT INTO pagaqr_incident_resolutions (incident_id, resolved_at)
+         SELECT incident_id, $2 FROM pagaqr_incidents
+         WHERE transaction_id = $1 AND reason = 'unknown_attempt'
+         ON CONFLICT (incident_id) DO NOTHING
+         RETURNING resolved_at
+       )
+       INSERT INTO pagaqr_order_timeline (order_id, kind, reason, occurred_at)
+       SELECT $3, 'incident_resolved', 'unknown_attempt', resolved_at FROM resolved`,
+      [decision.transactionId, at, confirmedOrderId],
+    );
+    return "confirmed";
   }
   await client.query("ROLLBACK TO SAVEPOINT confirmation");
   if (recoveredChargeId !== undefined) {
@@ -243,7 +294,7 @@ async function settle(
     );
     if (conflict.rowCount) {
       // A conflicting association is not evidence about the actual attempt.
-      return (await recordUnconfirmedIncident(client, null, decision.transactionId, "unknown_attempt", at))
+      return (await recordIncident(client, null, decision.transactionId, "unknown_attempt", at, true))
         ? "unknown_attempt"
         : "duplicate";
     }
@@ -256,18 +307,14 @@ async function settle(
   const already = confirmed.rows[0]?.transaction_id;
   if (already === undefined) {
     // The attempt expired, failed or was cancelled, and the money arrived anyway: never discarded.
-    const kept = await client.query(
-      "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'late_payment', $3) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
-      [attemptId, decision.transactionId, at],
-    );
-    return kept.rowCount === 0 ? "duplicate" : "not_pending";
+    return (await recordIncident(client, attemptId, decision.transactionId, "late_payment", at))
+      ? "not_pending"
+      : "duplicate";
   }
   if (already === decision.transactionId) return "already_confirmed";
-  const kept = await client.query(
-    "INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at) VALUES ($1, $2, 'duplicate_payment', $3) ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING",
-    [attemptId, decision.transactionId, at],
-  );
-  return kept.rowCount === 0 ? "duplicate" : "duplicate_payment";
+  return (await recordIncident(client, attemptId, decision.transactionId, "duplicate_payment", at))
+    ? "duplicate_payment"
+    : "duplicate";
 }
 
 /** The pagaqr persistence on the store's own Postgres pool. Every write is one atomic statement or transaction. */
@@ -276,6 +323,29 @@ export function createPostgresPersistence(
   options: { readonly readOrderSnapshot?: ReadPostgresOrderSnapshot } = {},
 ): PersistencePort {
   return {
+    async getOrderTimeline(orderId): Promise<readonly OrderTimelineEntry[]> {
+      const { rows } = await pool.query<{
+        kind: OrderTimelineEntry["kind"];
+        occurred_at: Date;
+        channel: Channel | null;
+        amount: string | null;
+        order_version: number | null;
+        reason: OrderTimelineEntry["reason"];
+      }>(
+        `SELECT kind, occurred_at, channel, amount, order_version, reason
+         FROM pagaqr_order_timeline WHERE order_id = $1 ORDER BY entry_id`,
+        [orderId],
+      );
+      return rows.map((row) => ({
+        kind: row.kind,
+        occurredAt: row.occurred_at,
+        channel: row.channel,
+        amount: row.amount === null ? null : (Number(row.amount) as Centavos),
+        orderVersion: row.order_version,
+        reason: row.reason,
+      }));
+    },
+
     reserveCharge(input: {
       readonly snapshot: OrderSnapshot;
       readonly channel: Channel;
@@ -306,11 +376,7 @@ export function createPostgresPersistence(
         // A cancelled order, or a newer version of it, cancels the active attempt. These writes
         // commit even when the reservation is refused below.
         if (current.cancelled) {
-          await client.query(
-            `UPDATE pagaqr_attempts SET state = 'cancelled', cancelled = true
-             WHERE order_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled`,
-            [snapshot.orderId],
-          );
+          await cancelAttempts(client, snapshot.orderId, null, input.now);
           return { reserved: false, reason: "order_cancelled" };
         }
         if (current.version !== snapshot.version || current.total !== snapshot.total)
@@ -320,17 +386,17 @@ export function createPostgresPersistence(
           snapshot.orderId,
         ]);
         if (paid.rowCount) return { reserved: false, reason: "order_already_paid" };
-        await client.query(
-          `UPDATE pagaqr_attempts SET state = 'cancelled', cancelled = true
-           WHERE order_id = $1 AND order_version < $2
-             AND state IN ('pending', 'charge_issued', 'charge_uncertain') AND NOT cancelled`,
-          [snapshot.orderId, snapshot.version],
-        );
+        await cancelAttempts(client, snapshot.orderId, snapshot.version, input.now);
         // An attempt past its expiry no longer blocks: the gateway no longer accepts its payment.
         await client.query(
-          `UPDATE pagaqr_attempts SET state = 'expired'
-           WHERE order_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')
-             AND NOT cancelled AND expires_at <= $2`,
+          `WITH changed AS (
+             UPDATE pagaqr_attempts SET state = 'expired'
+             WHERE order_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')
+               AND NOT cancelled AND expires_at <= $2
+             RETURNING order_id
+           )
+           INSERT INTO pagaqr_order_timeline (order_id, kind, occurred_at)
+           SELECT order_id, 'attempt_expired', $2 FROM changed`,
           [snapshot.orderId, input.now],
         );
         // A refusal from here on undoes only the new attempt.
@@ -361,6 +427,7 @@ export function createPostgresPersistence(
             return { reserved: false, reason: "store_limit" };
           }
         }
+        let row: AttemptRow | undefined;
         try {
           const result = await client.query<AttemptRow>(
             `INSERT INTO pagaqr_attempts
@@ -377,14 +444,19 @@ export function createPostgresPersistence(
               input.now,
             ],
           );
-          const row = result.rows[0];
-          if (!row) throw new Error("Attempt was not stored");
-          return { reserved: true, attempt: toAttempt(row) };
+          row = result.rows[0];
         } catch (error) {
           if (!isUniqueViolation(error)) throw error;
           await client.query("ROLLBACK TO SAVEPOINT reserve");
           return { reserved: false, reason: "active_attempt" };
         }
+        if (!row) throw new Error("Attempt was not stored");
+        await client.query(
+          `INSERT INTO pagaqr_order_timeline (order_id, kind, channel, amount, order_version, occurred_at)
+           VALUES ($1, 'attempt_reserved', $2, $3, $4, $5)`,
+          [row.order_id, row.channel, row.amount, row.order_version, row.created_at],
+        );
+        return { reserved: true, attempt: toAttempt(row) };
       });
     },
 
@@ -394,7 +466,11 @@ export function createPostgresPersistence(
     }): Promise<void> {
       await inTransaction(pool, (client) =>
         client.query(
-          "UPDATE pagaqr_attempts SET state = 'charge_issued', charge_id = $2 WHERE attempt_id = $1 AND state IN ('pending', 'charge_uncertain')",
+          `WITH changed AS (
+             UPDATE pagaqr_attempts SET state = 'charge_issued', charge_id = $2
+             WHERE attempt_id = $1 AND state IN ('pending', 'charge_uncertain') RETURNING order_id
+           )
+           INSERT INTO pagaqr_order_timeline (order_id, kind) SELECT order_id, 'charge_issued' FROM changed`,
           [input.attemptId, input.chargeId],
         ),
       );
@@ -403,7 +479,11 @@ export function createPostgresPersistence(
     async recordChargeUncertain(input: { readonly attemptId: AttemptId }): Promise<void> {
       await inTransaction(pool, (client) =>
         client.query(
-          "UPDATE pagaqr_attempts SET state = 'charge_uncertain' WHERE attempt_id = $1 AND state = 'pending'",
+          `WITH changed AS (
+             UPDATE pagaqr_attempts SET state = 'charge_uncertain'
+             WHERE attempt_id = $1 AND state = 'pending' RETURNING order_id
+           )
+           INSERT INTO pagaqr_order_timeline (order_id, kind) SELECT order_id, 'charge_uncertain' FROM changed`,
           [input.attemptId],
         ),
       );
@@ -413,7 +493,11 @@ export function createPostgresPersistence(
     async recordChargeFailed(input: { readonly attemptId: AttemptId }): Promise<void> {
       await inTransaction(pool, (client) =>
         client.query(
-          "UPDATE pagaqr_attempts SET state = 'expired' WHERE attempt_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain')",
+          `WITH changed AS (
+             UPDATE pagaqr_attempts SET state = 'expired'
+             WHERE attempt_id = $1 AND state IN ('pending', 'charge_issued', 'charge_uncertain') RETURNING order_id
+           )
+           INSERT INTO pagaqr_order_timeline (order_id, kind) SELECT order_id, 'charge_failed' FROM changed`,
           [input.attemptId],
         ),
       );
@@ -506,14 +590,15 @@ export function createPostgresPersistence(
         if (input.incident !== undefined) {
           // Money already confirmed is not the store's to refund, even if the notice found no attempt.
           await lockTransaction(client, input.incident.transactionId);
-          const kept = await client.query(
-            `INSERT INTO pagaqr_incidents (attempt_id, transaction_id, reason, recorded_at)
-             SELECT NULL, $1, $2, $3
-             WHERE NOT EXISTS (SELECT 1 FROM pagaqr_confirmations WHERE transaction_id = $1)
-             ON CONFLICT (transaction_id) WHERE transaction_id IS NOT NULL DO NOTHING`,
-            [input.incident.transactionId, input.incident.reason, input.receivedAt],
+          const kept = await recordIncident(
+            client,
+            null,
+            input.incident.transactionId,
+            input.incident.reason,
+            input.receivedAt,
+            true,
           );
-          if (kept.rowCount === 0) return "duplicate";
+          if (!kept) return "duplicate";
         }
         return "recorded";
       });
@@ -571,9 +656,17 @@ export function createPostgresPersistence(
       }
       // Resolving twice keeps the first resolution.
       await pool.query(
-        `INSERT INTO pagaqr_incident_resolutions (incident_id, resolved_at)
-         SELECT incident_id, $2 FROM pagaqr_incidents WHERE incident_id = $1::bigint
-         ON CONFLICT (incident_id) DO NOTHING`,
+        `WITH resolved AS (
+           INSERT INTO pagaqr_incident_resolutions (incident_id, resolved_at)
+           SELECT incident_id, $2 FROM pagaqr_incidents WHERE incident_id = $1::bigint
+           ON CONFLICT (incident_id) DO NOTHING
+           RETURNING incident_id, resolved_at
+         )
+         INSERT INTO pagaqr_order_timeline (order_id, kind, reason, occurred_at)
+         SELECT a.order_id, 'incident_resolved', i.reason, r.resolved_at
+         FROM resolved r
+         JOIN pagaqr_incidents i ON i.incident_id = r.incident_id
+         JOIN pagaqr_attempts a ON a.attempt_id = i.attempt_id`,
         [input.incidentId, input.now],
       );
     },
@@ -596,10 +689,15 @@ export function createPostgresPersistence(
         );
         const orderIds = taken.rows.map((row) => row.order_id);
         await client.query(
-          `UPDATE pagaqr_attempts SET state = 'fulfillment_queued'
-           WHERE state = 'paid' AND attempt_id IN (
-             SELECT attempt_id FROM pagaqr_confirmations WHERE order_id = ANY($1::text[]))`,
-          [orderIds],
+          `WITH changed AS (
+             UPDATE pagaqr_attempts SET state = 'fulfillment_queued'
+             WHERE state = 'paid' AND attempt_id IN (
+               SELECT attempt_id FROM pagaqr_confirmations WHERE order_id = ANY($1::text[]))
+             RETURNING order_id
+           )
+           INSERT INTO pagaqr_order_timeline (order_id, kind, occurred_at)
+           SELECT order_id, 'fulfillment_queued', $2 FROM changed`,
+          [orderIds, input.now],
         );
         return taken.rows.map((row) => ({
           orderId: row.order_id as OrderId,
@@ -614,7 +712,12 @@ export function createPostgresPersistence(
     async acknowledgeFulfillment(input: { readonly orderId: OrderId; readonly now: Date }): Promise<void> {
       await inTransaction(pool, (client) =>
         client.query(
-          "UPDATE pagaqr_fulfillments SET acknowledged_at = $2 WHERE order_id = $1 AND acknowledged_at IS NULL",
+          `WITH changed AS (
+             UPDATE pagaqr_fulfillments SET acknowledged_at = $2
+             WHERE order_id = $1 AND acknowledged_at IS NULL RETURNING order_id, acknowledged_at
+           )
+           INSERT INTO pagaqr_order_timeline (order_id, kind, occurred_at)
+           SELECT order_id, 'fulfillment_acknowledged', acknowledged_at FROM changed`,
           [input.orderId, input.now],
         ),
       );

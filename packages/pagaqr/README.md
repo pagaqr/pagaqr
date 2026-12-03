@@ -138,6 +138,19 @@ pasa a `createFetchRoutes` los almacenes compartidos de `@pagaqr/postgres`:
 en todas las instancias. Sin ellos, la descarga del QR que llega a otra
 instancia responde `404`.
 
+## Cronología del pedido
+
+En el servidor, `await sdk.getOrderTimeline(orderId)` devuelve las entradas
+en orden de inserción. Cada entrada lleva `kind` y `occurredAt`, y puede incluir
+el canal, el monto en centavos, la versión del pedido y un código de motivo.
+Un pedido desconocido devuelve una lista vacía.
+
+La tienda comprueba la pertenencia del pedido antes de consultar el puerto.
+La demo enlaza a una vista de texto con la misma autorización de sesión que
+la ruta de estado. Al implementar otro adaptador de persistencia, agrega
+`getOrderTimeline` y escribe cada entrada en la transacción de su transición.
+[Modelo de la cronología](../../docs/architecture.md#cronología-del-pedido).
+
 ## Garantías del pago
 
 - **Arranque.** La cuenta de la tienda y `PaymentGatewayPort.bankAccountId`

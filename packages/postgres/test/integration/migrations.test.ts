@@ -78,6 +78,7 @@ test("migrations build the schema with the guarantees in the database", async ()
       "pagaqr_incidents",
       "pagaqr_confirmations",
       "pagaqr_incident_resolutions",
+      "pagaqr_order_timeline",
     ];
     const granted = await db.pool.query<{ tbl: string; privilege: string; ok: boolean }>(
       `SELECT t AS tbl, p AS privilege, has_table_privilege($1, t, p) AS ok
@@ -112,6 +113,46 @@ test("migrations build the schema with the guarantees in the database", async ()
       });
     } finally {
       // A client that cannot drop the role is closed, never handed back to the pool.
+      const reset = await client.query("RESET ROLE").then(
+        () => true,
+        () => false,
+      );
+      client.release(!reset);
+    }
+  } finally {
+    await db.pool.query(`DROP OWNED BY ${role}`);
+    await db.pool.query(`DROP ROLE ${role}`);
+  }
+});
+
+test("keeps the order timeline insert-only for the application role", async () => {
+  await migrate(db.pool);
+  expect(await tables()).toContain("pagaqr_order_timeline");
+  const role = `pagaqr_app_${String(Date.now())}`;
+  await db.pool.query(`CREATE ROLE ${role}`);
+  try {
+    await grantApplicationRole(db.pool, role);
+    const client = await db.pool.connect();
+    try {
+      await client.query(`SET ROLE ${role}`);
+      await client.query(
+        "INSERT INTO pagaqr_order_timeline (order_id, kind) VALUES ('cart', 'charge_issued')",
+      );
+      expect((await client.query("SELECT kind FROM pagaqr_order_timeline")).rows).toEqual([
+        { kind: "charge_issued" },
+      ]);
+      for (const sql of [
+        "UPDATE pagaqr_order_timeline SET occurred_at = now()",
+        "DELETE FROM pagaqr_order_timeline",
+        "TRUNCATE pagaqr_order_timeline",
+      ]) {
+        const denied = await client.query(sql).then(
+          () => null,
+          (error: unknown) => error,
+        );
+        expect(denied, sql).toMatchObject({ code: "42501" });
+      }
+    } finally {
       const reset = await client.query("RESET ROLE").then(
         () => true,
         () => false,

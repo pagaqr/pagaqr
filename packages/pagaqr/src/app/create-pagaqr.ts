@@ -174,6 +174,7 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
     startCharge,
     handlePaymentNotice: (input) => handleNotice(input),
     listIncidents: (input) => deps.persistence.listIncidents(input),
+    getOrderTimeline: (orderId) => deps.persistence.getOrderTimeline(orderId),
     resolveIncident: (incidentId) => deps.persistence.resolveIncident({ incidentId, now: deps.clock.now() }),
     takeOrdersToFulfill: (limit) =>
       deps.persistence.takeFulfillmentOrders({ limit, leaseMs: FULFILLMENT_LEASE_MS, now: deps.clock.now() }),

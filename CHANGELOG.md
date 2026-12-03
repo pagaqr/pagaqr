@@ -132,6 +132,8 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
+- **Cronología del pedido.** Las transiciones de pago y entrega se guardan en la misma transacción en un historial de solo inserción. La demo muestra el rastro como texto a la sesión dueña del pedido.
+
 - **La captura local de la llave en el MCP:** quien instala PagaQR con un asistente de IA escribe su llave de pey en la terminal, nunca en el chat. La captura la guarda en `.env.local`, que Git ignora, y la herramienta solo devuelve un resultado redactado ([README del MCP](packages/mcp/README.md)).
 - **La plantilla `next-postgres` con su catálogo de versiones exactas,** que el MCP prepara. Una prueba se pone en rojo si aparece una dependencia `*pagaqr*` fuera del catálogo. El checkout del comprador se conecta en su punto de montaje cuando llegue `@pagaqr/checkout-react`.
 - **La tienda de demo cobra:** las rutas del pago montadas en `apps/demo` sobre PostgreSQL, con el contrato que consume el checkout del comprador ([README de la demo](apps/demo/README.md)).
