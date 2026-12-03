@@ -117,7 +117,7 @@ describe("the scheduled job", () => {
       await repository.markFulfilled(id);
       throw new Error("the process died before acknowledging");
     });
-    await expect(run(crashing)).rejects.toThrow();
+    expect((await run(crashing)).status).toBe(503);
     expect(await deliveries()).toBe(1);
     // The lease expires and the order comes back; the delivery does not repeat.
     nowMs += 6 * 60_000;
@@ -129,11 +129,62 @@ describe("the scheduled job", () => {
   test("delivers on a later run an order whose delivery failed before taking effect", async () => {
     const { run, cron, deliveries } = await paidWithoutNotice();
     const failing = cron(() => Promise.reject(new Error("the delivery service is down")));
-    await expect(run(failing)).rejects.toThrow();
+    expect((await run(failing)).status).toBe(503);
     expect(await deliveries()).toBe(0);
     nowMs += 6 * 60_000;
     expect(await (await run()).json()).toMatchObject({ fulfilled: 1 });
     expect(await deliveries()).toBe(1);
+  });
+
+  test("answers a failure mid-run with a private 503 and logs no data of it", async () => {
+    const { repository } = await paidWithoutNotice();
+    const lines: string[] = [];
+    const leaking = createCronHandler({
+      loader: { get: () => Promise.resolve(payments as Payments) },
+      secret: () => SECRET,
+      fulfill: async (id) => {
+        await repository.markFulfilled(id);
+        throw new Error("canary-dependency-detail");
+      },
+      log: (line) => lines.push(line),
+    });
+    // A handler must answer, never throw: an escaped error would reach the scheduler, and maybe a log, as it is.
+    const response = await leaking(
+      new Request(ORIGIN + "/api/pagaqr/cron", { headers: { authorization: `Bearer ${SECRET}` } }),
+    ).catch(() => undefined);
+    expect(response?.status).toBe(503);
+    expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response?.text()).not.toContain("canary");
+    expect(lines).toEqual([JSON.stringify({ event: "cron_failed" })]);
+  });
+
+  test("never starts the payments nor runs the job for a refused call or another method", async () => {
+    let started = 0;
+    const handler = createCronHandler({
+      loader: {
+        get: () => {
+          started++;
+          return Promise.reject(new Error("must not start"));
+        },
+      },
+      secret: () => SECRET,
+      fulfill: () => Promise.resolve(true),
+    });
+    const call = (method: string, authorization = `Bearer ${SECRET}`) =>
+      handler(new Request(ORIGIN + "/api/pagaqr/cron", { method, headers: { authorization } }));
+    expect((await call("GET", "Bearer wrong")).status).toBe(401);
+    const head = await call("HEAD");
+    expect(head.status).toBe(405);
+    expect(head.headers.get("Allow")).toBe("GET");
+    expect((await call("POST")).status).toBe(405);
+    expect(started).toBe(0);
+  });
+
+  test("authenticates the mounted cron through its constant-time comparison", () => {
+    const source = readFileSync(new URL("../../src/pagaqr/cron.ts", import.meta.url), "utf8");
+    const handler = /export function createCronHandler[\s\S]*$/.exec(source)?.[0] ?? "";
+    expect(handler).toMatch(/if \(!sameSecret\(given, expected\)\)/);
+    expect(handler).not.toMatch(/given\s*[!=]==?|[!=]==?\s*given/);
   });
 
   test("compares the cron secret in constant time", () => {

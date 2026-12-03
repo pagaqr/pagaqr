@@ -182,6 +182,21 @@ test("hands the notice to the SDK with its exact bytes", async () => {
   if (!created) throw new Error("expected a charge");
   const notice = await pey.prepareWebhook(pey.pay(created.id).transactionId);
   const tampered = notice.body.replace(/.$/, (c) => (c === "}" ? " }" : "}"));
+  // Every table the payment writes, as it was before the tampered notice.
+  const tables = [
+    "pagaqr_events",
+    "pagaqr_attempts",
+    "pagaqr_confirmations",
+    "pagaqr_incidents",
+    "pagaqr_fulfillments",
+  ];
+  const rows = async () =>
+    Promise.all(
+      tables.map(
+        async (t) => (await db.pool.query<Record<string, unknown>>(`SELECT * FROM ${t} ORDER BY 1`)).rows,
+      ),
+    );
+  const before = await rows();
   const refused = await handlers.notice(
     new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
       method: "POST",
@@ -190,7 +205,8 @@ test("hands the notice to the SDK with its exact bytes", async () => {
     }),
   );
   expect(refused.status).toBe(401);
-  expect((await alice.read("status")).status).toBe(200);
+  expect(await rows()).toEqual(before);
+  expect(await (await alice.read("status")).json()).toEqual({ state: "charge_issued", channel: "qr" });
   const accepted = await handlers.notice(
     new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
       method: "POST",
@@ -200,6 +216,8 @@ test("hands the notice to the SDK with its exact bytes", async () => {
   );
   expect(accepted.status).toBeLessThan(300);
   expect(await (await alice.read("status")).json()).toEqual({ state: "paid" });
+  const confirmations = await db.pool.query("SELECT count(*)::int AS n FROM pagaqr_confirmations");
+  expect(confirmations.rows[0]).toEqual({ n: 1 });
 });
 
 test("answers unavailable while the payments cannot start", async () => {

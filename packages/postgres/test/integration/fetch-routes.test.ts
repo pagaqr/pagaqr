@@ -970,14 +970,53 @@ describe("the order version the buyer saw", () => {
 });
 
 test("never serves the QR of an older version of the order", async () => {
+  if (!db) throw new Error("The database fixture was not opened");
+  // Both instances read the same stored QR, so the second one's 404 comes from the version and not a missing image.
+  const shared = createPostgresQrStore(db.pool, { now: () => new Date(nowMs) });
   const snapshots = new Map([[ORDER, order(ORDER, 1)]]);
-  const routes = await setup({}, snapshots);
-  const other = await setup({}, snapshots);
+  const routes = await setup({ qrStore: shared }, snapshots);
+  const other = await setup({ qrStore: shared }, snapshots);
   expect((await routes.charge(chargeRequest())).status).toBe(201);
   expect((await routes.qr(query("qr"), ORDER)).status).toBe(200);
+  expect((await other.qr(query("qr"), ORDER)).status).toBe(200);
   snapshots.set(ORDER, order(ORDER, 2));
   expect((await routes.qr(query("qr"), ORDER)).status).toBe(404);
   expect((await other.qr(query("qr"), ORDER)).status).toBe(404);
   snapshots.set(ORDER, { ...order(ORDER, 1), cancelled: true });
   expect((await routes.qr(query("qr"), ORDER)).status).toBe(404);
+});
+
+test("keeps the current QR when an old writer finishes last", async () => {
+  if (!db) throw new Error("The database fixture was not opened");
+  const shared = createPostgresQrStore(db.pool, { now: () => new Date(nowMs) });
+  const held = Promise.withResolvers<void>();
+  const reached = Promise.withResolvers<void>();
+  let first = true;
+  // The first writer stops right before its write, as a slow instance would.
+  const slow: typeof shared = {
+    get: (id) => shared.get(id),
+    put: async (id, material) => {
+      if (first) {
+        first = false;
+        reached.resolve();
+        await held.promise;
+      }
+      await shared.put(id, material);
+    },
+  };
+  const snapshots = new Map([[ORDER, order(ORDER, 1)]]);
+  const old = await setup({ qrStore: slow }, snapshots);
+  const current = await setup({ qrStore: shared }, snapshots);
+  const oldCharge = old.charge(chargeRequest());
+  await reached.promise;
+  snapshots.set(ORDER, order(ORDER, 2));
+  expect((await current.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 2 }))).status).toBe(201);
+  held.resolve();
+  await oldCharge;
+  expect(await (await current.status(query(), ORDER)).json()).toEqual({
+    state: "charge_issued",
+    channel: "qr",
+  });
+  expect((await current.qr(query("qr"), ORDER)).status).toBe(200);
+  expect((await old.qr(query("qr"), ORDER)).status).toBe(200);
 });

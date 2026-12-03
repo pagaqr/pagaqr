@@ -4,6 +4,13 @@ import { unavailableResponse, type PaymentsLoader } from "./loader";
 
 type OrderContext = { readonly params: Promise<{ readonly orderId: string }> };
 
+/** The answer to a method outside a route's contract: Next's own 405 carries neither Allow nor no-store. */
+export const methodNotAllowed = (allow: string) => () =>
+  Response.json(
+    { error: "method_not_allowed" },
+    { status: 405, headers: { Allow: allow, "Cache-Control": "private, no-store" } },
+  );
+
 /** The payment route handlers Next mounts: each one waits for the composition, or answers 503 without it. */
 export function createPaymentHandlers(loader: PaymentsLoader<Payments>) {
   const withPayments = async (handle: (payments: Payments) => Promise<Response>): Promise<Response> => {

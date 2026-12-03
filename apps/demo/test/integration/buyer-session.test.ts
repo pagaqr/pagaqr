@@ -5,12 +5,17 @@ import { createOrderRoutes } from "../../src/store/order-routes.js";
 import { createOrderService } from "../../src/store/order-service.js";
 import { fixtureCatalog } from "../fixtures/catalog.js";
 
-// The cookie the page reads through next/headers, as the browser of each test would send it.
+// The request the page reads through next/headers: its cookies by name and its forwarded scheme.
 let pageCookie: string | undefined;
+let pageCookieName = "pagaqr_buyer";
+let pageProto = "http";
 vi.mock("next/headers", () => ({
-  headers: () => Promise.resolve(new Headers()),
+  headers: () => Promise.resolve(new Headers({ "x-forwarded-proto": pageProto })),
   cookies: () =>
-    Promise.resolve({ get: () => (pageCookie === undefined ? undefined : { value: pageCookie }) }),
+    Promise.resolve({
+      get: (name: string) =>
+        pageCookie === undefined || name !== pageCookieName ? undefined : { value: pageCookie },
+    }),
 }));
 
 const ORIGIN = "http://localhost:3000";
@@ -45,6 +50,8 @@ const idOf = async (response: Response) => ((await response.json()) as { id: str
 
 beforeEach(() => {
   pageCookie = undefined;
+  pageCookieName = "pagaqr_buyer";
+  pageProto = "http";
 });
 
 // Acceptance: an order belongs to the session that created it.
@@ -200,4 +207,33 @@ describe("changes to an order come only from the store's own pages", () => {
     }
     expect((await patch(id, cookie)).status).toBe(200);
   });
+});
+
+test("loads the buyer page using the HTTPS host cookie, and never the plain one there", async () => {
+  vi.resetModules();
+  const { orderService } = await import("../../src/store/instance");
+  const { default: OrderPage } = await import("../../src/app/pedido/[orderId]/page");
+  const { newBuyerSession, buyerSessionHash } = await import("../../src/store/buyer-session");
+  const session = newBuyerSession();
+  const created = await orderService.create(
+    [{ productId: "taza-barro", quantity: 1 }],
+    buyerSessionHash(session),
+  );
+  if (!created.ok) throw new Error("expected an order");
+  const outcome = async () => {
+    try {
+      return renderToStaticMarkup(
+        await OrderPage({ params: Promise.resolve({ orderId: created.value.id }) }),
+      );
+    } catch (error) {
+      return (error as { digest?: string }).digest ?? "error";
+    }
+  };
+  pageProto = "https";
+  pageCookie = session;
+  pageCookieName = "__Host-pagaqr_buyer";
+  expect(await outcome()).toContain("Taza de barro");
+  // The plain name could have been planted from a parent domain: over HTTPS it opens nothing.
+  pageCookieName = "pagaqr_buyer";
+  expect(await outcome()).toMatch(/404/);
 });

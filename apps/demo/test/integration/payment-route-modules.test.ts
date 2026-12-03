@@ -5,7 +5,10 @@ const ROUTES = {
   status: () => import("../../src/app/api/pagaqr/orders/[orderId]/status/route"),
   qr: () => import("../../src/app/api/pagaqr/orders/[orderId]/qr/route"),
   notice: () => import("../../src/app/api/pagaqr/webhooks/pey/route"),
+  cron: () => import("../../src/app/api/pagaqr/cron/route"),
 };
+const ALLOWED = { charge: "POST", status: "GET", qr: "GET", notice: "POST", cron: "GET" } as const;
+const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;
 
 describe("the payment routes Next mounts", () => {
   test.each(Object.entries(ROUTES))(
@@ -17,12 +20,22 @@ describe("the payment routes Next mounts", () => {
     },
   );
 
-  test("exposes only the methods of the contract", async () => {
-    const methods = async (load: () => Promise<object>) =>
-      Object.keys(await load()).filter((key) => /^[A-Z]+$/.test(key));
-    expect(await methods(ROUTES.charge)).toEqual(["POST"]);
-    expect(await methods(ROUTES.status)).toEqual(["GET"]);
-    expect(await methods(ROUTES.qr)).toEqual(["GET"]);
-    expect(await methods(ROUTES.notice)).toEqual(["POST"]);
-  });
+  test.each(Object.entries(ALLOWED))(
+    "answers 405 with Allow and no-store to every method outside the contract: %s",
+    async (name, allow) => {
+      const route = (await ROUTES[name as keyof typeof ROUTES]()) as Record<string, unknown>;
+      for (const method of METHODS.filter((m) => m !== allow)) {
+        const handle = route[method];
+        expect(typeof handle, `${name} ${method}`).toBe("function");
+        const response = await (handle as (r: Request) => Promise<Response>)(
+          new Request("http://localhost:3000/x", {
+            method: method === "HEAD" || method === "GET" ? method : "POST",
+          }),
+        );
+        expect(response.status, `${name} ${method}`).toBe(405);
+        expect(response.headers.get("Allow")).toBe(allow);
+        expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      }
+    },
+  );
 });

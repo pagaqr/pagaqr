@@ -58,14 +58,6 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Everything but Next's own static files; prefetches carry no document of their own.
-  matcher: [
-    {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  // Everything but Next's own static files. Prefetches included: they too must carry the general headers.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

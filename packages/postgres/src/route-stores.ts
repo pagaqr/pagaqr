@@ -36,7 +36,12 @@ export function createPostgresQrStore(pool: Pool, clock: ClockPort = systemClock
         `INSERT INTO pagaqr_qr_material (order_id, charge_id, payload, image, expires_at)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (order_id) DO UPDATE SET charge_id = EXCLUDED.charge_id, payload = EXCLUDED.payload,
-           image = EXCLUDED.image, expires_at = EXCLUDED.expires_at`,
+           image = EXCLUDED.image, expires_at = EXCLUDED.expires_at
+         -- A writer that finishes last never replaces the current QR with one of a superseded charge.
+         WHERE EXISTS (
+           SELECT 1 FROM pagaqr_attempts a
+           WHERE a.charge_id = EXCLUDED.charge_id AND a.state = 'charge_issued' AND NOT a.cancelled
+         )`,
         [
           orderId,
           material.chargeId,

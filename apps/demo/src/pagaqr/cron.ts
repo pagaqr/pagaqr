@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { OrderId } from "pagaqr";
 import type { Payments } from "./compose";
+import { methodNotAllowed } from "./handlers";
 import { unavailableResponse, type PaymentsLoader } from "./loader";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -23,8 +24,12 @@ export function createCronHandler(deps: {
   readonly secret: () => string | undefined;
   /** The store's own delivery: durable and idempotent, true only the first time for an order. */
   readonly fulfill: (orderId: OrderId) => Promise<boolean>;
+  readonly log?: (line: string) => void;
 }) {
+  const log = deps.log ?? ((line: string) => process.stderr.write(line + "\n"));
   return async (request: Request): Promise<Response> => {
+    // Only GET runs the job: a HEAD or any other probe never reconciles nor delivers.
+    if (request.method !== "GET") return methodNotAllowed("GET")();
     const expected = deps.secret();
     if (!expected) return unavailableResponse(new Error("cron secret missing"));
     const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
@@ -36,16 +41,24 @@ export function createCronHandler(deps: {
     } catch (cause) {
       return unavailableResponse(cause);
     }
-    const decisions = await payments.sdk.reconcile({});
+    let decisions: Awaited<ReturnType<Payments["sdk"]["reconcile"]>>;
     let fulfilled = 0;
-    for (;;) {
-      const batch = await payments.sdk.takeOrdersToFulfill(BATCH);
-      for (const order of batch) {
-        // The effect first, the acknowledgement after: a crash in between redelivers, and the effect does not repeat.
-        if (await deps.fulfill(order.orderId)) fulfilled++;
-        await payments.sdk.acknowledgeFulfilled(order.orderId);
+    try {
+      decisions = await payments.sdk.reconcile({});
+      for (;;) {
+        const batch = await payments.sdk.takeOrdersToFulfill(BATCH);
+        for (const order of batch) {
+          // The effect first, the acknowledgement after: a crash in between redelivers, and the effect does not repeat.
+          if (await deps.fulfill(order.orderId)) fulfilled++;
+          await payments.sdk.acknowledgeFulfilled(order.orderId);
+        }
+        if (batch.length < BATCH) break;
       }
-      if (batch.length < BATCH) break;
+    } catch {
+      // A failure mid-run is reported by kind only: the error of a dependency may carry data. The leases bring the
+      // unacknowledged orders back on the next run.
+      log(JSON.stringify({ event: "cron_failed" }));
+      return Response.json({ error: "unavailable" }, { status: 503, headers: NO_STORE });
     }
     return Response.json(
       {

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { proxy, securityHeaders } from "../../src/proxy";
+import { config, proxy, securityHeaders } from "../../src/proxy";
 
 const page = (url = "http://localhost:3000/pedido/x", headers: Record<string, string> = {}) =>
   proxy(new NextRequest(url, { headers }));
@@ -72,5 +72,24 @@ describe("the security headers of the store", () => {
     expect(secure.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
     expect(policyOf(secure)).toContain("upgrade-insecure-requests");
     expect(securityHeaders({ dev: false, https: false })["Strict-Transport-Security"]).toBeUndefined();
+  });
+});
+
+describe("which requests the proxy covers", () => {
+  // Next reads each matcher source as a path pattern; this one is also a plain regular expression.
+  const covered = (path: string) => config.matcher.some((source) => new RegExp(`^${source}$`).test(path));
+
+  test("covers documents, API routes and prefetches, and only skips Next's static files", () => {
+    for (const path of ["/", "/pedido/AbCdEfGhIjKlMnOpQrStUv", "/api/pagaqr/charge", "/carrito"])
+      expect(covered(path), path).toBe(true);
+    for (const path of ["/_next/static/chunk.js", "/_next/image", "/favicon.ico"])
+      expect(covered(path), path).toBe(false);
+    // A prefetch is never excluded by a header condition: it gets the general headers too.
+    expect(JSON.stringify(config.matcher)).not.toContain("prefetch");
+    const prefetch = page("http://localhost:3000/carrito", {
+      "next-router-prefetch": "1",
+      purpose: "prefetch",
+    });
+    expect(prefetch.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
 });
