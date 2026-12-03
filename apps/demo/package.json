@@ -9,18 +9,22 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter pagaqr build && next dev",
-    "build": "pnpm --filter pagaqr build && next build"
+    "dev": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next dev",
+    "build": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next build"
   },
   "dependencies": {
+    "@pagaqr/postgres": "workspace:*",
     "next": "catalog:",
     "pagaqr": "workspace:*",
+    "pg": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "server-only": "catalog:"
   },
   "devDependencies": {
     "@fast-check/vitest": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "fast-check": "catalog:",

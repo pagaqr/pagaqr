@@ -1,0 +1,75 @@
+import "server-only";
+import { parsePaymentConfig, type PaymentConfig } from "./config";
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+/** The payments could not start: the codes say why, and never carry a configuration value. */
+export class PaymentsUnavailable extends Error {
+  constructor(readonly codes: readonly string[]) {
+    super("Payments are unavailable");
+  }
+}
+
+export interface PaymentsLoader<T> {
+  /** The one composition of this instance; it starts on first use and never half configured. */
+  get(): Promise<T>;
+}
+
+/** A failed startup is retried at most this often, so a broken deploy does not hammer the database or pey. */
+const RETRY_AFTER_MS = 5_000;
+
+const writeLine = (line: string) => {
+  process.stderr.write(line + "\n");
+};
+
+function codesOf(cause: unknown): readonly string[] {
+  if (cause instanceof PaymentsUnavailable) return cause.codes;
+  const codes = (cause as { codes?: unknown } | null)?.codes;
+  // A startup error of the SDK names its violations; anything else is reported by kind only.
+  return Array.isArray(codes) && codes.every((code) => typeof code === "string") ? codes : ["startup_failed"];
+}
+
+export function createPaymentsLoader<T>(deps: {
+  readonly env: () => Env;
+  readonly start: (config: PaymentConfig) => Promise<T>;
+  readonly now?: () => number;
+  readonly log?: (line: string) => void;
+}): PaymentsLoader<T> {
+  const now = deps.now ?? Date.now;
+  const log = deps.log ?? writeLine;
+  let running: Promise<T> | undefined;
+  let failure: { readonly at: number; readonly error: PaymentsUnavailable } | undefined;
+
+  const fail = (codes: readonly string[]) => {
+    const error = new PaymentsUnavailable(codes);
+    failure = { at: now(), error };
+    log(JSON.stringify({ event: "payments_unavailable", codes }));
+    return error;
+  };
+
+  return {
+    get() {
+      if (running) return running;
+      if (failure && now() - failure.at < RETRY_AFTER_MS) return Promise.reject(failure.error);
+      const parsed = parsePaymentConfig(deps.env());
+      if (!parsed.ok) return Promise.reject(fail(parsed.problems));
+      const attempt = deps.start(parsed.config).catch((cause: unknown) => {
+        // A failed startup is never kept: the next request after the spacing tries again.
+        running = undefined;
+        throw fail(codesOf(cause));
+      });
+      running = attempt;
+      return attempt;
+    },
+  };
+}
+
+/** What every payment route answers while the payments cannot start. */
+export function unavailableResponse(cause: unknown, log: (line: string) => void = writeLine): Response {
+  if (!(cause instanceof PaymentsUnavailable))
+    log(JSON.stringify({ event: "payments_unavailable", codes: codesOf(cause) }));
+  return Response.json(
+    { error: "unavailable" },
+    { status: 503, headers: { "Cache-Control": "private, no-store" } },
+  );
+}

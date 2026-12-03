@@ -12,7 +12,11 @@
       }
     ],
     "paths": {
-      "pagaqr": ["../../packages/pagaqr/src/index.ts"]
+      "pagaqr": ["../../packages/pagaqr/src/index.ts"],
+      "pagaqr/app": ["../../packages/pagaqr/src/entry/app.ts"],
+      "pagaqr/fetch": ["../../packages/pagaqr/src/adapters/fetch/index.ts"],
+      "pagaqr/pey": ["../../packages/pagaqr/src/adapters/pey/index.ts"],
+      "@pagaqr/postgres": ["../../packages/postgres/src/index.ts"]
     }
   },
   "include": [

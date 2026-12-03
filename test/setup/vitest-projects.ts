@@ -44,6 +44,8 @@ export const WORKSPACE_ALIASES = [
     replacement: `${ROOT}packages/check/src/contracts/persistence/index.ts`,
   },
   { find: /^@pagaqr\/check\/pey-mock$/, replacement: `${ROOT}packages/check/src/pey-mock/index.ts` },
+  // Next resolves "server-only" with its react-server condition; outside Next it would always throw.
+  { find: /^server-only$/, replacement: `${ROOT}test/setup/server-only.ts` },
 ];
 
 /**

@@ -4,6 +4,8 @@ import { describe, expect, test } from "vitest";
 
 const SRC = join(import.meta.dirname, "../../src");
 const STORE = join(SRC, "store");
+// The payment composition: server-only, the one place that reads the pey settings.
+const PAYMENTS = join(SRC, "pagaqr");
 const walk = (dir: string, pattern: RegExp): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -50,7 +52,7 @@ function forbiddenFrom(entry: string): string[] {
       }
       const target = resolveLocal(file, specifier);
       if (!target) problems.push(`${relative(SRC, file)} loads unresolved ${specifier}`);
-      else if (target.startsWith(STORE) && !STORE_ALLOWED.includes(target))
+      else if (target.startsWith(PAYMENTS) || (target.startsWith(STORE) && !STORE_ALLOWED.includes(target)))
         problems.push(`${relative(SRC, file)} loads ${relative(SRC, target)}`);
       else visit(target);
     }
@@ -67,13 +69,23 @@ describe("server and browser boundary", () => {
   });
 
   test("never reads payment secrets from the store code", () => {
-    for (const path of code) expect(read(path), relative(SRC, path)).not.toMatch(/\bPEY_|NEXT_PUBLIC_PEY/);
+    for (const path of code.filter((p) => !p.startsWith(PAYMENTS)))
+      expect(read(path), relative(SRC, path)).not.toMatch(/\bPEY_|NEXT_PUBLIC_PEY/);
+  });
+
+  test("keeps the payment composition on the server", () => {
+    const composition = code.filter((path) => path.startsWith(PAYMENTS));
+    expect(composition.length).toBeGreaterThan(0);
+    for (const path of composition)
+      expect(read(path).trimStart(), relative(SRC, path)).toMatch(/^import "server-only";/);
+    for (const path of code) expect(read(path), relative(SRC, path)).not.toMatch(/NEXT_PUBLIC_/);
   });
 
   test("uses no raw HTML, scripts or external resources", () => {
     const forbidden =
       /dangerouslySetInnerHTML|<script|next\/script|https?:\/\/|["'(]\s*\/\/[a-z0-9]|@import/i;
-    for (const path of walk(SRC, /\.(tsx?|css)$/))
+    // The composition names the gateway's URL; it never reaches a page.
+    for (const path of walk(SRC, /\.(tsx?|css)$/).filter((p) => !p.startsWith(PAYMENTS)))
       expect(read(path), relative(SRC, path)).not.toMatch(forbidden);
   });
 });
