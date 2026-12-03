@@ -4,15 +4,21 @@ import { parse } from "yaml";
 import {
   type Deployment,
   type Job,
+  type Payload,
+  type VercelDeployment,
   type WorkflowRun,
+  bypassSecretFor,
   directive,
+  directives,
   finalState,
   gateVerdict,
   hstsSeconds,
+  identityProblem,
   latestCiRun,
-  ownsUrl,
   projectOf,
+  readPayload,
   statusContext,
+  verifyCandidate,
   verifyDeployment,
 } from "../../tools/deploy-verify.js";
 
@@ -109,12 +115,61 @@ describe("which project a deployment belongs to", () => {
     expect(projectOf("", { PAGAQR_DEMO_VERCEL_PROJECT: "" })).toBeUndefined();
   });
 
-  test("trusts the bypass secret only to a URL Vercel generated for that project", () => {
-    expect(ownsUrl("pagaqr-demo", new URL("https://pagaqr-demo-abc123-equipo.vercel.app"))).toBe(true);
-    expect(ownsUrl("pagaqr-demo", new URL("https://pagaqr-demo.example.mx"))).toBe(false);
-    expect(ownsUrl("pagaqr-demo", new URL("https://otro-abc.vercel.app"))).toBe(false);
-    expect(ownsUrl("pagaqr-demo", new URL("http://pagaqr-demo-abc.vercel.app"))).toBe(false);
-    expect(ownsUrl("", new URL("https://-abc.vercel.app"))).toBe(false);
+  test("gives each project only its own bypass secret", () => {
+    const env = { VERCEL_DEMO_BYPASS_SECRET: "demo-secreto", VERCEL_PROBE_BYPASS_SECRET: "sonda-secreto" };
+    expect(bypassSecretFor("demo", env)).toBe("demo-secreto");
+    expect(bypassSecretFor("probe", env)).toBe("sonda-secreto");
+    expect(bypassSecretFor(undefined, env)).toBeUndefined();
+    expect(bypassSecretFor("demo", { VERCEL_DEMO_BYPASS_SECRET: "" })).toBeUndefined();
+  });
+});
+
+const PAYLOAD: Payload = {
+  id: "dpl_abc123",
+  sha: SHA,
+  url: "https://pagaqr-demo-abc-equipo.vercel.app",
+  environment: "production",
+  projectName: "pagaqr-demo",
+};
+const CONFIRMED: VercelDeployment = {
+  url: "pagaqr-demo-abc-equipo.vercel.app",
+  name: "pagaqr-demo",
+  target: "production",
+  readyState: "READY",
+  meta: { githubCommitSha: SHA },
+};
+
+describe("which deployment it is, by Vercel's own account", () => {
+  test("accepts the deployment Vercel attributes to the same project, commit and target", () => {
+    expect(identityProblem(PAYLOAD, CONFIRMED)).toBe("");
+    expect(identityProblem({ ...PAYLOAD, environment: "preview" }, { ...CONFIRMED, target: null })).toBe("");
+  });
+
+  test.each([
+    ["project", { ...CONFIRMED, name: "otro" }],
+    ["commit", { ...CONFIRMED, meta: { githubCommitSha: "b".repeat(40) } }],
+    ["commit missing", { ...CONFIRMED, meta: {} }],
+    ["target", { ...CONFIRMED, target: null }],
+    ["state", { ...CONFIRMED, readyState: "BUILDING" }],
+  ] as [string, VercelDeployment][])("refuses a deployment that differs in its %s", (_what, deployment) => {
+    expect(identityProblem(PAYLOAD, deployment)).not.toBe("");
+  });
+
+  test("reads the payload, and refuses one without a valid SHA or deployment id", () => {
+    const event = {
+      client_payload: {
+        id: "dpl_abc123",
+        url: PAYLOAD.url,
+        environment: "production",
+        git: { sha: SHA },
+        project: { name: "pagaqr-demo" },
+      },
+    };
+    expect(readPayload(event)).toEqual(PAYLOAD);
+    expect(() =>
+      readPayload({ client_payload: { ...event.client_payload, git: { sha: "main" } } }),
+    ).toThrow();
+    expect(() => readPayload({ client_payload: { ...event.client_payload, id: "../x" } })).toThrow();
   });
 });
 
@@ -124,10 +179,18 @@ describe("reading security headers", () => {
     expect(directive("default-src 'self'", "script-src")).toBeUndefined();
   });
 
-  test("reads the HSTS max-age, and zero when it is missing", () => {
+  test("reads the HSTS max-age, and zero when it is missing or malformed", () => {
     expect(hstsSeconds("max-age=31536000; includeSubDomains")).toBe(31536000);
+    expect(hstsSeconds('max-age="31536000"')).toBe(31536000);
     expect(hstsSeconds("includeSubDomains; max-age=0")).toBe(0);
+    expect(hstsSeconds('max-age="31536000')).toBe(0);
+    expect(hstsSeconds('max-age=31536000"')).toBe(0);
     expect(hstsSeconds("")).toBe(0);
+  });
+
+  test("reads Cache-Control directives without splitting a quoted argument", () => {
+    expect(directives("private, no-store")).toEqual(["private", "no-store"]);
+    expect(directives('private="set-cookie, no-store"')).toEqual(['private="set-cookie, no-store"']);
   });
 });
 
@@ -177,7 +240,6 @@ function site(replies: Record<string, Reply>) {
 
 const deployment = (over: Partial<Deployment> = {}): Deployment => ({
   project: "demo",
-  projectName: "pagaqr-demo",
   environment: "production",
   url: "https://pagaqr-demo-abc-equipo.vercel.app",
   ...over,
@@ -212,6 +274,11 @@ describe("the surface of a deployment", () => {
     ["PUT /api/pagaqr/charge", { status: 405, headers: { allow: "GET, POST", ...NO_STORE } }],
     ["PUT /api/pagaqr/charge", { status: 405, headers: { allow: "POST" } }],
     ["PUT /api/pagaqr/charge", { status: 405, headers: { allow: "POST", "cache-control": "x-no-store" } }],
+    [
+      "PUT /api/pagaqr/charge",
+      { status: 405, headers: { allow: "POST", "cache-control": 'private="x, no-store"' } },
+    ],
+    ["GET /", withHeader("strict-transport-security", 'max-age="31536000')],
     ["GET /api/pagaqr/cron", { status: 200, headers: NO_STORE }],
     ["GET /api/pagaqr/cron", { status: 401 }],
   ] as [string, Reply][])("fails the demo when %s answers otherwise (case %#)", async (key, reply) => {
@@ -219,6 +286,18 @@ describe("the surface of a deployment", () => {
     const failures = await verifyDeployment(deployment(), site(replies).fetch);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain(key.split(" ")[1]);
+  });
+
+  test("refuses an HSTS policy shorter than a year", async () => {
+    for (const value of ["max-age=0", "max-age=86400; includeSubDomains"]) {
+      const replies = {
+        ...demoReplies("production"),
+        "GET /": withHeader("strict-transport-security", value),
+      };
+      expect(await verifyDeployment(deployment(), site(replies).fetch), value).toEqual([
+        "GET /: strict-transport-security: HSTS ausente o de menos de un año",
+      ]);
+    }
   });
 
   test("requires the payments to start in production", async () => {
@@ -244,7 +323,7 @@ describe("the surface of a deployment", () => {
   });
 
   test("accepts a probe candidate that answers only on its stable host", async () => {
-    const probe = deployment({ project: "probe", projectName: "pagaqr-sonda" });
+    const probe = deployment({ project: "probe" });
     expect(await verifyDeployment(probe, site(probeReplies()).fetch)).toEqual([]);
     for (const key of Object.keys(probeReplies())) {
       for (const status of [200, 401, 405]) {
@@ -265,20 +344,13 @@ describe("the surface of a deployment", () => {
     expect(await verifyDeployment(unknown, site(demoReplies("production")).fetch)).not.toEqual([]);
   });
 
-  test("sends the protection bypass only to its own project's URL, and never follows a redirect", async () => {
+  test("sends the protection bypass when there is one, and never follows a redirect", async () => {
     const own = site(demoReplies("production"));
     await verifyDeployment(deployment({ bypassSecret: "secreto-de-bypass" }), own.fetch);
     expect(own.seen.every((r) => r.headers.get("x-vercel-protection-bypass") === "secreto-de-bypass")).toBe(
       true,
     );
     expect(own.seen.every((r) => r.redirect === "manual")).toBe(true);
-    const foreign = site(demoReplies("production"));
-    await verifyDeployment(
-      deployment({ bypassSecret: "secreto-de-bypass", url: "https://elsewhere.example.mx" }),
-      foreign.fetch,
-    );
-    expect(foreign.seen.length).toBeGreaterThan(0);
-    expect(foreign.seen.some((r) => r.headers.has("x-vercel-protection-bypass"))).toBe(false);
     const without = site(demoReplies("production"));
     await verifyDeployment(deployment(), without.fetch);
     expect(without.seen.some((r) => r.headers.has("x-vercel-protection-bypass"))).toBe(false);
@@ -288,6 +360,95 @@ describe("the surface of a deployment", () => {
     const down = (() => Promise.reject(new TypeError("fetch failed"))) as typeof fetch;
     const failures = await verifyDeployment(deployment(), down);
     expect(failures.length).toBeGreaterThan(0);
+  });
+});
+
+function world(over: { runs?: WorkflowRun[]; jobs?: Job[]; vercel?: VercelDeployment | number } = {}) {
+  const calls: { url: string; headers: Headers }[] = [];
+  const replies = demoReplies("production");
+  const fetcher = (input: string | URL, init?: RequestInit) => {
+    const url = new URL(input);
+    calls.push({ url: url.href, headers: new Headers(init?.headers) });
+    const ok = (body: unknown) => Promise.resolve(Response.json(body));
+    if (url.host === "api.github.com" && url.pathname.endsWith("/actions/workflows/ci.yml/runs"))
+      return ok({ workflow_runs: over.runs ?? [ciRun({ id: 42 })] });
+    if (url.host === "api.github.com" && url.pathname.endsWith("/actions/runs/42/jobs"))
+      return ok({ jobs: over.jobs ?? [gateJob()] });
+    if (url.host === "api.vercel.com") {
+      if (typeof over.vercel === "number")
+        return Promise.resolve(new Response(null, { status: over.vercel }));
+      return ok(over.vercel ?? CONFIRMED);
+    }
+    const reply = replies[`${init?.method ?? "GET"} ${url.pathname}`];
+    if (!reply) return Promise.resolve(new Response(null, { status: 418 }));
+    const body = reply.body === undefined ? null : JSON.stringify(reply.body);
+    return Promise.resolve(new Response(body, { status: reply.status, headers: reply.headers ?? {} }));
+  };
+  return { fetcher: fetcher as unknown as typeof fetch, calls };
+}
+const ENV = {
+  GITHUB_REPOSITORY: "pagaqr/pagaqr",
+  GH_TOKEN: "gh-token",
+  VERCEL_TOKEN: "vercel-token",
+  PAGAQR_DEMO_VERCEL_PROJECT: "pagaqr-demo",
+  VERCEL_DEMO_BYPASS_SECRET: "demo-secreto",
+};
+const probed = (calls: { url: string; headers: Headers }[]) =>
+  calls.filter((c) => !/api\.(github|vercel)\.com/.test(c.url));
+
+describe("verifying a candidate end to end", () => {
+  test("asks GitHub for this SHA's ci.yml runs and that run's jobs, then Vercel for this deployment", async () => {
+    const { fetcher, calls } = world();
+    await verifyCandidate(PAYLOAD, ENV, fetcher);
+    expect(calls[0]?.url).toBe(
+      `https://api.github.com/repos/pagaqr/pagaqr/actions/workflows/ci.yml/runs?head_sha=${SHA}&per_page=100`,
+    );
+    expect(calls[1]?.url).toBe(
+      "https://api.github.com/repos/pagaqr/pagaqr/actions/runs/42/jobs?filter=latest&per_page=100",
+    );
+    expect(calls[2]?.url).toBe("https://api.vercel.com/v13/deployments/dpl_abc123");
+    expect(calls[2]?.headers.get("authorization")).toBe("Bearer vercel-token");
+    expect(probed(calls).every((c) => c.url.startsWith("https://pagaqr-demo-abc-equipo.vercel.app/"))).toBe(
+      true,
+    );
+    expect(probed(calls).length).toBe(5);
+  });
+
+  test("probes the URL Vercel confirms, never the one the event carries", async () => {
+    const { fetcher, calls } = world({ vercel: { ...CONFIRMED, url: "pagaqr-demo-real-equipo.vercel.app" } });
+    await verifyCandidate({ ...PAYLOAD, url: "https://elsewhere.example.mx" }, ENV, fetcher);
+    expect(probed(calls).every((c) => c.url.startsWith("https://pagaqr-demo-real-equipo.vercel.app/"))).toBe(
+      true,
+    );
+    expect(probed(calls).every((c) => c.headers.get("x-vercel-protection-bypass") === "demo-secreto")).toBe(
+      true,
+    );
+  });
+
+  test("never reaches the candidate when the gate or Vercel's account says no", async () => {
+    for (const over of [
+      { runs: [ciRun({ id: 42, status: "queued", conclusion: null })] },
+      { jobs: [gateJob({ conclusion: "failure" })] },
+      { vercel: { ...CONFIRMED, meta: { githubCommitSha: "b".repeat(40) } } },
+      { vercel: 404 },
+    ]) {
+      const { fetcher, calls } = world(over);
+      await expect(verifyCandidate(PAYLOAD, ENV, fetcher), JSON.stringify(over)).rejects.toThrow();
+      expect(probed(calls), JSON.stringify(over)).toEqual([]);
+    }
+  });
+
+  test("refuses to judge without a Vercel token", async () => {
+    const { fetcher, calls } = world();
+    const withoutToken = { ...ENV, VERCEL_TOKEN: undefined };
+    await expect(verifyCandidate(PAYLOAD, withoutToken, fetcher)).rejects.toThrow(/VERCEL_TOKEN/);
+    expect(probed(calls)).toEqual([]);
+  });
+
+  test("names the team when there is one", async () => {
+    const { fetcher, calls } = world();
+    await verifyCandidate(PAYLOAD, { ...ENV, VERCEL_TEAM_ID: "team_123" }, fetcher);
+    expect(calls[2]?.url).toBe("https://api.vercel.com/v13/deployments/dpl_abc123?teamId=team_123");
   });
 });
 
@@ -340,7 +501,10 @@ describe("the deploy-verify workflow", () => {
     expect(steps[verify]?.env).toEqual({
       PAGAQR_DEMO_VERCEL_PROJECT: "${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}",
       PAGAQR_PROBE_VERCEL_PROJECT: "${{ vars.PAGAQR_PROBE_VERCEL_PROJECT }}",
-      VERCEL_AUTOMATION_BYPASS_SECRET: "${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}",
+      VERCEL_TEAM_ID: "${{ vars.VERCEL_TEAM_ID }}",
+      VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}",
+      VERCEL_DEMO_BYPASS_SECRET: "${{ secrets.VERCEL_DEMO_BYPASS_SECRET }}",
+      VERCEL_PROBE_BYPASS_SECRET: "${{ secrets.VERCEL_PROBE_BYPASS_SECRET }}",
     });
     expect(job?.env).toEqual({ GH_TOKEN: "${{ github.token }}" });
   });

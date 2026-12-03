@@ -59,6 +59,21 @@ test("requires the verified SHA through one independent CI gate", () => {
     const triggers = typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on);
     expect(triggers, workflow.name).not.toContain("workflow_run");
     expect(triggers, workflow.name).not.toContain("pull_request_target");
-    if (files[index] !== "pey-contract.yml") expect(providesSecrets(workflow), workflow.name).toBe(false);
+    if (files[index] === "deploy-verify.yml") expectDefaultBranchOnly(workflow);
+    else if (files[index] !== "pey-contract.yml")
+      expect(providesSecrets(workflow), workflow.name).toBe(false);
   }
 });
+
+/**
+ * deploy-verify reads Vercel with a token, so it may hold secrets only while no branch's code can run with
+ * them: a repository_dispatch runs the default branch's workflow, and its checkout must stay there.
+ */
+function expectDefaultBranchOnly(workflow: { on: unknown; jobs: Record<string, Job> }) {
+  expect(workflow.on).toEqual({ repository_dispatch: { types: ["vercel.deployment.ready"] } });
+  for (const job of Object.values(workflow.jobs)) {
+    for (const step of (job.steps ?? []) as { uses?: string; with?: Record<string, unknown> }[]) {
+      if (step.uses?.startsWith("actions/checkout@")) expect(step.with?.["ref"]).toBeUndefined();
+    }
+  }
+}

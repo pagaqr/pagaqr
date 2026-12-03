@@ -61,8 +61,9 @@ mostrando su catálogo.
      despliegue de desarrollo de Vercel, una llave de pey que no apunta al
      simulador detiene la build y nombra la variable, nunca su valor;
    - **Automatically expose System Environment Variables** activado, para que
-     la build vea `VERCEL_ENV`. Sin ella, `pagaqr-check env` trata la build
-     como fuera de producción y la detiene si hay llave;
+     la build vea `VERCEL` y `VERCEL_ENV`. Sin ellas, `pagaqr-check env` solo
+     ve el `CI` de la build y la trata como fuera de producción: con llave, se
+     detiene también la de Production;
    - que la build pueda leer el workspace fuera de `apps/demo` (el SDK y Check
      se compilan desde ahí).
 2. **Las variables** de la tabla, solo en Production.
@@ -82,7 +83,9 @@ Vercel retiene cada despliegue de Production hasta que pasan sus
 ([el workflow](../../.github/workflows/deploy-verify.yml)): corre cuando Vercel
 avisa que el despliegue está listo (`vercel.deployment.ready`) y comprueba dos
 cosas. El verificador es siempre el de la rama por defecto: el SHA desplegado
-es un dato y no decide cómo se le juzga.
+es un dato y no decide cómo se le juzga. Qué despliegue es, y su URL, los dice
+la API de Vercel por el id del despliegue: proyecto, commit, ambiente y estado
+listo. El evento solo lo señala.
 
 - **El gate del CI del SHA desplegado:** la corrida más reciente de `ci.yml`
   para ese SHA, terminada y con su job `pagaqr-ci-required` en verde. Los
@@ -107,18 +110,21 @@ en `failure`.
 1. **Variables del repositorio en GitHub** (*Settings → Secrets and variables
    → Actions → Variables*): `PAGAQR_DEMO_VERCEL_PROJECT` con el nombre del
    proyecto de Vercel de la demo, y `PAGAQR_PROBE_VERCEL_PROJECT` con el de la
-   sonda. Un despliegue de otro proyecto falla.
-2. **Si el proyecto tiene Deployment Protection,** crea en Vercel el secreto
-   *Protection Bypass for Automation* y cárgalo en GitHub como el secreto de
-   Actions `VERCEL_AUTOMATION_BYPASS_SECRET`. Solo viaja a una URL generada por
-   Vercel para ese proyecto (`<proyecto>-….vercel.app`). Si la demo y la sonda
-   tienen protección, usa el mismo secreto en los dos proyectos.
-3. **En Vercel** (*Settings → Deployment Checks*), agrega como requerido el
+   sonda. Un despliegue de otro proyecto falla. Si los proyectos viven en un
+   equipo de Vercel, `VERCEL_TEAM_ID` con su id.
+2. **Un token de Vercel de solo lectura** para consultar despliegues, como el
+   secreto de Actions `VERCEL_TOKEN`, limitado al equipo de los proyectos. Sin
+   él, `deploy-verify` falla: no puede confirmar qué despliegue es.
+3. **Si un proyecto tiene Deployment Protection,** crea en ese proyecto el
+   secreto *Protection Bypass for Automation* y cárgalo en GitHub como
+   `VERCEL_DEMO_BYPASS_SECRET` o `VERCEL_PROBE_BYPASS_SECRET`. Cada uno solo
+   viaja a la URL que Vercel confirmó para su proyecto.
+4. **En Vercel** (*Settings → Deployment Checks*), agrega como requerido el
    estado que deja la primera corrida de `deploy-verify`:
    `pagaqr-deploy-verify (<proyecto> - production)`. Requiere
    *auto-assign custom production domains* activado. Dos despliegues del mismo
    SHA en el mismo proyecto comparten ese estado: el último que se verifica lo
-   escribe.
+   escribe ([R-87](../residuos-de-auditoria.md)).
 
 **La demostración, una sola vez, para el rastro:**
 

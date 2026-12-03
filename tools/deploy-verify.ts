@@ -5,18 +5,24 @@ import { fileURLToPath } from "node:url";
 /**
  * Runs when Vercel says a deployment is ready, before it is promoted to the production domains.
  * Vercel holds the promotion until the commit status this sets is green: the deployed SHA must have
- * its `ci.yml` gate in green, and the deployment must answer like the store it claims to be.
+ * its `ci.yml` gate in green, Vercel itself must confirm which deployment that is, and the deployment
+ * must answer like the store it claims to be.
  *
  * The workflow runs this file from the default branch, never from the deployed SHA: the commit
- * being judged does not get to rewrite its judge. The SHA is only data.
+ * being judged does not get to rewrite its judge. The event payload is only a pointer: the URL that
+ * is probed is the one Vercel's API returns for that deployment id, after checking its project,
+ * commit and target.
  */
 
 export const GATE = "pagaqr-ci-required";
 export const CI_WORKFLOW = ".github/workflows/ci.yml";
 const NEVER_ORDER = "AAAAAAAAAAAAAAAAAAAAAA";
 const SHA = /^[0-9a-f]{40}$/;
+const DEPLOYMENT_ID = /^dpl_[A-Za-z0-9]+$/;
 /** HSTS for at least a year, as the store sends it; `max-age=0` would switch it off. */
 const MIN_HSTS_SECONDS = 31_536_000;
+
+export type Env = Readonly<Record<string, string | undefined>>;
 
 export interface WorkflowRun {
   readonly id: number;
@@ -63,33 +69,47 @@ export function gateVerdict(run: WorkflowRun | undefined, jobs: readonly Job[]):
 export type Project = "demo" | "probe";
 
 /** A deployment belongs to the demo or the probe only by the names the repository declares. */
-export function projectOf(
-  name: string,
-  vars: Readonly<Record<string, string | undefined>>,
-): Project | undefined {
+export function projectOf(name: string, vars: Env): Project | undefined {
   if (name === "") return undefined;
   if (vars["PAGAQR_DEMO_VERCEL_PROJECT"] === name) return "demo";
   if (vars["PAGAQR_PROBE_VERCEL_PROJECT"] === name) return "probe";
   return undefined;
 }
 
-export interface Deployment {
-  readonly project: Project | undefined;
-  /** The Vercel project name, which a generated deployment URL starts with. */
-  readonly projectName: string;
-  readonly environment: string;
+/** What Vercel's API says about a deployment; the fields this file relies on. */
+export interface VercelDeployment {
   readonly url: string;
-  readonly bypassSecret?: string;
+  readonly name: string;
+  readonly target: string | null;
+  readonly readyState: string;
+  readonly meta?: { readonly githubCommitSha?: string };
 }
 
-/** The bypass secret only travels to a URL Vercel generated for this very project. */
-export function ownsUrl(projectName: string, url: URL): boolean {
-  return (
-    projectName !== "" &&
-    url.protocol === "https:" &&
-    url.hostname.endsWith(".vercel.app") &&
-    url.hostname.startsWith(`${projectName.toLowerCase()}-`)
-  );
+export interface Payload {
+  readonly id: string;
+  readonly sha: string;
+  readonly url: string;
+  readonly environment: string;
+  readonly projectName: string;
+}
+
+/** The deployment is the one the event names: same project, commit and target, and ready. */
+export function identityProblem(payload: Payload, deployment: VercelDeployment): string {
+  if (deployment.name !== payload.projectName) return "Vercel atribuye el despliegue a otro proyecto.";
+  if (deployment.meta?.githubCommitSha !== payload.sha) return "Vercel atribuye el despliegue a otro commit.";
+  const production = deployment.target === "production";
+  if (production !== (payload.environment === "production"))
+    return "Vercel atribuye el despliegue a otro ambiente.";
+  if (deployment.readyState !== "READY") return "Vercel no da el despliegue por listo.";
+  return "";
+}
+
+export interface Deployment {
+  readonly project: Project | undefined;
+  readonly environment: string;
+  /** The URL Vercel's API confirmed for this deployment. */
+  readonly url: string;
+  readonly bypassSecret?: string;
 }
 
 type Check = (response: Response) => Promise<string>;
@@ -123,14 +143,23 @@ const header =
   (response) =>
     Promise.resolve(ok(response.headers.get(name) ?? "") ? "" : `${name}: ${what}`);
 
-/** The exact directive of a list such as Cache-Control, never a token that merely contains it. */
-const hasToken = (value: string, token: string) =>
-  value
-    .split(",")
-    .map((part) => part.trim().toLowerCase())
-    .includes(token);
+/** The directives of a list such as Cache-Control; a comma inside a quoted argument does not split. */
+export function directives(value: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let quoted = false;
+  for (const char of value) {
+    if (char === '"') quoted = !quoted;
+    if (char === "," && !quoted) {
+      parts.push(current);
+      current = "";
+    } else current += char;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim().toLowerCase());
+}
 
-const noStore = header("cache-control", (v) => hasToken(v, "no-store"), "sin no-store");
+const noStore = header("cache-control", (v) => directives(v).includes("no-store"), "sin no-store");
 
 const json =
   (field: string, value: string): Check =>
@@ -152,9 +181,10 @@ export function directive(policy: string, name: string): string[] | undefined {
   return undefined;
 }
 
+/** The HSTS max-age, bare or between matched quotes; zero when it is missing or malformed. */
 export function hstsSeconds(value: string): number {
-  const match = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value);
-  return match ? Number(match[1]) : 0;
+  const match = /(?:^|;)\s*max-age\s*=\s*(?:"(\d+)"|(\d+))\s*(?:;|$)/i.exec(value);
+  return match ? Number(match[1] ?? match[2]) : 0;
 }
 
 function demoProbes(environment: string): Probe[] {
@@ -232,10 +262,9 @@ export async function verifyDeployment(deployment: Deployment, fetcher: typeof f
     return ["La sonda solo se despliega en production."];
   }
   const probes = deployment.project === "demo" ? demoProbes(deployment.environment) : PROBE_PROBES;
-  const headers: Record<string, string> =
-    deployment.bypassSecret && ownsUrl(deployment.projectName, base)
-      ? { "x-vercel-protection-bypass": deployment.bypassSecret }
-      : {};
+  const headers: Record<string, string> = deployment.bypassSecret
+    ? { "x-vercel-protection-bypass": deployment.bypassSecret }
+    : {};
   const failures: string[] = [];
   for (const probe of probes) {
     try {
@@ -264,26 +293,37 @@ export function finalState(outcome: string): "success" | "failure" {
   return outcome === "success" ? "success" : "failure";
 }
 
-interface Payload {
-  readonly sha: string;
-  readonly url: string;
-  readonly environment: string;
-  readonly projectName: string;
+/** Each protected project has its own bypass secret, and it only travels to that project's deployment. */
+export function bypassSecretFor(project: Project | undefined, env: Env): string | undefined {
+  const name =
+    project === "demo"
+      ? "VERCEL_DEMO_BYPASS_SECRET"
+      : project === "probe"
+        ? "VERCEL_PROBE_BYPASS_SECRET"
+        : undefined;
+  const secret = name === undefined ? undefined : env[name];
+  return secret ? secret : undefined;
 }
 
-function readPayload(): Payload {
-  const event = JSON.parse(readFileSync(process.env["GITHUB_EVENT_PATH"] ?? "", "utf8")) as {
-    client_payload?: {
-      url?: string;
-      environment?: string;
-      git?: { sha?: string };
-      project?: { name?: string };
-    };
-  };
-  const payload = event.client_payload ?? {};
+export function readPayload(event: unknown): Payload {
+  const payload =
+    (
+      event as {
+        client_payload?: {
+          id?: string;
+          url?: string;
+          environment?: string;
+          git?: { sha?: string };
+          project?: { name?: string };
+        };
+      }
+    ).client_payload ?? {};
   const sha = payload.git?.sha ?? "";
   if (!SHA.test(sha)) throw new Error("El evento no trae un SHA válido del despliegue");
+  const id = payload.id ?? "";
+  if (!DEPLOYMENT_ID.test(id)) throw new Error("El evento no trae un id válido del despliegue");
   return {
+    id,
     sha,
     url: payload.url ?? "",
     environment: payload.environment ?? "",
@@ -291,72 +331,110 @@ function readPayload(): Payload {
   };
 }
 
-async function github(path: string, init: RequestInit = {}): Promise<unknown> {
-  const response = await fetch(
-    `https://api.github.com/repos/${process.env["GITHUB_REPOSITORY"] ?? ""}${path}`,
-    {
-      ...init,
-      headers: {
-        authorization: `Bearer ${process.env["GH_TOKEN"] ?? ""}`,
-        accept: "application/vnd.github+json",
-        "x-github-api-version": "2022-11-28",
-        ...(init.body ? { "content-type": "application/json" } : {}),
-      },
-      redirect: "error",
+async function getJson(fetcher: typeof fetch, url: string, token: string, what: string): Promise<unknown> {
+  const response = await fetcher(url, {
+    headers: {
+      authorization: `Bearer ${token}`,
+      accept: "application/json",
+      ...(url.startsWith("https://api.github.com/") ? { "x-github-api-version": "2022-11-28" } : {}),
     },
-  );
-  if (!response.ok)
-    throw new Error(`GitHub respondió ${String(response.status)} en ${path.split("?")[0] ?? ""}`);
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error(`${what} respondió ${String(response.status)}`);
   return response.json();
 }
 
-async function setStatus(payload: Payload, state: "pending" | "success" | "failure", description: string) {
-  const runUrl = `${process.env["GITHUB_SERVER_URL"] ?? ""}/${process.env["GITHUB_REPOSITORY"] ?? ""}/actions/runs/${process.env["GITHUB_RUN_ID"] ?? ""}`;
-  await github(`/statuses/${payload.sha}`, {
+/** Everything a candidate needs before Vercel may promote it, in order; throws the first reason it may not. */
+export async function verifyCandidate(payload: Payload, env: Env, fetcher: typeof fetch): Promise<void> {
+  const repository = env["GITHUB_REPOSITORY"] ?? "";
+  const github = env["GH_TOKEN"] ?? "";
+  const api = `https://api.github.com/repos/${repository}`;
+  const runs = (await getJson(
+    fetcher,
+    `${api}/actions/workflows/ci.yml/runs?head_sha=${payload.sha}&per_page=100`,
+    github,
+    "GitHub",
+  )) as { workflow_runs: WorkflowRun[] };
+  const run = latestCiRun(runs.workflow_runs, payload.sha);
+  const jobs = run
+    ? (
+        (await getJson(
+          fetcher,
+          `${api}/actions/runs/${String(run.id)}/jobs?filter=latest&per_page=100`,
+          github,
+          "GitHub",
+        )) as { jobs: Job[] }
+      ).jobs
+    : [];
+  const verdict = gateVerdict(run, jobs);
+  if (!verdict.ok) throw new Error(verdict.reason);
+
+  const vercelToken = env["VERCEL_TOKEN"];
+  if (!vercelToken) throw new Error("Falta VERCEL_TOKEN: sin él no se puede confirmar qué despliegue es.");
+  const team = env["VERCEL_TEAM_ID"] ? `?teamId=${encodeURIComponent(env["VERCEL_TEAM_ID"])}` : "";
+  const deployment = (await getJson(
+    fetcher,
+    `https://api.vercel.com/v13/deployments/${payload.id}${team}`,
+    vercelToken,
+    "Vercel",
+  )) as VercelDeployment;
+  const identity = identityProblem(payload, deployment);
+  if (identity) throw new Error(identity);
+
+  const project = projectOf(payload.projectName, env);
+  const bypassSecret = bypassSecretFor(project, env);
+  const failures = await verifyDeployment(
+    {
+      project,
+      environment: payload.environment,
+      url: `https://${deployment.url}`,
+      ...(bypassSecret ? { bypassSecret } : {}),
+    },
+    fetcher,
+  );
+  if (failures.length > 0) throw new Error(failures.join("\n"));
+}
+
+async function setStatus(
+  payload: Payload,
+  env: Env,
+  state: "pending" | "success" | "failure",
+  description: string,
+) {
+  const repository = env["GITHUB_REPOSITORY"] ?? "";
+  const response = await fetch(`https://api.github.com/repos/${repository}/statuses/${payload.sha}`, {
     method: "POST",
+    headers: {
+      authorization: `Bearer ${env["GH_TOKEN"] ?? ""}`,
+      accept: "application/vnd.github+json",
+      "content-type": "application/json",
+      "x-github-api-version": "2022-11-28",
+    },
     body: JSON.stringify({
       state,
       context: statusContext(payload.projectName, payload.environment),
       description: description.slice(0, 140),
-      target_url: runUrl,
+      target_url: `${env["GITHUB_SERVER_URL"] ?? ""}/${repository}/actions/runs/${env["GITHUB_RUN_ID"] ?? ""}`,
     }),
+    redirect: "error",
   });
-}
-
-async function verify(payload: Payload): Promise<void> {
-  const runs = (await github(`/actions/workflows/ci.yml/runs?head_sha=${payload.sha}&per_page=100`)) as {
-    workflow_runs: WorkflowRun[];
-  };
-  const run = latestCiRun(runs.workflow_runs, payload.sha);
-  const jobs = run
-    ? ((await github(`/actions/runs/${String(run.id)}/jobs?filter=latest&per_page=100`)) as { jobs: Job[] })
-        .jobs
-    : [];
-  const verdict = gateVerdict(run, jobs);
-  if (!verdict.ok) throw new Error(verdict.reason);
-  const bypassSecret = process.env["VERCEL_AUTOMATION_BYPASS_SECRET"];
-  const failures = await verifyDeployment(
-    {
-      project: projectOf(payload.projectName, process.env),
-      projectName: payload.projectName,
-      environment: payload.environment,
-      url: payload.url,
-      ...(bypassSecret ? { bypassSecret } : {}),
-    },
-    fetch,
-  );
-  if (failures.length > 0) throw new Error(failures.join("\n"));
-  console.info(`Despliegue verificado: ${payload.sha} con el gate en verde y la superficie esperada.`);
+  if (!response.ok) throw new Error(`GitHub respondió ${String(response.status)} al publicar el estado`);
 }
 
 async function main(command: string | undefined): Promise<void> {
-  const payload = readPayload();
-  if (command === "pending") return setStatus(payload, "pending", "Verificando el gate y el despliegue");
-  if (command === "verify") return verify(payload);
+  const payload = readPayload(JSON.parse(readFileSync(process.env["GITHUB_EVENT_PATH"] ?? "", "utf8")));
+  if (command === "pending")
+    return setStatus(payload, process.env, "pending", "Verificando el gate y el despliegue");
+  if (command === "verify") {
+    await verifyCandidate(payload, process.env, fetch);
+    console.info(`Despliegue verificado: ${payload.sha} con el gate en verde y la superficie esperada.`);
+    return;
+  }
   if (command === "report") {
     const state = finalState(process.env["PAGAQR_VERIFY_OUTCOME"] ?? "");
     return setStatus(
       payload,
+      process.env,
       state,
       state === "success" ? "Gate en verde y despliegue verificado" : "Ver la corrida",
     );

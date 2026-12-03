@@ -283,13 +283,17 @@ test("uses least privileges at workflow and job level", () => {
       const needsCheckout = job.steps?.some((step) => step.uses?.startsWith("actions/checkout@"));
       const staging = workflow.file === "release.yml" && id === "stage";
       const preparesRelease = workflow.file === "release.yml" && id === "prepare";
+      // Reads the CI runs of the deployed SHA and writes the commit status Vercel waits for.
+      const verifiesDeployment = workflow.file === "deploy-verify.yml" && id === "verify";
       const permissions = staging
         ? { "id-token": "write" }
         : preparesRelease
           ? { contents: "read", checks: "read" }
-          : needsCheckout
-            ? { contents: "read" }
-            : {};
+          : verifiesDeployment
+            ? { actions: "read", contents: "read", statuses: "write" }
+            : needsCheckout
+              ? { contents: "read" }
+              : {};
       expect(job.permissions, workflow.file + "/" + id).toEqual(permissions);
     }
   }

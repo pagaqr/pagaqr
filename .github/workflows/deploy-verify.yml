@@ -1,7 +1,7 @@
 # Vercel holds every production deployment until the commit status this job sets on the deployed SHA is
 # green (Deployment Checks). It runs when Vercel says a deployment is ready. The verifier comes from the
 # default branch, never from the deployed SHA, which is only data: the commit being judged does not get to
-# rewrite its judge. The status is pending first and, in a step that always runs, green only when the
+# rewrite its judge. Which deployment it is, and its URL, come from Vercel's API, not from the event. The status is pending first and, in a step that always runs, green only when the
 # verification step itself succeeded; a cancelled or skipped verification leaves it red.
 name: deploy-verify
 on:
@@ -37,7 +37,10 @@ jobs:
         env:
           PAGAQR_DEMO_VERCEL_PROJECT: ${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}
           PAGAQR_PROBE_VERCEL_PROJECT: ${{ vars.PAGAQR_PROBE_VERCEL_PROJECT }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_DEMO_BYPASS_SECRET: ${{ secrets.VERCEL_DEMO_BYPASS_SECRET }}
+          VERCEL_PROBE_BYPASS_SECRET: ${{ secrets.VERCEL_PROBE_BYPASS_SECRET }}
       - name: Report the result to Vercel
         if: ${{ always() }}
         run: node tools/deploy-verify.ts report
