@@ -23,7 +23,7 @@ function store() {
     routes.POST(
       new Request(origin + "/api/store/orders", {
         method: "POST",
-        headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+        headers: { "content-type": "application/json", Origin: origin, ...(cookie ? { cookie } : {}) },
         body: JSON.stringify(ITEMS),
       }),
     );
@@ -31,7 +31,7 @@ function store() {
     routes.PATCH(
       new Request(ORIGIN + "/api/store/orders/" + orderId, {
         method: "PATCH",
-        headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+        headers: { "content-type": "application/json", Origin: ORIGIN, ...(cookie ? { cookie } : {}) },
         body: JSON.stringify({ cancel: true }),
       }),
       { params: Promise.resolve({ orderId }) },
@@ -171,5 +171,33 @@ describe("the order page and the payment routes follow the same session", () => 
     expect(await access(request("pagaqr_buyer=" + session), id as never)).toEqual(granted);
     expect(await access(request(), id as never)).toBe(false);
     expect(await access(request("pagaqr_buyer=" + "C".repeat(22)), id as never)).toBe(false);
+  });
+});
+
+describe("changes to an order come only from the store's own pages", () => {
+  test("refuses to create or change an order from another origin, or without one", async () => {
+    const { post, patch } = store();
+    const created = await post();
+    const id = await idOf(created);
+    const cookie = "pagaqr_buyer=" + (sessionOf(created) ?? "");
+    const routes = createOrderRoutes(createOrderService(createInMemoryOrderRepository(), fixtureCatalog()));
+    for (const origin of ["http://evil.example", "null", undefined]) {
+      const headers: Record<string, string> = { "content-type": "application/json", cookie };
+      if (origin) headers["Origin"] = origin;
+      const creation = await routes.POST(
+        new Request(ORIGIN + "/api/store/orders", { method: "POST", headers, body: JSON.stringify(ITEMS) }),
+      );
+      expect(creation.status, String(origin)).toBe(403);
+      const change = await routes.PATCH(
+        new Request(ORIGIN + "/api/store/orders/" + id, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ cancel: true }),
+        }),
+        { params: Promise.resolve({ orderId: id }) },
+      );
+      expect(change.status, String(origin)).toBe(403);
+    }
+    expect((await patch(id, cookie)).status).toBe(200);
   });
 });

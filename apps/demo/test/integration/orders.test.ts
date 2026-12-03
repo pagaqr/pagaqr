@@ -9,7 +9,7 @@ import { fixtureCatalog } from "../fixtures/catalog.js";
 const request = (body: unknown) =>
   new Request("http://localhost/api/store/orders", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", Origin: "http://localhost" },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 

@@ -1,0 +1,23 @@
+import { describe, expect, test } from "vitest";
+import { checkoutPropsFor } from "../../src/pagaqr/checkout-props";
+import { openOrder } from "../support/order-repository-contract";
+
+const ENV = { PAGAQR_MERCHANT_NAME: "  Café Origen S.A. de C.V.  " };
+
+describe("the checkout props of the order page", () => {
+  test("take the version and the total from the same read of the order", () => {
+    const order = { ...openOrder(2), version: 4 };
+    expect(checkoutPropsFor(order, ENV)).toEqual({
+      orderId: order.id,
+      orderVersion: 4,
+      totalCentavos: order.totalCentavos,
+      merchantName: "Café Origen S.A. de C.V.",
+    });
+  });
+
+  test("are absent for a cancelled order or a store without a merchant name", () => {
+    expect(checkoutPropsFor({ ...openOrder(), cancelled: true }, ENV)).toBeUndefined();
+    expect(checkoutPropsFor(openOrder(), {})).toBeUndefined();
+    expect(checkoutPropsFor(openOrder(), { PAGAQR_MERCHANT_NAME: "   " })).toBeUndefined();
+  });
+});

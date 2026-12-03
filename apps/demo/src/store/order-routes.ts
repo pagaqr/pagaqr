@@ -5,7 +5,7 @@ import {
   ownsOrder,
   readBuyerSession,
 } from "./buyer-session";
-import { badRequest, notFound, toResponse } from "./http";
+import { badRequest, forbidden, fromStore, notFound, toResponse } from "./http";
 import { parseChangeBody, parseCreateBody, readJson } from "./order-input";
 import { toOrderId } from "./order-id";
 import type { OrderService } from "./order-service";
@@ -21,6 +21,7 @@ export interface OrderRoutes {
 export function createOrderRoutes(service: OrderService): OrderRoutes {
   return {
     async POST(request) {
+      if (!fromStore(request)) return forbidden();
       const items = parseCreateBody(await readJson(request));
       if (!items) return badRequest();
       // The order belongs to the buyer's session; a buyer without one gets it with this order.
@@ -32,6 +33,7 @@ export function createOrderRoutes(service: OrderService): OrderRoutes {
       return response;
     },
     async PATCH(request, context) {
+      if (!fromStore(request)) return forbidden();
       const id = toOrderId((await context.params).orderId);
       // Another session's order answers exactly like one that does not exist.
       if (

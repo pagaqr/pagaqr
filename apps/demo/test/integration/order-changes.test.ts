@@ -29,6 +29,7 @@ const store = () => {
     const response = await routes.POST(
       new Request("http://localhost/api/store/orders", {
         method: "POST",
+        headers: { Origin: "http://localhost" },
         body: JSON.stringify({ items: [{ productId: "p-taza", quantity: 1 }] }),
       }),
     );
@@ -39,7 +40,7 @@ const store = () => {
     routes.PATCH(
       new Request(`http://localhost/api/store/orders/${id}`, {
         method: "PATCH",
-        headers: { cookie },
+        headers: { Origin: "http://localhost", cookie },
         body: JSON.stringify(body),
       }),
       { params: Promise.resolve({ orderId: id }) },
@@ -109,6 +110,7 @@ describe("changing an order through the route", () => {
     const created = await realPost(
       new Request("http://localhost/api/store/orders", {
         method: "POST",
+        headers: { Origin: "http://localhost" },
         body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 1 }] }),
       }),
     );
@@ -116,7 +118,7 @@ describe("changing an order through the route", () => {
     const changed = await realPatch(
       new Request(`http://localhost/api/store/orders/${id}`, {
         method: "PATCH",
-        headers: { cookie: cookieOf(created) },
+        headers: { Origin: "http://localhost", cookie: cookieOf(created) },
         body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 3 }] }),
       }),
       { params: Promise.resolve({ orderId: id }) },
