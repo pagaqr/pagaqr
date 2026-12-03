@@ -10,7 +10,8 @@
   },
   "scripts": {
     "dev": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next dev",
-    "build": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next build"
+    "build": "pnpm --filter pagaqr --filter @pagaqr/postgres build && next build",
+    "dev:pagos": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/check build && node dev/pagos.mjs"
   },
   "dependencies": {
     "@pagaqr/postgres": "workspace:*",

@@ -6,6 +6,9 @@ import "./globals.css";
 
 export const metadata: Metadata = { title: "Tienda de demostración de PagaQR" };
 
+// Every page renders per request: its scripts carry the nonce of that request's Content-Security-Policy.
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es-MX">
