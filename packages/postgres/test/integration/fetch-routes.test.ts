@@ -11,7 +11,7 @@ import {
 import { createPagaqr } from "pagaqr/app";
 import * as fetchSdk from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createInstanceQrStore } from "../../../pagaqr/src/adapters/fetch/qr-store.js";
 import { createInstancePhoneCounter } from "../../../pagaqr/src/adapters/fetch/session-phones.js";
@@ -21,7 +21,7 @@ import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 const ORIGIN = "https://shop.example.test";
 const ORDER = "order-1";
 const OTHER = "order-2";
-const QR_CHARGE = { orderId: ORDER, channel: "qr" } as const;
+const QR_CHARGE = { orderId: ORDER, orderVersion: 1, channel: "qr" } as const;
 const SESSION = "synthetic-session";
 let db: IsolatedDatabase | undefined;
 let mock: PeyMock | undefined;
@@ -152,9 +152,9 @@ test("rejects the amount and unknown fields before the gateway", async () => {
     { ...QR_CHARGE, amount: 100 },
     { ...QR_CHARGE, arbitrary: true },
     { ...QR_CHARGE, phone: "5511111111" },
-    { orderId: ORDER, channel: "push", phone: "5511111111", amount: 100 },
-    { orderId: ORDER, channel: "push", phone: "123" },
-    { orderId: ORDER, channel: "push" },
+    { orderId: ORDER, orderVersion: 1, channel: "push", phone: "5511111111", amount: 100 },
+    { orderId: ORDER, orderVersion: 1, channel: "push", phone: "123" },
+    { orderId: ORDER, orderVersion: 1, channel: "push" },
     { orderId: ORDER, channel: "other" },
     { ...QR_CHARGE, orderId: "" },
     ["order-1", "qr"],
@@ -202,7 +202,10 @@ test("keeps unauthorized orders indistinguishable from missing orders", async ()
 
   expect((await routes.charge(chargeRequest())).status).toBe(201);
   const reads = operationRequests();
-  expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "charge_issued" });
+  expect(await (await routes.status(query(), ORDER)).json()).toEqual({
+    state: "charge_issued",
+    channel: "qr",
+  });
   const post = await routes.status(query("status", "POST"), ORDER);
   expect(post.status).toBe(405);
   expect(post.headers.get("Allow")).toBe("GET");
@@ -321,7 +324,7 @@ async function replaceQr(advanceMs: number) {
   expect((await previous.qr(query("qr"), ORDER)).status).toBe(200);
   snapshots.set(ORDER, order(ORDER, 2));
   nowMs += advanceMs;
-  expect((await fresh.charge(chargeRequest())).status).toBe(201);
+  expect((await fresh.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 2 }))).status).toBe(201);
   expect((await previous.qr(query("qr"), ORDER)).status).toBe(404);
   expect((await fresh.qr(query("qr"), ORDER)).status).toBe(200);
 }
@@ -374,7 +377,7 @@ test("reports the fourth distinct phone and keeps sessions separate", async () =
   );
   async function push(id: string, number: number) {
     const phone = "55111110" + String(number).padStart(2, "0");
-    const request = chargeRequest({ orderId: id, channel: "push", phone });
+    const request = chargeRequest({ orderId: id, orderVersion: 1, channel: "push", phone });
     request.headers.set("x-session-id", "untrusted-shared-value");
     const response = await routes.charge(request);
     expect(response.status).toBe(202);
@@ -414,7 +417,7 @@ test("passes the verified session to the supplied phone counter", async () => {
       },
     },
   });
-  const request = chargeRequest({ orderId: ORDER, channel: "push", phone: "5511111111" });
+  const request = chargeRequest({ orderId: ORDER, orderVersion: 1, channel: "push", phone: "5511111111" });
   request.headers.set("x-session-id", "caller-supplied");
   expect((await routes.charge(request)).status).toBe(202);
   expect(observed).toEqual([{ sessionId: "verified-session", phone: "5511111111", observedAtMs: nowMs }]);
@@ -530,7 +533,7 @@ test("keeps the new QR when the earlier provider response arrives last", async (
   try {
     await received.promise;
     snapshots.set(ORDER, order(ORDER, 2));
-    expect((await routes.charge(chargeRequest())).status).toBe(201);
+    expect((await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 2 }))).status).toBe(201);
   } finally {
     release.resolve();
   }
@@ -689,6 +692,7 @@ test("emits route, notice and reconciliation diagnostics through the store logge
           await routes.charge(
             chargeRequest({
               orderId,
+              orderVersion: 1,
               channel: "push",
               phone: `551122330${index}`,
             }),
@@ -801,4 +805,163 @@ test("preserves the HTTP error if reading an error name throws", async () => {
   });
   await expect(routes.status(query(), ORDER)).resolves.toMatchObject({ status: 503 });
   expect(entries).toEqual([{ event: "sdk_error", fields: { errorName: "Error" } }]);
+});
+
+// Acceptance: the contract the buyer checkout consumes.
+test("follows the buyer through the checkout contract", async () => {
+  const routes = await setup({}, new Map([[ORDER, order(ORDER, 3)]]));
+  expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "pending" });
+  const stale = await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 2 }));
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toEqual({ error: "order_changed" });
+  expect(operationRequests()).toEqual([]);
+  const charged = await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 3 }));
+  expect(charged.status).toBe(201);
+  expect(await (await routes.status(query(), ORDER)).json()).toEqual({
+    state: "charge_issued",
+    channel: "qr",
+  });
+});
+describe("the payment status the buyer checkout reads", () => {
+  test("reports a chargeable order without an attempt as pending", async () => {
+    const routes = await setup();
+    const status = await routes.status(query(), ORDER);
+    expect(status.status).toBe(200);
+    expect(await status.json()).toEqual({ state: "pending" });
+  });
+
+  test("reports a cancelled order without an attempt as cancelled", async () => {
+    const routes = await setup({}, new Map([[ORDER, { ...order(ORDER), cancelled: true }]]));
+    expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "cancelled" });
+  });
+
+  test("tells the channel of a reserved attempt still waiting for the gateway", async () => {
+    let release: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const routes = await setup({}, undefined, {
+      transport: async (input, init) => {
+        if (init?.method === "POST") await held;
+        return fetch(input, init);
+      },
+    });
+    const charging = routes.charge(chargeRequest());
+    let reserved: unknown;
+    for (let tries = 0; tries < 200; tries++) {
+      reserved = await (await routes.status(query(), ORDER)).json();
+      if ((reserved as { channel?: string }).channel) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(reserved).toEqual({ state: "pending", channel: "qr" });
+    release?.();
+    expect((await charging).status).toBe(201);
+  });
+
+  test("tells the channel of an issued push and of an uncertain charge", async () => {
+    let pushes = 0;
+    const routes = await setup({}, new Map([ORDER, OTHER].map((id) => [id, order(id)])), {
+      // The second push loses its answer: the gateway may or may not have created it.
+      transport: (input, init) =>
+        init?.method === "POST" && ++pushes === 2
+          ? Promise.reject(new TypeError("network down"))
+          : fetch(input, init),
+    });
+    const push = { orderId: ORDER, orderVersion: 1, channel: "push", phone: "5511111111" };
+    expect((await routes.charge(chargeRequest(push))).status).toBe(202);
+    expect(await (await routes.status(query(), ORDER)).json()).toEqual({
+      state: "charge_issued",
+      channel: "push",
+    });
+    const uncertain = { orderId: OTHER, orderVersion: 1, channel: "push", phone: "5522222222" };
+    expect((await routes.charge(chargeRequest(uncertain))).status).toBe(202);
+    expect(await (await routes.status(query(), OTHER)).json()).toEqual({
+      state: "charge_uncertain",
+      channel: "push",
+    });
+  });
+
+  test("leaves the channel out once the attempt is over", async () => {
+    const routes = await setup({}, undefined, {
+      transport: (input, init) =>
+        init?.method === "POST" ? Promise.resolve(new Response("{}", { status: 400 })) : fetch(input, init),
+    });
+    expect((await routes.charge(chargeRequest())).status).toBe(502);
+    expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "expired" });
+  });
+
+  test("reports a paid order without a channel", async () => {
+    nowMs = Date.now();
+    const routes = await setup();
+    expect((await routes.charge(chargeRequest())).status).toBe(201);
+    const [charge] = gatewayMock().creations();
+    if (!charge) throw new Error("Expected a synthetic charge");
+    const notice = await gatewayMock().prepareWebhook(gatewayMock().pay(charge.id).transactionId);
+    await routes.pagaqr.handlePaymentNotice({
+      rawBody: new TextEncoder().encode(notice.body),
+      headers: notice.headers,
+    });
+    expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "paid" });
+  });
+
+  test("offers the current version again after the order changed", async () => {
+    const snapshots = new Map([[ORDER, order(ORDER, 1)]]);
+    const routes = await setup({}, snapshots);
+    expect((await routes.charge(chargeRequest())).status).toBe(201);
+    snapshots.set(ORDER, order(ORDER, 2));
+    expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "pending" });
+  });
+
+  test("reads the status without reaching the gateway", async () => {
+    const routes = await setup();
+    expect((await routes.charge(chargeRequest())).status).toBe(201);
+    const before = operationRequests();
+    for (const id of [ORDER, OTHER, "missing"]) await routes.status(query(), id);
+    expect(operationRequests()).toEqual(before);
+  });
+});
+
+describe("the order version the buyer saw", () => {
+  test("refuses a charge for a version the buyer did not see before the gateway", async () => {
+    const routes = await setup({}, new Map([[ORDER, order(ORDER, 3)]]));
+    const stale = await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 2 }));
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toEqual({ error: "order_changed" });
+    expect(operationRequests()).toEqual([]);
+    expect(await (await routes.status(query(), ORDER)).json()).toEqual({ state: "pending" });
+  });
+
+  test("requires a positive safe integer version", async () => {
+    const routes = await setup({}, new Map([[ORDER, order(ORDER, 3)]]));
+    const withoutVersion = { orderId: ORDER, channel: "qr" };
+    for (const body of [
+      withoutVersion,
+      ...[0, -1, 1.5, "3", Number.MAX_SAFE_INTEGER + 1, null].map((orderVersion) => ({
+        ...QR_CHARGE,
+        orderVersion,
+      })),
+    ]) {
+      expect((await routes.charge(chargeRequest(body))).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(operationRequests()).toEqual([]);
+    // The highest version the body accepts reaches the version check, not the shape check.
+    const highest = await routes.charge(
+      chargeRequest({ ...QR_CHARGE, orderVersion: Number.MAX_SAFE_INTEGER }),
+    );
+    expect(await highest.json()).toEqual({ error: "order_changed" });
+    expect((await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 3 }))).status).toBe(201);
+  });
+
+  test("checks the version against the snapshot it reserves", async () => {
+    let reads = 0;
+    const drifting = new Map([[ORDER, order(ORDER, 3)]]);
+    const original = drifting.get.bind(drifting);
+    drifting.get = (id: string) => {
+      reads++;
+      // A later read would already see the next version.
+      return reads === 1 ? original(id) : order(ORDER, 4);
+    };
+    const routes = await setup({}, drifting);
+    reads = 0;
+    const charged = await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 3 }));
+    expect(charged.status).toBe(201);
+  });
 });

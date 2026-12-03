@@ -86,11 +86,11 @@ async function issuedQr(d: CreatePagaqrDeps) {
 test("reads the order status from storage only", async () => {
   const d = deps();
   const pagaqr = await createPagaqr(d);
-  expect(await pagaqr.getOrderStatus(ORDER)).toBeUndefined();
+  expect(await pagaqr.getOrderStatus(ORDER)).toEqual({ state: "pending" });
   const chargeId = await issuedQr(d);
   const before = mock.requests().length;
   for (let i = 0; i < 100; i++) {
-    expect(await pagaqr.getOrderStatus(ORDER)).toEqual({ state: "charge_issued" });
+    expect(await pagaqr.getOrderStatus(ORDER)).toEqual({ state: "charge_issued", channel: "qr" });
   }
   expect(mock.requests().length).toBe(before);
 

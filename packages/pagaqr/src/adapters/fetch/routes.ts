@@ -49,9 +49,11 @@ const orderId = z
   .min(1)
   .max(256)
   .refine((value) => value.trim().length > 0);
+// The order version the buyer saw: a charge is only issued for that exact order.
+const orderVersion = z.number().refine((value) => Number.isSafeInteger(value) && value >= 1);
 const chargeBody = z.discriminatedUnion("channel", [
-  z.strictObject({ orderId, channel: z.literal("qr") }),
-  z.strictObject({ orderId, channel: z.literal("push"), phone: z.string().regex(/^\d{10}$/) }),
+  z.strictObject({ orderId, orderVersion, channel: z.literal("qr") }),
+  z.strictObject({ orderId, orderVersion, channel: z.literal("push"), phone: z.string().regex(/^\d{10}$/) }),
 ]);
 
 async function readCharge(request: Request): Promise<z.infer<typeof chargeBody> | undefined> {
@@ -137,6 +139,7 @@ const rejectionStatuses: Record<Extract<StartChargeResult, { kind: "rejected" }>
   order_cancelled: 409,
   invalid_total: 422,
   gateway_rejected: 502,
+  order_changed: 409,
 };
 
 export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoutesOptions) {
@@ -179,6 +182,7 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
       }
       const result = await pagaqr.startCharge({
         orderId,
+        expectedVersion: input.orderVersion,
         channel: input.channel,
         ...(input.channel === "push" ? { phone: input.phone } : {}),
       });
@@ -211,7 +215,12 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
       const order = parsed.data as OrderId;
       if (!(await access(request, order))) return notFound();
       const current = await pagaqr.getOrderStatus(order);
-      return current === undefined ? notFound() : json({ state: current.state });
+      if (current === undefined) return notFound();
+      return json(
+        current.channel === undefined
+          ? { state: current.state }
+          : { state: current.state, channel: current.channel },
+      );
     } catch (cause) {
       logger.error(cause);
       return unavailable();

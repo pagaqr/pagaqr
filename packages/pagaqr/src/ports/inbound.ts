@@ -27,8 +27,16 @@ export type StartChargeResult =
         | "order_not_found"
         | "order_cancelled"
         | "invalid_total"
-        | "gateway_rejected";
+        | "gateway_rejected"
+        /** The order is no longer the version the buyer saw: nothing was reserved or sent. */
+        | "order_changed";
     };
+
+export interface OrderPaymentStatus {
+  readonly state: PaymentState;
+  /** Present only while an attempt is live: reserved, issued or uncertain. */
+  readonly channel?: Channel;
+}
 
 export interface PagaqrInboundPort {
   /** Starts a charge for an order; the amount always comes from the server-side snapshot. */
@@ -36,6 +44,8 @@ export interface PagaqrInboundPort {
     readonly orderId: OrderId;
     readonly channel: Channel;
     readonly phone?: string;
+    /** The order version the buyer saw; when given, a different snapshot is rejected as `order_changed`. */
+    readonly expectedVersion?: number;
   }): Promise<StartChargeResult>;
 
   /** Handles a payment notice whose raw body and headers are exactly as received. */
@@ -62,9 +72,13 @@ export interface PagaqrInboundPort {
   /** Marks an incident resolved once the store has dealt with it; it is not listed again. */
   resolveIncident(incidentId: string): Promise<void>;
 
-  /** Reads the state of an order's payment from storage, without calling the gateway. */
+  /**
+   * Reads the state of an order's payment from storage and the store's snapshot, without calling the gateway. An order
+   * without an attempt for its current version is `pending`, or `cancelled` if the store cancelled it; a live attempt
+   * also tells its channel.
+   */
   getOrderStatus(
     orderId: OrderId,
     selection?: { readonly chargeId: string },
-  ): Promise<{ readonly state: PaymentState } | undefined>;
+  ): Promise<OrderPaymentStatus | undefined>;
 }

@@ -20,7 +20,7 @@ test("runs a synthetic checkout through the two container images and confirms ex
     expect(foreign.status).toBe(403);
     const unknown = await request(shop, "/checkout", {
       ...checkoutRequest(),
-      body: JSON.stringify({ orderId: "unowned-fixture-order", channel: "qr" }),
+      body: JSON.stringify({ orderId: "unowned-fixture-order", orderVersion: 1, channel: "qr" }),
     });
     expect(unknown.status).toBe(404);
     const oversized = await request(shop, "/webhook", { method: "POST", body: Buffer.alloc(65_537) });

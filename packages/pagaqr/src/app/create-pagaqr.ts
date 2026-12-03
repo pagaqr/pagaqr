@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { PagaqrConfig } from "../core/config.js";
 import type { StoreAccount } from "../core/decision.js";
+import type { PaymentState } from "../core/payment.js";
 import type { DiagnosticLoggerPort } from "../ports/diagnostics.js";
 import type { PagaqrInboundPort, StartChargeResult } from "../ports/inbound.js";
 import type {
@@ -57,6 +58,9 @@ export interface PagaqrDeps {
 
 const MIN_SECRET_BYTES = 32;
 
+/** The states of an attempt that still holds the order: the buyer is told its channel. */
+const LIVE_STATES: ReadonlySet<PaymentState> = new Set(["pending", "charge_issued", "charge_uncertain"]);
+
 /** How long a consumer holds an order to fulfil before it is handed out again. */
 const FULFILLMENT_LEASE_MS = 5 * 60_000;
 
@@ -106,6 +110,7 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
     readonly orderId: OrderId;
     readonly channel: Channel;
     readonly phone?: string;
+    readonly expectedVersion?: number;
   }): Promise<StartChargeResult> {
     const snapshot = await deps.orders.getOrderSnapshot(input.orderId);
     if (!snapshot) return { kind: "rejected", reason: "order_not_found" };
@@ -115,6 +120,10 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
       throw new Error("A push charge needs the buyer's phone");
     }
     if (snapshot.cancelled) return { kind: "rejected", reason: "order_cancelled" };
+    // Checked against the one snapshot this charge reserves and bills, never a fresh read.
+    if (input.expectedVersion !== undefined && snapshot.version !== input.expectedVersion) {
+      return { kind: "rejected", reason: "order_changed" };
+    }
     if (!Number.isSafeInteger(snapshot.total) || snapshot.total < 1) {
       return { kind: "rejected", reason: "invalid_total" };
     }
@@ -171,13 +180,33 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
     acknowledgeFulfilled: (orderId) =>
       deps.persistence.acknowledgeFulfillment({ orderId, now: deps.clock.now() }),
     reconcile: createReconciler(deps),
-    /** Read from storage only: a status page never reaches the gateway. */
+    /** Read from storage and the store's snapshot only: a status page never reaches the gateway. */
     async getOrderStatus(orderId, selection) {
       const confirmed = await deps.persistence.confirmedTransactionId(orderId);
-      if (confirmed !== null) return selection ? undefined : { state: "paid" };
-      const attempt = await deps.persistence.findAttempt(selection ?? { orderId });
-      if (!attempt || attempt.orderId !== orderId || (selection && attempt.cancelled)) return undefined;
-      return { state: attempt.state };
+      if (selection) {
+        if (confirmed !== null) return undefined;
+        const charge = await deps.persistence.findAttempt(selection);
+        return charge && charge.orderId === orderId && !charge.cancelled
+          ? { state: charge.state }
+          : undefined;
+      }
+      if (confirmed !== null) return { state: "paid" };
+      const snapshot = await deps.orders.getOrderSnapshot(orderId);
+      if (!snapshot) return undefined;
+      if (snapshot.cancelled) return { state: "cancelled" };
+      const attempt = await deps.persistence.findAttempt({ orderId });
+      // An attempt for an older version no longer speaks for the order: the buyer may pay the current one.
+      if (
+        !attempt ||
+        attempt.orderId !== orderId ||
+        attempt.cancelled ||
+        attempt.orderVersion !== snapshot.version
+      ) {
+        return { state: "pending" };
+      }
+      return LIVE_STATES.has(attempt.state)
+        ? { state: attempt.state, channel: attempt.channel }
+        : { state: attempt.state };
     },
   };
 }

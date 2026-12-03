@@ -22,7 +22,7 @@ test("confirms the synthetic order once after two authenticated deliveries", asy
         new Request(shop.STORE_ORIGIN + "/checkout", {
           method: "POST",
           headers: { origin: shop.STORE_ORIGIN, "content-type": "application/json" },
-          body: JSON.stringify({ orderId, channel: "qr" }),
+          body: JSON.stringify({ orderId, orderVersion: 1, channel: "qr" }),
         }),
       );
       expect(charge.status).toBe(201);
