@@ -1049,7 +1049,9 @@ test("keeps the current QR when an old writer is already inside its SQL", async 
     // The old writer is inside its SQL when it waits on the test lock.
     for (let tries = 0; ; tries++) {
       const { rows } = await pool.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND objid = 991199 AND NOT granted",
+        `SELECT count(*)::int AS n FROM pg_locks
+         WHERE locktype = 'advisory' AND NOT granted AND objid = 991199 AND objsubid = 1
+           AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
       );
       if ((rows[0]?.n ?? 0) > 0) break;
       if (tries > 250) throw new Error("the old writer never reached its SQL");
@@ -1063,7 +1065,11 @@ test("keeps the current QR when an old writer is already inside its SQL", async 
     void currentCharge.then(() => (settled = true));
     for (let tries = 0; !settled; tries++) {
       const { rows } = await pool.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND classid = 4718202 AND NOT granted",
+        `SELECT count(*)::int AS n FROM pg_locks
+         WHERE locktype = 'advisory' AND NOT granted AND objsubid = 2 AND classid = 4718202
+           AND objid = hashtext($1)::oid
+           AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+        [ORDER],
       );
       if ((rows[0]?.n ?? 0) > 0) break;
       if (tries > 250) throw new Error("the current charge neither finished nor waited");

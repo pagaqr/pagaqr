@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from "node:crypto";
+import { EventEmitter } from "node:events";
 import type { OrderId } from "pagaqr";
 import pg from "pg";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -175,5 +176,41 @@ test("counts only the last hour while another prune holds older rows", async () 
   } finally {
     await barrier.query("ROLLBACK").catch(() => undefined);
     barrier.release();
+  }
+});
+
+test("survives a connection lost while it writes a QR", async () => {
+  // A client whose connection drops during the write: pg reports it on the query and, later, on the client itself.
+  const client = Object.assign(new EventEmitter(), {
+    query: (text: string) => {
+      // The backend dies right after answering the check, while the client sits checked out between queries.
+      if (text.includes("FROM pagaqr_attempts"))
+        return new Promise((resolve) =>
+          setImmediate(() => {
+            resolve({ rowCount: 1, rows: [{}] });
+            // Still checked out: the put goes on only once this macrotask ends.
+            client.emit("error", new Error("terminating connection due to administrator command"));
+          }),
+        );
+      if (text.includes("INSERT INTO pagaqr_qr_material"))
+        return Promise.reject(new Error("Client was closed and is not queryable"));
+      return Promise.resolve({ rowCount: 0, rows: [] });
+    },
+    release: () => undefined,
+  });
+  const pool = {
+    connect: () => Promise.resolve(client),
+    query: () => Promise.resolve({ rowCount: 0, rows: [] }),
+  };
+  const escaped: unknown[] = [];
+  const capture = (error: unknown) => escaped.push(error);
+  process.on("uncaughtException", capture);
+  try {
+    await expect(createPostgresQrStore(pool as never, clock).put(ORDER, material(60_000))).rejects.toThrow();
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(escaped).toEqual([]);
+  } finally {
+    process.off("uncaughtException", capture);
   }
 });

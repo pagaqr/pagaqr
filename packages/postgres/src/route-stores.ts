@@ -35,7 +35,8 @@ export function createPostgresQrStore(pool: Pool, clock: ClockPort = systemClock
       await pool.query("DELETE FROM pagaqr_qr_material WHERE expires_at <= $1", [clock.now()]);
       // Under the order's lock, the same one a reservation takes: a reservation that cancels this charge either ends
       // before the check below, which then sees it cancelled, or waits until this write is done.
-      const client = await pool.connect();
+      // A connection lost while checked out is caught on the client too; without that, it would end the process.
+      const { client, done } = await checkout(pool);
       try {
         await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
         await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [ORDER_LOCK_SPACE, orderId]);
@@ -61,11 +62,14 @@ export function createPostgresQrStore(pool: Pool, clock: ClockPort = systemClock
           );
         }
         await client.query("COMMIT");
+        done();
       } catch (cause) {
-        await client.query("ROLLBACK").catch(() => undefined);
+        const rolledBack = await client.query("ROLLBACK").then(
+          () => true,
+          () => false,
+        );
+        done(!rolledBack);
         throw cause;
-      } finally {
-        client.release();
       }
     },
   };
