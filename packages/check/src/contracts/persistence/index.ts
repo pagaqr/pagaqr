@@ -69,6 +69,150 @@ export function describePersistenceContract(
       return { snapshot, attemptId: reserved.attempt.attemptId, chargeId };
     }
 
+    test("keeps the order timeline in insertion order even when the clock goes back", async () => {
+      expect("getOrderTimeline" in port).toBe(true);
+      const { snapshot, attemptId } = await issued();
+      await port.applyNotice({
+        eventId: "timeline-notice",
+        receivedAt: now,
+        attemptId,
+        decision: confirm("timeline-tx"),
+      });
+      await port.takeFulfillmentOrders({ limit: 1, leaseMs: 60_000, now });
+      const earlier = new Date(now.getTime() - 1);
+      await port.acknowledgeFulfillment({ orderId: snapshot.orderId, now: earlier });
+      const entries = await port.getOrderTimeline(snapshot.orderId);
+      expect(entries.map(({ kind }) => kind)).toEqual([
+        "attempt_reserved",
+        "charge_issued",
+        "payment_confirmed",
+        "fulfillment_queued",
+        "fulfillment_acknowledged",
+      ]);
+      expect(entries.slice(2).map(({ occurredAt }) => occurredAt)).toEqual([now, now, earlier]);
+      expect(entries[0]).toMatchObject({ channel: "qr", amount: cents(15000), orderVersion: 1 });
+      expect(entries[2]).toMatchObject({ amount: cents(15000) });
+    });
+
+    test("never traces a confirmation whose transition was rejected", async () => {
+      const first = await issued();
+      const second = await issued();
+      const decision = confirm("one-timeline-transaction");
+      expect(await port.applyReconciliation({ attemptId: first.attemptId, decidedAt: now, decision })).toBe(
+        "confirmed",
+      );
+      const applied = await port.applyReconciliation({
+        attemptId: second.attemptId,
+        decidedAt: now,
+        decision,
+      });
+      expect(applied).not.toBe("confirmed");
+      expect(await port.confirmedTransactionId(second.snapshot.orderId)).toBeNull();
+      const entries = await port.getOrderTimeline(second.snapshot.orderId);
+      expect(entries.map(({ kind }) => kind)).not.toContain("payment_confirmed");
+      expect(entries.slice(0, 2).map(({ kind }) => kind)).toEqual(["attempt_reserved", "charge_issued"]);
+    });
+
+    test("returns an empty timeline for an unknown order", async () => {
+      await issued();
+      expect(await port.getOrderTimeline(order().orderId)).toEqual([]);
+    });
+
+    test("traces actual charge outcomes and both cancellation causes", async () => {
+      const snapshot = order();
+      const reserved = await reserve(snapshot, "push", { phoneKey: "test-derived-phone-key" });
+      if (!reserved.reserved) throw new Error("not reserved");
+      const { attemptId } = reserved.attempt;
+      await port.recordChargeUncertain({ attemptId });
+      await port.recordChargeUncertain({ attemptId });
+      await port.recordChargeFailed({ attemptId });
+      await port.recordChargeFailed({ attemptId });
+      await issued(snapshot);
+      const newer = { ...snapshot, version: 2 };
+      await reserve(newer);
+      expect(await reserve({ ...newer, cancelled: true })).toEqual({
+        reserved: false,
+        reason: "order_cancelled",
+      });
+      const entries = await port.getOrderTimeline(snapshot.orderId);
+      expect(entries.map(({ kind, reason }) => [kind, reason])).toEqual([
+        ["attempt_reserved", null],
+        ["charge_uncertain", null],
+        ["charge_failed", null],
+        ["attempt_reserved", null],
+        ["charge_issued", null],
+        ["attempt_cancelled", "order_changed"],
+        ["attempt_reserved", null],
+        ["attempt_cancelled", "order_cancelled"],
+      ]);
+      expect(entries[0]).toMatchObject({ channel: "push", amount: cents(15000), orderVersion: 1 });
+      expect(entries[6]).toMatchObject({ channel: "qr", orderVersion: 2 });
+    });
+
+    test("records expiration and reserves again without a phantom reservation", async () => {
+      const snapshot = order();
+      await issued(snapshot);
+      expect(await reserve(snapshot)).toEqual({ reserved: false, reason: "active_attempt" });
+      const replacementAt = new Date(now.getTime() + minutes(10));
+      expect(
+        await port.reserveCharge({
+          snapshot,
+          channel: "qr",
+          now: replacementAt,
+          expiresAt: new Date(replacementAt.getTime() + minutes(10)),
+        }),
+      ).toMatchObject({ reserved: true });
+      expect((await port.getOrderTimeline(snapshot.orderId)).map(({ kind }) => kind)).toEqual([
+        "attempt_reserved",
+        "charge_issued",
+        "attempt_expired",
+        "attempt_reserved",
+      ]);
+    });
+
+    test("traces a repeated lease and acknowledgement only once", async () => {
+      const { snapshot, attemptId } = await issued();
+      await port.applyReconciliation({ attemptId, decidedAt: now, decision: confirm("timeline-leased") });
+      expect(await port.takeFulfillmentOrders({ limit: 1, leaseMs: 60_000, now })).toHaveLength(1);
+      const later = new Date(now.getTime() + 60_000);
+      expect(await port.takeFulfillmentOrders({ limit: 1, leaseMs: 60_000, now: later })).toHaveLength(1);
+      await port.acknowledgeFulfillment({ orderId: snapshot.orderId, now: later });
+      await port.acknowledgeFulfillment({ orderId: snapshot.orderId, now });
+      const entries = await port.getOrderTimeline(snapshot.orderId);
+      expect(entries.slice(2).map(({ kind, occurredAt }) => [kind, occurredAt])).toEqual([
+        ["payment_confirmed", now],
+        ["fulfillment_queued", now],
+        ["fulfillment_acknowledged", later],
+      ]);
+    });
+
+    test("traces a linked incident and its resolution once", async () => {
+      const { snapshot, attemptId } = await issued();
+      const incident: SettlingDecision = {
+        kind: "incident",
+        reason: "late_payment",
+        transactionId: "timeline-late",
+      };
+      await port.applyNotice({
+        eventId: "timeline-late-event",
+        receivedAt: now,
+        attemptId,
+        decision: incident,
+      });
+      await port.applyReconciliation({ attemptId, decidedAt: now, decision: incident });
+      const [recorded] = await port.listIncidents({ limit: 1 });
+      if (!recorded) throw new Error("expected an incident");
+      await port.resolveIncident({ incidentId: recorded.incidentId, now });
+      await port.resolveIncident({ incidentId: recorded.incidentId, now });
+      const entries = await port.getOrderTimeline(snapshot.orderId);
+      expect(entries.map(({ kind, reason }) => [kind, reason])).toEqual([
+        ["attempt_reserved", null],
+        ["charge_issued", null],
+        ["incident_recorded", "late_payment"],
+        ["incident_resolved", "late_payment"],
+      ]);
+    });
+
     test("keeps a single active attempt per order", async () => {
       const snapshot = order();
       expect(await reserve(snapshot)).toMatchObject({ reserved: true });
@@ -378,6 +522,11 @@ export function describePersistenceContract(
       );
       expect(await port.confirmedTransactionId(snapshot.orderId)).toBe("tx-uc");
       expect(await port.listIncidents({ limit: 10 })).toEqual([]);
+      const timeline = await port.getOrderTimeline(snapshot.orderId);
+      expect(timeline.slice(-2).map(({ kind, reason }) => [kind, reason])).toEqual([
+        ["payment_confirmed", null],
+        ["incident_resolved", "unknown_attempt"],
+      ]);
     });
 
     test("never confirms the attempt of an older version", async () => {

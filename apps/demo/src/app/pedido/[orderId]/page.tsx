@@ -57,6 +57,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             )}
           </div>
         )}
+        <a href={`/api/pagaqr/orders/${order.id}/timeline`}>Ver cronología del pago</a>
       </section>
     </main>
   );

@@ -100,6 +100,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
     return {
       sdk,
       ...routes,
+      authorizeOrderAccess: store.authorizeOrderAccess,
       notice: createNoticeRoute(sdk),
       pool,
       merchantName: config.merchantName,

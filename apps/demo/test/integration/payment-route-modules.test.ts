@@ -5,10 +5,18 @@ const ROUTES = {
   charge: () => import("../../src/app/api/pagaqr/charge/route"),
   status: () => import("../../src/app/api/pagaqr/orders/[orderId]/status/route"),
   qr: () => import("../../src/app/api/pagaqr/orders/[orderId]/qr/route"),
+  timeline: () => import("../../src/app/api/pagaqr/orders/[orderId]/timeline/route"),
   notice: () => import("../../src/app/api/pagaqr/webhooks/pey/route"),
   cron: () => import("../../src/app/api/pagaqr/cron/route"),
 };
-const ALLOWED = { charge: "POST", status: "GET", qr: "GET", notice: "POST", cron: "GET" } as const;
+const ALLOWED = {
+  charge: "POST",
+  status: "GET",
+  qr: "GET",
+  timeline: "GET",
+  notice: "POST",
+  cron: "GET",
+} as const;
 // The methods the App Router hands to a route module. Any other one (TRACE, CONNECT, a custom verb) never reaches the
 // module: Next's server rejects it first, which the HTTP run against `next start` covers.
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;

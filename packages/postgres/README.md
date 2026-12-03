@@ -52,6 +52,7 @@ nombres reservados como `public` y `current_user`.
 | Intentos | Lectura, inserción y actualización de estado, id de cobro y cancelación |
 | Órdenes de entrega | Lectura e inserción. Actualización de las marcas de concesión y acuse |
 | Avisos, incidencias y confirmaciones | Lectura e inserción. Uso y lectura de la secuencia de incidencias |
+| Cronología del pedido | Lectura e inserción |
 | Historial de migraciones | Solo lectura |
 
 ### Monta el SDK con el rol de aplicación
@@ -97,6 +98,20 @@ La migración `007_incident_worklist.sql` guarda la resolución de cada incidenc
 su propia tabla, de solo inserción, para que la historia de incidencias no se
 reescriba nunca. Un índice único impide que la misma transacción se vuelva dos
 incidencias.
+
+### La cronología del pedido
+
+La migración `008_order_timeline.sql` agrega el rastro de solo inserción.
+Aplica la migración como dueño y vuelve a ejecutar `grantApplicationRole`
+antes de arrancar la versión nueva con el rol de aplicación. El rastro
+empieza con las transiciones nuevas. El puerto
+`persistence.getOrderTimeline(orderId)` devuelve entradas en orden de
+inserción y una lista vacía para un pedido desconocido.
+
+Para cancelar y trazar intentos obsoletos en la misma edición del pedido,
+pasa el nuevo `{ version, cancelled }` como cuarto argumento a
+`editUnpaidOrder`. El callback guarda esa versión en el mismo cliente y
+devuelve si la edición se aplicó. La tienda de demo usa este montaje.
 
 ## Lo que garantiza
 

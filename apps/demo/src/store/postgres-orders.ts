@@ -106,21 +106,26 @@ export function createPostgresOrderRepository(pool: Pool): OrderRepository {
     },
     async replace(order, expectedVersion) {
       await migrated();
-      return editUnpaidOrder(pool, order.id, async (client) => {
-        const result = await client.query(
-          `UPDATE store_orders SET version = $2, lines = $3, total_centavos = $4, cancelled = $5
-           WHERE order_id = $1 AND version = $6`,
-          [
-            order.id,
-            order.version,
-            JSON.stringify(order.lines),
-            order.totalCentavos,
-            order.cancelled,
-            expectedVersion,
-          ],
-        );
-        return result.rowCount === 1;
-      });
+      return editUnpaidOrder(
+        pool,
+        order.id,
+        async (client) => {
+          const result = await client.query(
+            `UPDATE store_orders SET version = $2, lines = $3, total_centavos = $4, cancelled = $5
+             WHERE order_id = $1 AND version = $6`,
+            [
+              order.id,
+              order.version,
+              JSON.stringify(order.lines),
+              order.totalCentavos,
+              order.cancelled,
+              expectedVersion,
+            ],
+          );
+          return result.rowCount === 1;
+        },
+        order,
+      );
     },
     async ownerOf(id) {
       await migrated();

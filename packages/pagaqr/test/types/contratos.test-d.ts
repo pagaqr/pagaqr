@@ -55,6 +55,7 @@ describe("shared contracts", () => {
 
   test("the persistence port only exposes atomic operations", () => {
     expectTypeOf<keyof PersistencePort>().toEqualTypeOf<
+      | "getOrderTimeline"
       | "reserveCharge"
       | "recordChargeIssued"
       | "recordChargeUncertain"

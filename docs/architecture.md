@@ -271,6 +271,33 @@ Otras reglas que la base hace cumplir:
 garantías para cualquier adaptador. `@pagaqr/postgres` la pasa como dueño y como
 rol de aplicación, y la concurrencia se prueba con conexiones reales intercaladas.
 
+### Cronología del pedido
+
+La migración `008_order_timeline.sql` crea `pagaqr_order_timeline`. Una secuencia
+da el orden de inserción y el índice de pedido permite leerlo aunque coincidan
+los instantes o retroceda el reloj.
+
+| Campo | Qué registra |
+| --- | --- |
+| `entry_id`, `order_id` | Posición de inserción y pedido de la tienda |
+| `occurred_at`, `kind` | Instante y tipo de transición |
+| `channel`, `order_version` | Canal y versión, al reservar |
+| `amount` | Monto en centavos enteros, al reservar o confirmar |
+| `reason` | Código de cancelación o incidencia |
+
+El rol de aplicación recibe lectura e inserción. La transición y su entrada
+se revierten juntas si falla cualquiera. Un aviso repetido, una concesión
+renovada o un acuse repetido no agregan movimientos. La cronología empieza al
+aplicar la migración. El primer préstamo de entrega registra la entrada a la
+cola, después de la confirmación. El vencimiento entra al rastro cuando se
+persiste el cambio de estado. Las incidencias sin un pedido identificado se
+consultan en la lista de trabajo.
+
+Los puertos leen con `getOrderTimeline(orderId)`. El comprador accede desde
+su pedido por una ruta que coteja la misma sesión que la ruta de estado.
+La respuesta es texto plano y lleva `Cache-Control: private, no-store`. Los
+datos del celular, la cuenta, el aviso y la pasarela quedan fuera de esta tabla.
+
 ## Paquetes
 
 Ver [ADR 0002](decisions/0002-empaquetado-hibrido.md).
