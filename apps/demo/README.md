@@ -101,4 +101,6 @@ pnpm -C apps/demo dev:pagos
 - **Qué levanta:** el simulador de pey, la base `pagaqr_demo` y la tienda con variables de prueba.
 - **Cómo pagar:** para pagar el último cobro como lo haría el banco, `curl -X POST http://127.0.0.1:3002/pay-latest`.
 
+**Las pruebas de punta a punta:** `pnpm -C apps/demo e2e` construye la tienda para producción y la recorre en Chromium contra el simulador: QR y celular hasta «Pagado», la CSP, la privacidad y el vencimiento. Cómo instalar el navegador, en [las herramientas de prueba](../../test/testing-tools.md#chromium-para-la-demo).
+
 **Las variables y el despliegue** están en el [runbook de despliegue](../../docs/runbooks/desplegar-la-demo.md).
