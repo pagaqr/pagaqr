@@ -57,7 +57,8 @@ beforeAll(() => {
   production = prepareShop(scratch.path, "production", archives, env);
 }, 240_000);
 
-afterAll(() => scratch?.remove());
+// Removing an installed shop (its node_modules included) takes well over the default hook timeout on Windows.
+afterAll(() => scratch?.remove(), 120_000);
 
 test("loads the SDK and Check from installed tarballs only", () => {
   expect(() => archiveFromDependency(development.store, "file:../archives/workspace-source")).toThrow(
