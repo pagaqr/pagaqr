@@ -66,6 +66,7 @@ export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInbou
       ...(nodeVersion === undefined ? {} : { nodeVersion }),
     },
     getBankAccount: (id) => deps.gateway.getBankAccount(id),
+    warn: (code) => deps.logger.event(code, {}),
   });
   if (wiring.length + violations.length > 0) throw new PagaqrStartupError([...wiring, ...violations]);
   return port;

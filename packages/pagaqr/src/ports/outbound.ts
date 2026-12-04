@@ -267,10 +267,13 @@ export interface PaymentGatewayPort {
   }): Promise<
     { readonly items: readonly GatewayTransaction[]; readonly nextCursor: string | null } | undefined
   >;
-  /** The bank account as the gateway knows it, to check it at startup. */
+  /**
+   * The bank account as the gateway knows it, to check it at startup. "not_found" is only an exact
+   * 404 from the gateway; any other failure is undefined.
+   */
   getBankAccount(
     bankAccountId: string,
-  ): Promise<{ readonly clabe: string; readonly active: boolean } | undefined>;
+  ): Promise<{ readonly clabe: string; readonly active: boolean } | "not_found" | undefined>;
 }
 
 /**

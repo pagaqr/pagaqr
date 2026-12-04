@@ -14,6 +14,8 @@ export interface StartupValidationInput {
   readonly runtime: StartupRuntime;
   readonly gateway?: Pick<PaymentGatewayPort, "baseUrl">;
   readonly getBankAccount: PaymentGatewayPort["getBankAccount"];
+  /** Told when test mode starts with an account the gateway could not read; it carries no data. */
+  readonly warn?: (code: "bank_account_unverified") => void;
 }
 
 export interface StartupViolation {
@@ -83,6 +85,13 @@ export async function validateStartup(input: StartupValidationInput): Promise<re
     account = await getBankAccount(bankAccountId);
   } catch {
     return [{ code: "bank_account_unavailable" }];
+  }
+  if (account === "not_found") {
+    // pey reads only accounts registered through the API with this key. In test mode the approved
+    // CLABE is already required above, so startup proceeds and says the account went unverified.
+    if (config["environment"] !== "test") return [{ code: "bank_account_unavailable" }];
+    input.warn?.("bank_account_unverified");
+    return violations;
   }
   if (!account) return [{ code: "bank_account_unavailable" }];
   if (account.active !== true) violations.push({ code: "bank_account_inactive" });

@@ -80,6 +80,7 @@ const fieldsByEvent = new Map<string, readonly (keyof typeof fieldsByName)[]>([
   ["reconcile_listing_unavailable", []],
   ["payment_incident", ["reason"]],
   ["sdk_error", ["errorName"]],
+  ["bank_account_unverified", []],
 ]);
 
 export function assertSafeLogger(logger: unknown): asserts logger is SafeLogger {

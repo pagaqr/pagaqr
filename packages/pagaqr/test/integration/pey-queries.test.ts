@@ -159,6 +159,21 @@ test("never turns a malformed listing or account into evidence", async () => {
   expect(await gateway.getBankAccount(mock.bankAccountId)).toBeUndefined();
 });
 
+test("tells an exact 404 for the account apart from any other failure", async () => {
+  const gateway = createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+  });
+  expect(await gateway.getBankAccount("not-registered-with-this-key")).toBe("not_found");
+  mock.script("GET", `/bank-account/${mock.bankAccountId}`, [
+    { kind: "respond", status: 500 },
+    { kind: "respond", status: 401 },
+  ]);
+  expect(await gateway.getBankAccount(mock.bankAccountId)).toBeUndefined();
+  expect(await gateway.getBankAccount(mock.bankAccountId)).toBeUndefined();
+});
+
 test("gives no evidence when the query never answers", async () => {
   // A server that holds the connection open: only the adapter's own time limit ends the wait.
   const hanging: typeof fetch = (_url, init) =>
