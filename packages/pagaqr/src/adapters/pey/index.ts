@@ -1,8 +1,10 @@
 // CoDi payment gateway adapter for the pey API.
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Centavos } from "../../core/money.js";
-import type { DecisionProfile, VerifiedNotice } from "../../core/decision.js";
+import type { VerifiedNotice } from "../../core/decision.js";
+import type { GatewayProfile } from "../../core/config.js";
 import type { CreateChargeResult, GatewayTransaction, PaymentGatewayPort } from "../../ports/outbound.js";
+import { bindPeyTransport } from "./transport.js";
 
 export type { CreateChargeResult };
 
@@ -15,10 +17,21 @@ export interface PeyGatewayOptions {
   readonly timeoutMs?: number;
 }
 
-/** pey's own vocabulary, which the core needs to recognise a CoDi payment of each channel. */
-export const PEY_PROFILE: DecisionProfile = {
-  payableTypeByChannel: { qr: "API_CODI_QR", push: "API_CODI_PN" },
-};
+// The documented test account and the public synthetic secret used by the local simulator.
+const TEST_CLABES = Object.freeze(["012180015826225713", "000000000000000000"]);
+const TEST_WEBHOOK_SHA256 = "2cf2c6077769e8f910ed119ac8fa288d12817d4fdcef245576c752a076d3217a";
+
+/** Provider vocabulary and production exclusions supplied even if a store omits its test lists. */
+export const PEY_PROFILE: GatewayProfile = Object.freeze({
+  payableTypeByChannel: Object.freeze({ qr: "API_CODI_QR", push: "API_CODI_PN" }),
+  officialBaseUrl: "https://api.pey.mx",
+  testClabes: TEST_CLABES,
+  testWebhookSecrets: Object.freeze([]),
+  isTestWebhookSecret: (secret: string) =>
+    createHash("sha256")
+      .update(Buffer.from(secret.slice(6), "base64"))
+      .digest("hex") === TEST_WEBHOOK_SHA256,
+});
 
 /** `15000` → `150.00`, with integers only: the amount never passes through a binary fraction. */
 export function amountLiteral(amount: Centavos): string {
@@ -124,7 +137,7 @@ const isDefiniteRejection = (status: number) =>
 const MIN_EXPIRATION_SECONDS = 360;
 
 export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort {
-  const doFetch = options.fetch ?? fetch;
+  const doFetch = bindPeyTransport(options.fetch ?? fetch);
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const { bankAccountId, baseUrl, apiKey } = options;
   // Equal-length digests let the comparison take the same time whatever the candidate is.

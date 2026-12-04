@@ -17,7 +17,7 @@ import {
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
 import { assertApplicationDatabase } from "../store/database-role";
-import { PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "./config";
+import type { PaymentConfig } from "./config";
 
 /** What the store needs from its own side to take payments. */
 export interface StoreSide {
@@ -60,6 +60,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
         environment: config.environment,
         gatewayBaseUrl: config.peyBaseUrl,
         bankAccountId: config.bankAccountId,
+        clabe: config.approvedClabe,
         approvedClabe: config.approvedClabe,
         webhookSecrets: config.webhookSecrets,
         pushExpirationSeconds: 600,
@@ -67,13 +68,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       },
       startup: {
         apiKey: config.peyApiKey,
-        profile: {
-          ...PEY_PROFILE,
-          officialBaseUrl: PEY_OFFICIAL_BASE_URL,
-          // Outside production the approved account and notice secrets are the test ones.
-          testClabes: config.environment === "test" ? [config.approvedClabe] : [],
-          testWebhookSecrets: config.environment === "test" ? config.webhookSecrets : [],
-        },
+        profile: PEY_PROFILE,
       },
       logger,
       verifyNotice: createNoticeVerifier(config.webhookSecrets),
@@ -81,8 +76,6 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
         baseUrl: config.peyBaseUrl,
         apiKey: config.peyApiKey,
         bankAccountId: config.bankAccountId,
-        fetch: (input, init) =>
-          fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(10_000) }),
       }),
       persistence: createPostgresPersistence(
         pool,

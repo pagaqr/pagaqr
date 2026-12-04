@@ -1,4 +1,4 @@
-import type { PagaqrConfig } from "../core/config.js";
+import type { GatewayProfile, PagaqrConfig } from "../core/config.js";
 import type { DecisionProfile, IncidentReason, PaymentDecision, VerifiedNotice } from "../core/decision.js";
 import type { Centavos } from "../core/money.js";
 import type { PaymentState } from "../core/payment.js";
@@ -263,7 +263,7 @@ export type CreateChargeResult =
 /** A CoDi payment gateway. pagaqr ships an adapter for the hackathon's gateway. */
 export interface PaymentGatewayPort {
   /** The gateway's own vocabulary, which the core needs to recognise a payment of each channel. */
-  readonly profile: DecisionProfile;
+  readonly profile: DecisionProfile & Partial<Pick<GatewayProfile, "testClabes" | "isTestWebhookSecret">>;
   /** The base URL configured for all gateway requests, before transport normalization. */
   readonly baseUrl: string;
   /** The bank account every charge it creates is paid into. */

@@ -448,3 +448,65 @@ test("reports an unavailable account without exposing the response or exception"
     }),
   ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
 });
+
+test("rejects documented test identities in production without store-provided lists", async () => {
+  const officialBaseUrl = "https://api.pey.mx";
+  const plain = { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] };
+  const testClabe = "012180015826225713";
+  const syntheticSecret = "whsec_" + Buffer.alloc(32, 81).toString("base64");
+  const getAccount = vi.fn(input().getBankAccount);
+  const baseInput = { profile: plain, getBankAccount: getAccount };
+  await expect(
+    construct(
+      input({
+        ...baseInput,
+        config: {
+          ...production,
+          gatewayBaseUrl: officialBaseUrl,
+          clabe: testClabe,
+          approvedClabe: testClabe,
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_clabe_in_production"]) });
+  await expect(
+    construct(
+      input({
+        ...baseInput,
+        config: { ...production, gatewayBaseUrl: officialBaseUrl, webhookSecrets: [syntheticSecret] },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_secret_in_production"]) });
+  expect(getAccount).not.toHaveBeenCalled();
+  await expect(
+    construct(
+      input({
+        ...baseInput,
+        config: {
+          ...production,
+          environment: "test",
+          gatewayBaseUrl: officialBaseUrl,
+          webhookSecrets: [syntheticSecret],
+        },
+      }),
+    ),
+  ).resolves.toBeDefined();
+});
+
+test("blocks alternate encodings of the same synthetic signing key", async () => {
+  const officialBaseUrl = "https://api.pey.mx";
+  const plain = { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] };
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const canonical = Buffer.alloc(32, 81).toString("base64");
+  const lastData = alphabet.indexOf(canonical.at(-2) ?? "");
+  const variant = canonical.slice(0, -2) + alphabet[lastData ^ 1] + "=";
+  expect(Buffer.from(variant, "base64")).toEqual(Buffer.from(canonical, "base64"));
+  await expect(
+    construct(
+      input({
+        profile: plain,
+        config: { ...production, gatewayBaseUrl: officialBaseUrl, webhookSecrets: ["whsec_" + variant] },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_secret_in_production"]) });
+});
