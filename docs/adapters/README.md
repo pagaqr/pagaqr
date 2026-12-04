@@ -24,6 +24,7 @@ La fuente de la matriz es `tools/ci-contract-inventory.json`. Un motor con
 | Adaptador | Tipo | Estado | Ficha |
 | --- | --- | --- | --- |
 | `@pagaqr/mysql` | Persistencia (MySQL con InnoDB) | Local en Node 26; Node 24 y Linux pendientes del CI del PR | [mysql.md](mysql.md) |
+| `@pagaqr/mongodb` | Persistencia (MongoDB con *replica set*) | Local en Node 26; Node 24 y Linux pendientes del CI del PR | [mongodb.md](mongodb.md) |
 | `@pagaqr/express` | Transporte HTTP (Express) | Pendiente de registrar evidencia local y del CI del PR | [express.md](express.md) |
 
 `@pagaqr/postgres` es la referencia de la suite y se documenta en su
@@ -33,8 +34,7 @@ La fuente de la matriz es `tools/ci-contract-inventory.json`. Un motor con
 
 | Adaptador | Tipo | Responsable | Condición de cierre |
 | --- | --- | --- | --- |
-| MongoDB (`@pagaqr/mongodb`) | Persistencia | Erasmo | El paquete pasa la suite común con las dos fábricas en su batería, y `tools/ci-contract-inventory.json` registra su contrato con celdas verdes en Node 24 y 26 |
-| DynamoDB (`@pagaqr/dynamodb`) | Persistencia | Erasmo | Lo mismo que MongoDB, contra DynamoDB Local |
+| DynamoDB (`@pagaqr/dynamodb`) | Persistencia | Erasmo | El paquete pasa la suite común con las dos fábricas en su batería, y `tools/ci-contract-inventory.json` registra su contrato con celdas verdes en Node 24 y 26, contra DynamoDB Local |
 | Docker Compose | Destino de despliegue | Erasmo | La pila de la tienda arranca desde `compose.yaml` y su recorrido de cobro pasa en contenedores, con evidencia del CI del PR |
 | Netlify | Destino de despliegue | Erasmo | Despliegue alojado con su recorrido verificado. Sin acceso a la cuenta, la ficha declara solo lo verificado en local |
 | Cloud Run | Destino de despliegue | Erasmo | Lo mismo que Netlify, sobre Cloud Run |

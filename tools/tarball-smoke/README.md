@@ -21,6 +21,6 @@ Para correr el smoke, levanta el [PostgreSQL de pruebas](../../test/compose.post
 TEST_PROFILE=ligero pnpm exec vitest run --project repo-ci-tarball tools/tarball-smoke/test/integration/installed-shop.test.ts
 ```
 
-La misma batería verifica las entradas de servidor y el arranque CommonJS del SDK instalado, el puente `@pagaqr/express` instalado desde CommonJS y el tarball de `@pagaqr/mysql` en un consumidor limpio ([prueba de `@pagaqr/mysql`](test/integration/mysql-package.test.ts)).
+La misma batería verifica las entradas de servidor y el arranque CommonJS del SDK instalado, el puente `@pagaqr/express` instalado desde CommonJS y los tarballs de `@pagaqr/mysql` y `@pagaqr/mongodb` en un consumidor limpio ([prueba de `@pagaqr/mysql`](test/integration/mysql-package.test.ts), [prueba de `@pagaqr/mongodb`](test/integration/mongodb-package.test.ts)).
 
 - **Responsable (ver `docs/development/carriles.md`):** carril B.
