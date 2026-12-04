@@ -13,7 +13,7 @@ fr. III, y 61, frs. I y IX](responsabilidad-compartida.md#textos-de-referencia).
 | Tabla | Campos | Protección y referencia |
 | --- | --- | --- |
 | `pagaqr_attempts` | `attempt_id`, `order_id`, `order_version`, `amount`, `channel`, `state`, `charge_id`, `expires_at`, `cancelled`, `created_at`, `phone_key` | Confidencial. Un intento activo por pedido, ciclo acotado, huella para el cupo (`packages/postgres/migrations/001_initial.sql:4`, `packages/postgres/migrations/002_lifecycle.sql:8`). |
-| `pagaqr_events` | `event_id`, `received_at` | Confidencial. Llave de deduplicación (`packages/postgres/migrations/001_initial.sql:22`). |
+| `pagaqr_events` | `event_id`, `received_at`, `receipt_sha256` | Confidencial. Deduplica el evento y vincula el asiento a la huella del recibo autenticado. La persistencia toma la huella de la constancia y guarda `NULL` en asientos históricos sin vínculo acreditado. Conserva el vínculo con la evidencia [según su finalidad](#plazos-por-finalidad). El cuerpo crudo queda fuera de este almacenamiento. [Migración 010](../../packages/postgres/migrations/010_link_notice_evidence.sql) · [Escritura del evento](../../packages/postgres/src/persistence.ts). |
 | `pagaqr_confirmations` | `order_id`, `attempt_id`, `transaction_id`, `amount`, `confirmed_at` | Confidencial. Unicidad de pedido y transacción (`packages/postgres/migrations/001_initial.sql:28`). |
 | `pagaqr_incidents` | `incident_id`, `attempt_id`, `transaction_id`, `reason`, `recorded_at` | Confidencial. Historial e índice de una incidencia por transacción (`packages/postgres/migrations/001_initial.sql:37`, `packages/postgres/migrations/007_incident_worklist.sql:11`). |
 | `pagaqr_fulfillments` | `order_id`, `transaction_id`, `amount`, `created_at`, `taken_at`, `lease_until`, `acknowledged_at` | Confidencial. Acuse durable y concesión temporal (`packages/postgres/migrations/002_lifecycle.sql:19`, `packages/postgres/migrations/004_fulfillment_lease.sql:4`). |
@@ -49,7 +49,7 @@ En una copia de pruebas, consulta `information_schema.columns`. Coteja las
 tablas y columnas desplegadas con el inventario y comprueba que el rol de
 aplicación carezca de permiso de modificación del rastro.
 
-## Clasificación y plazos por finalidad
+## Clasificación por finalidad
 
 | Alcance | Campos y vínculo | Protección mínima |
 | --- | --- | --- |
@@ -68,3 +68,13 @@ documenta el plazo de originales, bloqueos y copias. Para diagnóstico usa la
 [política de registros](../security/inventario-de-registros.md#acceso-retención-y-alertas).
 Cada grupo se cifra según su medio, verifica integridad antes de restaurar
 y requiere autorización nominativa para consulta o exportación.
+
+## Plazos por finalidad
+
+| Finalidad | Plazo y acción |
+| --- | --- |
+| Operación temporal | Purga la huella del intento al agotar la ventana efectiva de push, las huellas de sesión a una hora de su observación y el QR al vencer. Ejecuta `purgeExpiredPhoneData` por lotes con el dueño. La purga conserva las filas de pago, confirmaciones y rastro. [Purga del SDK](../../packages/postgres/src/retention.ts). |
+| Cancelación de datos personales | Bloquea el acceso ordinario y conserva los datos para determinar responsabilidades durante el plazo de prescripción aplicable. Suprime al vencer ese plazo. Si una obligación legal o un supuesto del art. 25 exige conservar el original, mantenlo íntegro y limita su uso a esa finalidad. [LFPDPPP, arts. 24 y 25](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf#page=5). |
+| Custodia de evidencia del pago | Conserva huella, vínculo, acuse y rastro bajo acceso restringido e integridad verificable. La tienda documenta el plazo según la finalidad y el soporte aplicable. Si custodia un original, preserva su integridad y acceso autorizado, también al cancelar. [Expediente](conservacion-y-expediente.md#recepción-y-evidencia). |
+| Originales y documentación fiscal | Regla general de **cinco años** desde la presentación o el vencimiento de la declaración relacionada. Si el acto tiene efectos fiscales prolongados, cuenta desde la presentación de la declaración del último ejercicio con esos efectos. Si hubo recurso o juicio, cuenta desde la firmeza de la resolución. Conserva las declaraciones y documentos societarios enumerados en el art. 30 mientras subsista la sociedad o el contrato aplicable. [CFF, art. 30, reforma DOF 09-04-2026](https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf#page=61). |
+| Originales mercantiles | Conserva al menos **diez años** los originales de contratos, convenios y compromisos que generan derechos u obligaciones. Para mensajes de datos, conserva la integridad y la posibilidad de consulta. [Código de Comercio, art. 49](https://portalhcd.diputados.gob.mx/LeyesBiblio/PortalWeb/Leyes/Vigentes/PDF/3_241220.pdf#page=15). |

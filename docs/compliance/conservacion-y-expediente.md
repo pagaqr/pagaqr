@@ -41,7 +41,8 @@ Los originales mercantiles y sus archivos los custodia la tienda, con copia
 el apéndice B de la NOM y guarda evidencia del método.
 
 Documenta qué originales contienen derechos u obligaciones y el plazo que
-les corresponde, incluido el mínimo mercantil de diez años del art. 49.
+les corresponde. Distingue el mínimo mercantil de diez años y el plazo fiscal
+general de cinco años conforme al [cuadro por finalidad](inventario-de-datos.md#plazos-por-finalidad).
 Bloquea su uso ordinario cuando aplique, limita el acceso y acredita
 restitución y consulta. Comprueba que el rol de runtime carezca de facultad
 de alterar el rastro. [Código de Comercio, arts. 38, 46 Bis, 49, párr. 2,

@@ -78,10 +78,10 @@ procede, complemento de pago y CFDI de egreso por devolución, descuento o
 bonificación. Vincula el egreso con el comprobante original y su justificación.
 Pon a disposición el XML timbrado y su representación impresa cuando se
 solicite. Conserva asiento, XML, folio, comprobante de pago y devolución y
-soporte fiscal disponible. Aplica el plazo del art. 30, párr. 1, y verifica
-con el responsable fiscal reglas de cómputo y excepciones antes de suprimir.
-[CFF, art. 29, párr. 1, frs. III y V y párrafo de egresos, y art. 30,
-párr. 1](responsabilidad-compartida.md#textos-de-referencia).
+soporte fiscal disponible. El plazo general es de cinco años. Antes de
+suprimir aplica el cómputo y las salvedades del
+[cuadro por finalidad](inventario-de-datos.md#plazos-por-finalidad).
+[CFF, arts. 29 y 30, reforma DOF 09-04-2026](https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf#page=61).
 
 ## Entrega de soporte fiscal
 

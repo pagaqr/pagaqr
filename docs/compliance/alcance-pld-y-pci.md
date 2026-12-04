@@ -28,10 +28,14 @@ de 2025](responsabilidad-compartida.md#textos-de-referencia).
 ## Página de pago con tarjetas
 
 El recorrido CoDi usa referencia, importe y el QR o celular
-(`packages/pagaqr/src/adapters/pey/index.ts:141`). El comercio que también
-cobra con tarjetas delimita con su adquirente los sistemas y scripts que
-procesen datos de tarjeta o puedan afectar su seguridad, incluida la
-página común. Conforme a PCI DSS v4.0.1, requisito 6, inventaría componentes,
+(`packages/pagaqr/src/adapters/pey/index.ts:141`). Una tienda que opera solo
+ese tramo queda fuera del alcance PCI DSS de procesamiento de tarjetas por
+ese flujo. En una tienda mixta, delimita con el adquirente los sistemas y
+scripts del tramo de tarjetas y los que puedan afectar su seguridad,
+incluida la página común, aunque también atienda CoDi.
+[Alcance de PCI DSS](https://www.pcisecuritystandards.org/standards/pci-dss/).
+
+Conforme a PCI DSS v4.0.1, requisito 6, inventaría componentes,
 evalúa vulnerabilidades y cambios y aplica parches. Para 6.4.3, inventaría,
 justifica y autoriza cada script de la página de pago y acredita su
 integridad en el navegador. Guarda evidencia y revisa scripts propios y
