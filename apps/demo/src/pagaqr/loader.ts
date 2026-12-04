@@ -1,5 +1,6 @@
 import "server-only";
 import { PagaqrStartupError } from "pagaqr/app";
+import { StoreDatabaseNotReady } from "../store/database-role";
 import { parsePaymentConfig, type PaymentConfig } from "./config";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -25,6 +26,7 @@ const writeLine = (line: string) => {
 
 function codesOf(cause: unknown): readonly string[] {
   if (cause instanceof PaymentsUnavailable) return cause.codes;
+  if (cause instanceof StoreDatabaseNotReady) return [cause.code];
   // Only the SDK's typed startup error names its violations; anything else may carry data and is reported by kind.
   return cause instanceof PagaqrStartupError ? cause.codes : ["startup_failed"];
 }

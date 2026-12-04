@@ -1,5 +1,7 @@
 import { Pool } from "pg";
 import { catalog } from "./catalog";
+import { databaseProfile } from "./database-profile";
+import { assertApplicationDatabase } from "./database-role";
 import { createInMemoryOrderRepository, type OrderRepository } from "./order-repository";
 import { createOrderService } from "./order-service";
 import { createOrderSnapshotPort } from "./order-snapshot";
@@ -14,6 +16,8 @@ type Env = Readonly<Record<string, string | undefined>>;
 export function chooseOrderRepository(env: Env): OrderRepository {
   const url = env["DATABASE_URL"];
   if (url) {
+    const profile = databaseProfile(url, env);
+    if (!profile) throw new Error("DATABASE_URL requires verified TLS for the deployed store");
     const pool = new Pool({
       connectionString: url,
       max: 5,
@@ -23,7 +27,10 @@ export function chooseOrderRepository(env: Env): OrderRepository {
     });
     // An idle connection the database closes (a restart, a failover) must not bring the store down.
     pool.on("error", () => process.stderr.write(JSON.stringify({ event: "orders_database_error" }) + "\n"));
-    return createPostgresOrderRepository(pool);
+    return createPostgresOrderRepository(
+      pool,
+      profile?.preparedRoleRequired ? assertApplicationDatabase : undefined,
+    );
   }
   if (env["NODE_ENV"] === "production")
     throw new Error("DATABASE_URL is required to keep orders in production");

@@ -1,10 +1,12 @@
 import "server-only";
+import { databaseProfile } from "../store/database-profile";
 
 /** The only base URL a production store may send charges to. */
 export const PEY_OFFICIAL_BASE_URL = "https://api.pey.mx";
 
 export interface PaymentConfig {
   readonly databaseUrl: string;
+  readonly databaseRoleRequired?: boolean;
   readonly environment: "production" | "test";
   readonly peyBaseUrl: string;
   readonly peyApiKey: string;
@@ -58,7 +60,8 @@ export function parsePaymentConfig(env: Env): PaymentConfigResult {
 
   const environment = read("PAGAQR_ENVIRONMENT", (v) => v === "production" || v === "test");
   const production = environment === "production";
-  const databaseUrl = read("DATABASE_URL", (v) => url(v, ["postgres:", "postgresql:"]) !== undefined);
+  const database = databaseProfile(env["DATABASE_URL"] ?? "", env);
+  const databaseUrl = read("DATABASE_URL", () => database !== undefined);
   const peyBaseUrl = read("PEY_BASE_URL", (v) =>
     production ? v === PEY_OFFICIAL_BASE_URL : url(v, ["http:", "https:"]) !== undefined,
   );
@@ -84,6 +87,7 @@ export function parsePaymentConfig(env: Env): PaymentConfigResult {
     ok: true,
     config: {
       databaseUrl,
+      databaseRoleRequired: database?.preparedRoleRequired === true,
       environment: production ? "production" : "test",
       peyBaseUrl,
       peyApiKey,

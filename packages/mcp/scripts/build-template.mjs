@@ -12,6 +12,7 @@ const read = (path, from) => readFileSync(new URL(path, from), "utf8");
 const json = (value) => JSON.stringify(value, null, 2) + "\n";
 
 function isStoreAsset(path) {
+  if (path === "dev/prepare-database.mjs") return true;
   if (path.startsWith("src/app/vista-de-pago/")) return false;
   if (/(?:^|\/)__tests__\/|\.(?:test|spec)\.[cm]?tsx?$/.test(path)) return false;
   return (
@@ -22,11 +23,15 @@ function isStoreAsset(path) {
 
 function storeAssets() {
   const cwd = realpathSync(fileURLToPath(demo));
-  const tracked = execFileSync("git", ["ls-files", "--cached", "-z", "--", "src", "public/products"], {
-    cwd,
-    encoding: "utf8",
-    windowsHide: true,
-  });
+  const tracked = execFileSync(
+    "git",
+    ["ls-files", "--cached", "-z", "--", "src", "public/products", "dev/prepare-database.mjs"],
+    {
+      cwd,
+      encoding: "utf8",
+      windowsHide: true,
+    },
+  );
   const paths = tracked.split("\0").filter(Boolean);
   const assets = {};
   for (const path of paths.sort()) {
@@ -65,7 +70,12 @@ const manifest = {
   private: true,
   type: "module",
   engines: { node: ">=24" },
-  scripts: { dev: "next dev", build: "next build", start: "next start" },
+  scripts: {
+    dev: "next dev",
+    build: "next build",
+    start: "next start",
+    "db:prepare": "node --conditions=react-server dev/prepare-database.mjs",
+  },
   dependencies: { ...profile.dependencies, ...profile.workspace },
   devDependencies: profile.devDependencies,
 };
@@ -87,6 +97,8 @@ writeFileSync(
     ".gitignore": "/node_modules/\n/.next/\n/.env*\n!/.env.example\n/next-env.d.ts\n",
     ".env.example": [
       "DATABASE_URL",
+      "PAGAQR_MIGRATOR_DATABASE_URL",
+      "PAGAQR_APPLICATION_ROLE",
       "PAGAQR_ENVIRONMENT",
       "PAGAQR_STORE_ORIGIN",
       "PAGAQR_MERCHANT_NAME",

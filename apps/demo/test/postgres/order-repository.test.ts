@@ -79,3 +79,13 @@ describe("orders on Postgres", () => {
     expect(chooseOrderRepository({ NODE_ENV: "development" })).toBeDefined();
   });
 });
+
+test("does not create an orders pool from an unverified deployed database URL", () => {
+  expect(() =>
+    chooseOrderRepository({
+      PAGAQR_ENVIRONMENT: "test",
+      VERCEL_ENV: "production",
+      DATABASE_URL: "postgres://app:fixture@db.example.invalid/orders?sslmode=require",
+    }),
+  ).toThrow("DATABASE_URL");
+});

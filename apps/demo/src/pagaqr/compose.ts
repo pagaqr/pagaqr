@@ -16,6 +16,7 @@ import {
 } from "pagaqr/fetch";
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
+import { assertApplicationDatabase } from "../store/database-role";
 import { PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "./config";
 
 /** What the store needs from its own side to take payments. */
@@ -48,8 +49,11 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
   // An idle connection the database closes (a restart, a failover) must not bring the store down.
   pool.on("error", () => process.stderr.write(JSON.stringify({ event: "payments_database_error" }) + "\n"));
   try {
-    await migrate(pool);
-    await store.migrateStore?.(pool);
+    if (config.databaseRoleRequired) await assertApplicationDatabase(pool);
+    else {
+      await migrate(pool);
+      await store.migrateStore?.(pool);
+    }
     const logger = createSafeLogger(writeEntry);
     const sdk = await createPagaqr({
       config: {

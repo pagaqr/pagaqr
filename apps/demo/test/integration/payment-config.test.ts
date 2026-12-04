@@ -105,6 +105,7 @@ describe("the payment configuration", () => {
     const production = {
       ...VALID,
       PAGAQR_ENVIRONMENT: "production",
+      DATABASE_URL: "postgres://app:fixture@db.example.invalid/orders?sslmode=verify-full",
       PAGAQR_STORE_ORIGIN: "https://demo.example.mx",
     };
     expect(problemsOf(production)).toEqual(["PEY_BASE_URL: invalid"]);
@@ -165,4 +166,21 @@ test("reports any other startup failure by kind only, whatever codes it claims",
   await expect(loader.get()).rejects.toThrow();
   expect(lines.join("\n")).toContain("startup_failed");
   expect(lines.join("\n")).not.toContain("canary-secret-value");
+});
+
+test("requires certificate-verifying Postgres for a deployed demo even with a test pey account", () => {
+  const base = "postgres://app:fixture@db.example.invalid/orders";
+  for (const suffix of [
+    "",
+    "?sslmode=require",
+    "?sslmode=verify-full&sslmode=disable",
+    "?sslmode=verify-full&host=other.invalid",
+  ]) {
+    expect(problemsOf({ ...VALID, VERCEL_ENV: "production", DATABASE_URL: base + suffix })).toContain(
+      "DATABASE_URL: invalid",
+    );
+  }
+  const verified = { ...VALID, VERCEL_ENV: "production", DATABASE_URL: base + "?sslmode=verify-full" };
+  expect(parsePaymentConfig(verified)).toMatchObject({ ok: true });
+  expect(problemsOf({ ...verified, NODE_TLS_REJECT_UNAUTHORIZED: "0" })).toContain("DATABASE_URL: invalid");
 });
