@@ -74,6 +74,19 @@ export const productDetails: Readonly<Record<string, ProductDetails>> = {
       { label: "Lavado", value: "A mano" },
     ],
   },
+  "prueba-de-cobro": {
+    origin: "Modo de prueba",
+    specs: [
+      { label: "Uso", value: "Prueba de cobro" },
+      { label: "Ambiente", value: "Prueba" },
+    ],
+    notes:
+      "Paga un centavo con CoDi para comprobar el cobro de punta a punta. No aparece fuera del modo de prueba.",
+    characteristics: [
+      { label: "Uso", value: "Prueba de cobro" },
+      { label: "Ambiente", value: "Prueba" },
+    ],
+  },
   "prensa-francesa": {
     origin: "Tostador",
     specs: [
