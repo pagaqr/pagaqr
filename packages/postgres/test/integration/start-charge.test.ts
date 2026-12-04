@@ -118,7 +118,10 @@ test("preserves an uncertain attempt for a malformed gateway success", async () 
   const sdk = await createPagaqr(deps([snapshot]));
   mock.script("POST", "/codi/qr", [{ kind: "respond", status: 201, body: null }]);
   const start = () => sdk.startCharge({ orderId, channel: "qr" });
-  await expect(start()).resolves.toMatchObject({ kind: "uncertain", expiresAt: expect.any(Date) });
+  const pending = start();
+  await expect(pending).resolves.toMatchObject({ kind: "uncertain" });
+  const result = await pending;
+  expect("expiresAt" in result && result.expiresAt).toBeInstanceOf(Date);
   expect((await sdk.getOrderTimeline(orderId)).map(({ kind }) => kind)).toEqual([
     "attempt_reserved",
     "charge_uncertain",
