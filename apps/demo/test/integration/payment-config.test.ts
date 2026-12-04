@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { PagaqrStartupError } from "pagaqr/app";
 import { describe, expect, test, vi } from "vitest";
 import { parsePaymentConfig, PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "../../src/pagaqr/config";
@@ -211,4 +212,19 @@ test("bounds the notice even before payment composition finishes", async () => {
     loading.reject(new Error("test completion"));
     await response;
   }
+});
+
+test("loads the storefront payment config in native Node", () => {
+  expect(() =>
+    execFileSync(
+      process.execPath,
+      [
+        "--conditions=react-server",
+        "--input-type=module",
+        "--eval",
+        'await import("./apps/demo/src/pagaqr/config.ts")',
+      ],
+      { cwd: new URL("../../../../", import.meta.url), stdio: "ignore" },
+    ),
+  ).not.toThrow();
 });

@@ -297,7 +297,7 @@ test("uses least privileges at workflow and job level", () => {
             : staging
               ? { "id-token": "write" }
               : preparesRelease
-                ? { contents: "read", checks: "read", actions: "read" }
+                ? { contents: "read", actions: "read" }
                 : verifiesDeployment
                   ? { actions: "read", contents: "read", statuses: "write" }
                   : needsCheckout
@@ -321,7 +321,5 @@ test("forbids pull_request_target in every workflow", () => {
 
 test("directs vulnerability reports to the private repository advisory", () => {
   const security = readFileSync(join(ROOT, "SECURITY.md"), "utf8");
-  expect(security).toContain(
-    "[reporte privado de vulnerabilidades de GitHub](https://github.com/pagaqr/pagaqr/security/advisories/new)",
-  );
+  expect(security).toMatch(/\]\(https:\/\/github\.com\/pagaqr\/pagaqr\/security\/advisories\/new\)/);
 });

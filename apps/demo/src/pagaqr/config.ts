@@ -1,5 +1,5 @@
 import "server-only";
-import { databaseProfile } from "../store/database-profile";
+import { databaseProfile } from "../store/database-profile.ts";
 
 /** The only base URL a production store may send charges to. */
 export const PEY_OFFICIAL_BASE_URL = "https://api.pey.mx";

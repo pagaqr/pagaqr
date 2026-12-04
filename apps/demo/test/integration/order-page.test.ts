@@ -76,6 +76,12 @@ describe("order page", () => {
       orderVersion: stored?.version,
       totalCentavos: stored?.totalCentavos,
       merchantName: MERCHANT_NAME,
+      phonePrivacyNotice: {
+        href: "/privacidad",
+        summary:
+          "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
+        version: "2026-12",
+      },
     });
     expect(stored?.version).toBe(2);
     expect(JSON.parse(JSON.stringify(checkout?.props))).toEqual(checkout?.props);

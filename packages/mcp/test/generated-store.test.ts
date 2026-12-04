@@ -143,7 +143,7 @@ function checkSecretSelection(cwd: string, env: NodeJS.ProcessEnv) {
     "const { PEY_WEBHOOK_SECRET, ...rest } = process.env;",
     "const result = (options) => parsePaymentConfig({ ...rest, PEY_WEBHOOK_SECRET, ...options }).ok;",
     'process.stdout.write(JSON.stringify([result({}), result({ PEY_WEBHOOK_SECRETS: "" }),',
-    'result({ PAGAQR_ENVIRONMENT: "production", PEY_BASE_URL: "https://api.pey.mx", PAGAQR_STORE_ORIGIN: "https://store.example.com" }),',
+    'result({ PAGAQR_ENVIRONMENT: "production", DATABASE_URL: "postgres://app:fixture@db.example.test/orders?sslmode=verify-full", PEY_BASE_URL: "https://api.pey.mx", PAGAQR_STORE_ORIGIN: "https://store.example.com" }),',
     'result({ PEY_WEBHOOK_SECRETS: PEY_WEBHOOK_SECRET, PEY_WEBHOOK_SECRET: "invalid" })]));',
   ].join("\n");
   const result = execFileSync(
