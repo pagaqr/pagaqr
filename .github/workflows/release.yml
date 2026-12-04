@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node tools/release-gate.ts > "$RUNNER_TEMP/pagaqr-release-gate.json"
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm audit --prod --audit-level=high
+      - run: pnpm audit --audit-level=high
       - name: Pack the selected package
         env:
           PACKAGE: ${{ inputs.package }}

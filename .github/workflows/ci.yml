@@ -35,7 +35,7 @@ jobs:
           DCO_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node tools/check-dco.ts
       - run: pnpm install --frozen-lockfile
-      - run: pnpm audit --prod --audit-level=high
+      - run: pnpm audit --audit-level=high
       - run: pnpm lint
       - run: pnpm format
       - run: pnpm lint:md

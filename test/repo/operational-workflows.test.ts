@@ -53,7 +53,6 @@ test("stages an exact tarball with limited OIDC and leaves publication to a revi
   expect(Object.keys(definition.on ?? {})).toEqual(["workflow_dispatch"]);
   expect(definition.jobs?.["prepare"]?.permissions).toEqual({
     contents: "read",
-    checks: "read",
     actions: "read",
   });
   const stage = definition.jobs?.["stage"];
@@ -108,14 +107,17 @@ test("pins actions by commit in workflows with secrets or OIDC", () => {
   }
 });
 
-test("requires the completed GitHub Actions gate before packing", () => {
-  const check = workflow("release.yml")
-    .jobs?.["prepare"]?.steps?.map(({ run }) => run)
-    .join("\n");
-  expect(check).toContain(
-    '.name == "pagaqr-ci-required" and .app.slug == "github-actions" and .status == "completed"',
-  );
-  expect(check).toContain('test "$result" = success');
+test("uses the checked workflow run as release and installed Check evidence", () => {
+  const steps = workflow("release.yml").jobs?.["prepare"]?.steps ?? [];
+  const gate = steps.findIndex(({ run }) => run?.includes("node tools/release-gate.ts"));
+  const pack = steps.findIndex(({ run }) => run?.includes("tools/public-pack.ts"));
+  const download = steps.findIndex(({ run }) => run?.includes("gh run download"));
+  expect(gate).toBeGreaterThanOrEqual(0);
+  expect(pack).toBeGreaterThan(gate);
+  expect(download).toBeGreaterThan(pack);
+  expect(steps[download]?.run).toContain(".runId");
+  expect(steps[download]?.run).toContain("pagaqr-release-gate.json");
+  expect(steps.some(({ run }) => run?.includes('cp "$RUNNER_TEMP/pagaqr-release-gate.json"'))).toBe(true);
 });
 
 test("configures deployment events only through the main-branch operator workflow", () => {

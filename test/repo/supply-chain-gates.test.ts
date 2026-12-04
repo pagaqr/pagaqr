@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { parse, parseAllDocuments } from "yaml";
 
 const WORKFLOWS = join(import.meta.dirname, "..", "..", ".github", "workflows");
-const AUDIT = "pnpm audit --prod --audit-level=high";
+const AUDIT = "pnpm audit --audit-level=high";
 
 interface Step {
   run?: string;
@@ -36,7 +36,7 @@ test("pins every external action in the repository workflows", () => {
   for (const { name, uses } of actions) expect(uses, name + ": " + uses).toMatch(/@[a-f0-9]{40}$/);
 });
 
-test("enforces the production dependency audit before accepting changes and packing a release", () => {
+test("audits both runtime and development dependencies before integration and publication", () => {
   const ci = readWorkflow("ci.yml");
   const release = readWorkflow("release.yml");
   expect(ci.jobs["required"]?.needs).toContain("lint");
