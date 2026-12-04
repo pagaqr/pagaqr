@@ -48,7 +48,7 @@ Sin hallazgos abiertos.
 | IFPE-2021:art.6.fr.II | Solicitud de autorización con descripción de transmisión y resguardo | Indirecto (proveedor) | No verificable | `SECURITY.md:35`; `docs/runbooks/desplegar-la-demo.md:30` |
 | IFPE-2021:art.7.fr.I | Autenticación con identificador del cliente | Indirecto (proveedor) | No verificable | `apps/demo/src/pagaqr/access.ts:10`; `SECURITY.md:35` |
 | IFPE-2021:art.7.fr.II | Autenticación con factor y conservación de evidencia | Indirecto (proveedor) | No verificable | `apps/demo/e2e/payment.spec.ts:314` «shows no sentinel value on success or error»; `docs/runbooks/contrato-pey-real.md:3` |
-| IFPE-2021:art.8.fr.I | Dos factores independientes al administrar beneficiarios | Indirecto (proveedor) | No verificable | `packages/pagaqr/src/adapters/config/index.ts:67`; `docs/runbooks/contrato-pey-real.md:3` |
+| IFPE-2021:art.8.fr.I | Dos factores independientes al administrar beneficiarios | Indirecto (proveedor) | No verificable | `packages/pagaqr/src/adapters/config/index.ts:69`; `docs/runbooks/contrato-pey-real.md:3` |
 | IFPE-2021:art.8.fr.II | Dos factores al modificar factores de autenticación | Indirecto (proveedor) | No verificable | `packages/mcp/README.md:20`; `docs/runbooks/contrato-pey-real.md:3` |
 | IFPE-2021:art.8.fr.III | Dos factores al solicitar estados de cuenta | Indirecto (proveedor) | No verificable | `SECURITY.md:35` |
 | IFPE-2021:art.8.fr.IV | Dos factores al cambiar el medio de notificación | Indirecto (proveedor) | No verificable | `SECURITY.md:35`; `docs/runbooks/contrato-pey-real.md:3` |

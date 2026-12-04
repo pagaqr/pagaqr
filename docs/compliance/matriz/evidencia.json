@@ -501,6 +501,10 @@
   },
   {
     "archivo": "apps/demo/README.md",
+    "línea": 146
+  },
+  {
+    "archivo": "apps/demo/README.md",
     "línea": 154
   },
   {
@@ -573,10 +577,6 @@
   },
   {
     "archivo": "apps/demo/src/pagaqr/compose.ts",
-    "línea": 81
-  },
-  {
-    "archivo": "apps/demo/src/pagaqr/compose.ts",
     "línea": 83
   },
   {
@@ -646,6 +646,10 @@
   {
     "archivo": "apps/demo/src/store/database-role.ts",
     "línea": 39
+  },
+  {
+    "archivo": "apps/demo/src/store/database-role.ts",
+    "línea": 41
   },
   {
     "archivo": "apps/demo/src/store/database-role.ts",
@@ -929,9 +933,24 @@
     "línea": 30
   },
   {
+    "archivo": "apps/demo/test/postgres/inventory.test.ts",
+    "línea": 6,
+    "test_name": "documents every storefront table, column and disposition criterion"
+  },
+  {
     "archivo": "apps/demo/test/postgres/order-acceptance.test.ts",
     "línea": 9,
     "test_name": "records only the exact accepted quote and retains it when the order changes"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-ownership-race.test.ts",
+    "línea": 95,
+    "test_name": "refuses an in-flight edit from a blocked buyer"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-ownership-race.test.ts",
+    "línea": 99,
+    "test_name": "refuses an in-flight edit from the former buyer after rectification"
   },
   {
     "archivo": "apps/demo/test/postgres/order-repository.test.ts",
@@ -990,6 +1009,11 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 300,
+    "test_name": "traces an order edit before another payment is requested"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
     "línea": 337,
     "test_name": "shows a late payment as an incident without confirming or delivering"
   },
@@ -1030,6 +1054,16 @@
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
     "línea": 674,
     "test_name": "withdraws phone use prospectively without erasing prior consent"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 729,
+    "test_name": "refuses a charge without acceptance of the current offer"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 756,
+    "test_name": "refuses to start the demo when the test bank account returns 404"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-serialization.test.ts",
@@ -1354,6 +1388,10 @@
     "línea": 162
   },
   {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 186
+  },
+  {
     "archivo": "docs/compliance/inventario-de-datos.md",
     "línea": 3
   },
@@ -1410,6 +1448,10 @@
     "línea": 80
   },
   {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 90
+  },
+  {
     "archivo": "docs/compliance/medidas-de-seguridad.md",
     "línea": 1
   },
@@ -1428,6 +1470,10 @@
   {
     "archivo": "docs/compliance/medidas-de-seguridad.md",
     "línea": 29
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 40
   },
   {
     "archivo": "docs/compliance/operacion-segura.md",
@@ -1526,6 +1572,10 @@
     "línea": 131
   },
   {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 141
+  },
+  {
     "archivo": "docs/compliance/proveedores-de-la-demo.md",
     "línea": 10
   },
@@ -1556,6 +1606,10 @@
   {
     "archivo": "docs/compliance/responsabilidad-compartida.md",
     "línea": 85
+  },
+  {
+    "archivo": "docs/compliance/responsabilidad-compartida.md",
+    "línea": 137
   },
   {
     "archivo": "docs/decisions/0001-arquitectura-hexagonal-con-nucleo-funcional.md",
@@ -2926,7 +2980,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/config/index.ts",
-    "línea": 67
+    "línea": 69
   },
   {
     "archivo": "packages/pagaqr/src/adapters/config/index.ts",
@@ -3122,7 +3176,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
-    "línea": 133
+    "línea": 134
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
@@ -3182,7 +3236,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 223
+    "línea": 229
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/transport.ts",
@@ -3314,7 +3368,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/ports/outbound.ts",
-    "línea": 310
+    "línea": 311
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
