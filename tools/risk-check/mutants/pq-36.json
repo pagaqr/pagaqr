@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/mcp/test/authority.test.ts", "packages/mcp/src/webhook.ts"],
+  "edits": [
+    {
+      "path": "packages/mcp/src/webhook.ts",
+      "before": "const AUTHORITY =",
+      "after": "import { basename } from \"node:path\";\nvoid basename;\n\nconst AUTHORITY ="
+    }
+  ]
+}

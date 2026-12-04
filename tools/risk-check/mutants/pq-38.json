@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["test/repo/supply-chain-gates.test.ts", ".github/workflows/release.yml"],
+  "edits": [
+    {
+      "path": ".github/workflows/release.yml",
+      "before": "--verify-tag --title",
+      "after": "--title"
+    }
+  ]
+}

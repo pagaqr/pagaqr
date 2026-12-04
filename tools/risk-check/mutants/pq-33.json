@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["test/repo/deploy-verify.test.ts", "tools/deploy-verify.ts"],
+  "edits": [
+    {
+      "path": "tools/deploy-verify.ts",
+      "before": "export const GATE = \"pagaqr-ci-required\";",
+      "after": "export const GATE = \"different-check\";"
+    }
+  ]
+}

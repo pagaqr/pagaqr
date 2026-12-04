@@ -38,8 +38,8 @@ test("versioned READMEs and package entry comments carry no ephemeral plan refer
 const OSPS_ACCESS_CONTROL = /\bOSPS-AC-\d{2}\.\d{2}\b/g;
 const WORK_DOCUMENT = /\]\((?:\.{1,2}\/)*temp\/|\bAC-\d+\b|\bD-\d{2}\b|\bPQ-\d+\b/;
 
-function hasPrivateReference(text: string): boolean {
-  return WORK_DOCUMENT.test(text.replace(OSPS_ACCESS_CONTROL, ""));
+function hasPrivateReference(text: string, file?: string): boolean {
+  return WORK_DOCUMENT.test(withPublicRiskIdsRemoved(text, file).replace(OSPS_ACCESS_CONTROL, ""));
 }
 
 test("preserves qualified standards identifiers and rejects draft ids", () => {
@@ -60,7 +60,7 @@ test("no versioned file links to temp/ or carries work-document ids", () => {
     .filter((file) => file !== "" && /\.(md|ts|mts|cts|js|mjs|cjs|json|jsonc|ya?ml|txt)$/.test(file))
     .filter((file) => existsSync(join(ROOT, file)));
   expect(files.length).toBeGreaterThan(50);
-  const offenders = files.filter((file) => hasPrivateReference(readFileSync(join(ROOT, file), "utf8")));
+  const offenders = files.filter((file) => hasPrivateReference(readFileSync(join(ROOT, file), "utf8"), file));
   expect(offenders).toEqual([]);
 });
 
@@ -68,3 +68,13 @@ test("every package, app, tool and the test folder documents its purpose in a RE
   const missing = FOLDERS.filter((folder) => !existsSync(join(ROOT, folder, "README.md")));
   expect(missing).toEqual([]);
 });
+
+function withPublicRiskIdsRemoved(text: string, file?: string): string {
+  const published = [
+    "docs/security/matriz-de-riesgos.md",
+    "docs/compliance/como-auditar.md",
+    "docs/compliance/matriz/por-archivo.md",
+    "docs/compliance/matriz/por-archivo.json",
+  ];
+  return published.includes(file ?? "") ? text.replace(/\bPQ-(?:0[1-9]|[1-4]\d|5[0-5])\b/g, "") : text;
+}

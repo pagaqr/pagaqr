@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/check/test/integration/environment-check.test.ts",
+    "packages/check/src/environment/index.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/check/src/environment/index.ts",
+      "before": "octets[0] === \"127\"",
+      "after": "octets[0] === \"127\" && host === \"127.0.0.2\""
+    }
+  ]
+}

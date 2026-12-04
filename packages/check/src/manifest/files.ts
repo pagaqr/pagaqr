@@ -9,7 +9,9 @@ export function sha256(bytes: Uint8Array): string {
 }
 
 export function assertArtifactPath(relative: string): void {
-  if (relative.split("/").some((part) => !/^[a-zA-Z0-9_.-]+$/.test(part) || part === "." || part === "..")) {
+  if (
+    relative.split("/").some((part) => !/^[a-zA-Z0-9_.[\]-]+$/.test(part) || part === "." || part === "..")
+  ) {
     throw new CheckDiagnostic("Invalid artifact path: expected a path relative to the project root");
   }
 }

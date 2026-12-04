@@ -11,6 +11,7 @@ export interface CheckContext {
   write?: (line: string) => void;
   env?: NodeJS.ProcessEnv;
   signal?: AbortSignal;
+  mutationDirectory?: string;
 }
 
 type Command =
@@ -103,11 +104,13 @@ async function verifyControls(
         ok: outcome.code === 0 && outcome.status === "passed",
       });
     } else {
-      const result = await mutateControl(manifest, risk, runCase);
+      const result = await mutateControl(manifest, risk, runCase, context.mutationDirectory);
       controls.push({
         ...common,
         status: result.status,
         ok: result.restored && !MUTATION_FAILURE_STATES.has(result.status),
+        baseline: result.control.status,
+        restored: result.restored,
         hashes: result.hashes,
         evidenceFile: result.evidenceFile,
         executedTests: result.mutated?.executedTests ?? result.control.executedTests,
@@ -121,6 +124,7 @@ async function verifyControls(
     ok: controls.every((item) => item.ok),
     manifestSha256: manifest.sha256,
     controlCount: controls.length,
+    notCovered: manifest.notCovered,
     // prettier-ignore
     pendingControls: manifest.pendingControls.map((control) => ({ ...control, status: "pending", ok: false })),
     ...(/^[a-f0-9]{40,64}$/i.test(sourceRevision ?? "") ? { sourceRevision } : {}),
@@ -191,6 +195,7 @@ export async function runCheck(args: readonly string[], context: CheckContext = 
       }
       for (const { id, owner, phase } of report.pendingControls)
         write(`${id}: pendiente · ${owner} · fase ${phase}`);
+      for (const { id, reason } of report.notCovered) write(`${id}: fuera de cobertura · ${reason}`);
     }
     return report.ok ? 0 : 1;
   } catch (cause) {

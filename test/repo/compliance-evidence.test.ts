@@ -299,5 +299,96 @@ test("validates every published compliance evidence reference against the reposi
   expect(() => {
     const citations = checkEvidence(root, matrix + "evidencia.json", tracked, [...documents.values()]);
     checkPublishedRows(documents, rows, citations);
+    const direct = JSON.parse(readFileSync(join(root, matrix, "evidencia.json"), "utf8")) as DirectEvidence[];
+    const inverse: unknown = JSON.parse(readFileSync(join(root, matrix, "por-archivo.json"), "utf8"));
+    checkInverseEvidence(root, tracked, direct, inverse);
   }).not.toThrow();
 });
+
+test("rejects an inverse index that moves, omits or invents a requirement", () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-inverse-evidence-"));
+  const { file } = fixture(temp.path);
+  const tracked = new Set([file]);
+  const forward = [{ archivo: file, requisitos: [{ marco: "asvs", id: "1.2.3" }] }];
+  const valid = {
+    version: 1,
+    archivos: [{ archivo: file, requisitos: [{ marco: "asvs", id: "1.2.3", evidencias: [0] }] }],
+  };
+  const verify = (index: unknown) => checkInverseEvidence(temp.path, tracked, forward, index);
+  expect(() => verify(valid)).not.toThrow();
+  expect(() => verify({ ...valid, archivos: [] })).toThrow(/Missing inverse evidence/);
+  expect(() => verify({ ...valid, archivos: [{ ...valid.archivos[0], archivo: "other.ts" }] })).toThrow(
+    /Inverse evidence file/,
+  );
+  expect(() =>
+    verify({
+      ...valid,
+      archivos: [{ archivo: file, requisitos: [{ marco: "asvs", id: "1.2.4", evidencias: [0] }] }],
+    }),
+  ).toThrow(/Unexpected inverse evidence/);
+});
+
+interface RequirementLink {
+  readonly marco: string;
+  readonly id: string;
+}
+
+interface DirectEvidence {
+  readonly archivo: string;
+  readonly requisitos: readonly RequirementLink[];
+}
+
+function isEvidenceList<T>(value: readonly T[] | undefined): value is readonly T[] {
+  return Array.isArray(value);
+}
+
+function checkInverseEvidence(
+  root: string,
+  tracked: ReadonlySet<string>,
+  direct: readonly DirectEvidence[],
+  raw: unknown,
+): void {
+  const index = raw as {
+    version?: unknown;
+    archivos?: readonly {
+      archivo: string;
+      requisitos: readonly (RequirementLink & { evidencias: number[] })[];
+    }[];
+  } | null;
+  if (index?.version !== 1 || !isEvidenceList(index.archivos))
+    throw new Error("Invalid inverse evidence index");
+  const key = (file: string, requirement: RequirementLink, position: number) =>
+    JSON.stringify([file, requirement.marco, requirement.id, position]);
+  const remaining = new Set<string>();
+  for (const [position, ref] of direct.entries()) {
+    if (!isEvidenceList(ref.requisitos) || ref.requisitos.length === 0) {
+      throw new Error("Evidence has no requirement links: " + ref.archivo);
+    }
+    for (const requirement of ref.requisitos) remaining.add(key(ref.archivo, requirement, position));
+  }
+  const files = new Set<string>();
+  for (const entry of index.archivos) {
+    const file: string = entry.archivo;
+    if (!tracked.has(file) || files.has(file) || !existsSync(join(root, file))) {
+      throw new Error("Inverse evidence file is absent or duplicated: " + file);
+    }
+    files.add(file);
+    if (!isEvidenceList(entry.requisitos) || !entry.requisitos.length) {
+      throw new Error("Inverse evidence file has no requirements: " + file);
+    }
+    const requirements = new Set<string>();
+    for (const requirement of entry.requisitos) {
+      const id = JSON.stringify([requirement.marco, requirement.id]);
+      if (requirements.has(id) || !isEvidenceList(requirement.evidencias) || !requirement.evidencias.length) {
+        throw new Error("Invalid inverse evidence for " + file + " / " + id);
+      }
+      requirements.add(id);
+      for (const position of requirement.evidencias) {
+        if (!remaining.delete(key(file, requirement, position))) {
+          throw new Error("Unexpected inverse evidence: " + file + " / " + id + " / " + String(position));
+        }
+      }
+    }
+  }
+  if (remaining.size) throw new Error("Missing inverse evidence: " + ([...remaining][0] ?? ""));
+}

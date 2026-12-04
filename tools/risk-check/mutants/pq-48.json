@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/postgres/test/integration/migrations.test.ts", "packages/postgres/src/roles.ts"],
+  "edits": [
+    {
+      "path": "packages/postgres/src/roles.ts",
+      "before": "GRANT SELECT, INSERT ON pagaqr_order_timeline, pagaqr_notice_receipts TO",
+      "after": "GRANT SELECT, INSERT, UPDATE ON pagaqr_order_timeline, pagaqr_notice_receipts TO"
+    }
+  ]
+}

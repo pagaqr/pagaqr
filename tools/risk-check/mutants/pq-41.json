@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/pagaqr/test/unit/logger.test.ts", "packages/pagaqr/src/adapters/logger/index.ts"],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/logger/index.ts",
+      "before": "return `******${value.slice(-4)}`;",
+      "after": "return \"**********\";"
+    }
+  ]
+}

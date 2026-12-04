@@ -1,0 +1,705 @@
+{
+  "version": 1,
+  "controls": [
+    {
+      "id": "pq-01",
+      "references": ["CWE-347", "v5.0.0-16.5.3"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+        "name": "rejects incomplete headers",
+        "project": "pagaqr-integracion",
+        "sha256": "d88a5b9dd0f04a5a93d4e4e014999aec6a87339c23eb5521e758c92e629c8970"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-01.json",
+        "sha256": "4ad0596b0c4dd5e6ff6c50b95debc58b935badd431e173deec0b9125f6f467e4"
+      }
+    },
+    {
+      "id": "pq-02",
+      "references": ["CWE-347", "CWE-208", "CWE-636", "v5.0.0-11.2.4", "v5.0.0-16.5.3"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+        "name": "verifies the signature over the raw bytes",
+        "project": "pagaqr-integracion",
+        "sha256": "d88a5b9dd0f04a5a93d4e4e014999aec6a87339c23eb5521e758c92e629c8970"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-02.json",
+        "sha256": "29e055f09a096c1bb27f85edd135a53da22e18072fb36778a3741ff348cf2d0a"
+      }
+    },
+    {
+      "id": "pq-03",
+      "references": ["CWE-294"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+        "name": "rejects a signature outside the five-minute tolerance",
+        "project": "pagaqr-integracion",
+        "sha256": "d88a5b9dd0f04a5a93d4e4e014999aec6a87339c23eb5521e758c92e629c8970"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-03.json",
+        "sha256": "4ad0596b0c4dd5e6ff6c50b95debc58b935badd431e173deec0b9125f6f467e4"
+      }
+    },
+    {
+      "id": "pq-04",
+      "references": ["v5.0.0-2.2.1", "v5.0.0-2.2.2", "CWE-472", "CWE-602"],
+      "test": {
+        "path": "packages/postgres/test/integration/start-charge.test.ts",
+        "name": "charges the server snapshot amount",
+        "project": "postgres-integracion",
+        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-04.json",
+        "sha256": "656020d1ca313035816be19d27196699b74c4a6018423f72d299a90b6066669c"
+      }
+    },
+    {
+      "id": "pq-05",
+      "references": ["v5.0.0-2.2.1", "CWE-1284"],
+      "test": {
+        "path": "packages/postgres/test/integration/start-charge.test.ts",
+        "name": "refuses an order it cannot charge without calling the gateway",
+        "project": "postgres-integracion",
+        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-05.json",
+        "sha256": "b949d33e8174b84661029e8deaff53101ba61ea5f5920f934ac8cf333e7c6920"
+      }
+    },
+    {
+      "id": "pq-06",
+      "references": ["v5.0.0-2.2.3", "CWE-1023"],
+      "test": {
+        "path": "packages/pagaqr/test/unit/decision.test.ts",
+        "name": "decision > the account and the key come from the signed notice, or from the query by account",
+        "project": "pagaqr-unit",
+        "sha256": "cd52d815b5fbefa7c9b2fdae740292561d351923a3c4202080800479729ad7c9"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-06.json",
+        "sha256": "883326b35ffeae23285467080b1947632232304e5128b70f39d3d83c0c56f7c9"
+      }
+    },
+    {
+      "id": "pq-07",
+      "references": ["v5.0.0-2.2.3", "CWE-1339", "CWE-1023"],
+      "test": {
+        "path": "packages/pagaqr/test/unit/decision.test.ts",
+        "name": "decision > the base is compared with the order total to the cent",
+        "project": "pagaqr-unit",
+        "sha256": "cd52d815b5fbefa7c9b2fdae740292561d351923a3c4202080800479729ad7c9"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-07.json",
+        "sha256": "29ed1ef829b9602b84d3eb59b3691c6f2f9a465618179cf3fc56efb97a21c9f7"
+      }
+    },
+    {
+      "id": "pq-08",
+      "references": ["API10:2023", "v5.0.0-2.2.1", "CWE-394", "CWE-1286"],
+      "test": {
+        "path": "packages/postgres/test/integration/reconcile.test.ts",
+        "name": "keeps a matched transaction pending without applying a decision",
+        "project": "postgres-integracion",
+        "sha256": "c8b58a0d1e0889851119b5475343184530de97b9634e2fb14c7572bf405b8501"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-08.json",
+        "sha256": "4ca1c94b8065acda337afdee7638e9bb318018571c4e0ebd2d2a90c4c23cd950"
+      }
+    },
+    {
+      "id": "pq-09",
+      "references": ["v5.0.0-2.3.3", "v5.0.0-15.4.2", "CWE-367"],
+      "test": {
+        "path": "packages/postgres/test/integration/end-to-end.test.ts",
+        "name": "confirms once when notice, redelivery and reconciler race",
+        "project": "postgres-integracion",
+        "sha256": "77ca812a6e1112c5cc6eac78d5f6187c700a4c3994e574dd6f156af177d81e4e"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-09.json",
+        "sha256": "3c1dc32e85965dde96bddf7484f277ab8fe4c99b1f1f32d019d107a9f8032877"
+      }
+    },
+    {
+      "id": "pq-10",
+      "references": ["v5.0.0-2.3.3", "CWE-837"],
+      "test": {
+        "path": "packages/pagaqr/test/unit/decision.test.ts",
+        "name": "decision > a second genuine payment for a confirmed order is a duplicate, and a redelivery is not",
+        "project": "pagaqr-unit",
+        "sha256": "cd52d815b5fbefa7c9b2fdae740292561d351923a3c4202080800479729ad7c9"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-10.json",
+        "sha256": "2a4ba696bd2c4ac758001a5ec45a1282f3ca5fb13c5523f6ee3d45be32712a59"
+      }
+    },
+    {
+      "id": "pq-11",
+      "references": ["v5.0.0-2.3.3", "v5.0.0-16.5.2"],
+      "test": {
+        "path": "apps/demo/test/postgres/payment-cron.test.ts",
+        "name": "the scheduled job > delivers once when two runs overlap",
+        "project": "demo-postgres",
+        "sha256": "ed02fc8da69b510cee8f224229a19a21ed2545b8ddc209c188f667c2e6d549e2"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-11.json",
+        "sha256": "25261e3e6baca33a0aa7c8390788313bb56492263d5d7ac8df0b521ba4a4e105"
+      }
+    },
+    {
+      "id": "pq-12",
+      "references": ["v5.0.0-15.4.2", "CWE-362"],
+      "test": {
+        "path": "packages/postgres/test/integration/start-charge.test.ts",
+        "name": "two simultaneous starts of one order send a single charge",
+        "project": "postgres-integracion",
+        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-12.json",
+        "sha256": "2e3fd61425c7721b652c0c31ad18ecb99a2742d273f5464bcaf18d7e9f17fa48"
+      }
+    },
+    {
+      "id": "pq-13",
+      "references": ["v5.0.0-16.5.2", "v5.0.0-16.5.3", "CWE-837", "CWE-754"],
+      "test": {
+        "path": "packages/postgres/test/integration/start-charge.test.ts",
+        "name": "an uncertain creation blocks a new charge until it expires",
+        "project": "postgres-integracion",
+        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-13.json",
+        "sha256": "2e3fd61425c7721b652c0c31ad18ecb99a2742d273f5464bcaf18d7e9f17fa48"
+      }
+    },
+    {
+      "id": "pq-14",
+      "references": ["v5.0.0-2.3.1", "CWE-841"],
+      "test": {
+        "path": "packages/pagaqr/test/unit/decision.test.ts",
+        "name": "decision > a payment after the attempt expired, or on a cancelled attempt, is late",
+        "project": "pagaqr-unit",
+        "sha256": "cd52d815b5fbefa7c9b2fdae740292561d351923a3c4202080800479729ad7c9"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-14.json",
+        "sha256": "d37b01ac608c6e20051a1f4922e4b085f55fd63291c1a0cd64b6507d99a2e70c"
+      }
+    },
+    {
+      "id": "pq-15",
+      "references": ["v5.0.0-16.5.2"],
+      "test": {
+        "path": "apps/demo/test/postgres/payment-cron.test.ts",
+        "name": "confirms a payment without a notice and delivers its order once",
+        "project": "demo-postgres",
+        "sha256": "ed02fc8da69b510cee8f224229a19a21ed2545b8ddc209c188f667c2e6d549e2"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-15.json",
+        "sha256": "966964e666e820b208be73ed5c6332d62a5c98508b9512c0f9aa5d8ed81850e3"
+      }
+    },
+    {
+      "id": "pq-16",
+      "references": ["API1:2023", "v5.0.0-8.2.2", "CWE-639"],
+      "test": {
+        "path": "packages/postgres/test/integration/fetch-routes.test.ts",
+        "name": "keeps unauthorized orders indistinguishable from missing orders",
+        "project": "postgres-integracion",
+        "sha256": "2ac20040418c0aec235e60edfb91936452bc8dfb973506299bd9b03afd52ea84"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-16.json",
+        "sha256": "b75728ebbd45663654067fe5a3bc58ec17317f7ecfe63d85780cde088ca4d95a"
+      }
+    },
+    {
+      "id": "pq-17",
+      "references": ["API4:2023", "API6:2023", "v5.0.0-2.4.1", "CWE-799", "CWE-770"],
+      "test": {
+        "path": "packages/postgres/test/integration/start-charge.test.ts",
+        "name": "limits pushes to a phone and charges per store, and honours the switch",
+        "project": "postgres-integracion",
+        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-17.json",
+        "sha256": "b962dbf17d55837f8521c905dd677154ad76c141e3c7f3ba03ace607fa5a548e"
+      }
+    },
+    {
+      "id": "pq-19",
+      "references": ["CWE-799"],
+      "test": {
+        "path": "packages/postgres/test/integration/shared-route-stores.test.ts",
+        "name": "detects the fourth phone of a session across instances once",
+        "project": "postgres-integracion",
+        "sha256": "311c1f1d4cb9b4c7a5211d56c1ffa1c61c61564cd86459410f1593c666744859"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-19.json",
+        "sha256": "5cdeb8cfdd5f9b4b98c57fd359e14047247b9993dfbe19f6fa50b4bc3b6094b3"
+      }
+    },
+    {
+      "id": "pq-20",
+      "references": ["v5.0.0-3.4.3", "CWE-79", "CWE-829"],
+      "test": {
+        "path": "apps/demo/test/integration/security-headers.test.ts",
+        "name": "gives each document a strict policy whose nonce also reaches the render",
+        "project": "demo-integracion",
+        "sha256": "469846f259a8527afc7e82f6fa35bd0d12e8667f985150732015c5ed4aef4007"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-20.json",
+        "sha256": "6e969e974c5c5845816256f528239807384e29198b4f591d558239c290b458b3"
+      }
+    },
+    {
+      "id": "pq-21",
+      "references": ["CWE-807"],
+      "test": {
+        "path": "packages/postgres/test/integration/payment-notice.test.ts",
+        "name": "confirms only with the authenticated query",
+        "project": "postgres-integracion",
+        "sha256": "bc1df1a2992bc8f8c889e0a7edd196db0cc265143c8030564405ac6d8f37c4e1"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-21.json",
+        "sha256": "f06cc9d4c884479889db553d1b314cb3fd1dd72c6b5759b0fe969c034e706301"
+      }
+    },
+    {
+      "id": "pq-22",
+      "references": ["v5.0.0-3.5.1", "CWE-352"],
+      "test": {
+        "path": "packages/postgres/test/integration/fetch-routes.test.ts",
+        "name": "accepts only POST from the exact store origin",
+        "project": "postgres-integracion",
+        "sha256": "2ac20040418c0aec235e60edfb91936452bc8dfb973506299bd9b03afd52ea84"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-22.json",
+        "sha256": "30085883b55f2de7bdf5f2a81313154e70e2b5d4a2e881db730847d5ab9a926f"
+      }
+    },
+    {
+      "id": "pq-23",
+      "references": ["API4:2023", "v5.0.0-2.4.1", "CWE-770"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/notice-http.test.ts",
+        "name": "the notice HTTP boundary > reads the original bytes up to the limit and stops beyond it",
+        "project": "pagaqr-integracion",
+        "sha256": "7a26174e49025820f5df1f6e9b49e4e52311a2ad64db29bc4478fd1ab77bec0f"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-23.json",
+        "sha256": "9613b8a60ac29c9281777b806cbb1b4a81ad158eeb1e8860910352698fe12c12"
+      }
+    },
+    {
+      "id": "pq-24",
+      "references": ["v5.0.0-13.3.1", "CWE-201", "API8:2023"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/startup.test.ts",
+        "name": "rejects secrets exposed by the actual process environment",
+        "project": "pagaqr-integracion",
+        "sha256": "cb4a9587e9f5abf0dfc58398922dd60c54dd61dd2bbbceb82c8e55807333d516"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-24.json",
+        "sha256": "8b7ed3b18b5d09abeaa1a9ee7133cde13357b22d314273b3f7fffc59a7b5fc77"
+      }
+    },
+    {
+      "id": "pq-25",
+      "references": ["v5.0.0-13.3.1", "CWE-798", "CWE-532", "SSDF PW.7.2"],
+      "test": {
+        "path": "test/repo/repository-security.test.ts",
+        "name": "runs a commit-pinned scanner over the full history as a required job",
+        "project": "repo",
+        "sha256": "71d926938a83b55a402bec236955bae6e2bc88a0c297e6f249c59c55199ab407"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-25.json",
+        "sha256": "4f323a91f07143c170ce94a8d53f8f51bb7f4e73aa61f173b0500e7a2d39b7fb"
+      }
+    },
+    {
+      "id": "pq-26",
+      "references": ["LLM02:2025", "MCP01:2025", "v5.0.0-13.3.2"],
+      "test": {
+        "path": "packages/mcp/test/local-terminal.test.ts",
+        "name": "masks terminal input and restores the mode after saving",
+        "project": "mcp",
+        "sha256": "6e29856b413c7826e767a30af46a7afaefa0ce5b207b0334ea599a75bfb83530"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-26.json",
+        "sha256": "450b0dad4d9ac6d7d2f2ff40de1635f0fa1c3a181511843b3b04419f7108a0fa"
+      }
+    },
+    {
+      "id": "pq-27",
+      "references": ["SSDF PO.5.1", "v5.0.0-13.3.2", "CWE-653"],
+      "test": {
+        "path": "packages/check/test/integration/environment-check.test.ts",
+        "name": "real pey credentials outside production > accepts the simulator in the CI",
+        "project": "check-verification",
+        "sha256": "bf3a300e7d05d3d413c1541219583ad59cb9eb9c9adb2717a99d9ba296be6326"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-27.json",
+        "sha256": "42892d21036bd81aa7202cc84d4c4462dd26617c8151794735cc4dfdd460899f"
+      }
+    },
+    {
+      "id": "pq-28",
+      "references": ["v5.0.0-13.4.2", "v5.0.0-15.2.3", "CWE-489"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/startup.test.ts",
+        "name": "rejects documented test identities in production without store-provided lists",
+        "project": "pagaqr-integracion",
+        "sha256": "cb4a9587e9f5abf0dfc58398922dd60c54dd61dd2bbbceb82c8e55807333d516"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-28.json",
+        "sha256": "2983781a679411a68a9ff90c9a4b4205fae5e19b87e0792c7738d2c01ad69e9c"
+      }
+    },
+    {
+      "id": "pq-29",
+      "references": ["v5.0.0-2.2.3", "CWE-1023", "API8:2023"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/startup.test.ts",
+        "name": "still refuses a readable account with another CLABE in test mode",
+        "project": "pagaqr-integracion",
+        "sha256": "cb4a9587e9f5abf0dfc58398922dd60c54dd61dd2bbbceb82c8e55807333d516"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-29.json",
+        "sha256": "87f2cb5bd9df639711dcc01af27f238670b9af9aba9be0faeea68029cdc8e990"
+      }
+    },
+    {
+      "id": "pq-31",
+      "references": ["v5.0.0-13.3.4"],
+      "test": {
+        "path": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+        "name": "accepts the new signing secret and rejects the retired one after the overlap",
+        "project": "pagaqr-integracion",
+        "sha256": "d88a5b9dd0f04a5a93d4e4e014999aec6a87339c23eb5521e758c92e629c8970"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-31.json",
+        "sha256": "197fa49080846c2178a217f9c621facc701fc0ca4f94a79da8dacfcd32b50d08"
+      }
+    },
+    {
+      "id": "pq-32",
+      "references": ["SSDF PW.7.2", "PW.8.2", "LLM05:2025"],
+      "test": {
+        "path": "packages/check/test/integration/check-cli.test.ts",
+        "name": "identifies a disabled test modifier in text and JSON",
+        "project": "check-verification",
+        "sha256": "61caa59d2beda0b0914300b7aee18d66595d71197637df0ab23ee588cfa5c72a"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-32.json",
+        "sha256": "309cc5a2ae24e2b43733ae10a541cb8b41323083c2e085bb3d2b428acd31f13c"
+      }
+    },
+    {
+      "id": "pq-33",
+      "references": ["SSDF PO.3.2", "PO.4.2", "PS.1.1"],
+      "test": {
+        "path": "test/repo/deploy-verify.test.ts",
+        "name": "the gate of the deployed SHA > lets a deployment through when the latest CI run of its SHA has a green gate",
+        "project": "repo",
+        "sha256": "f396cfab20cd48f311ab2fe682fb92097e9ce9bd6e402960c40c216d82b25b48"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-33.json",
+        "sha256": "d9430a0f71ca826a9d4df921e7165e1d2cbcee6c411f80f0c957f65418b338a5"
+      }
+    },
+    {
+      "id": "pq-35",
+      "references": ["MCP03:2025", "MCP04:2025", "ASI04", "LLM03:2025", "SSDF PS.2.1", "PW.4.4"],
+      "test": {
+        "path": "packages/mcp/test/installer.test.ts",
+        "name": "checks workspace manifests against the catalogue without treating internal links as registry pins",
+        "project": "mcp",
+        "sha256": "b5fa703f9a366cb9ae190f8d1a8e5e544cd48be0e63043500e4bc4a76e911fd3"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-35.json",
+        "sha256": "2051dc3a585e60c05351a6212ed71e19c491d24be604863f8e473877a52730eb"
+      }
+    },
+    {
+      "id": "pq-36",
+      "references": ["LLM06:2025", "ASI02", "ASI03", "MCP02:2025", "CWE-250"],
+      "test": {
+        "path": "packages/mcp/test/authority.test.ts",
+        "name": "limits each production module to its declared authorities",
+        "project": "mcp",
+        "sha256": "ec5f2f8efd4d52366b1df073d7eea1d46063176327a58cc9aa53f9b43ff17ff6"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-36.json",
+        "sha256": "3aa3bf9fe119ceeed7ca95256f144a21a5260faf01d11176ffed4af3a6d711a8"
+      }
+    },
+    {
+      "id": "pq-37",
+      "references": [
+        "LLM09:2025",
+        "LLM05:2025",
+        "ASI04",
+        "v5.0.0-15.2.4",
+        "CWE-829",
+        "CWE-1357",
+        "SSDF PW.4.4"
+      ],
+      "test": {
+        "path": "test/repo/workspace-security.test.ts",
+        "name": "allows payment dependencies only from real workspace packages",
+        "project": "repo",
+        "sha256": "5bdaf8cc7d706c822f724868ef2cd9ab4eaaa35932618a2b06796c7ecc92fd81"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-37.json",
+        "sha256": "0dfee86e45bc77482def209d1ad51d5b47a69c0216e7534f26c5f142be9dc4b7"
+      }
+    },
+    {
+      "id": "pq-38",
+      "references": ["SSDF PS.1.1", "PS.2.1", "PS.3.2", "PW.4.4", "v5.0.0-15.2.4", "CWE-506", "CWE-829"],
+      "test": {
+        "path": "test/repo/supply-chain-gates.test.ts",
+        "name": "releases an approved artifact only after matching public npm provenance",
+        "project": "repo",
+        "sha256": "63328cb3b860f7d475e5460c96ecc94f80af0fc76db30924e86cc280706c0f35"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-38.json",
+        "sha256": "e881047245a203727c7209329f8f2fef7e1734d01969458941cf59892ac26c1e"
+      }
+    },
+    {
+      "id": "pq-39",
+      "references": ["v5.0.0-1.2.4", "CWE-89"],
+      "test": {
+        "path": "apps/demo/test/postgres/order-repository.test.ts",
+        "name": "passes order lookups to Postgres as bound values",
+        "project": "demo-postgres",
+        "sha256": "9b0d3c62ce0a76d43b3d4e9e8c87f9f91899bc1f029cc5fec22f5dab4ccdaa18"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-39.json",
+        "sha256": "911f612dd09cfc1cc269a425dd64ab77ddf151e442ca828f7863b519069b328a"
+      }
+    },
+    {
+      "id": "pq-41",
+      "references": ["v5.0.0-16.2.5", "CWE-532"],
+      "test": {
+        "path": "packages/pagaqr/test/unit/logger.test.ts",
+        "name": "masks only a ten digit phone on events that allow it",
+        "project": "pagaqr-unit",
+        "sha256": "d447f8b61fa501744654c0dfcf342240f8e95ee93e23571890a8ca8b28d19ae1"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-41.json",
+        "sha256": "7783a63ab8ba6d1c0789da31d1293520b83acfb025f78bb29c514c6a43b66be2"
+      }
+    },
+    {
+      "id": "pq-42",
+      "references": ["v5.0.0-14.2.3"],
+      "test": {
+        "path": "apps/demo/test/postgres/payment-routes.test.ts",
+        "name": "checks the available current phone notice before recording consent or sending a push",
+        "project": "demo-postgres",
+        "sha256": "70f789c7e595f24520045a4c3792c8c1e113345b8c9b16c7cb7e2c3ffa95e3ea"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-42.json",
+        "sha256": "1caef9a3e48929e885b414b592385469ea4e80c33413a6a0d46333ab8a9d4df1"
+      }
+    },
+    {
+      "id": "pq-43",
+      "references": ["v5.0.0-14.2.7"],
+      "test": {
+        "path": "packages/postgres/test/integration/retention.test.ts",
+        "name": "purges only expired phone hashes without reopening a confirmed payment",
+        "project": "postgres-integracion",
+        "sha256": "e1145a2e8e0346018c4f37a4e37456be5ab943d5386a0168be1bbe28c4235aed"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-43.json",
+        "sha256": "5b5e8be9bc4bb432506731727816d858b9f028a3e6ce44243e2397b6f0e14463"
+      }
+    },
+    {
+      "id": "pq-44",
+      "references": ["v5.0.0-14.2.6", "CWE-359"],
+      "test": {
+        "path": "packages/postgres/test/integration/payment-notice.test.ts",
+        "name": "exports the original receipt before settlement and preserves it through redelivery",
+        "project": "postgres-integracion",
+        "sha256": "bc1df1a2992bc8f8c889e0a7edd196db0cc265143c8030564405ac6d8f37c4e1"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-44.json",
+        "sha256": "e5605ab57d4843af05242869c185914ec43939af7a7342af8de6d968dd15ac17"
+      }
+    },
+    {
+      "id": "pq-46",
+      "references": ["v5.0.0-3.2.2", "v5.0.0-3.4.3", "CWE-79"],
+      "test": {
+        "path": "apps/demo/test/postgres/payment-routes.test.ts",
+        "name": "serves a marked reason as literal text",
+        "project": "demo-postgres",
+        "sha256": "70f789c7e595f24520045a4c3792c8c1e113345b8c9b16c7cb7e2c3ffa95e3ea"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-46.json",
+        "sha256": "4d495ae0db82ada27aafce32faa0ec74e94d8bdf9c2ea9a533e78059497b8407"
+      }
+    },
+    {
+      "id": "pq-47",
+      "references": ["v5.0.0-14.2.2", "CWE-524"],
+      "test": {
+        "path": "packages/postgres/test/integration/fetch-routes.test.ts",
+        "name": "marks successful and unsuccessful responses private and uncached",
+        "project": "postgres-integracion",
+        "sha256": "2ac20040418c0aec235e60edfb91936452bc8dfb973506299bd9b03afd52ea84"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-47.json",
+        "sha256": "bc6ad3f1a8eb1dfbd1110bd70ed3854722f64240a5e68110ebf133abe8805795"
+      }
+    },
+    {
+      "id": "pq-48",
+      "references": ["v5.0.0-16.4.2", "v5.0.0-16.2.1", "CWE-353", "CWE-732"],
+      "test": {
+        "path": "packages/postgres/test/integration/migrations.test.ts",
+        "name": "keeps the order timeline insert-only for the application role",
+        "project": "postgres-integracion",
+        "sha256": "e45efd22ed210860a110cf92a0cbc09624d6e174008a333dacf50f478ed35911"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-48.json",
+        "sha256": "c22805eb42f04f035015101b28d291f37ac0d0f63eda0b25050002510dcce2a4"
+      }
+    },
+    {
+      "id": "pq-49",
+      "references": ["v5.0.0-16.3.3", "CWE-778"],
+      "test": {
+        "path": "apps/demo/test/integration/security-telemetry.test.ts",
+        "name": "signals repeated failures by payment and repeated notices by attempt at their threshold",
+        "project": "demo-integracion",
+        "sha256": "ed97ddc969fee065b8f3a6ba3384941212f5785eddd5533df3a1c94d103f9711"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-49.json",
+        "sha256": "3fd3a9489d3ac8093be27b86ae7135ac790bd8f3922133a1383770c29ec5591d"
+      }
+    },
+    {
+      "id": "pq-52",
+      "references": ["CWE-837"],
+      "test": {
+        "path": "packages/postgres/test/integration/payment-notice.test.ts",
+        "name": "records later discrepancies without offering a confirmed transaction for refund",
+        "project": "postgres-integracion",
+        "sha256": "bc1df1a2992bc8f8c889e0a7edd196db0cc265143c8030564405ac6d8f37c4e1"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-52.json",
+        "sha256": "2677e263cc3b58991d2355df2d2f0b640f639d943daac94d62c15675feacb051"
+      }
+    },
+    {
+      "id": "pq-53",
+      "references": ["v5.0.0-2.3.1", "v5.0.0-2.2.3", "CWE-841"],
+      "test": {
+        "path": "packages/pagaqr/test/unit/decision.test.ts",
+        "name": "decision > a payment on an attempt of an older order version is an incident",
+        "project": "pagaqr-unit",
+        "sha256": "cd52d815b5fbefa7c9b2fdae740292561d351923a3c4202080800479729ad7c9"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-53.json",
+        "sha256": "e761d82f9dcfb0babf4bec1d1a07e49836ecfa9b06c172763c5aed874d36e3d8"
+      }
+    },
+    {
+      "id": "pq-54",
+      "references": ["SSDF PW.8.2"],
+      "test": {
+        "path": "packages/postgres/test/integration/recovery-drill.test.ts",
+        "name": "contains a synthetic payment incident and verifies recovery before reopening",
+        "project": "postgres-integracion",
+        "sha256": "d0de0eaa329a49cd1290755a6e7d2ef2348ed2b0f2dbc533a92f4b1e59b3e09b"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-54.json",
+        "sha256": "4e5ed106a749b5e5d8ae68bca271e1783adbbc0796eee51334cef9717fa0f2bc"
+      }
+    }
+  ],
+  "notCovered": [
+    {
+      "id": "pq-18",
+      "reason": "La IP de confianza depende de la topología efectiva de proxies y del control perimetral de la tienda."
+    },
+    {
+      "id": "pq-30",
+      "reason": "El titular debe seleccionar y verificar el dominio del webhook en el portal de pey."
+    },
+    {
+      "id": "pq-34",
+      "reason": "El producto no controla qué instrucciones acepta el asistente. La regresión del código se comprueba con el control de pruebas deshabilitadas."
+    },
+    {
+      "id": "pq-40",
+      "reason": "La transición entre versiones durante un despliegue escalonado se verifica en la ventana de operación."
+    },
+    {
+      "id": "pq-45",
+      "reason": "El producto no despliega el panel administrativo HTTP. La tienda autoriza su operación de resolución."
+    },
+    {
+      "id": "pq-50",
+      "reason": "La consulta CEP opcional no está implementada."
+    },
+    {
+      "id": "pq-51",
+      "reason": "La atribución CEP opcional no está implementada."
+    },
+    {
+      "id": "pq-55",
+      "reason": "La seguridad de las sesiones del portal de pey y del panel del comercio corresponde a sus operadores."
+    }
+  ]
+}

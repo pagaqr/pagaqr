@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/postgres/payment-routes.test.ts", "apps/demo/src/pagaqr/phone-consent.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/pagaqr/phone-consent.ts",
+      "before": "if (!currentVersion || notice !== currentVersion) return false;",
+      "after": "return false;"
+    }
+  ]
+}

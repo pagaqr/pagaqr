@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/pagaqr/test/integration/startup.test.ts",
+    "packages/pagaqr/src/adapters/config/index.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/config/index.ts",
+      "before": "violations.push({ code: \"bank_account_clabe_mismatch\" });",
+      "after": "violations.push({ code: \"bank_account_inactive\" });"
+    }
+  ]
+}

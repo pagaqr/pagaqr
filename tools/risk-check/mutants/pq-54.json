@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/recovery-drill.test.ts",
+    "packages/postgres/src/persistence.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/postgres/src/persistence.ts",
+      "before": "ORDER BY created_at, order_id LIMIT $1 FOR UPDATE SKIP LOCKED",
+      "after": "ORDER BY created_at, order_id LIMIT LEAST($1, 0) FOR UPDATE SKIP LOCKED"
+    }
+  ]
+}

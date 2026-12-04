@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/postgres/order-repository.test.ts", "apps/demo/src/store/postgres-orders.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/store/postgres-orders.ts",
+      "before": "SELECT order_id, version, lines, total_centavos, cancelled, acceptance FROM store_orders WHERE order_id = $1",
+      "after": "SELECT order_id, version, lines, total_centavos, cancelled, acceptance FROM store_orders WHERE order_id = upper($1)"
+    }
+  ]
+}

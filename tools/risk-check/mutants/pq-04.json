@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/start-charge.test.ts",
+    "packages/pagaqr/src/app/create-pagaqr.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/app/create-pagaqr.ts",
+      "before": "const amount = snapshot.total;",
+      "after": "const amount = (snapshot.total + 1) as typeof snapshot.total;"
+    }
+  ]
+}

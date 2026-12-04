@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/start-charge.test.ts",
+    "packages/pagaqr/src/app/create-pagaqr.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/app/create-pagaqr.ts",
+      "before": "reason: \"invalid_total\"",
+      "after": "reason: \"order_cancelled\""
+    }
+  ]
+}

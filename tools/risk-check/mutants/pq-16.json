@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/fetch-routes.test.ts",
+    "packages/pagaqr/src/adapters/fetch/routes.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/fetch/routes.ts",
+      "before": "const notFound = () => json({ error: \"order_not_found\" }, 404);",
+      "after": "const notFound = () => json({ error: \"order_not_found\" }, 403);"
+    }
+  ]
+}

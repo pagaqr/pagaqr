@@ -4,9 +4,10 @@ import { CheckDiagnostic } from "./files.js";
 const TEST_APIS = new Set(["test", "it", "describe", "suite"]);
 const DISABLED = new Set(["skip", "only", "todo", "fails", "skipIf", "runIf"]);
 
-export function assertTestsEnabled(file: string, source: string): void {
+export function assertTestsEnabled(file: string, source: string, caseName?: string): void {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.ESNext, true);
   const functions = new Set(TEST_APIS);
+  const suiteFunctions = new Set(["describe", "suite"]);
   const namespaces = new Set<string>();
 
   for (const statement of tree.statements) {
@@ -23,11 +24,14 @@ export function assertTestsEnabled(file: string, source: string): void {
       continue;
     }
     for (const specifier of bindings.elements) {
-      if (TEST_APIS.has((specifier.propertyName ?? specifier.name).text)) functions.add(specifier.name.text);
+      const imported = (specifier.propertyName ?? specifier.name).text;
+      if (TEST_APIS.has(imported)) functions.add(specifier.name.text);
+      if (imported === "describe" || imported === "suite") suiteFunctions.add(specifier.name.text);
     }
   }
 
   let calls = 0;
+  let exactCases = 0;
   function member(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): string | undefined {
     if (ts.isPropertyAccessExpression(node)) return node.name.text;
     return ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined;
@@ -46,7 +50,16 @@ export function assertTestsEnabled(file: string, source: string): void {
     return isTest(target);
   }
 
-  function visit(node: ts.Node): void {
+  function isSuite(expression: ts.Expression): boolean {
+    if (ts.isIdentifier(expression)) return suiteFunctions.has(expression.text);
+    if (ts.isCallExpression(expression) || ts.isParenthesizedExpression(expression))
+      return isSuite(expression.expression);
+    if (!ts.isPropertyAccessExpression(expression) && !ts.isElementAccessExpression(expression)) return false;
+    const name = member(expression);
+    return name === "describe" || name === "suite" || isSuite(expression.expression);
+  }
+
+  function visit(node: ts.Node, suites: readonly string[] = []): void {
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
@@ -66,9 +79,23 @@ export function assertTestsEnabled(file: string, source: string): void {
         }
       }
     }
-    if (ts.isCallExpression(node) && isTest(node.expression)) calls++;
-    ts.forEachChild(node, visit);
+    if (ts.isCallExpression(node) && isTest(node.expression)) {
+      calls++;
+      const title = node.arguments[0];
+      if (title && ts.isStringLiteralLike(title)) {
+        const qualified = [...suites, title.text];
+        if (isSuite(node.expression)) {
+          ts.forEachChild(node, (child) => visit(child, qualified));
+          return;
+        }
+        if (node.arguments.length >= 2 && qualified.join(" > ") === caseName) exactCases++;
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, suites));
   }
   visit(tree);
   if (calls === 0) throw new CheckDiagnostic(`No executable test declarations in ${file}`);
+  if (caseName !== undefined && exactCases !== 1) {
+    throw new CheckDiagnostic(`Expected exactly one declared test ${caseName} in ${file}`);
+  }
 }

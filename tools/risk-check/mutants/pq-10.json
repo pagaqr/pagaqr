@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/pagaqr/test/unit/decision.test.ts", "packages/pagaqr/src/core/decision.ts"],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/core/decision.ts",
+      "before": "const duplicate = isId(confirmedBy) && confirmedBy !== context.transaction.transactionId;",
+      "after": "const duplicate = isId(confirmedBy);"
+    }
+  ]
+}

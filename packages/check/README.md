@@ -25,13 +25,15 @@ Cada control incluye los siguientes campos.
 | Campo | Contenido |
 | --- | --- |
 | `id` | Identificador semántico estable en kebab-case |
-| `references` | Una o más referencias, como `CWE-20` o `ASVS:v5.0.0-2.2.1` |
-| `test` | `path`, `sha256` y `name`, con el título completo del caso que Vitest reporta |
+| `references` | Una o más referencias, como `CWE-20`, `ASVS:v5.0.0-2.2.1`, `API10:2023`, `SSDF PW.8.2`, `LLM01:2025`, `ASI04` o `MCP01:2025` |
+| `test` | `path`, `sha256`, `name` y, si hay varias baterías, `project`. Usa `suite > caso` para un caso dentro de una suite. |
 | `mutant` | `path` y `sha256` de la definición JSON de la mutación |
 
 El inventario también admite `pendingControls`. Cada registro tiene un `id`
 único, un `owner` y una `phase` entera positiva. Check informa estos controles
 como pendientes y los excluye del total de controles verificados.
+El manifiesto admite `notCovered` para riesgos que quedan bajo otra
+responsabilidad. Cada registro lleva un `id` sin repetir y un `reason`.
 
 Los paths son relativos a la raíz y usan `/`. Cada definición de mutación
 declara los `files` que necesita la copia y los `edits` que van a cambiar. Cada
@@ -39,6 +41,9 @@ edición nombra el `path`, un fragmento `before` que debe aparecer exactamente
 una vez y un `after` distinto. La copia incluye la prueba declarada y el código
 que ésta ejecuta. Usa imports relativos para el código local que se muta. Las
 dependencias instaladas se reutilizan por enlace y se tratan como solo lectura.
+Una receta de monorepo puede declarar `workspace: true`. Check prepara una
+copia independiente con archivos que Git incluye, un Git local y los enlaces
+de dependencias de cada paquete.
 
 El contrapeso ejecuta el caso esperado antes de mutar. Un fallo ajeno, un
 timeout, una prueba no recogida o un error del runner se informa por separado.

@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/integration/security-headers.test.ts", "apps/demo/src/proxy.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/proxy.ts",
+      "before": "'strict-dynamic'",
+      "after": "'report-sample'"
+    }
+  ]
+}

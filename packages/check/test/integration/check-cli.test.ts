@@ -94,7 +94,7 @@ test("identifies the invalid control reference in text and JSON", async () => {
       expect(
         await runCheck([command, "--root", fixture.root, ...args], { write: (line) => output.push(line) }),
       ).toBe(1);
-      const cause = "Invalid ASVS or CWE reference for " + fixture.control.id;
+      const cause = "Invalid risk reference for " + fixture.control.id;
       if (args.length) expect(JSON.parse(output.join(""))).toHaveProperty("error", cause);
       else expect(output.join("")).toContain(cause);
     }
@@ -180,7 +180,7 @@ test("rejects a missing mapping or a private path used as a reference", async ()
     ).toBe(1);
     expect(JSON.parse(output.join(""))).toMatchObject({
       ok: false,
-      error: "Invalid ASVS or CWE reference for " + fixture.control.id,
+      error: "Invalid risk reference for " + fixture.control.id,
     });
   }
 });
