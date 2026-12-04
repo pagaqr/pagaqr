@@ -62,9 +62,10 @@ describe("formatMXN", () => {
   test("formats every amount without floating point", () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000_000 }), (c) => {
-        const [pesos = "", cents = ""] = formatMXN(c).replace("$", "").replaceAll(",", "").split(".");
-        expect(cents).toHaveLength(2);
-        expect(Number.parseInt(pesos, 10) * 100 + Number.parseInt(cents, 10)).toBe(c);
+        const cents = BigInt(c);
+        const pesos = new Intl.NumberFormat("en-US").format(cents / 100n);
+        const remainder = String(cents % 100n).padStart(2, "0");
+        expect(formatMXN(c)).toBe("$" + pesos + "." + remainder);
       }),
       { numRuns: 2000 },
     );

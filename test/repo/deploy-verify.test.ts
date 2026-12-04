@@ -433,6 +433,45 @@ const probed = (calls: { url: string; headers: Headers }[]) =>
   calls.filter((c) => !/api\.(github|vercel)\.com/.test(c.url));
 
 describe("verifying a candidate end to end", () => {
+  test("waits for the deployed SHA only while its CI is missing or running", async () => {
+    const { fetcher, calls } = world();
+    const stages = [
+      { workflow_runs: [ciRun({ id: 42, head_sha: "b".repeat(40) })] },
+      { workflow_runs: [ciRun({ id: 42, status: "in_progress", conclusion: null })] },
+    ];
+    let pauses = 0;
+    const early: typeof fetch = (input, init) => {
+      if (String(input).includes("/workflows/ci.yml/runs?") && stages.length > 0)
+        return Promise.resolve(Response.json(stages.shift()));
+      return fetcher(input, init);
+    };
+    const retry = () => {
+      expect(probed(calls)).toEqual([]);
+      pauses++;
+      return Promise.resolve(pauses <= 2);
+    };
+    const outcome = await verifyCandidate(PAYLOAD, ENV, early, retry).then(
+      () => "verified",
+      (cause: unknown) => (cause instanceof Error ? cause.message : "failed"),
+    );
+    expect(outcome).toBe("verified");
+    expect(pauses).toBe(2);
+    expect(probed(calls)).toHaveLength(5);
+  });
+
+  test("does not retry a completed red gate", async () => {
+    const { fetcher, calls } = world({ jobs: [gateJob({ conclusion: "failure" })] });
+    let pauses = 0;
+    await expect(
+      verifyCandidate(PAYLOAD, ENV, fetcher, () => {
+        pauses++;
+        return Promise.resolve(false);
+      }),
+    ).rejects.toThrow(/no está en verde/);
+    expect(pauses).toBe(0);
+    expect(probed(calls)).toEqual([]);
+  });
+
   test("asks GitHub for this SHA's ci.yml runs and that run's jobs, then Vercel for this deployment", async () => {
     const { fetcher, calls } = world();
     await expect(verifyCandidate(PAYLOAD, ENV, fetcher)).resolves.toBeUndefined();

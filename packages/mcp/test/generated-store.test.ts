@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test } from "vitest";
 import type { startPeyMock } from "../../check/src/pey-mock/index.js";
 import { sentinels } from "../../../apps/demo/e2e/support/environment.js";
+import { documentScriptNonces } from "../../../test/setup/document-scripts.js";
 import { withGeneratedStore } from "./generated-store-fixture.js";
 
 const CACHE = "private, no-store";
@@ -26,9 +27,9 @@ function expectPolicy(headers: Headers, html: string) {
   expect(policy).not.toContain("'unsafe-eval'");
   const nonce = /'nonce-([^']+)'/.exec(policy ?? "")?.[1];
   expect(nonce, "the policy carries a nonce").toBeTruthy();
-  const scripts = [...html.matchAll(/<script\b([^>]*)>/g)];
+  const scripts = documentScriptNonces(html);
   expect(scripts.length).toBeGreaterThan(0);
-  for (const attrs of scripts) expect(attrs[1]).toContain(`nonce="${nonce}"`);
+  for (const actual of scripts) expect(actual).toBe(nonce);
   return nonce;
 }
 

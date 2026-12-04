@@ -90,8 +90,11 @@ listo. El evento solo lo señala.
 
 - **El gate del CI del SHA desplegado:** la corrida más reciente de `ci.yml`
   para ese SHA, terminada y con su job `pagaqr-ci-required` en verde. Los
-  push llevan `el gate por SHA`, así que antes de desplegar a Production se corre el
-  CI para ese SHA: `gh workflow run ci.yml --ref main`.
+  pushes ejecutan el gate por SHA. Si Vercel se adelanta, el estado permanece
+  pendiente hasta diez minutos para que termine ese mismo CI. Una ejecución
+  terminada en rojo bloquea de inmediato. Para repetir el CI de un SHA que sigue
+  siendo la punta de `main`, ejecuta `gh workflow run ci.yml --ref main` antes de
+  repetir el despliegue.
 - **La superficie del despliegue,** sin credenciales:
   - la CSP con *nonce* y sin `'unsafe-inline'`, `nosniff`, `Referrer-Policy` y HSTS;
   - `/vista-de-pago` en `404`;

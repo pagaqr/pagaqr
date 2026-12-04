@@ -33,6 +33,7 @@
     "mongodb": "catalog:",
     "mysql2": "catalog:",
     "pg": "catalog:",
+    "parse5": "catalog:",
     "prettier": "catalog:",
     "rolldown": "catalog:",
     "typescript": "catalog:",
