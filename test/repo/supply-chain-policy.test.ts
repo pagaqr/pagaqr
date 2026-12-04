@@ -25,7 +25,8 @@ function fixtureGit(cwd: string, ...args: string[]) {
   ).trim();
 }
 
-test("requires the author sign-off on every commit in the pull request range", () => {
+// The fixture creates a repository and reads its commits through real Git processes.
+test("requires the author sign-off on every commit in the pull request range", { timeout: 20_000 }, () => {
   using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-dco-"));
   const git = (...args: string[]) => fixtureGit(scratch.path, ...args);
   git("init", "--quiet");
