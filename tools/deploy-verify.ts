@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -21,6 +22,8 @@ const SHA = /^[0-9a-f]{40}$/;
 const DEPLOYMENT_ID = /^dpl_[A-Za-z0-9]+$/;
 /** HSTS for at least a year, as the store sends it; `max-age=0` would switch it off. */
 const MIN_HSTS_SECONDS = 31_536_000;
+const GATE_WAIT_MS = 10 * 60_000;
+const GATE_POLL_MS = 15_000;
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -210,7 +213,7 @@ export function hstsSeconds(value: string): number {
   return 0;
 }
 
-function demoProbes(environment: string): Probe[] {
+function demoProbes(environment: string): [Probe, ...Probe[]] {
   return [
     {
       method: "GET",
@@ -265,6 +268,21 @@ function demoProbes(environment: string): Probe[] {
 // The probe answers only on its stable production host and a 404 anywhere else, before any credential is
 // read. A candidate is reached by its generated URL, so what it can prove there is that binding; the
 // answers on the stable host (405, 401, 401 and the cron's 204) are checked after promotion, by the runbook.
+export async function verifyProductionHeaders(base: URL, bypass: string | undefined, fetcher: typeof fetch) {
+  const probe = demoProbes("production")[0];
+  const response = await fetcher(new URL(probe.path, base), {
+    method: "GET",
+    headers: bypass ? { "x-vercel-protection-bypass": bypass } : {},
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+  });
+  try {
+    return await probe.expect(response);
+  } finally {
+    await response.body?.cancel();
+  }
+}
+
 const PROBE_PROBES: Probe[] = [
   { method: "GET", path: "/api/pey-capture", expect: status(404) },
   { method: "POST", path: "/api/pey-capture", expect: status(404) },
@@ -362,35 +380,54 @@ async function getJson(fetcher: typeof fetch, url: string, token: string, what: 
       ...(url.startsWith("https://api.github.com/") ? { "x-github-api-version": "2022-11-28" } : {}),
     },
     redirect: "error",
+    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`${what} respondió ${String(response.status)}`);
   return response.json();
 }
 
-/** Everything a candidate needs before Vercel may promote it, in order; throws the first reason it may not. */
-export async function verifyCandidate(payload: Payload, env: Env, fetcher: typeof fetch): Promise<void> {
+async function requireCiGate(
+  payload: Payload,
+  env: Env,
+  fetcher: typeof fetch,
+  retry?: () => Promise<boolean>,
+): Promise<void> {
   const repository = env["GITHUB_REPOSITORY"] ?? "";
   const github = env["GH_TOKEN"] ?? "";
   const api = `https://api.github.com/repos/${repository}`;
-  const runs = (await getJson(
-    fetcher,
-    `${api}/actions/workflows/ci.yml/runs?head_sha=${payload.sha}&per_page=100`,
-    github,
-    "GitHub",
-  )) as { workflow_runs: WorkflowRun[] };
-  const run = latestCiRun(runs.workflow_runs, payload.sha);
-  const jobs = run
-    ? (
-        (await getJson(
-          fetcher,
-          `${api}/actions/runs/${String(run.id)}/jobs?filter=latest&per_page=100`,
-          github,
-          "GitHub",
-        )) as { jobs: Job[] }
-      ).jobs
-    : [];
-  const verdict = gateVerdict(run, jobs);
-  if (!verdict.ok) throw new Error(verdict.reason);
+  for (;;) {
+    const runs = (await getJson(
+      fetcher,
+      `${api}/actions/workflows/ci.yml/runs?head_sha=${payload.sha}&per_page=100`,
+      github,
+      "GitHub",
+    )) as { workflow_runs: WorkflowRun[] };
+    const run = latestCiRun(runs.workflow_runs, payload.sha);
+    if (run?.status === "completed") {
+      const { jobs } = (await getJson(
+        fetcher,
+        `${api}/actions/runs/${String(run.id)}/jobs?filter=latest&per_page=100`,
+        github,
+        "GitHub",
+      )) as { jobs: Job[] };
+      const verdict = gateVerdict(run, jobs);
+      if (!verdict.ok) throw new Error(verdict.reason);
+      return;
+    }
+    const verdict = gateVerdict(run, []);
+    if (verdict.ok) throw new Error("El estado del CI no coincide con su ejecución.");
+    if (!retry || !(await retry())) throw new Error(verdict.reason);
+  }
+}
+
+/** Checks the exact deployment and CI SHA; only an unfinished gate may wait for another observation. */
+export async function verifyCandidate(
+  payload: Payload,
+  env: Env,
+  fetcher: typeof fetch,
+  retry?: () => Promise<boolean>,
+): Promise<void> {
+  await requireCiGate(payload, env, fetcher, retry);
 
   const vercelToken = env["VERCEL_TOKEN"];
   if (!vercelToken) throw new Error("Falta VERCEL_TOKEN: sin él no se puede confirmar qué despliegue es.");
@@ -440,6 +477,7 @@ async function setStatus(
       target_url: `${env["GITHUB_SERVER_URL"] ?? ""}/${repository}/actions/runs/${env["GITHUB_RUN_ID"] ?? ""}`,
     }),
     redirect: "error",
+    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`GitHub respondió ${String(response.status)} al publicar el estado`);
 }
@@ -449,7 +487,13 @@ async function main(command: string | undefined): Promise<void> {
   if (command === "pending")
     return setStatus(payload, process.env, "pending", "Verificando el gate y el despliegue");
   if (command === "verify") {
-    await verifyCandidate(payload, process.env, fetch);
+    const deadline = performance.now() + GATE_WAIT_MS;
+    await verifyCandidate(payload, process.env, fetch, async () => {
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) return false;
+      await delay(Math.min(GATE_POLL_MS, remaining));
+      return true;
+    });
     console.info(`Despliegue verificado: ${payload.sha} con el gate en verde y la superficie esperada.`);
     return;
   }

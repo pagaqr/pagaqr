@@ -1,0 +1,31 @@
+import "server-only";
+import type { StorePrivacyNotice } from "./privacy-notice-model";
+
+const VERSION = /^[A-Za-z0-9._-]{1,64}$/;
+const EMAIL = /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+$/;
+
+export function getPrivacyNotice(): StorePrivacyNotice | undefined {
+  const controller = process.env["PAGAQR_PRIVACY_CONTROLLER"]?.trim();
+  const address = process.env["PAGAQR_PRIVACY_ADDRESS"]?.trim();
+  const contact = process.env["PAGAQR_PRIVACY_CONTACT"]?.trim();
+  const version = process.env["PAGAQR_PRIVACY_NOTICE_VERSION"]?.trim();
+  const details = process.env["PAGAQR_PRIVACY_NOTICE_TEXT"]?.trim();
+
+  if (!controller || !address || !contact || !EMAIL.test(contact) || !version || !VERSION.test(version) || !details) {
+    return undefined;
+  }
+
+  const identity = `Responsable: ${controller}. Domicilio: ${address}.`;
+  return {
+    heading: "Aviso de privacidad",
+    identity,
+    summary: [
+      identity,
+      "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
+      "Para ejercer tus derechos o limitar el uso de tus datos, escribe a " + contact + ".",
+    ].join(" "),
+    details,
+    contact,
+    version,
+  };
+}

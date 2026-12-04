@@ -26,7 +26,7 @@ test("ignores Vercel builds outside Production", () => {
 
 test("keeps the real pey contract behind its dedicated reviewer environment", () => {
   const definition = workflow("pey-contract.yml");
-  expect(Object.keys(definition.on ?? {})).toEqual(["workflow_dispatch"]);
+  expect(Object.keys(definition.on ?? {})).toEqual(["workflow_dispatch", "schedule"]);
   expect(Object.keys(definition.jobs ?? {})).toEqual(["real-contract"]);
   expect([...JSON.stringify(definition).matchAll(/secrets\./g)]).toHaveLength(2);
   const job = definition.jobs?.["real-contract"];
@@ -51,7 +51,10 @@ test("keeps the real pey contract behind its dedicated reviewer environment", ()
 test("stages an exact tarball with limited OIDC and leaves publication to a reviewer", () => {
   const definition = workflow("release.yml");
   expect(Object.keys(definition.on ?? {})).toEqual(["workflow_dispatch"]);
-  expect(definition.jobs?.["prepare"]?.permissions).toEqual({ contents: "read", checks: "read" });
+  expect(definition.jobs?.["prepare"]?.permissions).toEqual({
+    contents: "read",
+    actions: "read",
+  });
   const stage = definition.jobs?.["stage"];
   expect(stage?.environment).toBe("npm-staging");
   expect(stage?.permissions).toEqual({ "id-token": "write" });
@@ -65,7 +68,7 @@ test("builds the SDK before packing its public entrypoints", () => {
   const manifest = JSON.parse(
     readFileSync(new URL("../../packages/pagaqr/package.json", import.meta.url), "utf8"),
   ) as { scripts?: Record<string, string>; publishConfig?: unknown };
-  expect(manifest.scripts?.["prepack"]).toBe("pnpm run build");
+  expect(manifest.scripts?.["prepack"]).toBe("pnpm run build && node ../../tools/package-sbom.mjs");
   expect(manifest.publishConfig).toMatchObject({ access: "public", provenance: true });
 });
 
@@ -104,12 +107,39 @@ test("pins actions by commit in workflows with secrets or OIDC", () => {
   }
 });
 
-test("requires the completed GitHub Actions gate before packing", () => {
-  const check = workflow("release.yml")
-    .jobs?.["prepare"]?.steps?.map(({ run }) => run)
-    .join("\n");
-  expect(check).toContain(
-    '.name == "pagaqr-ci-required" and .app.slug == "github-actions" and .status == "completed"',
+test("uses the checked workflow run as release and installed Check evidence", () => {
+  const steps = workflow("release.yml").jobs?.["prepare"]?.steps ?? [];
+  const gate = steps.findIndex(({ run }) => run?.includes("node tools/release-gate.ts"));
+  const pack = steps.findIndex(({ run }) => run?.includes("tools/public-pack.ts"));
+  const download = steps.findIndex(({ run }) => run?.includes("gh run download"));
+  expect(gate).toBeGreaterThanOrEqual(0);
+  expect(pack).toBeGreaterThan(gate);
+  expect(download).toBeGreaterThan(pack);
+  expect(steps[download]?.run).toContain(".runId");
+  expect(steps[download]?.run).toContain("pagaqr-release-gate.json");
+  expect(steps.some(({ run }) => run?.includes('cp "$RUNNER_TEMP/pagaqr-release-gate.json"'))).toBe(true);
+});
+
+test("configures deployment events only through the main-branch operator workflow", () => {
+  const deployment = workflow("deploy-verify.yml");
+  const config = deployment.jobs?.["configure-events"];
+  expect(deployment.on).toEqual({
+    repository_dispatch: { types: ["vercel.deployment.ready", "pagaqr.vercel.configure"] },
+  });
+  expect(config?.if).toContain("github.event.action == 'pagaqr.vercel.configure'");
+  expect(config?.if).toContain("refs/heads/main");
+  expect(config?.permissions).toEqual({ contents: "read" });
+  expect(config?.steps?.map(({ run }) => run)).toContain("node tools/vercel-settings.ts enable-dispatch");
+  expect(deployment.jobs?.["verify"]?.if).toContain("github.event.action == 'vercel.deployment.ready'");
+});
+
+test("publishes failures from scheduled demo monitoring without granting the monitor issue access", () => {
+  const monitor = workflow("production-monitor.yml");
+  expect(Object.keys(monitor.on ?? {})).toEqual(["schedule", "repository_dispatch"]);
+  expect(monitor.jobs?.["monitor"]?.permissions).toEqual({ contents: "read" });
+  expect(monitor.jobs?.["monitor"]?.steps?.map(({ run }) => run)).toContain(
+    "node tools/vercel-settings.ts monitor",
   );
-  expect(check).toContain('test "$result" = success');
+  expect(monitor.jobs?.["report"]?.if).toContain("failure()");
+  expect(monitor.jobs?.["report"]?.permissions).toEqual({ issues: "write" });
 });

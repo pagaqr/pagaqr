@@ -6,7 +6,7 @@
 name: deploy-verify
 on:
   repository_dispatch:
-    types: [vercel.deployment.ready]
+    types: [vercel.deployment.ready, pagaqr.vercel.configure]
 permissions: {}
 concurrency:
   group: deploy-verify-${{ github.event.client_payload.project.name }}-${{ github.event.client_payload.git.sha }}
@@ -14,6 +14,8 @@ concurrency:
 jobs:
   verify:
     name: pagaqr-deploy-verify
+    timeout-minutes: 15
+    if: ${{ github.event.action == 'vercel.deployment.ready' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -46,3 +48,25 @@ jobs:
         run: node tools/deploy-verify.ts report
         env:
           PAGAQR_VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+  configure-events:
+    name: pagaqr-configure-vercel-events
+    if: ${{ github.event.action == 'pagaqr.vercel.configure' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Enable Vercel repository dispatch for both linked projects
+        run: node tools/vercel-settings.ts enable-dispatch
+        env:
+          PAGAQR_DEMO_VERCEL_PROJECT: ${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}
+          PAGAQR_PROBE_VERCEL_PROJECT: ${{ vars.PAGAQR_PROBE_VERCEL_PROJECT }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

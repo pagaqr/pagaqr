@@ -112,6 +112,44 @@ test("an uncertain creation blocks a new charge until it expires", async () => {
   expect(posts()).toBe(1);
 });
 
+test("preserves an uncertain attempt for a malformed gateway success", async () => {
+  const snapshot = order("ord-malformed-success");
+  const { orderId } = snapshot;
+  const sdk = await createPagaqr(deps([snapshot]));
+  mock.script("POST", "/codi/qr", [{ kind: "respond", status: 201, body: null }]);
+  const start = () => sdk.startCharge({ orderId, channel: "qr" });
+  const pending = start();
+  await expect(pending).resolves.toMatchObject({ kind: "uncertain" });
+  const result = await pending;
+  expect("expiresAt" in result && result.expiresAt).toBeInstanceOf(Date);
+  expect((await sdk.getOrderTimeline(orderId)).map(({ kind }) => kind)).toEqual([
+    "attempt_reserved",
+    "charge_uncertain",
+  ]);
+  await expect(start()).resolves.toEqual({ kind: "rejected", reason: "active_attempt" });
+  expect(posts()).toBe(1);
+});
+
+test("preserves the uncertain attempt even when the gateway throws", async () => {
+  const snapshot = order("ord-gateway-exception");
+  const arranged = deps([snapshot]);
+  const sdk = await createPagaqr({
+    ...arranged,
+    gateway: {
+      ...arranged.gateway,
+      createQrCharge: () => Promise.reject(new Error("synthetic transport error")),
+    },
+  });
+  const { orderId } = snapshot;
+  const start = () => sdk.startCharge({ orderId, channel: "qr" });
+  await expect(start()).resolves.toMatchObject({ kind: "uncertain" });
+  expect((await sdk.getOrderTimeline(orderId)).map(({ kind }) => kind)).toEqual([
+    "attempt_reserved",
+    "charge_uncertain",
+  ]);
+  await expect(start()).resolves.toEqual({ kind: "rejected", reason: "active_attempt" });
+});
+
 test("a definite rejection from the gateway frees the order", async () => {
   const pagaqr = await createPagaqr(deps([order("ord-d")]));
   mock.script("POST", "/codi/qr", [{ kind: "respond", status: 400 }]);

@@ -54,6 +54,8 @@ export interface PagaqrInboundPort {
   /** Handles a payment notice whose raw body and headers are exactly as received. */
   handlePaymentNotice(input: {
     readonly rawBody: Uint8Array;
+    /** Reception time from the HTTP adapter, before it waits for body or application startup. */
+    readonly receivedAt?: Date;
     readonly headers: Readonly<Record<string, string>>;
   }): Promise<{ readonly status: 200 | 204 | 401 | 413 | 503; readonly decision?: PaymentDecision }>;
 

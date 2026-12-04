@@ -1,14 +1,16 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import type { OrderTimelineEntry } from "pagaqr";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import { ORDER_TERMS_VERSION } from "../../src/order-terms";
 import { createOrderAccess } from "../../src/pagaqr/access";
 import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
 import { createPaymentHandlers } from "../../src/pagaqr/handlers";
 import { PaymentsUnavailable } from "../../src/pagaqr/loader";
-import { catalog } from "../../src/store/catalog";
+import * as telemetry from "../../src/pagaqr/telemetry";
+import { catalog, catalogFor, TEST_CHARGE_PRODUCT } from "../../src/store/catalog";
 import { createOrderRoutes } from "../../src/store/order-routes";
 import { createOrderService } from "../../src/store/order-service";
 import { createOrderSnapshotPort } from "../../src/store/order-snapshot";
@@ -37,9 +39,9 @@ afterEach(async () => {
 });
 
 /** The store as Next mounts it: its order routes and the payment handlers over one composition. */
-async function store() {
+async function store(catalogue = catalog, requireConsent = false) {
   const repository = createPostgresOrderRepository(db.pool);
-  const service = createOrderService(repository, catalog);
+  const service = createOrderService(repository, catalogue);
   payments = await startPayments(
     {
       databaseUrl: db.url,
@@ -59,23 +61,37 @@ async function store() {
       orders: createOrderSnapshotPort(repository),
       authorizeOrderAccess: createOrderAccess((id) => service.ownerOf(id)),
       migrateStore,
+      requireConsent,
       clock: { now: () => new Date(storeNow) },
     },
   );
   const composed = payments;
-  const handlers = createPaymentHandlers({ get: () => Promise.resolve(composed) });
+  const handlers = createPaymentHandlers(
+    { get: () => Promise.resolve(composed) },
+    { logger: composed.logger },
+  );
   const orders = createOrderRoutes(service);
   /** A buyer with their own session, creating orders through the store route. */
-  const buyer = async () => {
+  const buyer = async (productId = "taza-barro", accept = true) => {
     const created = await orders.POST(
       new Request(ORIGIN + "/api/store/orders", {
         method: "POST",
         headers: { "content-type": "application/json", Origin: ORIGIN },
-        body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 1 }] }),
+        body: JSON.stringify({
+          items: [{ productId, quantity: 1 }],
+          ...(accept
+            ? {
+                acceptedOffer: {
+                  termsVersion: ORDER_TERMS_VERSION,
+                  totalCentavos: catalogue.find(productId)?.priceCentavos ?? 0,
+                },
+              }
+            : {}),
+        }),
       }),
     );
     const cookie = (created.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
-    const order = (await created.json()) as { id: string; version: number };
+    const order = (await created.json()) as { id: string; version: number; totalCentavos: number };
     const charge = (body: object, origin = ORIGIN, as = cookie) =>
       handlers.charge(
         new Request(ORIGIN + "/api/pagaqr/charge", {
@@ -113,7 +129,7 @@ async function store() {
         headers: { authorization: `Bearer ${composed.cronSecret}` },
       }),
     );
-  return { buyer, handlers, runCron };
+  return { buyer, handlers, runCron, orders };
 }
 
 // Acceptance: the mounted routes answer exactly what the checkout consumes.
@@ -285,10 +301,13 @@ test("traces an order edit before another payment is requested", async () => {
   const { buyer, handlers } = await store();
   const alice = await buyer();
   expect((await alice.charge({ channel: "qr" })).status).toBe(201);
-  const view = async () =>
+  const view = async (shopper = alice) =>
     eventLines(
       await (
-        await handlers.timeline(timelineRequest(alice.order.id, alice.cookie), orderContext(alice.order.id))
+        await handlers.timeline(
+          timelineRequest(shopper.order.id, shopper.cookie),
+          orderContext(shopper.order.id),
+        )
       ).text(),
     );
   expect((await alice.change({ items: [{ productId: "taza-barro", quantity: 1 }] })).status).toBe(200);
@@ -300,15 +319,19 @@ test("traces an order edit before another payment is requested", async () => {
     "Intento cancelado · order_changed",
   ]);
 
-  expect((await alice.charge({ channel: "qr", orderVersion: 2 })).status).toBe(201);
+  await expectContract(await alice.charge({ channel: "qr", orderVersion: 2 }), "charge-order-changed");
+  const replacement = await buyer();
+  expect((await replacement.charge({ channel: "qr" })).status).toBe(201);
   await db.pool.query(`
     ALTER TABLE pagaqr_order_timeline ADD CONSTRAINT reject_cancellation CHECK (reason <> 'order_cancelled')
   `);
-  await expect(alice.change({ cancel: true })).rejects.toMatchObject({ constraint: "reject_cancellation" });
-  expect(await (await alice.read("status")).json()).toEqual({ state: "charge_issued", channel: "qr" });
+  await expect(replacement.change({ cancel: true })).rejects.toMatchObject({
+    constraint: "reject_cancellation",
+  });
+  expect(await (await replacement.read("status")).json()).toEqual({ state: "charge_issued", channel: "qr" });
   await db.pool.query("ALTER TABLE pagaqr_order_timeline DROP CONSTRAINT reject_cancellation");
-  expect((await alice.change({ cancel: true })).status).toBe(200);
-  expect((await view()).at(-1)).toBe("Intento cancelado · order_cancelled");
+  expect((await replacement.change({ cancel: true })).status).toBe(200);
+  expect((await view(replacement)).at(-1)).toBe("Intento cancelado · order_cancelled");
 });
 
 test("shows a late payment as an incident without confirming or delivering", async () => {
@@ -375,4 +398,364 @@ test("answers unavailable while the payments cannot start", async () => {
   const response = await handlers.charge(request).catch(() => undefined);
   expect(response?.status).toBe(503);
   if (response) await expectContract(response, "charge-unavailable");
+});
+
+test("observes valid attempts, rejected input and authenticated notices at the mounted payment boundary", async () => {
+  using write = vi.spyOn(telemetry, "writeDemoTelemetry").mockImplementation(() => undefined);
+  const { buyer, handlers: endpoints } = await store();
+  const shopper = await buyer();
+  const charge = (input: unknown, origin = ORIGIN) =>
+    endpoints.charge(
+      new Request(ORIGIN + "/api/pagaqr/charge", {
+        method: "POST",
+        headers: { "content-type": "application/json", Origin: origin, cookie: shopper.cookie },
+        body: JSON.stringify(input),
+      }),
+    );
+  const paymentInput = { orderId: shopper.order.id, orderVersion: shopper.order.version, channel: "qr" };
+  expect((await charge(paymentInput, "http://foreign.example.test")).status).toBe(403);
+  expect((await charge({ ...paymentInput, amount: 1 })).status).toBe(400);
+  expect((await charge(paymentInput)).status).toBe(201);
+  const [created] = pey.creations();
+  if (!created) throw new Error("No synthetic payment");
+  const notice = await pey.prepareWebhook(pey.pay(created.id).transactionId);
+  const request = new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
+    method: "POST",
+    headers: { ...notice.headers, "content-type": "application/json" },
+    body: notice.body,
+  });
+  expect((await endpoints.notice(request)).status).toBe(200);
+  const entries = write.mock.calls.map(([entry]) => entry);
+  expect(entries.map(({ event }) => event)).toEqual([
+    "charge_requested",
+    "charge_origin_refused",
+    "charge_requested",
+    "charge_input_refused",
+    "charge_requested",
+    "notice_authenticated",
+    "notice_http_result",
+  ]);
+  expect(entries.every((entry) => entry.occurredAt === new Date(storeNow).toISOString())).toBe(true);
+  for (const trap of [notice.body, pey.apiKey, shopper.cookie, shopper.order.id]) {
+    expect(JSON.stringify(entries)).not.toContain(trap);
+  }
+});
+
+test("creates and confirms the one-cent catalog product in the test store", async () => {
+  const { buyer, handlers } = await store(catalogFor("test"));
+  const shopper = await buyer(TEST_CHARGE_PRODUCT.id);
+  expect(shopper.order.totalCentavos).toBe(1);
+  expect((await shopper.charge({ channel: "qr" })).status).toBe(201);
+  expect(
+    pey
+      .requests()
+      .filter((request) => request.method === "POST" && request.path === "/codi/qr")
+      .map((request) => request.amountLiteral),
+  ).toEqual(["0.01"]);
+  const [created] = pey.creations();
+  if (!created) throw new Error("The simulated gateway did not record the charge");
+  const payment = pey.pay(created.id);
+  const notice = await pey.prepareWebhook(payment.transactionId);
+  const notify = () =>
+    handlers.notice(
+      new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
+        method: "POST",
+        headers: { ...notice.headers, "content-type": "application/json" },
+        body: notice.body,
+      }),
+    );
+  expect((await notify()).status).toBe(200);
+  expect((await notify()).status).toBe(200);
+  expect(await (await shopper.read("status")).json()).toEqual({ state: "paid" });
+  expect(
+    (await db.pool.query("SELECT amount FROM pagaqr_confirmations WHERE order_id = $1", [shopper.order.id]))
+      .rows,
+  ).toEqual([{ amount: "1" }]);
+});
+
+const OPACITY_MARGIN_MS = 5;
+const OPACITY_CONTROL_MS = 20;
+
+function timingSummary(samples: readonly number[]) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const quantile = (fraction: number) => {
+    const index = (sorted.length - 1) * fraction;
+    const lowerIndex = Math.floor(index);
+    const lower = sorted[lowerIndex];
+    const upper = sorted[Math.ceil(index)];
+    if (lower === undefined || upper === undefined) throw new Error("Missing timing samples");
+    return lower + (upper - lower) * (index - lowerIndex);
+  };
+  return { medianMs: quantile(0.5), iqrMs: quantile(0.75) - quantile(0.25) };
+}
+
+function orderOpacity(pairs: readonly { missingMs: number; foreignMs: number }[]) {
+  const delta = timingSummary(pairs.map(({ missingMs, foreignMs }) => foreignMs - missingMs));
+  return {
+    missing: timingSummary(pairs.map(({ missingMs }) => missingMs)),
+    foreign: timingSummary(pairs.map(({ foreignMs }) => foreignMs)),
+    delta,
+    equivalent: Math.abs(delta.medianMs) <= OPACITY_MARGIN_MS,
+  };
+}
+
+test("measures indistinguishable order responses with mixed local samples", async () => {
+  const { buyer, handlers } = await store();
+  const foreignId = (await buyer()).order.id;
+  const { cookie } = await buyer();
+  const missingId = "AAAAAAAAAAAAAAAAAAAAAA";
+  const observe = async (orderId: string) => {
+    const request = new Request(`${ORIGIN}/api/pagaqr/orders/${orderId}/status`, { headers: { cookie } });
+    const context = { params: Promise.resolve({ orderId }) };
+    const started = performance.now();
+    const response = await handlers.status(request, context);
+    const observed = {
+      status: response.status,
+      headers: [...response.headers.entries()],
+      body: await response.text(),
+    };
+    return { observed, elapsed: performance.now() - started };
+  };
+
+  const warmupPairs = 2;
+  const measuredPairs = 12;
+  const pairs: { missingMs: number; foreignMs: number }[] = [];
+  for (let index = 0; index < warmupPairs + measuredPairs; index++) {
+    // Alternate the order so the first request in a pair does not always belong to the same class.
+    const missingFirst = index % 2 === 0;
+    const first = await observe(missingFirst ? missingId : foreignId);
+    const second = await observe(missingFirst ? foreignId : missingId);
+    const [missing, foreign] = missingFirst ? [first, second] : [second, first];
+    expect(missing.observed.status).toBe(404);
+    expect(foreign.observed).toEqual(missing.observed);
+    if (index >= warmupPairs) pairs.push({ missingMs: missing.elapsed, foreignMs: foreign.elapsed });
+  }
+
+  const observed = orderOpacity(pairs);
+  const contrast = orderOpacity(
+    pairs.map(({ missingMs, foreignMs }) => ({ missingMs, foreignMs: foreignMs + OPACITY_CONTROL_MS })),
+  );
+  console.info(
+    "Local order opacity diagnostic",
+    JSON.stringify({
+      pairs: pairs.length,
+      marginMs: OPACITY_MARGIN_MS,
+      controlShiftMs: OPACITY_CONTROL_MS,
+      observed,
+      contrast,
+    }),
+  );
+  expect(observed.equivalent).toBe(true);
+  expect(contrast.delta.medianMs - observed.delta.medianMs).toBeCloseTo(OPACITY_CONTROL_MS);
+  expect(contrast.equivalent).toBe(false);
+});
+
+test("uses the displayed catalog quantities and prices for the exact payment amount", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { default: ProductPage } = await import("../../src/app/producto/[productId]/page");
+  const { formatMXN } = await import("../../src/store/money");
+  const { orders, handlers } = await store();
+  const items = [
+    { productId: "taza-barro", quantity: 2 },
+    { productId: "cafe-chiapas", quantity: 1 },
+  ];
+  const offeredPrices = { "taza-barro": 8500, "cafe-chiapas": 18500 } as const;
+  for (const { productId } of items) {
+    const html = renderToStaticMarkup(await ProductPage({ params: Promise.resolve({ productId }) }));
+    expect(html).toContain(formatMXN(offeredPrices[productId as keyof typeof offeredPrices]));
+  }
+  const post = (body: object) =>
+    orders.POST(
+      new Request(ORIGIN + "/api/store/orders", {
+        method: "POST",
+        headers: { Origin: ORIGIN, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+  expect((await post({ items, totalCentavos: 1 })).status).toBe(400);
+  expect(pey.creations()).toEqual([]);
+  const response = await post({
+    items,
+    acceptedOffer: { termsVersion: ORDER_TERMS_VERSION, totalCentavos: 35500 },
+  });
+  expect(response.status).toBe(201);
+  const order = (await response.json()) as {
+    id: string;
+    totalCentavos: number;
+    version: number;
+    lines: unknown;
+  };
+  expect(order.lines).toMatchObject([
+    { productId: "taza-barro", quantity: 2, unitPriceCentavos: 8500, subtotalCentavos: 17000 },
+    { productId: "cafe-chiapas", quantity: 1, unitPriceCentavos: 18500, subtotalCentavos: 18500 },
+  ]);
+  expect(order.totalCentavos).toBe(35500);
+  const cookie = (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  const charge = await handlers.charge(
+    new Request(ORIGIN + "/api/pagaqr/charge", {
+      method: "POST",
+      headers: { Origin: ORIGIN, "content-type": "application/json", cookie },
+      body: JSON.stringify({ orderId: order.id, orderVersion: order.version, channel: "qr" }),
+    }),
+  );
+  expect(charge.status).toBe(201);
+  expect(pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/qr")).toMatchObject(
+    [{ amountLiteral: "355.00" }],
+  );
+});
+
+test("checks the available current phone notice before recording consent or sending a push", async () => {
+  const { buyer, handlers } = await store(catalog, true);
+  const shopper = await buyer();
+  const other = await buyer();
+  const { PRIVACY_NOTICE_VERSION: version } = await import("../../src/pagaqr/privacy-notice");
+  const send = (notice?: string, cookie = shopper.cookie) =>
+    handlers.charge(
+      new Request(ORIGIN + "/api/pagaqr/charge", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          cookie,
+          "content-type": "application/json",
+          ...(notice === undefined ? {} : { "x-pagaqr-privacy-notice": notice }),
+        },
+        body: JSON.stringify({
+          orderId: shopper.order.id,
+          orderVersion: shopper.order.version,
+          channel: "push",
+          phone: "5510100101",
+        }),
+      }),
+    );
+  expect((await send(version, other.cookie)).status).toBe(404);
+  expect((await send(version)).status).toBe(400);
+  await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
+    shopper.order.id,
+    "previous-version",
+    new Date(storeNow),
+  ]);
+  expect((await send("previous-version")).status).toBe(400);
+  await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
+    shopper.order.id,
+    version,
+    new Date(storeNow),
+  ]);
+  expect((await send()).status).toBe(400);
+  const posts = () => pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn");
+  expect(posts()).toEqual([]);
+  expect((await send(version)).status).toBe(202);
+  expect(posts()).toHaveLength(1);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT order_id, order_version, purpose, notice_version, consented_at FROM store_privacy_consents",
+      )
+    ).rows,
+  ).toEqual([
+    {
+      order_id: shopper.order.id,
+      order_version: shopper.order.version,
+      purpose: "send_order_charge",
+      notice_version: version,
+      consented_at: new Date(storeNow),
+    },
+  ]);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT notice_version FROM store_privacy_notices WHERE order_id=$1 ORDER BY notice_version",
+        [shopper.order.id],
+      )
+    ).rows,
+  ).toEqual([{ notice_version: version }, { notice_version: "previous-version" }]);
+  expect((await other.charge({ channel: "qr" })).status).toBe(201);
+});
+
+test("withdraws phone use prospectively without erasing prior consent", async () => {
+  const { createHash, randomUUID } = await import("node:crypto");
+  const { toOrderId } = await import("../../src/store/order-id");
+  const { readBuyerSession } = await import("../../src/store/buyer-session");
+  const { PRIVACY_NOTICE_VERSION: version } = await import("../../src/pagaqr/privacy-notice");
+  const operations = await import("../../src/store/privacy-blocks");
+  const { buyer, handlers } = await store(catalog, true);
+  const shopper = await buyer();
+  const orderId = toOrderId(shopper.order.id);
+  const session = readBuyerSession(shopper.cookie);
+  if (!orderId || !session) throw new Error("No fixture buyer");
+  const at = new Date(storeNow);
+  await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [orderId, version, at]);
+  const send = () =>
+    handlers.charge(
+      new Request(ORIGIN + "/api/pagaqr/charge", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          cookie: shopper.cookie,
+          "content-type": "application/json",
+          "x-pagaqr-privacy-notice": version,
+        },
+        body: JSON.stringify({ orderId, orderVersion: 1, channel: "push", phone: "5510100101" }),
+      }),
+    );
+  expect((await send()).status).toBe(202);
+  const endUse = Reflect.get(operations, "stopPhoneUse") as (
+    pool: typeof db.pool,
+    input: { orderId: typeof orderId; caseId: string; verifiedOwner: string; reason: "revocation"; at: Date },
+  ) => Promise<boolean>;
+  expect(endUse).toBeTypeOf("function");
+  const decision = { orderId, caseId: randomUUID(), reason: "revocation" as const, at };
+  expect(await endUse(db.pool, { ...decision, verifiedOwner: "0".repeat(64) })).toBe(false);
+  expect(
+    await endUse(db.pool, { ...decision, verifiedOwner: createHash("sha256").update(session).digest("hex") }),
+  ).toBe(true);
+  expect((await send()).status).toBe(400);
+  expect(pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn")).toHaveLength(
+    1,
+  );
+  expect(
+    (await db.pool.query("SELECT consented_at FROM store_privacy_consents WHERE order_id=$1", [orderId]))
+      .rows,
+  ).toEqual([{ consented_at: at }]);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT case_id, reason, stopped_at FROM store_privacy_use_stops WHERE order_id=$1",
+        [orderId],
+      )
+    ).rows,
+  ).toEqual([{ case_id: decision.caseId, reason: "revocation", stopped_at: at }]);
+});
+
+test("refuses a charge without acceptance of the current offer", async () => {
+  using write = vi.spyOn(telemetry, "writeDemoTelemetry").mockImplementation(() => undefined);
+  const { buyer } = await store();
+  const draft = await buyer("taza-barro", false);
+  expect((await draft.read("status")).status).toBe(200);
+  await expectContract(await draft.charge({ channel: "qr" }), "charge-order-changed");
+  const edited = await buyer();
+  expect((await edited.change({ items: [{ productId: "taza-barro", quantity: 2 }] })).status).toBe(200);
+  await expectContract(await edited.charge({ channel: "qr", orderVersion: 2 }), "charge-order-changed");
+  expect(pey.creations()).toEqual([]);
+  const rejected = write.mock.calls
+    .map(([entry]) => entry)
+    .filter(({ event }) => event === "order_acceptance_required");
+  expect(rejected.map(({ fields }) => fields)).toEqual([{}, {}]);
+  expect(JSON.stringify(rejected)).not.toContain(draft.order.id);
+  const accepted = await buyer();
+  const { rows } = await db.pool.query<{ acceptance: unknown }>(
+    "SELECT acceptance FROM store_orders WHERE order_id = $1",
+    [accepted.order.id],
+  );
+  expect(rows).toMatchObject([
+    { acceptance: { orderVersion: accepted.order.version, totalCentavos: accepted.order.totalCentavos } },
+  ]);
+  await expectContract(await accepted.charge({ channel: "qr" }), "charge-qr");
+  expect(pey.creations()).toHaveLength(1);
+});
+
+test("refuses to start the demo when the test bank account returns 404", async () => {
+  const path = "/bank-account/" + pey.bankAccountId;
+  pey.script("GET", path, [{ kind: "respond", status: 404 }]);
+  await expect(store()).rejects.toMatchObject({ codes: ["bank_account_unavailable"] });
+  expect(pey.requests()).toContainEqual({ method: "GET", path });
 });

@@ -1,5 +1,5 @@
 import "server-only";
-import type { OrderTimelineEntry, OrderTimelineKind, PagaqrInboundPort } from "pagaqr";
+import type { LoggerPort, OrderTimelineEntry, OrderTimelineKind, PagaqrInboundPort } from "pagaqr";
 import type { AuthorizeOrderAccess } from "pagaqr/fetch";
 import { formatMXN } from "../store/money";
 import { toOrderId } from "../store/order-id";
@@ -48,10 +48,14 @@ export async function serveOrderTimeline(
   id: string,
   sdk: Pick<PagaqrInboundPort, "getOrderTimeline">,
   authorizeOrderAccess: AuthorizeOrderAccess,
+  logger?: LoggerPort,
 ): Promise<Response> {
   const orderId = toOrderId(id);
   try {
-    if (!orderId || !(await authorizeOrderAccess(request, orderId))) return notFound();
+    if (!orderId || !(await authorizeOrderAccess(request, orderId))) {
+      logger?.event("order_access_denied", {});
+      return notFound();
+    }
     const entries = await sdk.getOrderTimeline(orderId);
     return new Response(text(entries), {
       headers: {

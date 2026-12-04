@@ -7,11 +7,17 @@ import { createDiagnosticServer } from "./index.js";
 async function start(): Promise<void> {
   const { values } = parseArgs({
     args: argv.slice(2),
-    options: { project: { type: "string" }, "webhook-url": { type: "string" }, install: { type: "boolean" } },
+    options: {
+      project: { type: "string" },
+      "webhook-url": { type: "string" },
+      install: { type: "boolean" },
+      "audit-log": { type: "boolean" },
+    },
   });
   const server = createDiagnosticServer({
     projectDirectory: values.project ?? cwd(),
     install: values.install === true,
+    auditLog: values["audit-log"] === true,
     ...(values["webhook-url"] === undefined ? {} : { webhookUrl: values["webhook-url"] }),
   });
   await server.connect(new StdioServerTransport());

@@ -1,22 +1,34 @@
 import { PagaqrCheckout } from "@pagaqr/checkout-react";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { systemClock } from "pagaqr";
 import { checkoutPropsFor } from "../../../pagaqr/checkout-props";
+import { configuredStoreOrigin } from "../../../pagaqr/origin";
 import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
-import { buyerCookieName, ownsOrder } from "../../../store/buyer-session";
+import { buyerCookieName, isBuyerSession, ownsOrder } from "../../../store/buyer-session";
 import { toOrderId } from "../../../store/order-id";
+import { OrderSupport } from "./order-support";
 
 export const dynamic = "force-dynamic";
 
 export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const id = toOrderId((await params).orderId);
-  const order = id ? await orderRepository.get(id) : undefined;
-  const secure = (await headers()).get("x-forwarded-proto") === "https";
+  if (!id) notFound();
+  const secure = configuredStoreOrigin()?.startsWith("https:") === true;
   const session = (await cookies()).get(buyerCookieName(secure))?.value;
   // Another session's order answers exactly like one that does not exist.
-  if (!order || !ownsOrder(await orderRepository.ownerOf(order.id), session)) notFound();
+  if (!isBuyerSession(session) || !ownsOrder(await orderRepository.ownerOf(id), session)) notFound();
+  const order = await orderRepository.get(id);
+  if (!order) notFound();
   const checkout = checkoutPropsFor(order);
+  if (checkout) {
+    await orderRepository.recordPrivacyNotice(
+      order.id,
+      checkout.phonePrivacyNotice.version,
+      systemClock.now(),
+    );
+  }
   return (
     <main className="container">
       <div className="page-title">
@@ -48,6 +60,17 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </tr>
           </tfoot>
         </table>
+        <section aria-labelledby="condiciones-del-pedido">
+          <h2 id="condiciones-del-pedido">Condiciones del pedido</h2>
+          <p>Esta tienda es una demostración. Los productos no se envían.</p>
+          <p>El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.</p>
+          <OrderSupport orderId={order.id} />
+          <p>
+            <a href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido">
+              Solicitar una aclaración sobre el pedido
+            </a>
+          </p>
+        </section>
         {order.cancelled ? null : (
           <div data-slot="checkout">
             {checkout ? (

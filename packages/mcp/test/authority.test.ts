@@ -16,6 +16,8 @@ const authorities = {
     "node:path": ["basename", "isAbsolute", "join", "relative", "sep"],
   },
   "index.ts": {
+    "node:fs": ["readFileSync"],
+    "./invocation-log.js": ["bindInvocationLog"],
     "@modelcontextprotocol/server": ["Server", "Tool"],
     "./diagnose.js": ["diagnoseInstallation", "resolveProjectDirectory"],
     "./catalogue.js": ["catalogue"],
@@ -23,6 +25,19 @@ const authorities = {
     "./webhook.js": ["canonicalWebhookUrl"],
   },
   "webhook.ts": {},
+  "invocation-log.ts": {
+    "node:crypto": ["randomUUID"],
+    "node:fs": [
+      "closeSync",
+      "fstatSync",
+      "constants",
+      "lstatSync",
+      "openSync",
+      "realpathSync",
+      "writeFileSync",
+    ],
+    "node:path": ["join"],
+  },
   "catalogue.ts": {},
   "template.ts": {
     "node:fs": [

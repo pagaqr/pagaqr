@@ -156,3 +156,107 @@ describe("channel choice", () => {
     expect(posts(double)).toHaveLength(1);
   });
 });
+
+it("shows the store privacy notice before accepting a phone number", async () => {
+  const { user } = renderCheckout(["status-pending"], {
+    phonePrivacyNotice: {
+      summary: "Usamos el celular para notificar el cobro por CoDi",
+      href: "/privacidad",
+      version: "checkout-2026-12",
+    },
+  });
+  await settle();
+  const initialLink = screen.getByRole("link", { name: "Aviso de privacidad integral" });
+  await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+  const field = screen.getByRole("textbox", { name: /tu celular/i });
+  const link = screen.getByRole("link", { name: "Aviso de privacidad integral" });
+  expect(link).toBe(initialLink);
+  const notice = link.closest("p");
+  expect(link.getAttribute("href")).toBe("/privacidad");
+  expect(notice?.getAttribute("data-privacy-notice-version")).toBe("checkout-2026-12");
+  expect(notice?.textContent).toContain("Usamos el celular para notificar el cobro por CoDi");
+  expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(notice?.id);
+  expect(notice && Boolean(notice.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+    true,
+  );
+});
+
+it("keeps the QR option and never links a foreign privacy URL", async () => {
+  const { user } = renderCheckout(["status-pending"], {
+    phonePrivacyNotice: { summary: "Aviso", href: "//foreign.example.test", version: "v1" },
+  });
+  await settle();
+  await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+  expect(screen.queryByRole("link", { name: "Aviso de privacidad integral" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Pagar con QR" })).toBeTruthy();
+});
+
+it("requires a separate confirmation before sending the phone and keeps QR available", async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  fetch.mockResolvedValueOnce(Response.json({ state: "pending" }));
+  const { user } = renderCheckout([], {
+    fetch,
+    phonePrivacyNotice: {
+      href: "/privacidad",
+      summary: "Solo para enviarte este cobro.",
+      version: "test-notice-v2",
+      requireConsent: true,
+    },
+  });
+  await settle();
+  await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+  expect(screen.getByRole("button", { name: "Pagar con QR" })).toBeTruthy();
+  const consent = screen.getByRole<HTMLInputElement>("checkbox", {
+    name: "Autorizo usar mi celular para enviar este cobro",
+  });
+  expect(consent.checked).toBe(false);
+  await user.type(screen.getByLabelText("Tu celular"), CANARY);
+  const submit = screen.getByRole<HTMLButtonElement>("button", { name: "Enviar el cobro" });
+  await user.click(submit);
+  expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  await user.click(consent);
+  fetch.mockResolvedValueOnce(
+    Response.json({ kind: "push_sent", expiresAt: "2026-12-08T18:05:00.000Z" }, { status: 202 }),
+  );
+  await user.click(submit);
+  const actual = fetch.mock.calls.filter(([, init]) => init?.method === "POST");
+  expect(actual).toHaveLength(1);
+  expect(new Headers(actual[0]?.[1]?.headers).get("x-pagaqr-privacy-notice")).toBe("test-notice-v2");
+  expect(actual[0]?.[1]?.body).toBe(JSON.stringify(PUSH_BODY));
+});
+
+it("requires a new affirmation when the notice changes while the phone form is open", async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(Response.json({ state: "pending" }));
+  const { PagaqrCheckout } = await import("../../src/index.js");
+  const { BASE_PROPS } = await import("../fixtures/render-checkout.js");
+  const initialNotice = {
+    href: "/privacidad",
+    summary: "First notice.",
+    version: "one",
+    requireConsent: true,
+  };
+  const { user, rerender } = renderCheckout([], { fetch, phonePrivacyNotice: initialNotice });
+  await settle();
+  await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+  await user.type(screen.getByLabelText("Tu celular"), CANARY);
+  const check = () =>
+    screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Autorizo usar mi celular para enviar este cobro",
+    });
+  await user.click(check());
+  expect(check().checked).toBe(true);
+  rerender(
+    <PagaqrCheckout
+      {...BASE_PROPS}
+      fetch={fetch}
+      phonePrivacyNotice={{
+        ...initialNotice,
+        summary: "Updated notice.",
+        version: "two",
+      }}
+    />,
+  );
+  expect(check().checked).toBe(false);
+  await user.click(screen.getByRole("button", { name: "Enviar el cobro" }));
+  expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+});

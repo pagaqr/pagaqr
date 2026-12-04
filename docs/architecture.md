@@ -340,3 +340,14 @@ Vercel, Netlify, un contenedor Docker y Cloud Run.
 ## Seguridad
 
 Ver [SECURITY.md](../SECURITY.md).
+
+## Línea base de carga en la pila de prueba
+
+La [prueba de carga de la pila](../test/repo/docker-load.test.ts) usa las imágenes de referencia, PostgreSQL aislado y pey simulado. Corre con concurrencia 2, 12 órdenes distintas y dos avisos firmados por orden. Se verifica que la base guarde una confirmación por orden.
+
+| Operación | Muestras | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| Emitir un QR | 12 | 15.42 ms | 62.40 ms |
+| Procesar un aviso | 24 | 7.71 ms | 27.73 ms |
+
+Medición del 3 de diciembre de 2026 en Docker Desktop y perfil ligero, sin errores. La latencia de emisión se mide desde la petición de la prueba y la del aviso dentro del simulador. Para repetirla, ejecuta `pnpm vitest run --project repo-docker test/repo/docker-load.test.ts`. Define `PAGAQR_LOAD_REPORT` si necesitas el JSON. Usa como referencia inicial local de p95 250 ms para emisión y 150 ms para el aviso. Los tiempos del proveedor y los del alojamiento se miden aparte.

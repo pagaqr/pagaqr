@@ -8,7 +8,9 @@ tienda. La tienda aporta el pedido, su cuenta de pey y la persistencia.
 - [Instalación](#instalación)
 - [Composición](#composición)
 - [Rutas HTTP](#rutas-http)
+- [Cronología del pedido](#cronología-del-pedido)
 - [Garantías del pago](#garantías-del-pago)
+- [Procedencia de los paquetes](#procedencia-de-los-paquetes)
 
 ## Instalación
 
@@ -112,6 +114,9 @@ debe coincidir exactamente con `config.gatewayBaseUrl`. Si difiere, devuelve
 con la que el arranque busca fugas en `NEXT_PUBLIC_*`, debe ser la credencial de
 la pasarela: la pasarela la coteja sin exponer la suya y, si difiere, el arranque
 se niega con `gateway_credential_mismatch`.
+Registra la cuenta por API (`POST /bank-account`) con la misma llave para que
+pey pueda leerla. Si la consulta responde 404, el SDK se niega a arrancar con
+`bank_account_unavailable` en prueba y en producción.
 Las opciones inválidas de composición, como un secreto corto para el hash del
 teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
 
@@ -126,6 +131,8 @@ un identificador de la sesión verificada por el servidor.
 | `POST /api/pagaqr/charge` | `charge(request)` | `Origin` exacto de la tienda, `orderId`, `orderVersion` y `channel`. `orderVersion` es la versión del pedido que vio el comprador: si cambió, responde `409 order_changed` antes de llamar a la pasarela. Para `push` incluye `phone` de 10 dígitos. Para `qr` se omite. El SDK obtiene el monto del pedido en el servidor |
 | `GET /api/pagaqr/orders/:orderId/status` | `status(request, orderId)` | `{ state }`. Un pedido sin intento para su versión vigente es `pending`, o `cancelled` si la tienda lo canceló. Un intento vivo agrega su `channel`. Un intento vencido es `expired`, aunque la conciliación aún no lo haya marcado, y admite un cobro nuevo |
 | `GET /api/pagaqr/orders/:orderId/qr` | `qr(request, orderId)` | Devuelve la imagen PNG del intento vigente |
+| `GET /api/pagaqr/orders/:orderId/timeline` | `getOrderTimeline(orderId)` mediante la ruta de la tienda | Sesión del comprador. La demo sirve texto privado (`apps/demo/src/pagaqr/timeline.ts:46`) |
+| `GET /api/pagaqr/cron` | Trabajo programado de la tienda | La demo verifica Bearer antes de conciliar y entregar (`apps/demo/src/pagaqr/cron.ts:21`) |
 | `POST /api/pagaqr/webhooks/pey` | `notice(request)` | Entrega a la verificación el cuerpo crudo y las cabeceras de firma. Monta esta ruta antes de cualquier lector de JSON |
 
 Las rutas responden con `Cache-Control: private, no-store`. Un pedido ajeno y
@@ -137,6 +144,31 @@ pasa a `createFetchRoutes` los almacenes compartidos de `@pagaqr/postgres`:
 `phoneSessions: createPostgresPhoneCounter(pool, secreto)`, con el mismo secreto
 en todas las instancias. Sin ellos, la descarga del QR que llega a otra
 instancia responde `404`.
+
+Registra en pey la URL HTTPS canónica del aviso, sin barra final ni
+redirecciones. Usa TLS 1.2 o superior y un certificado de una CA confiable.
+Rechaza HTTP en el borde antes de que el cuerpo llegue a la aplicación.
+Standard Webhooks considera `2xx` entrega exitosa y `3xx` fallo. Un `410`
+indica retirar el destino. En pruebas, entrega un aviso sintético firmado
+directamente por HTTPS y coteja el acuse esperado y el registro de recepción.
+Reutiliza el manejador de avisos por instancia. Admite hasta ocho trabajos en
+curso y devuelve `503` si el cupo está ocupado. Un aviso que agota su plazo
+retiene el cupo hasta que termina su procesamiento. Con el registro de
+constancias de PostgreSQL, un aviso que reutiliza su identificador con otros
+bytes recibe `503` y emite `notice_receipt_conflict`. La constancia original
+se conserva y la conciliación puede comprobar el pago por separado.
+
+Mantén por entorno un inventario con URL, método, dueño, consumidor,
+autorización, versión y estado de cada ruta o trabajo. Al retirarlo, quita
+su registro en pey o el programador, revoca accesos y verifica el cierre.
+El operador de la tienda es dueño de las rutas de comprador y del webhook.
+Asigna al operador de pagos las interfaces de conciliación, entrega e
+incidencias. Cualquier ruta que invoque `reconcile`, `takeOrdersToFulfill`
+o `resolveIncident` exige autenticación y autorización operativas, separadas
+de la sesión del comprador (`packages/pagaqr/src/ports/inbound.ts:61`).
+Comprueba la ruta interna con y sin autorización y registra el resultado.
+
+[Operación segura para la tienda](../../docs/compliance/operacion-segura.md).
 
 ## Cronología del pedido
 
@@ -190,3 +222,36 @@ la ruta de estado. Al implementar otro adaptador de persistencia, agrega
 
 Consulta las fronteras y el recorrido completo en la
 [arquitectura del SDK](../../docs/architecture.md).
+
+## Procedencia de los paquetes
+
+Consulta la [guía de verificación de versiones](https://github.com/pagaqr/pagaqr/blob/main/docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) para cotejar con npm las firmas, el flujo de release y el commit de una versión exacta.
+
+## Recepción con una cola durable
+
+`createQueuedNoticeHandler(deps, queue)`, en `pagaqr/app`, permite
+desacoplar el ingreso del aviso de su conciliación con pey. Monta
+`receive` con `createNoticeRoute` como `handlePaymentNotice`. Provee
+una persistencia con `recordNoticeReceipt` y una cola privada con
+`enqueue(work)`.
+
+- Devuelve `durable` después de guardar el trabajo. Usa el identificador
+  y la huella para reconocer reentregas. Devuelve `full` ante saturación
+  para que el ingreso responda 503. Conserva capacidad y plazo de escritura
+  acotados.
+- Conserva el objeto serializable `AuthenticatedNoticeWork` íntegro.
+  Tiene la hora en milisegundos, la constancia y los campos necesarios
+  para cotejar el pago. Limita la escritura al receptor autenticado y la
+  lectura a la tarea de procesamiento. Aplica el plazo y los permisos del
+  expediente a la cola. Evita publicar `process` como ruta HTTP.
+- Desde el trabajador, llama a `process(work)`. Acusa la entrega a la
+  cola cuando devuelva `complete`. Con `retry`, programa otra entrega
+  con espera creciente. Conserva una cola de incidencias y avisa al
+  operador si se agota el presupuesto de reintentos. La deduplicación y
+  la confirmación usan las mismas transacciones que `createNoticeHandler`.
+
+Si el comercio requiere aprobar el celular de manera expresa, puede
+implementar `authorizePhoneUse` en `createFetchRoutes`. El SDK llama al
+control después de comprobar origen, cuerpo y sesión, antes de observar el
+celular o emitir el cobro. El control recibe las cabeceras, el
+identificador y la versión del pedido, la sesión autorizada y el instante.

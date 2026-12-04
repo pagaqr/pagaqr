@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   decidePayment,
   type PaymentDecision,
@@ -23,7 +24,12 @@ export type NoticeGateway = Pick<PaymentGatewayPort, "profile" | "parseNotice" |
 /** The parts of the persistence port the notice handler uses. */
 export type NoticePersistence = Pick<
   PersistencePort,
-  "findAttempt" | "confirmedTransactionId" | "applyNotice" | "recordNotice" | "recordChargeIssued"
+  | "findAttempt"
+  | "confirmedTransactionId"
+  | "applyNotice"
+  | "recordNotice"
+  | "recordNoticeReceipt"
+  | "recordChargeIssued"
 >;
 
 export interface NoticeHandlerDeps {
@@ -39,7 +45,27 @@ export interface NoticeHandlerDeps {
 
 export interface NoticeRequest {
   readonly rawBody: Uint8Array;
+  readonly receivedAt?: Date;
   readonly headers: Readonly<Record<string, string>>;
+}
+
+interface VerifiedDelivery {
+  readonly eventId: string;
+  readonly receivedAt: Date;
+  readonly receiptSha256: string;
+}
+
+/** A signal verified at ingress, for a queue accessible only to the store's payment processor. */
+export interface AuthenticatedNoticeWork {
+  readonly eventId: string;
+  readonly receivedAtMs: number;
+  readonly receiptSha256: string;
+  readonly notice: VerifiedNotice | null;
+}
+
+export interface NoticeQueuePort {
+  /** "durable" also covers a redelivery already persisted with the same receipt. */
+  enqueue(work: AuthenticatedNoticeWork): Promise<"durable" | "full">;
 }
 
 export interface NoticeResponse {
@@ -54,7 +80,7 @@ export interface NoticeResponse {
  * does not settle anything gets a 2xx, because the money has already moved and a 4xx would make
  * the gateway retry forever. A storage failure gets a 503 so the gateway retries.
  */
-export function createNoticeHandler(input: NoticeHandlerDeps) {
+function noticePipeline(input: NoticeHandlerDeps) {
   const deps = { ...input };
   const log = (name: string, fields: Readonly<Record<string, string>> = {}) =>
     deps.logger.event(name, fields);
@@ -64,13 +90,13 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
    * An authentic payment for a charge this store does not know: money that arrived, kept as an
    * incident with the notice so it is never lost.
    */
-  async function unknownPayment(eventId: string, notice: VerifiedNotice): Promise<NoticeResponse> {
+  async function unknownPayment(delivery: VerifiedDelivery, notice: VerifiedNotice): Promise<NoticeResponse> {
     const recorded = await deps.persistence.recordNotice({
-      eventId,
-      receivedAt: deps.clock.now(),
+      ...delivery,
+      decidedAt: deps.clock.now(),
       incident: { reason: "unknown_attempt", transactionId: notice.transactionId },
     });
-    log("notice_unmatched", { eventId });
+    log("notice_unmatched", { eventId: delivery.eventId });
     if (recorded === "recorded") announceIncident(deps.logger, "unknown_attempt");
     return { status: 200 };
   }
@@ -91,64 +117,142 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
     return { ...attempt, chargeId, state: "charge_issued" };
   }
 
-  async function unsettled(eventId: string, event: string): Promise<NoticeResponse> {
-    await deps.persistence.recordNotice({ eventId, receivedAt: deps.clock.now() });
-    log(event, { eventId });
+  async function unsettled(delivery: VerifiedDelivery, event: string): Promise<NoticeResponse> {
+    await deps.persistence.recordNotice(delivery);
+    log(event, { eventId: delivery.eventId });
     return { status: 200 };
   }
 
-  return async (request: NoticeRequest): Promise<NoticeResponse> => {
+  async function settle(work: AuthenticatedNoticeWork): Promise<NoticeResponse> {
+    const { eventId, receivedAtMs, receiptSha256, notice } = work;
+    const delivery = { eventId, receivedAt: new Date(receivedAtMs), receiptSha256 };
+    if (!notice) return await unsettled(delivery, "notice_unrecognized");
+    const attempt =
+      (await deps.persistence.findAttempt({ chargeId: notice.chargeId })) ??
+      (await attemptByReference(notice));
+    if (!attempt) return await unknownPayment(delivery, notice);
+    const { orderId } = attempt;
+    const snapshot = await deps.orders.getOrderSnapshot(orderId);
+    if (!snapshot) return await unknownPayment(delivery, notice);
+    const transaction = await deps.gateway.getTransaction(notice.transactionId);
+    const decision = decidePayment(
+      {
+        attempt: {
+          chargeId: attempt.chargeId ?? "",
+          orderVersion: attempt.orderVersion,
+          channel: attempt.channel,
+          expiresAtMs: attempt.expiresAt.getTime(),
+          // A cancelled order is never confirmed, whatever the attempt says.
+          cancelled: attempt.cancelled || snapshot.cancelled,
+        },
+        order: {
+          total: snapshot.total,
+          version: snapshot.version,
+          confirmedTransactionId: await deps.persistence.confirmedTransactionId(orderId),
+        },
+        notice,
+        transaction: transaction ? toEvidence(transaction) : undefined,
+        store: deps.store,
+      },
+      deps.gateway.profile,
+    );
+    if (decision.kind === "pending") {
+      log("notice_pending", { eventId: eventId, transactionId: notice.transactionId });
+      return { status: 200, decision };
+    }
+    const applied = await deps.persistence.applyNotice({
+      ...delivery,
+      decidedAt: deps.clock.now(),
+      attemptId: attempt.attemptId,
+      decision,
+    });
+    if (applied === "duplicate" || applied === "already_confirmed") {
+      log("notice_duplicate", { eventId: eventId, attemptId: attempt.attemptId });
+    }
+    const recorded = decisionAfterSettlement(decision, applied);
+    if (recorded?.kind === "incident") announceIncident(deps.logger, recorded.reason);
+    return recorded === undefined ? { status: 200 } : { status: 200, decision: recorded };
+  }
+
+  async function receive(
+    request: NoticeRequest,
+    consume: (work: AuthenticatedNoticeWork) => Promise<NoticeResponse>,
+  ) {
+    const receivedAt = request.receivedAt ?? deps.clock.now();
     const verified = deps.verifyNotice(request);
     if (!verified.ok) {
       // Nothing from an unverified request is logged: its id is whatever the sender chose.
       log(verified.status === 413 ? "notice_too_large" : "notice_signature_invalid");
-      return { status: verified.status };
+      return { status: verified.status } as const;
     }
+    log("notice_authenticated");
     try {
-      const notice = deps.gateway.parseNotice(verified.body);
-      if (!notice) return await unsettled(verified.eventId, "notice_unrecognized");
-      const attempt =
-        (await deps.persistence.findAttempt({ chargeId: notice.chargeId })) ??
-        (await attemptByReference(notice));
-      if (!attempt) return await unknownPayment(verified.eventId, notice);
-      const { orderId } = attempt;
-      const snapshot = await deps.orders.getOrderSnapshot(orderId);
-      if (!snapshot) return await unknownPayment(verified.eventId, notice);
-      const transaction = await deps.gateway.getTransaction(notice.transactionId);
-      const decision = decidePayment(
-        {
-          attempt: {
-            chargeId: attempt.chargeId ?? "",
-            orderVersion: attempt.orderVersion,
-            channel: attempt.channel,
-            expiresAtMs: attempt.expiresAt.getTime(),
-            // A cancelled order is never confirmed, whatever the attempt says.
-            cancelled: attempt.cancelled || snapshot.cancelled,
-          },
-          order: {
-            total: snapshot.total,
-            version: snapshot.version,
-            confirmedTransactionId: await deps.persistence.confirmedTransactionId(orderId),
-          },
-          notice,
-          transaction: transaction ? toEvidence(transaction) : undefined,
-          store: deps.store,
-        },
-        deps.gateway.profile,
-      );
-      if (decision.kind === "pending") return { status: 200, decision };
-      const applied = await deps.persistence.applyNotice({
+      const delivery = {
         eventId: verified.eventId,
-        receivedAt: deps.clock.now(),
-        attemptId: attempt.attemptId,
-        decision,
+        receivedAt,
+        receiptSha256: createHash("sha256").update(request.rawBody).digest("hex"),
+      };
+      const notice = deps.gateway.parseNotice(verified.body);
+      const receipt = await deps.persistence.recordNoticeReceipt?.({
+        eventId: verified.eventId,
+        receivedAt,
+        bodySha256: delivery.receiptSha256,
+        transactionId: notice?.transactionId ?? null,
+        chargeId: notice?.chargeId ?? null,
       });
-      const recorded = decisionAfterSettlement(decision, applied);
-      if (recorded?.kind === "incident") announceIncident(deps.logger, recorded.reason);
-      return recorded === undefined ? { status: 200 } : { status: 200, decision: recorded };
+      if (receipt === "conflict") {
+        log("notice_receipt_conflict", { eventId: verified.eventId });
+        return { status: 503 } as const;
+      }
+      return await consume({
+        eventId: delivery.eventId,
+        receivedAtMs: receivedAt.getTime(),
+        receiptSha256: delivery.receiptSha256,
+
+        notice: notice
+          ? {
+              transactionId: notice.transactionId,
+              chargeId: notice.chargeId,
+              bankAccountId: notice.bankAccountId,
+              apiKeyId: notice.apiKeyId,
+              amount: notice.amount,
+            }
+          : null,
+      });
     } catch (cause) {
       deps.logger.error(cause);
-      return { status: 503 };
+      return { status: 503 } as const;
     }
+  }
+
+  return { receive, settle };
+}
+
+export function createNoticeHandler(deps: NoticeHandlerDeps) {
+  const pipeline = noticePipeline(deps);
+  return (request: NoticeRequest): Promise<NoticeResponse> => pipeline.receive(request, pipeline.settle);
+}
+
+/** Decouples authenticated ingress from settlement for stores with a durable queue. */
+export function createQueuedNoticeHandler(deps: NoticeHandlerDeps, queue: NoticeQueuePort) {
+  if (!deps.persistence.recordNoticeReceipt)
+    throw new TypeError("A durable authenticated receipt is required");
+  const { receive, settle } = noticePipeline(deps);
+  return {
+    receive: (request: NoticeRequest): Promise<NoticeResponse> =>
+      receive(request, async (work) => {
+        const admission = await queue.enqueue(work);
+        return { status: admission === "durable" ? 200 : 503 };
+      }),
+    async process(work: AuthenticatedNoticeWork): Promise<"retry" | "complete"> {
+      let response: NoticeResponse;
+      try {
+        response = await settle(work);
+      } catch (cause) {
+        deps.logger.error(cause);
+        return "retry";
+      }
+      return response.status === 503 || response.decision?.kind === "pending" ? "retry" : "complete";
+    },
   };
 }

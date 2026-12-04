@@ -2,6 +2,16 @@ name: release
 on:
   workflow_dispatch:
     inputs:
+      operation:
+        description: Stage in npm, or finalize a version already approved there
+        required: true
+        type: choice
+        default: stage
+        options: [stage, finalize]
+      source_run:
+        description: Successful release workflow run that staged the version
+        required: false
+        type: string
       package:
         description: Exact npm package name from the workspace
         required: true
@@ -17,32 +27,40 @@ concurrency:
 jobs:
   prepare:
     name: pagaqr-prepare-npm-tarball
-    if: ${{ github.ref == 'refs/heads/main' && !github.event.repository.private }}
+    if: ${{ inputs.operation == 'stage' && github.ref == 'refs/heads/main' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      checks: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require a green gate for this SHA
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          result=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '.check_runs[] | select(.name == "pagaqr-ci-required" and .app.slug == "github-actions" and .status == "completed") | .conclusion')
-          test "$result" = success
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Require the CI and CodeQL workflows for this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/release-gate.ts > "$RUNNER_TEMP/pagaqr-release-gate.json"
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm audit --audit-level=high
       - name: Pack the selected package
         env:
           PACKAGE: ${{ inputs.package }}
           VERSION: ${{ inputs.version }}
         run: pnpm exec jiti tools/public-pack.ts "$PACKAGE" "$VERSION" "$RUNNER_TEMP/pagaqr-release"
+      - name: Attach the installed Check results from this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ci_run=$(jq -r '.[] | select(.workflow == "ci.yml") | .runId' "$RUNNER_TEMP/pagaqr-release-gate.json")
+          [[ "$ci_run" =~ ^[0-9]+$ ]]
+          gh run download "$ci_run" --name "pagaqr-check-$GITHUB_SHA" --dir "$RUNNER_TEMP/pagaqr-release"
+      - name: Retain the gate evidence for the archive
+        run: cp "$RUNNER_TEMP/pagaqr-release-gate.json" "$RUNNER_TEMP/pagaqr-release/gate.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-tarball-${{ github.sha }}
@@ -68,3 +86,55 @@ jobs:
         run: |
           sha256sum --check package.tgz.sha256
           npm stage publish ./package.tgz --access public --provenance --ignore-scripts
+  finalize:
+    name: pagaqr-finalize-approved-npm-release
+    if: ${{ inputs.operation == 'finalize' && github.ref == 'refs/heads/main' && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACKAGE: ${{ inputs.package }}
+      VERSION: ${{ inputs.version }}
+      SOURCE_RUN: ${{ inputs.source_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: source
+        name: Verify the original stage run
+        run: |
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq 'select(.path == ".github/workflows/release.yml" and .head_branch == "main" and .event == "workflow_dispatch" and .conclusion == "success") | .head_sha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          jobs=$(gh run view "$SOURCE_RUN" --json jobs --jq '[.jobs[] | select(.conclusion == "success") | .name] | sort | join(",")')
+          test "$jobs" = 'pagaqr-prepare-npm-tarball,pagaqr-stage-on-npm'
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-tarball-${{ steps.source.outputs.sha }}
+          path: ${{ runner.temp }}/pagaqr-release
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+      - name: Verify the approved npm release
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: node tools/release-proof.ts "$RUNNER_TEMP/pagaqr-release"
+      - name: Publish the GitHub release for the verified commit
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          tag="$PACKAGE@$VERSION"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)
+          if [ -z "$existing" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$SOURCE_SHA" --silent
+          else
+            test "$existing" = "$SOURCE_SHA"
+          fi
+          cd "$RUNNER_TEMP/pagaqr-release"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$tag" --notes-file release-notes.md package.tgz package.tgz.sha256 sbom.cdx.json gate.json release.json provenance.json pagaqr-check-controls.json

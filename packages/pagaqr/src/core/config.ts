@@ -9,6 +9,8 @@ export interface GatewayProfile extends DecisionProfile {
   readonly officialBaseUrl: string;
   readonly testClabes: readonly string[];
   readonly testWebhookSecrets: readonly string[];
+  /** Identifies a known test secret without exposing or storing its original value. */
+  readonly isTestWebhookSecret?: (secret: string) => boolean;
 }
 
 export interface PagaqrConfig {
@@ -80,7 +82,9 @@ const CHECKS: readonly Check[] = [
   // In production, no secret the provider publishes for tests.
   (config, profile) =>
     isProduction(config) &&
-    stringList(config["webhookSecrets"]).some((s) => profile.testWebhookSecrets.includes(s))
+    stringList(config["webhookSecrets"]).some(
+      (s) => profile.testWebhookSecrets.includes(s) || profile.isTestWebhookSecret?.(s) === true,
+    )
       ? [{ code: "test_secret_in_production", key: "webhookSecrets" }]
       : [],
   // In production, the gateway's official URL exactly: never a simulator or a look-alike.

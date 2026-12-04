@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { PagaqrStartupError } from "pagaqr/app";
 import { describe, expect, test, vi } from "vitest";
 import { parsePaymentConfig, PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "../../src/pagaqr/config";
@@ -105,6 +106,7 @@ describe("the payment configuration", () => {
     const production = {
       ...VALID,
       PAGAQR_ENVIRONMENT: "production",
+      DATABASE_URL: "postgres://app:fixture@db.example.invalid/orders?sslmode=verify-full",
       PAGAQR_STORE_ORIGIN: "https://demo.example.mx",
     };
     expect(problemsOf(production)).toEqual(["PEY_BASE_URL: invalid"]);
@@ -165,4 +167,64 @@ test("reports any other startup failure by kind only, whatever codes it claims",
   await expect(loader.get()).rejects.toThrow();
   expect(lines.join("\n")).toContain("startup_failed");
   expect(lines.join("\n")).not.toContain("canary-secret-value");
+});
+
+test("requires certificate-verifying Postgres for a deployed demo even with a test pey account", () => {
+  const base = "postgres://app:fixture@db.example.invalid/orders";
+  for (const suffix of [
+    "",
+    "?sslmode=require",
+    "?sslmode=verify-full&sslmode=disable",
+    "?sslmode=verify-full&host=other.invalid",
+  ]) {
+    expect(problemsOf({ ...VALID, VERCEL_ENV: "production", DATABASE_URL: base + suffix })).toContain(
+      "DATABASE_URL: invalid",
+    );
+  }
+  const verified = { ...VALID, VERCEL_ENV: "production", DATABASE_URL: base + "?sslmode=verify-full" };
+  expect(parsePaymentConfig(verified)).toMatchObject({ ok: true });
+  expect(problemsOf({ ...verified, NODE_TLS_REJECT_UNAUTHORIZED: "0" })).toContain("DATABASE_URL: invalid");
+});
+
+test("bounds the notice even before payment composition finishes", async () => {
+  const { createPaymentHandlers } = await import("../../src/pagaqr/handlers");
+  const controller = new AbortController();
+  const loading = Promise.withResolvers<never>();
+  const handlers = createPaymentHandlers(
+    { get: () => loading.promise },
+    { deadline: () => controller.signal },
+  );
+  const response = handlers.notice(
+    new Request("https://store.example.test/api/pagaqr/webhooks/pey", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }),
+  );
+  controller.abort();
+  try {
+    const status = await Promise.race([
+      response.then((value) => value.status),
+      new Promise((done) => setTimeout(done, 20, "still waiting")),
+    ]);
+    expect(status).toBe(503);
+  } finally {
+    loading.reject(new Error("test completion"));
+    await response;
+  }
+});
+
+test("loads the storefront payment config in native Node", () => {
+  expect(() =>
+    execFileSync(
+      process.execPath,
+      [
+        "--conditions=react-server",
+        "--input-type=module",
+        "--eval",
+        'await import("./apps/demo/src/pagaqr/config.ts")',
+      ],
+      { cwd: new URL("../../../../", import.meta.url), stdio: "ignore" },
+    ),
+  ).not.toThrow();
 });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { readCart, writeCart, type CartLine } from "../cart-storage";
 import { CartLines, type CartProduct } from "./cart-lines";
 import { submitOrder } from "./submit-order";
+import { ORDER_TERMS_VERSION } from "../../order-terms";
 import { formatMXN } from "../../store/money";
 
 export type { CartProduct } from "./cart-lines";
@@ -36,7 +37,10 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
   const submit = async () => {
     setSending(true);
     setError("");
-    const result = await submitOrder(fetch, rows);
+    const result = await submitOrder(fetch, rows, {
+      totalCentavos: estimate,
+      termsVersion: ORDER_TERMS_VERSION,
+    });
     setSending(false);
     if (!result.ok) {
       setError(result.message);
@@ -74,7 +78,9 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
           <span>Total estimado</span>
           <strong>{formatMXN(estimate)}</strong>
         </div>
-        <p className="note">El total final lo calcula la tienda al crear tu pedido.</p>
+        <p className="note">
+          Al crear el pedido aceptas el total mostrado. Esta tienda es una demostración y no envía productos.
+        </p>
         {error ? (
           <p role="alert" className="error">
             {error}

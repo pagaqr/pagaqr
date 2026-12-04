@@ -16,6 +16,7 @@ export const catalogue = {
     profile: "next-postgres",
     status: "local_preparation",
     checkout: "ready",
+    privacyNotice: "merchant_configuration_required",
     node: "26.14.0",
     dependencies: {
       next: "16.5.0",

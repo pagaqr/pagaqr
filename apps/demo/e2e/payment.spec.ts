@@ -76,6 +76,7 @@ async function payByPush(page: Page, phone: string, afterEntry?: () => Promise<v
   await page.getByRole("button", { name: "Recibir el cobro en mi celular" }).click();
   await page.getByLabel("Tu celular").fill(phone);
   await afterEntry?.();
+  await page.getByRole("checkbox", { name: "Autorizo usar mi celular para enviar este cobro" }).check();
   const response = await chargeClick(page, () =>
     page.getByRole("button", { name: "Enviar el cobro" }).click(),
   );
@@ -115,7 +116,14 @@ test("pays an order by QR and sees it paid without reloading", async ({ page, sh
   const order = await createBuyerOrder(page);
   const total = order.checkout.locator(".pagaqr-amount");
   await expect(order.checkout.getByText("Pagarás a:", { exact: true })).toBeVisible();
+  await expect(
+    order.checkout.getByText(
+      "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.",
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expect(total).toHaveText(order.total);
+  await expect(order.checkout.getByRole("link", { name: "Aviso de privacidad integral" })).toBeVisible();
   await payByQr(page, order.id);
   const [created] = shop.pey.creations();
   expect(shop.pey.creations()).toHaveLength(1);

@@ -1,0 +1,16 @@
+{
+  "files": [
+    "package.json",
+    "vitest.config.mjs",
+    "tests/payment.test.mjs",
+    "tests/database.mjs",
+    "tests/shop.mjs"
+  ],
+  "edits": [
+    {
+      "path": "tests/database.mjs",
+      "before": "    await migrate(owner);",
+      "after": "    await migrate(owner);\n    await owner.query(\"ALTER TABLE pagaqr_confirmations DROP CONSTRAINT pagaqr_confirmations_pkey CASCADE\");"
+    }
+  ]
+}

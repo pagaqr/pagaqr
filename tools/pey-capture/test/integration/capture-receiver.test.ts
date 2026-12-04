@@ -154,10 +154,12 @@ test("logs only the allowed fields on capture, failed signature and unavailable 
   const events = printed
     .trimEnd()
     .split("\n")
-    .map((line) => JSON.parse(line) as CaptureEvent);
+    .map((line) => JSON.parse(line) as CaptureEvent & { component: string; occurredAt: string });
   expect(
-    events.map(({ ms, ...event }) => {
+    events.map(({ ms, component, occurredAt, ...event }) => {
       expect(ms).toBeGreaterThanOrEqual(0);
+      expect(component).toBe("capture");
+      expect(occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
       return event;
     }),
   ).toEqual([
@@ -192,6 +194,40 @@ test("keeps the private deployment out of the SDK and rejects preview invocation
   expect(JSON.parse(manifest)).toHaveProperty("private", true);
 });
 
+test("logs why a foreign host was rejected without echoing request values", async () => {
+  const api = (await import("../../api/pey-capture.js")).default;
+  const lines: string[] = [];
+  const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    lines.push(String(chunk));
+    return true;
+  });
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("CAPTURE_PUBLIC_HOST", "sonda.example");
+  vi.stubEnv("VERCEL_URL", "localhost");
+  try {
+    const request = new Request("http://localhost" + CAPTURE_PATH, {
+      method: "POST",
+      headers: { "x-forwarded-host": "untrusted-forwarded-canary" },
+    });
+    expect((await api.fetch(request)).status).toBe(404);
+  } finally {
+    write.mockRestore();
+    vi.unstubAllEnvs();
+  }
+  expect(lines.map((line): unknown => JSON.parse(line))).toMatchObject([
+    {
+      evento: "pey_capture_host_rejected",
+      component: "capture",
+      vercel_env: "production",
+      host_configured: true,
+      request_host_matches: false,
+      request_host_is_deployment: true,
+      forwarded_host_matches: false,
+    },
+  ]);
+  expect(lines.join("")).not.toContain("untrusted-forwarded-canary");
+});
+
 test("keeps capture code and migrations out of every public tarball", () => {
   const archives = inspectPublicArchives();
   const names = archives.map(({ name }) => name);
@@ -201,6 +237,7 @@ test("keeps capture code and migrations out of every public tarball", () => {
   expect(names).toContain("@pagaqr/check");
   for (const archive of archives) {
     expect(archive.files, archive.name).toBeGreaterThan(0);
+    expect(archive.sbomIncluded, archive.name + " publishes its production SBOM").toBe(true);
     expect(archive.contamination, archive.name).toEqual([]);
   }
 }, 120_000);
@@ -212,4 +249,24 @@ test("requires a single certificate-verifying TLS mode for the deployed receiver
 test("rejects TLS require without certificate verification", async () => {
   expect(await routeStatus(await deployedEnvironment())).toBe(405);
   expect(await routeStatus(await deployedEnvironment("require"))).toBe(503);
+});
+
+test("ignores a forwarded host claim at both probe entry points", async () => {
+  const receive = (await import("../../api/pey-capture.js")).default;
+  const purge = (await import("../../api/capture-purge.js")).default;
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("CAPTURE_PUBLIC_HOST", "capture.example.test");
+  vi.stubEnv("DATABASE_URL", undefined);
+  vi.stubEnv("CAPTURE_CAMPAIGN_ID", undefined);
+  const headers = { "x-forwarded-host": "capture.example.test" };
+  try {
+    const rejected = await Promise.all([
+      receive.fetch(new Request("http://localhost" + CAPTURE_PATH, { method: "POST", headers })),
+      purge.fetch(new Request("http://localhost/api/capture-purge", { headers })),
+    ]);
+    expect(rejected.map((response) => response.status)).toEqual([404, 404]);
+    expect(await Promise.all(rejected.map((response) => response.text()))).toEqual(["", ""]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

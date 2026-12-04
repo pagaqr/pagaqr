@@ -15,6 +15,14 @@ import { isolatedDatabase } from "../../../test/setup/postgres.js";
 import { install, PACKAGE, requestMcp, writeJson } from "./support.js";
 
 const ROOT = join(PACKAGE, "..", "..");
+
+export const FIXTURE_PRIVACY_NOTICE = {
+  controller: "Comercio ficticio de la prueba",
+  address: "Domicilio sintético de la tienda",
+  contact: "privacidad@example.test",
+  version: "aviso-fixture-v1",
+  text: "Este aviso de prueba describe la finalidad, la conservación y los derechos del comprador.",
+} as const;
 const APPLY = {
   method: "tools/call",
   params: { name: "apply_installation_template", arguments: { profile: "next-postgres" } },
@@ -95,7 +103,14 @@ export async function withGeneratedStore(run: (store: GeneratedStore) => Promise
     });
     try {
       pey.prepareAccount(pey.bankAccountId, { clabe: values.clabe });
-      const env = storeEnvironment(seed, database.url, origin, pey);
+      const env: NodeJS.ProcessEnv = {
+        ...storeEnvironment(seed, database.url, origin, pey),
+        PAGAQR_PRIVACY_CONTROLLER: FIXTURE_PRIVACY_NOTICE.controller,
+        PAGAQR_PRIVACY_ADDRESS: FIXTURE_PRIVACY_NOTICE.address,
+        PAGAQR_PRIVACY_CONTACT: FIXTURE_PRIVACY_NOTICE.contact,
+        PAGAQR_PRIVACY_NOTICE_VERSION: FIXTURE_PRIVACY_NOTICE.version,
+        PAGAQR_PRIVACY_NOTICE_TEXT: FIXTURE_PRIVACY_NOTICE.text,
+      };
       delete env["PEY_WEBHOOK_SECRETS"];
       env["PEY_WEBHOOK_SECRET"] = values.webhookSecret;
       const server = await startProductionStore(store, env, port, {

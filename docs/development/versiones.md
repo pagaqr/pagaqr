@@ -27,6 +27,7 @@ publicaciones oficiales el 2026-12-01.
 | `dependency-cruiser` | 18.9.0 | Fronteras de la arquitectura |
 | `eslint-plugin-boundaries` | 7.4.5 | Respaldo de las fronteras |
 | `prettier` | 3.10.1 | |
+| `parse5` | 8.1.1 | Lectura de atributos de los documentos en las pruebas. [Versión oficial](https://github.com/inikulin/parse5/releases/tag/v8.1.1). |
 | `markdownlint-cli2` | 0.24.2 | |
 | `tsdown` | 0.23.7 | Compilación de las librerías |
 | `rolldown` | 1.3.4 | El mismo bundler que usa `tsdown`; las pruebas empaquetan `pagaqr` para el navegador como lo haría una tienda |

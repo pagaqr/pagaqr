@@ -24,7 +24,13 @@ import {
 } from "../support/installed-shop.js";
 
 const VERIFY = "npm exec --offline -- pagaqr-check verify --root . --json";
-const PAYMENT = "confirms the synthetic order once after two authenticated deliveries";
+const MUTATE = "npm exec --offline -- pagaqr-check mutate --root . --json";
+const CHECK_IDS = [
+  "authenticated-payment-query",
+  "exact-order-cents",
+  "parameterized-order-lookup",
+  "unique-order-confirmation",
+];
 const ENTRIES = [
   "pagaqr",
   "pagaqr/app",
@@ -146,41 +152,74 @@ test("migrates and passes the persistence contract using installed packages", ()
   console.info(`Installed PostgreSQL: ${report.numPassedTests} passed (migrations and persistence contract)`);
 }, 125_000);
 
-test("confirms one order through the workflow command and installed Check", () => {
+test("verifies and detects every shipped control through installed Check", () => {
   const { store } = development;
   const workflow = parse(readFileSync(join(store, ".github/workflows/pagaqr-check.yml"), "utf8")) as {
-    jobs: { verify: { steps: { name?: string; run?: string }[] } };
+    jobs: { verify: { steps: { run?: string }[] } };
   };
-  const command = workflow.jobs.verify.steps.find(({ name }) => name === "Verify installed Check")?.run;
-  expect(command).toBe(VERIFY);
-  if (command !== VERIFY) throw new Error("The store workflow must invoke the installed Check binary");
+  expect(workflow.jobs.verify.steps.map(({ run }) => run)).toEqual(expect.arrayContaining([VERIFY, MUTATE]));
   expect(
     existsSync(
       join(store, "node_modules", ".bin", process.platform === "win32" ? "pagaqr-check.cmd" : "pagaqr-check"),
     ),
   ).toBe(true);
-  const path = "tests/payment.test.mjs";
-  for (const artifact of ["pagaqr.check.json", "pagaqr.inventory.json", "payment-mutant.json"]) {
-    expect(existsSync(join(store, artifact)), "Missing shipped Check artifact: " + artifact).toBe(true);
+  const results = [];
+  for (const [command, kind, status] of [
+    [VERIFY, "verify", "passed"],
+    [MUTATE, "mutate", "detected"],
+  ] as const) {
+    const execution = spawnSync(command, {
+      cwd: store,
+      env,
+      shell: true,
+      windowsHide: true,
+      encoding: "utf8",
+      timeout: 120_000,
+    });
+    expect(execution.status, execution.stdout + execution.stderr).toBe(0);
+    const report = JSON.parse(execution.stdout) as {
+      command: string;
+      ok: boolean;
+      manifestSha256: string;
+      sourceRevision?: string;
+      controlCount: number;
+      controls: {
+        id: string;
+        status: string;
+        executedTests: number;
+        hashes?: { path: string; before: string; restored: string }[];
+      }[];
+    };
+    expect(report).toMatchObject({ command: kind, ok: true, controlCount: CHECK_IDS.length });
+    expect(report.controls.map(({ id }) => id).sort()).toEqual(CHECK_IDS);
+    if (env["GITHUB_SHA"]) expect(report.sourceRevision).toBe(env["GITHUB_SHA"]);
+    for (const control of report.controls) {
+      expect(control).toMatchObject({ status, executedTests: 1 });
+      if (kind === "mutate") {
+        expect(control.hashes?.length).toBeGreaterThan(0);
+        for (const hash of control.hashes ?? []) {
+          expect(hash.before).toMatch(/^[a-f0-9]{64}$/);
+          expect(hash.restored).toBe(hash.before);
+        }
+      }
+    }
+    const { command: action, manifestSha256, sourceRevision } = report;
+    results.push({
+      command: action,
+      manifestSha256,
+      sourceRevision,
+      controls: report.controls.map(({ id, status: outcome, executedTests, hashes }) => ({
+        id,
+        status: outcome,
+        executedTests,
+        hashes,
+      })),
+    });
   }
-  const id = "confirm-synthetic-order-once";
-  const execution = spawnSync(command, {
-    cwd: store,
-    env,
-    shell: true,
-    windowsHide: true,
-    encoding: "utf8",
-    timeout: 120_000,
-  });
-  expect(execution.status, execution.stdout + execution.stderr).toBe(0);
-  const report: unknown = JSON.parse(execution.stdout);
-  expect(report).toMatchObject({
-    command: "verify",
-    ok: true,
-    controlCount: 1,
-    controls: [{ id, status: "passed", executedTests: 1, test: { path, name: PAYMENT } }],
-  });
-}, 125_000);
+  const destination = env["PAGAQR_CHECK_REPORT_FILE"];
+  if (destination) writeFileSync(destination, JSON.stringify(results, null, 2) + "\n");
+  console.info("Installed Check: four controls passed and four attributed mutations restored");
+}, 240_000);
 
 test("installs only the PostgreSQL runtime in production and verifies registry signatures", () => {
   const { store } = production;

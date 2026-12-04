@@ -135,6 +135,50 @@ test("returns local and authenticated account violations at the startup boundary
   });
 });
 
+test("refuses an exact 404 for the account in test mode", async () => {
+  await withMock(async (mock, options) => {
+    mock.script("GET", "/bank-account/" + mock.bankAccountId, [{ kind: "respond", status: 404 }]);
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+  });
+});
+
+test("refuses an exact 404 for the account in production", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 }));
+  const gateway = createPeyGateway({
+    baseUrl: production.gatewayBaseUrl,
+    bankAccountId: production.bankAccountId,
+    apiKey: API_KEY,
+    fetch: fetcher,
+  });
+  await expect(validate({ getBankAccount: (id) => gateway.getBankAccount(id) })).resolves.toEqual([
+    { code: "bank_account_unavailable" },
+  ]);
+  expect(fetcher).toHaveBeenCalledOnce();
+});
+
+test("refuses a 5xx or a timeout for the account in test mode", async () => {
+  await withMock(async (mock, options) => {
+    mock.script("GET", "/bank-account/" + mock.bankAccountId, [{ kind: "respond", status: 503 }]);
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+    const timedOut = createPeyGateway({
+      baseUrl: mock.baseUrl,
+      apiKey: mock.apiKey,
+      bankAccountId: mock.bankAccountId,
+      fetch: () => Promise.reject(new DOMException("The operation timed out.", "TimeoutError")),
+    });
+    await expect(
+      validate({ ...options, getBankAccount: (id) => timedOut.getBankAccount(id) }),
+    ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+  });
+});
+
+test("still refuses a readable account with another CLABE in test mode", async () => {
+  await withMock(async (mock, options) => {
+    mock.prepareAccount(mock.bankAccountId, { clabe: DIFFERENT, codiStatus: "ACTIVE" });
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_clabe_mismatch" }]);
+  });
+});
+
 const configCases = {
   unknown_key: { skipSignature: true },
   invalid_environment: { environment: "preview" },
@@ -434,7 +478,7 @@ test("reports an unavailable account without exposing the response or exception"
   await withMock(async (mock, options) => {
     const path = "/bank-account/" + mock.bankAccountId;
     mock.script("GET", path, [
-      { kind: "respond", status: 404 },
+      { kind: "respond", status: 401 },
       { kind: "respond", status: 500 },
       { kind: "raw-response", status: 200, body: JSON.stringify({ codiStatus: "ACTIVE", raw: API_KEY }) },
     ]);
@@ -447,4 +491,126 @@ test("reports an unavailable account without exposing the response or exception"
       getBankAccount: () => Promise.reject(new Error(API_KEY)),
     }),
   ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+});
+
+test("rejects documented test identities in production without store-provided lists", async () => {
+  const officialBaseUrl = "https://api.pey.mx";
+  const plain = { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] };
+  const testClabe = "012180015826225713";
+  const syntheticSecret = "whsec_" + Buffer.alloc(32, 81).toString("base64");
+  const getAccount = vi.fn(input().getBankAccount);
+  const baseInput = { profile: plain, getBankAccount: getAccount };
+  await expect(
+    construct(
+      input({
+        ...baseInput,
+        config: {
+          ...production,
+          gatewayBaseUrl: officialBaseUrl,
+          clabe: testClabe,
+          approvedClabe: testClabe,
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: ["test_clabe_in_production"] });
+  await expect(
+    construct(
+      input({
+        ...baseInput,
+        config: { ...production, gatewayBaseUrl: officialBaseUrl, webhookSecrets: [syntheticSecret] },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: ["test_secret_in_production"] });
+  expect(getAccount).not.toHaveBeenCalled();
+  await expect(
+    construct(
+      input({
+        ...baseInput,
+        config: {
+          ...production,
+          environment: "test",
+          gatewayBaseUrl: officialBaseUrl,
+          webhookSecrets: [syntheticSecret],
+        },
+      }),
+    ),
+  ).resolves.toBeDefined();
+});
+
+test("blocks alternate encodings of the same synthetic signing key", async () => {
+  const officialBaseUrl = "https://api.pey.mx";
+  const plain = { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] };
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const canonical = Buffer.alloc(32, 81).toString("base64");
+  const lastData = alphabet.indexOf(canonical.at(-2) ?? "");
+  const variant = canonical.slice(0, -2) + alphabet[lastData ^ 1] + "=";
+  expect(Buffer.from(variant, "base64")).toEqual(Buffer.from(canonical, "base64"));
+  await expect(
+    construct(
+      input({
+        profile: plain,
+        config: { ...production, gatewayBaseUrl: officialBaseUrl, webhookSecrets: ["whsec_" + variant] },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: ["test_secret_in_production"] });
+});
+
+test("starts in test with the documented pey test CLABE", async () => {
+  const testClabe = "012180015826225713";
+  const officialBaseUrl = "https://api.pey.mx";
+  const getBankAccount = vi.fn(() => Promise.resolve({ active: true, clabe: testClabe }));
+  await expect(
+    construct(
+      input({
+        profile: { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] },
+        getBankAccount,
+        config: {
+          ...production,
+          environment: "test",
+          gatewayBaseUrl: officialBaseUrl,
+          clabe: testClabe,
+          approvedClabe: testClabe,
+        },
+      }),
+    ),
+  ).resolves.toBeDefined();
+  expect(getBankAccount).toHaveBeenCalledOnce();
+});
+
+test("refuses the documented pey test CLABE before calling the account in production", async () => {
+  const testClabe = "012180015826225713";
+  const officialBaseUrl = "https://api.pey.mx";
+  const getBankAccount = vi.fn(() => Promise.resolve({ active: true, clabe: testClabe }));
+  await expect(
+    construct(
+      input({
+        profile: { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] },
+        getBankAccount,
+        config: {
+          ...production,
+          gatewayBaseUrl: officialBaseUrl,
+          clabe: testClabe,
+          approvedClabe: testClabe,
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: ["test_clabe_in_production"] });
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
+
+test("refuses a redirected account reply in test mode", async () => {
+  const account = "fixture-account";
+  const baseUrl = "https://provider.example.test";
+  const redirected = new Response(null, { status: 404 });
+  Object.defineProperty(redirected, "redirected", { value: true });
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(redirected);
+  const gateway = createPeyGateway({ baseUrl, bankAccountId: account, apiKey: API_KEY, fetch: fetcher });
+  await expect(
+    validate({
+      config: { ...production, environment: "test", gatewayBaseUrl: baseUrl, bankAccountId: account },
+      gateway,
+      getBankAccount: (id) => gateway.getBankAccount(id),
+    }),
+  ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+  expect(fetcher).toHaveBeenCalledOnce();
 });

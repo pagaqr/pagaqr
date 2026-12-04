@@ -3,7 +3,21 @@ import { checkout } from "./client.js";
 
 const ROLE = /^[a-z_][a-z0-9_]{0,62}$/;
 // Names that GRANT reads as everyone or as the caller, never as the application's own role.
-const RESERVED = new Set(["public", "current_user", "session_user", "current_role", "user", "none"]);
+const RESERVED = new Set([
+  "public",
+  "current_user",
+  "session_user",
+  "current_role",
+  "user",
+  "none",
+  "neon_superuser",
+]);
+
+export function assertApplicationRoleName(role: string): void {
+  if (!ROLE.test(role) || role.startsWith("pg_") || RESERVED.has(role)) {
+    throw new Error("The application role must be a plain lowercase name of its own");
+  }
+}
 
 /**
  * Grants the role the application connects with exactly what pagaqr needs. The history — notices,
@@ -12,8 +26,7 @@ const RESERVED = new Set(["public", "current_user", "session_user", "current_rol
  * of the tables; the application never should.
  */
 export async function grantApplicationRole(pool: Pool, role: string): Promise<void> {
-  if (!ROLE.test(role) || RESERVED.has(role))
-    throw new Error("The application role must be a plain lowercase name of its own");
+  assertApplicationRoleName(role);
   const { client, done } = await checkout(pool);
   const to = client.escapeIdentifier(role);
   try {
@@ -32,7 +45,7 @@ export async function grantApplicationRole(pool: Pool, role: string): Promise<vo
     );
     // A resolution is written once and never rewritten: the incident history stays as it was.
     await client.query(`GRANT SELECT, INSERT ON pagaqr_incident_resolutions TO ${to}`);
-    await client.query(`GRANT SELECT, INSERT ON pagaqr_order_timeline TO ${to}`);
+    await client.query(`GRANT SELECT, INSERT ON pagaqr_order_timeline, pagaqr_notice_receipts TO ${to}`);
     await client.query(`GRANT SELECT ON pagaqr_migrations TO ${to}`);
     await client.query(`GRANT USAGE, SELECT ON SEQUENCE pagaqr_incidents_incident_id_seq TO ${to}`);
     await client.query("COMMIT");

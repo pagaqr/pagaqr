@@ -48,6 +48,7 @@ Los estilos usan variables `--pagaqr-*` (colores, radio, tipografía) que la tie
 | `orderId` | `string` | El pedido que se paga. |
 | `orderVersion` | `number` | La versión que vio el comprador. Si el pedido cambió, el servidor rechaza el cobro. |
 | `merchantName` | `string` | A quién le paga el comprador, leído en el servidor. |
+| `merchantNotice` | `string` | Texto opcional debajo del nombre para aclarar quién recibe el pago. |
 | `totalCentavos` | `number` | El total en centavos enteros, de la misma lectura que `orderVersion`. |
 | `basePath` | `string` | Ruta local donde la tienda monta las rutas del pago. Por defecto, `/api/pagaqr`. |
 | `pollIntervalMs` | `number` | Espera entre consultas mientras el pago sigue abierto. Por defecto, 3000 ms. |

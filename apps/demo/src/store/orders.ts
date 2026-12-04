@@ -1,4 +1,5 @@
 import type { OrderId } from "pagaqr";
+import type { AcceptedOffer } from "../order-terms";
 import type { Catalog } from "./catalog";
 
 export const ORDER_LIMITS = Object.freeze({ maxQuantity: 10, maxLines: 20, maxTotalCentavos: 100_000_000 });
@@ -22,6 +23,7 @@ export interface Order {
   readonly lines: readonly OrderLine[];
   readonly totalCentavos: number;
   readonly cancelled: boolean;
+  readonly acceptance?: AcceptedOffer & { readonly orderVersion: number; readonly acceptedAt: string };
 }
 
 export type OrderError = { kind: "invalid"; reason: string } | { kind: "not_found" } | { kind: "conflict" };

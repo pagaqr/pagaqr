@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { request as httpRequest } from "node:http";
 import { startPeyMock } from "@pagaqr/check/pey-mock";
 import pg from "pg";
+import { documentScriptNonces } from "../../../test/setup/document-scripts.ts";
 
 const PORT = 3100;
 const STORE = `http://127.0.0.1:${PORT}`;
@@ -90,8 +91,8 @@ async function main() {
       const policy = res.headers.get("content-security-policy") ?? "";
       const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
       const html = await res.text();
-      const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
-      const signed = scripts.filter((tag) => tag.includes(`nonce="${nonce}"`)).length;
+      const scripts = documentScriptNonces(html);
+      const signed = scripts.filter((value) => value === nonce).length;
       nonces.push(nonce);
       check(
         `CSP de ${path} con nonce en cada <script>`,
@@ -114,7 +115,10 @@ async function main() {
     const created = await fetch(STORE + "/api/store/orders", {
       method: "POST",
       headers: { "content-type": "application/json", Origin: STORE },
-      body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 1 }] }),
+      body: JSON.stringify({
+        items: [{ productId: "taza-barro", quantity: 1 }],
+        acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: 8500 },
+      }),
     });
     const setCookie = created.headers.get("set-cookie") ?? "";
     const cookie = setCookie.split(";")[0];

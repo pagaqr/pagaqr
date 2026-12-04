@@ -1,8 +1,10 @@
 // CoDi payment gateway adapter for the pey API.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Centavos } from "../../core/money.js";
-import type { DecisionProfile, VerifiedNotice } from "../../core/decision.js";
+import type { VerifiedNotice } from "../../core/decision.js";
+import type { GatewayProfile } from "../../core/config.js";
 import type { CreateChargeResult, GatewayTransaction, PaymentGatewayPort } from "../../ports/outbound.js";
+import { bindPeyTransport } from "./transport.js";
 
 export type { CreateChargeResult };
 
@@ -15,10 +17,21 @@ export interface PeyGatewayOptions {
   readonly timeoutMs?: number;
 }
 
-/** pey's own vocabulary, which the core needs to recognise a CoDi payment of each channel. */
-export const PEY_PROFILE: DecisionProfile = {
-  payableTypeByChannel: { qr: "API_CODI_QR", push: "API_CODI_PN" },
-};
+// The documented test account and the public synthetic secret used by the local simulator.
+const TEST_CLABES = Object.freeze(["012180015826225713", "000000000000000000"]);
+const TEST_WEBHOOK_SHA256 = "2cf2c6077769e8f910ed119ac8fa288d12817d4fdcef245576c752a076d3217a";
+
+/** Provider vocabulary and production exclusions supplied even if a store omits its test lists. */
+export const PEY_PROFILE: GatewayProfile = Object.freeze({
+  payableTypeByChannel: Object.freeze({ qr: "API_CODI_QR", push: "API_CODI_PN" }),
+  officialBaseUrl: "https://api.pey.mx",
+  testClabes: TEST_CLABES,
+  testWebhookSecrets: Object.freeze([]),
+  isTestWebhookSecret: (secret: string) =>
+    createHash("sha256")
+      .update(Buffer.from(secret.slice(6), "base64"))
+      .digest("hex") === TEST_WEBHOOK_SHA256,
+});
 
 /** `15000` → `150.00`, with integers only: the amount never passes through a binary fraction. */
 export function amountLiteral(amount: Centavos): string {
@@ -124,12 +137,13 @@ const isDefiniteRejection = (status: number) =>
 const MIN_EXPIRATION_SECONDS = 360;
 
 export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort {
-  const doFetch = options.fetch ?? fetch;
+  const doFetch = bindPeyTransport(options.fetch ?? fetch);
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const { bankAccountId, baseUrl, apiKey } = options;
-  // Equal-length digests let the comparison take the same time whatever the candidate is.
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  const apiKeyDigest = digest(apiKey);
+  // Derive equal-size values with a different salt in each gateway instance.
+  const comparisonSalt = randomBytes(16);
+  const digest = (value: string) => scryptSync(value, comparisonSalt, 32);
+  let apiKeyDigest: Buffer | undefined;
   const base = baseUrl.replace(/\/+$/, "");
   const headers = { authorization: `Bearer ${apiKey}`, "content-type": "application/json" };
 
@@ -157,7 +171,7 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
       .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`)
       .join(",");
     const body = `{"amount":${amountLiteral(input.amount)},${fields},"expiration":${String(input.expiresInSeconds)}}`;
-    let created: { id?: unknown; transactionId?: unknown; qrString?: unknown; qrImage?: unknown };
+    let created: Record<string, unknown>;
     try {
       const response = await doFetch(`${base}${path}`, {
         method: "POST",
@@ -170,20 +184,22 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
           ? { kind: "rejected", status: response.status }
           : { kind: "uncertain" };
       }
-      created = JSON.parse(await response.text()) as typeof created;
+      created = record(JSON.parse(await response.text()));
     } catch {
       return { kind: "uncertain" };
     }
     // A QR is identified by its id; a push, by the transaction pey opens for it.
-    const chargeId = path === "/codi/qr" ? created.id : created.transactionId;
-    if (typeof chargeId !== "string") return { kind: "uncertain" };
+    const chargeId = text(path === "/codi/qr" ? created["id"] : created["transactionId"]);
+    if (!chargeId?.trim()) return { kind: "uncertain" };
     if (path === "/codi/pn") return { kind: "created", chargeId };
-    if (typeof created.qrString !== "string") return { kind: "uncertain" };
+    const qrString = text(created["qrString"]);
+    if (!qrString?.trim()) return { kind: "uncertain" };
+    const qrImage = text(created["qrImage"]);
     return {
       kind: "created",
       chargeId,
-      qrString: created.qrString,
-      ...(typeof created.qrImage === "string" ? { qrImage: created.qrImage } : {}),
+      qrString,
+      ...(qrImage === undefined ? {} : { qrImage }),
     };
   }
 
@@ -203,8 +219,11 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
     profile: PEY_PROFILE,
     baseUrl,
     bankAccountId,
-    isCredential: (candidate: string) =>
-      candidate !== "" && apiKey !== "" && timingSafeEqual(digest(candidate), apiKeyDigest),
+    isCredential(candidate: string) {
+      if (!candidate || !apiKey) return false;
+      apiKeyDigest ??= digest(apiKey);
+      return timingSafeEqual(digest(candidate), apiKeyDigest);
+    },
     parseNotice: parsePeyNotice,
 
     createQrCharge(input: {
@@ -253,7 +272,7 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
       return { items: parsed, nextCursor: next };
     },
 
-    /** The bank account as pey knows it: its CLABE and whether CoDi is active on it. */
+    /** The account's CLABE and CoDi status, read with the same key used to register it. */
     async getBankAccount(
       bankAccountId: string,
     ): Promise<{ readonly clabe: string; readonly active: boolean } | undefined> {

@@ -36,6 +36,7 @@ export interface IsolatedDatabase {
   readonly name: string;
   readonly url: string;
   readonly pool: pg.Pool;
+  copyForRecovery(authorize: () => boolean | Promise<boolean>): Promise<IsolatedDatabase | undefined>;
   dispose(): Promise<void>;
 }
 
@@ -49,7 +50,10 @@ export function testServerUrl(): URL {
  * sees another's rows. A missing server fails loudly: the battery never skips.
  */
 export async function isolatedDatabase(): Promise<IsolatedDatabase> {
-  const server = testServerUrl();
+  return createFixtureDatabase(testServerUrl());
+}
+
+async function createFixtureDatabase(server: URL, source?: string): Promise<IsolatedDatabase> {
   const name = `pagaqr_test_${process.pid}_${randomBytes(4).toString("hex")}`;
   const admin = new pg.Client({ connectionString: server.href });
   try {
@@ -61,19 +65,28 @@ export async function isolatedDatabase(): Promise<IsolatedDatabase> {
     );
   }
   try {
-    await admin.query(`CREATE DATABASE ${name}`);
+    const template = source === undefined ? "" : " TEMPLATE " + source;
+    await admin.query("CREATE DATABASE " + name + template);
   } finally {
     await admin.end();
   }
   const url = new URL(server.href);
   url.pathname = `/${name}`;
   const pool = new pg.Pool({ connectionString: url.href, max: 4 });
+  let closed: Promise<void> | undefined;
+  const disconnect = () => (closed ??= pool.end());
   return {
     name,
     url: url.href,
     pool,
+    async copyForRecovery(authorize) {
+      if (!(await authorize())) return undefined;
+      await disconnect();
+      // Only fixture databases allocated on the already validated server can be templates.
+      return createFixtureDatabase(server, name);
+    },
     async dispose() {
-      await pool.end();
+      await disconnect();
       const cleanup = new pg.Client({ connectionString: server.href });
       await cleanup.connect();
       try {

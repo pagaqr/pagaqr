@@ -12,6 +12,7 @@
     "dev": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/checkout-react build && next dev",
     "build": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/checkout-react --filter @pagaqr/check build && pagaqr-check env && next build",
     "dev:pagos": "pnpm --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/check --filter @pagaqr/checkout-react build && node dev/pagos.mjs",
+    "db:prepare": "node --conditions=react-server dev/prepare-database.mjs",
     "e2e": "jiti e2e/run.ts"
   },
   "dependencies": {

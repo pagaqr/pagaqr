@@ -1,9 +1,15 @@
 import { createHash } from "node:crypto";
 import type { IncidentReason } from "../../core/decision.js";
 import type { DiagnosticLoggerPort } from "../../ports/diagnostics.js";
+import type { ClockPort } from "../../ports/outbound.js";
+import { systemClock } from "../clock/index.js";
+
+type LogComponent = "notice" | "charge" | "fetch" | "reconciler" | "cron" | "fulfillment" | "startup" | "sdk";
 
 export interface SafeLogEntry {
   readonly event: string;
+  readonly component: LogComponent;
+  readonly occurredAt: string;
   readonly fields: Readonly<Record<string, string>>;
 }
 
@@ -57,8 +63,24 @@ const INCIDENT_REASONS: Readonly<Record<IncidentReason, true>> = {
 };
 const isIncidentReason = (value: string): value is IncidentReason => Object.hasOwn(INCIDENT_REASONS, value);
 
+const HTTP_NOTICE_OUTCOMES = new Set([
+  "accepted",
+  "authentication_refused",
+  "method_not_allowed",
+  "too_large",
+  "unsupported_media_type",
+  "retry",
+  "unexpected_status",
+]);
+
 const fieldsByName = {
+  outcome: {
+    output: "outcome",
+    encode: (value: string) => (HTTP_NOTICE_OUTCOMES.has(value) ? value : undefined),
+  },
   eventId: { output: "eventIdHash", encode: fingerprint },
+  transactionId: { output: "transactionIdHash", encode: fingerprint },
+  attemptId: { output: "attemptIdHash", encode: fingerprint },
   phone: { output: "phone", encode: maskPhone },
   errorName: {
     output: "errorName",
@@ -70,16 +92,32 @@ const fieldsByName = {
   },
 };
 
-const fieldsByEvent = new Map<string, readonly (keyof typeof fieldsByName)[]>([
-  ["notice_too_large", []],
-  ["notice_signature_invalid", []],
-  ["notice_unrecognized", ["eventId"]],
-  ["notice_unmatched", ["eventId"]],
-  ["push_limit", ["phone"]],
-  ["multiple_phones_in_session", ["phone"]],
-  ["reconcile_listing_unavailable", []],
-  ["payment_incident", ["reason"]],
-  ["sdk_error", ["errorName"]],
+type LogPolicy = readonly [component: LogComponent, fields: readonly (keyof typeof fieldsByName)[]];
+
+const fieldsByEvent = new Map<string, LogPolicy>([
+  ["notice_http_result", ["notice", ["outcome"]]],
+  ["notice_too_large", ["notice", []]],
+  ["notice_signature_invalid", ["notice", []]],
+  ["notice_unrecognized", ["notice", ["eventId"]]],
+  ["notice_unmatched", ["notice", ["eventId"]]],
+  ["notice_pending", ["notice", ["eventId", "transactionId"]]],
+  ["notice_duplicate", ["notice", ["eventId", "attemptId"]]],
+  ["notice_authenticated", ["notice", []]],
+  ["notice_receipt_conflict", ["notice", ["eventId"]]],
+  ["charge_requested", ["charge", []]],
+  ["charge_input_refused", ["charge", []]],
+  ["charge_origin_refused", ["charge", []]],
+  ["push_limit", ["charge", ["phone"]]],
+  ["multiple_phones_in_session", ["fetch", ["phone"]]],
+  ["order_access_denied", ["fetch", []]],
+  ["reconcile_listing_unavailable", ["reconciler", []]],
+  ["reconcile_confirmation_discrepancy", ["reconciler", ["transactionId"]]],
+  ["payment_incident", ["sdk", ["reason"]]],
+  ["cron_unauthorized", ["cron", []]],
+  ["cron_authorized", ["cron", []]],
+  ["cron_failed", ["cron", []]],
+  ["fulfillment_duplicate", ["fulfillment", []]],
+  ["sdk_error", ["sdk", ["errorName"]]],
 ]);
 
 export function assertSafeLogger(logger: unknown): asserts logger is SafeLogger {
@@ -89,13 +127,17 @@ export function assertSafeLogger(logger: unknown): asserts logger is SafeLogger 
 }
 
 /** The destination may write synchronously or return a promise. Its result is ignored. */
-export function createSafeLogger(destination: (entry: SafeLogEntry) => unknown): SafeLogger {
+export function createSafeLogger(
+  destination: (entry: SafeLogEntry) => unknown,
+  clock: ClockPort = systemClock,
+): SafeLogger {
   const write = (entry: SafeLogEntry) => {
     void Promise.resolve(destination(entry)).catch(() => undefined);
   };
   const event: DiagnosticLoggerPort["event"] = (name, fields) => {
-    const allowed = fieldsByEvent.get(name);
-    if (!allowed) return;
+    const policy = fieldsByEvent.get(name);
+    if (!policy) return;
+    const [component, allowed] = policy;
     const safeFields: Record<string, string> = {};
     for (const key of allowed) {
       const value: unknown = Object.getOwnPropertyDescriptor(fields, key)?.value;
@@ -105,7 +147,7 @@ export function createSafeLogger(destination: (entry: SafeLogEntry) => unknown):
       if (encoded !== undefined) safeFields[output] = encoded;
     }
     try {
-      write({ event: name, fields: safeFields });
+      write({ event: name, component, occurredAt: clock.now().toISOString(), fields: safeFields });
     } catch {
       // A failed log destination cannot change a payment outcome.
     }

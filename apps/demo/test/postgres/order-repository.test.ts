@@ -79,3 +79,38 @@ describe("orders on Postgres", () => {
     expect(chooseOrderRepository({ NODE_ENV: "development" })).toBeDefined();
   });
 });
+
+test("does not create an orders pool from an unverified deployed database URL", () => {
+  expect(() =>
+    chooseOrderRepository({
+      PAGAQR_ENVIRONMENT: "test",
+      VERCEL_ENV: "production",
+      DATABASE_URL: "postgres://app:fixture@db.example.invalid/orders?sslmode=require",
+    }),
+  ).toThrow("DATABASE_URL");
+});
+
+test("keeps the first availability of each privacy notice version by order", async () => {
+  const db = await database();
+  const repo = createPostgresOrderRepository(db.pool);
+  const order = openOrder();
+  const first = new Date("2026-12-03T15:00:00Z");
+  const later = new Date("2026-12-03T16:00:00Z");
+  expect(await repo.insert(order)).toBe(true);
+  const record = Reflect.get(repo, "recordPrivacyNotice") as
+    ((id: typeof order.id, version: string, at: Date) => Promise<boolean>) | undefined;
+  expect(record).toBeTypeOf("function");
+  expect(await record?.(order.id, "example-v1", first)).toBe(true);
+  expect(await record?.(order.id, "example-v1", later)).toBe(false);
+  expect(await record?.(order.id, "example-v2", later)).toBe(true);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT order_id, notice_version, available_at FROM store_privacy_notices ORDER BY notice_version",
+      )
+    ).rows,
+  ).toEqual([
+    { order_id: order.id, notice_version: "example-v1", available_at: first },
+    { order_id: order.id, notice_version: "example-v2", available_at: later },
+  ]);
+});

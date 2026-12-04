@@ -102,3 +102,13 @@ El complemento de protocolo conserva el
 - [Aviso de privacidad](../runbooks/aviso-privacidad-captura-pey.md).
 - [Contrato de pey real](../runbooks/contrato-pey-real.md).
 - [Paquetes y publicación por etapas](../runbooks/publicar-paquetes.md).
+
+## Controles previos a integrar y publicar
+
+El job requerido de lint valida la firma DCO del autor en cada commit aportado por el PR y ejecuta `pnpm audit --audit-level=high`. La preparación de release vuelve a ejecutar ese análisis de dependencias antes de empacar. KaTeX es una dependencia de desarrollo del linter de Markdown. Un override acotado levanta el rango de su consumidor a la versión corregida. [Aviso del mantenedor](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
+
+CodeQL ejecuta el análisis de JavaScript y TypeScript en cambios de la rama principal y PR. El análisis rechaza hallazgos de seguridad de severidad 7 o mayor y el release exige un resultado verde por el SHA que prepara. Atiende los hallazgos altos y críticos antes de publicar. Registra las alertas de otra severidad para su revisión y remediación. [Severidad en GitHub](https://docs.github.com/en/code-security/how-tos/manage-security-alerts/manage-code-scanning-alerts/triage-alerts-in-pull-requests).
+
+El job de pruebas publica la proporción de ramas ejercitadas en las fuentes TypeScript de apps, paquetes y herramientas. El piso inicial de la suite completa es 80%. El primer contraste midió 81.66% de ramas en Linux y 81.83% en Windows. El job completo no acepta un resumen vacío ni una reducción del piso respecto de la rama base.
+
+Para dependencias, inicia la revisión dentro de 24 horas para hallazgos críticos y dentro de 7 días para altos. El criterio de liberación es resolver ambos antes de publicar. Registra responsables y fechas de atención para medios y bajos dentro de 30 y 90 días, respectivamente. Si no existe parche, documenta la mitigación y el bloqueo de publicación.

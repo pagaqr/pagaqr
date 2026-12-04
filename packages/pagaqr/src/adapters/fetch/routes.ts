@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { PagaqrInboundPort, StartChargeResult } from "../../ports/inbound.js";
 import type { ClockPort, OrderId } from "../../ports/outbound.js";
 import { systemClock } from "../clock/index.js";
+import { readJsonBody } from "../http/bounded-body.js";
 import { assertSafeLogger, type SafeLogger } from "../logger/index.js";
 import { createInstanceQrStore } from "./qr-store.js";
 import type { FetchQrStore } from "./qr-store.js";
@@ -22,6 +23,14 @@ export interface FetchRoutesOptions {
   readonly clock?: ClockPort;
   readonly qrStore?: FetchQrStore;
   readonly phoneSessions?: SessionPhoneCounter;
+  /** Store policy for authorized push requests, before any phone observation or charge. */
+  readonly authorizePhoneUse?: (input: {
+    readonly headers: Headers;
+    readonly orderId: OrderId;
+    readonly orderVersion: number;
+    readonly sessionId: string;
+    readonly now: Date;
+  }) => Promise<boolean>;
 }
 
 function respond(
@@ -31,6 +40,7 @@ function respond(
 ): Response {
   const headers = new Headers(init);
   headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
   return new Response(body, { status, headers });
 }
 
@@ -57,32 +67,10 @@ const chargeBody = z.discriminatedUnion("channel", [
 ]);
 
 async function readCharge(request: Request): Promise<z.infer<typeof chargeBody> | undefined> {
-  const reader = request.body?.getReader();
-  if (!reader) return undefined;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let text = "";
-  let bytes = 0;
-  try {
-    for (;;) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      const value: unknown = chunk.value;
-      if (!(value instanceof Uint8Array)) return undefined;
-      bytes += value.byteLength;
-      if (bytes > MAX_CHARGE_BODY_BYTES) {
-        // Cancelling one tee branch can wait for a cloned request that middleware still owns.
-        void reader.cancel().catch(() => undefined);
-        return undefined;
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-    const parsed = chargeBody.safeParse(JSON.parse(text + decoder.decode()));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  } finally {
-    reader.releaseLock();
-  }
+  const body = await readJsonBody(request, MAX_CHARGE_BODY_BYTES, AbortSignal.timeout(5_000));
+  if (!body.ok) return undefined;
+  const parsed = chargeBody.safeParse(body.value);
+  return parsed.success ? parsed.data : undefined;
 }
 
 const { toBuffer } = QRCode;
@@ -155,9 +143,10 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
 
   async function access(request: Request, orderId: OrderId) {
     const authorization = await authorizeOrderAccess(request, orderId);
-    return authorization && typeof authorization.sessionId === "string" && authorization.sessionId.trim()
-      ? authorization
-      : false;
+    if (authorization && typeof authorization.sessionId === "string" && authorization.sessionId.trim())
+      return authorization;
+    logger.event("order_access_denied", {});
+    return false;
   }
 
   async function charge(request: Request): Promise<Response> {
@@ -170,15 +159,27 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
       const orderId = input.orderId as OrderId;
       const authorization = await access(request, orderId);
       if (!authorization) return notFound();
-      if (
-        input.channel === "push" &&
-        (await phones.observe({
-          sessionId: authorization.sessionId,
-          phone: input.phone,
-          observedAtMs: clock.now().getTime(),
-        }))
-      ) {
-        logger.event("multiple_phones_in_session", {});
+      if (input.channel === "push") {
+        const now = clock.now();
+        if (
+          options.authorizePhoneUse &&
+          !(await options.authorizePhoneUse({
+            headers: request.headers,
+            orderId,
+            orderVersion: input.orderVersion,
+            sessionId: authorization.sessionId,
+            now,
+          }))
+        )
+          return invalid();
+        if (
+          await phones.observe({
+            sessionId: authorization.sessionId,
+            phone: input.phone,
+            observedAtMs: now.getTime(),
+          })
+        )
+          logger.event("multiple_phones_in_session", {});
       }
       const result = await pagaqr.startCharge({
         orderId,

@@ -7,7 +7,7 @@ services:
       file: test/compose.postgres.yaml
       service: postgres
     environment:
-      POSTGRES_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      POSTGRES_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
     ports: !override
       - "127.0.0.1:${PAGAQR_STACK_PG_PORT:-0}:5432"
     tmpfs: !reset []
@@ -30,7 +30,7 @@ services:
       PGPORT: 5432
       PGDATABASE: pagaqr_test
       PGUSER: pagaqr
-      PGPASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      PGPASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
       PEY_TEST_URL: ${PAGAQR_STACK_PEY_URL-http://pey:3001}
       PEY_TEST_API_KEY: ${PAGAQR_STACK_PEY_API_KEY:-pagaqr-local-test-key}
       PEY_TEST_BANK_ACCOUNT_ID: "01ARZ3NDEKTSV4RRFFQ69G5FAX"
@@ -84,10 +84,10 @@ services:
     profiles: [mysql]
     image: mysql:9.7.4
     environment:
-      MYSQL_ROOT_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      MYSQL_ROOT_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
       MYSQL_DATABASE: pagaqr_test
       MYSQL_USER: pagaqr
-      MYSQL_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      MYSQL_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
     ports:
       - "127.0.0.1:${PAGAQR_STACK_MYSQL_PORT:-0}:3306"
     volumes:
@@ -108,7 +108,7 @@ services:
     image: mongo:9.0.8
     environment:
       MONGO_INITDB_ROOT_USERNAME: pagaqr
-      MONGO_INITDB_ROOT_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:-pagaqr-test}
+      MONGO_INITDB_ROOT_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
     entrypoint:
       - bash
       - -ec

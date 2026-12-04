@@ -111,6 +111,36 @@ export function packPublicPackage(
   };
 }
 
+type SbomComponent = { group?: string; name?: string; version?: string };
+const SBOM_PATH = "dist/sbom.cdx.json";
+
+function componentName(component: SbomComponent | undefined): string {
+  return component?.group ? component.group + "/" + component.name : (component?.name ?? "");
+}
+
+export function verifyReleaseSbom(path: string, expected: Manifest): void {
+  const bom = JSON.parse(readFileSync(path, "utf8")) as {
+    bomFormat?: string;
+    specVersion?: string;
+    metadata?: { component?: SbomComponent };
+    components?: SbomComponent[];
+  };
+  const identity = bom.metadata?.component;
+  if (
+    bom.bomFormat !== "CycloneDX" ||
+    bom.specVersion !== "1.6" ||
+    componentName(identity) !== expected.name ||
+    identity?.version !== expected.version
+  ) {
+    throw new Error("The SBOM belongs to a different package or version");
+  }
+  const components = new Set((bom.components ?? []).map(componentName));
+  for (const dependency of Object.keys(expected.dependencies ?? {})) {
+    if (!components.has(dependency))
+      throw new Error("Missing production component in the SBOM: " + dependency);
+  }
+}
+
 function prepareRelease(
   name: string | undefined,
   version: string | undefined,
@@ -129,8 +159,26 @@ function prepareRelease(
   }
   using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-release-"));
   const archive = packPublicPackage(entry, scratch.path);
+  const sbom = join(archive.unpacked, SBOM_PATH);
+  verifyReleaseSbom(sbom, entry.manifest);
+  const changelog = readFileSync(join(archive.unpacked, "CHANGELOG.md"), "utf8");
+  const sections = changelog.split(/^## /m);
+  const notes = sections.find(
+    (section) => section.startsWith(version + "\n") || section.startsWith(version + "\r\n"),
+  );
+  if (!notes) throw new Error("Missing Changesets notes for the requested version");
   mkdirSync(destination, { recursive: true });
   copyFileSync(archive.archive, join(destination, "package.tgz"));
+  copyFileSync(sbom, join(destination, "sbom.cdx.json"));
+  writeFileSync(join(destination, "release-notes.md"), notes.slice(version.length).trim() + "\n");
+  const source = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  if (process.env["GITHUB_SHA"] && process.env["GITHUB_SHA"] !== source)
+    throw new Error("Unexpected release source SHA");
+  const integrity = "sha512-" + createHash("sha512").update(readFileSync(archive.archive)).digest("base64");
+  writeFileSync(
+    join(destination, "release.json"),
+    JSON.stringify({ name, version, sha: source, sha256: archive.sha256, integrity }) + "\n",
+  );
   writeFileSync(join(destination, "package.tgz.sha256"), archive.sha256 + "  package.tgz\n");
   console.info(
     `${archive.name}@${archive.version}: ${String(archive.files.length)} files, SHA-256 ${archive.sha256}`,
