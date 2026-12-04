@@ -76,3 +76,60 @@ en su contrato, y anota la evidencia y la brecha. La evaluación actual
 identifica los servicios críticos y los controles que se pueden verificar
 desde el repositorio. Los acuerdos y la configuración efectiva requieren
 confirmación de sus titulares.
+
+## Política de dependencias para integrar y publicar
+
+Resuelve bibliotecas desde el catálogo y el lockfile por repositorios
+autorizados. El lockfile cubre también el entorno de construcción. Para
+el artefacto público, `prepack` genera el SBOM CycloneDX de las
+dependencias de ejecución y el empaquetador coteja versión y componentes
+del tarball (`tools/public-pack.ts:115`, `:140`, `:162`). Los rangos de
+dependencias de tipo peer se revisan también en la instalación real.
+Coteja una dependencia nueva con su fuente, soporte, licencia y uso en
+ejecución o construcción.
+
+El gate usa `pnpm audit --audit-level=high` para desarrollo y ejecución.
+Remedia los hallazgos altos y críticos antes de integrar o publicar. Ante
+una alerta de menor severidad, registra el análisis y aplica el plazo de
+la [política de seguridad](../../SECURITY.md#severidad-y-plazos).
+La preparación de release repite el gate en el SHA del artefacto
+(`.github/workflows/ci.yml:38`, `.github/workflows/release.yml:49`).
+La prueba distingue el alcance completo y el umbral
+(`test/repo/supply-chain-gates.test.ts:39`).
+
+Trata una licencia ausente, indeterminada o incompatible con la
+redistribución prevista como incumplimiento de publicación. Revisa
+licencias y avisos de los componentes del SBOM con el responsable de
+release, y documenta el dictamen antes de aprobar. Sustituye el componente
+o verifica el permiso y los avisos aplicables antes de liberar el activo.
+El empaquetador verifica que el tarball lleve los archivos `LICENSE`
+y `NOTICE` (`tools/public-pack.ts:93`). La compatibilidad de licencias
+depende de la revisión del release. Si cambias una dependencia para
+resolver una vulnerabilidad o licencia, repite el gate y coteja el SBOM
+nuevo con el tarball. [Publicación y procedencia](../runbooks/publicar-paquetes.md).
+
+La tienda registra qué paquete y versión instala, revisa los avisos de los
+mantenedores y su registro, coteja dependencias resueltas y fecha límite e
+integra la versión comprobada. Ante un cambio de proveedor, inventaría
+datos, identidades, repositorios, respaldos y artefactos por migrar.
+Conserva evidencias bajo acceso restringido, revoca credenciales
+retiradas y comprueba que ya no funcionen. Cierra la revisión al cotejar
+la devolución o conservación de los datos con el acuerdo de la tienda.
+[Revocación y custodia](../runbooks/politica-de-llaves.md).
+
+## Prioridades del corte de la demo
+
+| Orden | Riesgo y respuesta | Evidencia que se revisa antes de promover |
+| --- | --- | --- |
+| 1 | Confirmación o devolución sobre el pago equivocado. El responsable de persistencia mantiene la exclusión por transacción y el operador prueba segundo abono. | Regresión de incidencias y confirmaciones en `packages/postgres/test/integration/payment-notice.test.ts:230`. |
+| 2 | Pérdida o exposición del expediente. El responsable de privacidad limita campos y el operador de la base coteja vínculo, retención, roles y copia. | Inventario, prueba de migración y ensayo de recuperación. |
+| 3 | Degradación del cobro o pérdida de visibilidad. El responsable de integración usa los límites y el operador ensaya triage y provisión del monitor. | Guardia de avisos, caso de carga y salida del colector del destino cuando se habilite. |
+
+Comunica este orden a las personas que cambian la integración y coteja
+cada cierre con la prueba, el permiso observado o la revisión del
+proveedor que corresponda. La tienda requiere estado verificable de
+cobro. El comprador requiere privacidad y un pedido legible. El
+proveedor necesita autenticación y conciliación según su interfaz.
+Este corte incorpora esas expectativas en la confirmación, los datos
+mínimos y el manejo de avisos de la
+[tienda de referencia](../compliance/controles-de-la-demo.md).

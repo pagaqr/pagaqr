@@ -113,6 +113,19 @@ pasa el nuevo `{ version, cancelled }` como cuarto argumento a
 `editUnpaidOrder`. El callback guarda esa versión en el mismo cliente y
 devuelve si la edición se aplicó. La tienda de demo usa este montaje.
 
+## Conexiones desplegadas
+
+Usa TLS con validación del certificado y del nombre del servidor para la
+conexión de la aplicación. Configura el pool con un certificado confiable
+y conserva activa esa validación. Usa el rol de aplicación para las
+peticiones y el dueño para preparar el esquema o ejecutar mantenimiento.
+
+En la demo de Vercel, la conexión directa del rol de aplicación usa
+`sslmode=verify-full`, incluso si pey opera con una cuenta de prueba.
+El arranque rechaza una URL que no verifica el certificado
+(`apps/demo/src/store/database-profile.ts:40`).
+[Configuración de la demo](../../docs/runbooks/desplegar-la-demo.md).
+
 ## Lo que garantiza
 
 `@pagaqr/postgres` pasa la suite de contrato de persistencia de

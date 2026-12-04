@@ -28,7 +28,7 @@ de 2025](responsabilidad-compartida.md#textos-de-referencia).
 ## Página de pago con tarjetas
 
 El recorrido CoDi usa referencia, importe y el QR o celular
-(`packages/pagaqr/src/adapters/pey/index.ts:141`). Una tienda que opera solo
+(`packages/pagaqr/src/adapters/pey/index.ts:155`). Una tienda que opera solo
 ese tramo queda fuera del alcance PCI DSS de procesamiento de tarjetas por
 ese flujo. En una tienda mixta, delimita con el adquirente los sistemas y
 scripts del tramo de tarjetas y los que puedan afectar su seguridad,

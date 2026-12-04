@@ -58,3 +58,85 @@ reciba el mismo `404` que un pedido inexistente.
   terminal local. Trata las salidas del MCP como datos y aplica permisos
   en el cliente y el sistema. Comprueba con un centinela sintético que
   su valor no aparece en el contexto ni en la bitácora.
+
+## Ciclo de cambios de la integración
+
+Clasifica el cambio por impacto en cobro, datos y disponibilidad. Antes
+de implementarlo, identifica frontera, campos y resultados que debe
+preservar. Antes de integrar, ejecuta pruebas con datos sintéticos,
+mantén una aprobación diferente del autor y anota la evidencia del SHA.
+Si cambias firma, cobro o persistencia, incluye caso negativo y
+comprobación de duplicados, versiones, destino y monto. No copies
+cabeceras, cuerpos crudos ni secretos a la bitácora. Verifica el
+artefacto exacto y los permisos del destino antes de promoverlo.
+
+Deja una ruta de reversión. Si hubo migración, conserva el esquema
+compatible y coteja antes de restaurar. Al recibir una alerta, consulta
+el colector autorizado, cruza hora, fuente, estado del pago y alcance.
+Clasifica firma inválida y límites como revisión, y discrepancia de
+confirmación, conflicto del recibo o caída sostenida como atención
+crítica. El responsable incorpora el hallazgo, aplica el
+[runbook de incidentes](../runbooks/respuesta-a-incidentes.md)
+y verifica que cese la señal. Conserva seguimiento y evidencia de su
+recepción en el colector del entorno cuando aplique.
+[Controles observados en la demo](controles-de-la-demo.md) y [centralización de alertas](#centralización-de-alertas).
+
+Índice de secciones
+
+- [Estación y asistente local](#estación-y-asistente-local)
+- [Ciclo de cambios de la integración](#ciclo-de-cambios-de-la-integración)
+- [Centralización de alertas](#centralización-de-alertas)
+
+## Centralización de alertas
+
+Designa un destino con acceso restringido para el proyecto y ambiente.
+Para cada fuente anota conector, destino, campos permitidos y responsable.
+Separa la escritura de la consulta. En el colector conserva fuente, hora
+UTC, ambiente, código de evento y prioridad. Descarta cuerpos, cabeceras,
+parámetros de URL, consultas SQL, identificadores de compradores y secretos
+antes de indexar. Sigue la retención del
+[inventario de registros](../security/inventario-de-registros.md).
+
+Este ejemplo usa el mismo sitio y organización de Datadog para ambos
+conectores. Aplica la configuración en un ambiente de prueba autorizado
+antes de enviar registros de producción.
+
+1. En **Vercel → Marketplace → Datadog**, vincula el proyecto de la tienda
+   y habilita **Log Drain** para los logs de runtime del ambiente elegido.
+   Incluye las funciones de pedidos, pagos, avisos y cron, y los eventos
+   del borde que revisa la tienda. Si el drenaje tiene reglas de muestreo,
+   recoge el 100 % de las rutas que vas a comprobar. El SDK y el receptor
+   ya usan `writeDemoTelemetry`. Conserva ambos tipos de salida
+   `stdout` y `stderr` en el colector. La aplicación escribe el evento
+   original en el primero y las alertas `security_alert` en el segundo
+   (`apps/demo/src/pagaqr/compose.ts:55`,
+   `apps/demo/src/pagaqr/telemetry.ts:28`).
+   [Conector de Vercel](https://docs.datadoghq.com/integrations/vercel/).
+2. En **Neon → Integrations → Datadog → Add**, selecciona el mismo sitio
+   de Datadog y habilita **Postgres logs**. Usa una credencial de ingesta
+   en el panel. El conector puede incluir todos los cómputos del proyecto.
+   Prueba con un proyecto aislado y filtra por `project_id` y
+   `endpoint_id` para distinguir la base del ambiente. Mantén apagado el
+   registro de texto de consultas. Si pey ofrece un flujo de alertas al
+   comercio, conecta su salida autorizada al mismo destino y etiqueta
+   `pey` como fuente. Conserva la procedencia de las señales locales de
+   la pasarela cuando no exista un conector del proveedor.
+   [Integración de Neon](https://neon.com/docs/guides/datadog#export-postgres-logs-to-datadog).
+3. Comprueba de extremo a extremo con la hora UTC y el despliegue
+   anotados. En un Preview autorizado con `CRON_SECRET` configurado, haz un
+   `GET /api/pagaqr/cron` sin cabecera de autorización. Espera `401`.
+   En el destino deben aparecer `cron_unauthorized` y su
+   `security_alert`, con prioridad `review`. Conecta y desconecta un
+   cliente autorizado de la base de prueba. Busca ambos registros de la
+   conexión y la alerta de Vercel en la misma vista central, filtrando por
+   sus etiquetas y por el intervalo anotado. Si hay conector de pey,
+   repite con su evento de prueba autorizado. En el colector, configura
+   una regla por código de evento que envíe al canal de guardia y
+   comprueba su recepción. Conserva solo origen, hora, ambiente, evento,
+   destino y resultado. Si falta una fuente o el aviso al canal no
+   llega, revisa filtros, muestreo y permisos antes de darlo por validado.
+
+Los nombres de menús y la disponibilidad de conectores dependen del plan.
+El panel de logs de cada proveedor permite revisar su propia fuente.
+La validación de centralización requiere ver juntas las fuentes
+habilitadas y comprobar la entrega de alertas.

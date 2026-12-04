@@ -105,7 +105,7 @@ El complemento de protocolo conserva el
 
 ## Controles previos a integrar y publicar
 
-El job requerido de lint valida la firma DCO del autor en cada commit aportado por el PR y ejecuta `pnpm audit --prod --audit-level=high`. La preparación de release vuelve a ejecutar ese análisis de dependencias antes de empacar. KaTeX es una dependencia de desarrollo del linter de Markdown. Un override acotado levanta el rango de su consumidor a la versión corregida. [Aviso del mantenedor](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
+El job requerido de lint valida la firma DCO del autor en cada commit aportado por el PR y ejecuta `pnpm audit --audit-level=high`. La preparación de release vuelve a ejecutar ese análisis de dependencias antes de empacar. KaTeX es una dependencia de desarrollo del linter de Markdown. Un override acotado levanta el rango de su consumidor a la versión corregida. [Aviso del mantenedor](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
 
 CodeQL ejecuta el análisis de JavaScript y TypeScript en cambios de la rama principal y PR. El análisis rechaza hallazgos de seguridad de severidad 7 o mayor y el release exige un resultado verde por el SHA que prepara. Atiende los hallazgos altos y críticos antes de publicar. Registra las alertas de otra severidad para su revisión y remediación. [Severidad en GitHub](https://docs.github.com/en/code-security/how-tos/manage-security-alerts/manage-code-scanning-alerts/triage-alerts-in-pull-requests).
 

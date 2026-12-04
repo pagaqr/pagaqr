@@ -24,9 +24,9 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 47 |
+| Cumple | 49 |
 | Parcial | 8 |
-| No cumple | 5 |
+| No cumple | 3 |
 | No verificable | 2 |
 | No aplica | 2 |
 
@@ -47,8 +47,6 @@ Total de requisitos: 64.
 | OSPS-QA-07.01 | Parcial |
 | OSPS-VM-04.01 | Parcial |
 | OSPS-VM-04.02 | No cumple |
-| OSPS-VM-05.01 | No cumple |
-| OSPS-VM-05.02 | No cumple |
 
 ## Matriz
 
@@ -113,8 +111,8 @@ Total de requisitos: 64.
 | OSPS-VM-03.01 | Maintain Private Vulnerability Reporting Process. The project documentation MUST provide a means for private vulnerability reporting directly to the security contacts within the project. | Aplica | Cumple | `SECURITY.md:8`; evidencia adicional en el registro de auditoría |
 | OSPS-VM-04.01 | Publish Discovered Vulnerabilities. The project documentation MUST publicly publish data about discovered vulnerabilities. | Aplica | Parcial | `SECURITY.md:1`; `SECURITY.md:3`; `SECURITY.md:38`; evidencia adicional en el registro de auditoría |
 | OSPS-VM-04.02 | Publish Discovered Vulnerabilities. Any vulnerabilities in the software components not affecting the project MUST be accounted for in a VEX document, augmenting the vulnerability report with non-exploitability details. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
-| OSPS-VM-05.01 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy that defines a threshold for remediation of SCA findings related to vulnerabilities and licenses. | Aplica | No cumple | `docs/development/versiones.md:8`; `docs/development/versiones.md:111` |
-| OSPS-VM-05.02 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy to address SCA violations prior to any release. | Aplica | No cumple | `.github/workflows/release.yml:29` |
+| OSPS-VM-05.01 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy that defines a threshold for remediation of SCA findings related to vulnerabilities and licenses. | Aplica | Cumple | `docs/development/versiones.md:8`; `docs/development/versiones.md:111`; `docs/security/gestion-de-riesgos.md:80`; `docs/security/gestion-de-riesgos.md:91`; `docs/security/gestion-de-riesgos.md:100`; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication» |
+| OSPS-VM-05.02 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy to address SCA violations prior to any release. | Aplica | Cumple | `.github/workflows/release.yml:29`; `docs/security/gestion-de-riesgos.md:80`; `docs/security/gestion-de-riesgos.md:91`; `docs/security/gestion-de-riesgos.md:100`; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication» |
 | OSPS-VM-05.03 | Publish and Enforce a Dependency Remediation Policy. All changes to the project's codebase MUST be automatically evaluated against a documented policy for malicious dependencies and known vulnerabilities in dependencies, then blocked in the event of violations, except when declared and suppressed as non-exploitable. | Aplica | No verificable | `test/repo/workspace-security.test.ts:56` «allows payment dependencies only from real workspace packages»; `test/repo/workspace-security.test.ts:43` «pins both supply-chain settings in the workspace»; `docs/development/versiones.md:111`; `test/repo/workspace-security.test.ts:113` «resolves the Markdown math renderer to a patched version»; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication»; `docs/residuos-de-auditoria.md:205`; evidencia adicional en el registro de auditoría |
 | OSPS-VM-06.01 | Publish and Enforce an Application Security Testing Policy. The project documentation MUST include a policy that defines a threshold for remediation of SAST findings. | Aplica | Cumple | `docs/development/infraestructura-ci.md:110`; `.github/workflows/codeql.yml:31` |
 | OSPS-VM-06.02 | Publish and Enforce an Application Security Testing Policy. All changes to the project's codebase MUST be automatically evaluated against a documented policy for security weaknesses and blocked in the event of violations except when declared and suppressed as non-exploitable. | Aplica | No verificable | `.github/workflows/ci.yml:31`; `eslint.config.ts:9`; `test/repo/supply-chain-gates.test.ts:75` «runs CodeQL for main and pull requests and gates the same release SHA»; `.github/workflows/codeql.yml:31`; `docs/development/infraestructura-ci.md:110`; `docs/residuos-de-auditoria.md:177`; evidencia adicional en el registro de auditoría |

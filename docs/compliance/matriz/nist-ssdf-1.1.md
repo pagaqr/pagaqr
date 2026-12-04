@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 30 |
-| Parcial | 11 |
+| Cumple | 32 |
+| Parcial | 9 |
 | Habilita en parte | 1 |
 
 Total de requisitos: 42.
@@ -36,7 +36,6 @@ Total de requisitos: 42.
 | --- | --- |
 | PO.1.3 | Habilita en parte |
 | PO.2.2 | Parcial |
-| PO.3.2 | Parcial |
 | PO.4.2 | Parcial |
 | PO.5.1 | Parcial |
 | PO.5.2 | Parcial |
@@ -45,7 +44,6 @@ Total de requisitos: 42.
 | PS.3.2 | Parcial |
 | PW.2.1 | Parcial |
 | PW.7.2 | Parcial |
-| RV.1.3 | Parcial |
 
 ## Matriz
 
@@ -58,7 +56,7 @@ Total de requisitos: 42.
 | PO.2.2 | Provide role-based training for all personnel with responsibilities that contribute to secure development. Periodically review personnel proficiency and role-based training, and update the training as needed. | Aplica | Parcial | `CONTRIBUTING.md:5`; `test/testing-guidelines.md:1`; `CLAUDE.md:41` |
 | PO.2.3 | Obtain upper management or authorizing official commitment to secure development, and convey that commitment to all with development-related roles and responsibilities. | Aplica | Cumple | `CONTRIBUTING.md:7`; `CONTRIBUTING.md:16`; `README.md:19`; `.github/CODEOWNERS:1` |
 | PO.3.1 | Specify which tools or tool types must or should be included in each toolchain to mitigate identified risks, as well as how the toolchain components are to be integrated with each other. | Aplica | Cumple | `docs/development/versiones.md:16`; `docs/development/versiones.md:94`; `CLAUDE.md:19`; `.github/workflows/ci.yml:15`; `docs/decisions/0003-fronteras-con-dependency-cruiser.md:1`; `package.json:19` |
-| PO.3.2 | Follow recommended security practices to deploy, operate, and maintain tools and toolchains. | Aplica | Parcial | `.github/workflows/release.yml:26`; `.github/workflows/ci.yml:22`; `docs/residuos-de-auditoria.md:77`; `test/repo/operational-workflows.test.ts:101` «pins actions by commit in workflows with secrets or OIDC»; evidencia adicional en el registro de auditoría |
+| PO.3.2 | Follow recommended security practices to deploy, operate, and maintain tools and toolchains. | Aplica | Cumple | `.github/workflows/release.yml:26`; `.github/workflows/ci.yml:22`; `docs/residuos-de-auditoria.md:77`; `test/repo/operational-workflows.test.ts:101` «pins actions by commit in workflows with secrets or OIDC»; `docs/security/gestion-de-riesgos.md:80`; `test/repo/supply-chain-gates.test.ts:27` «pins every external action in the repository workflows»; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication»; evidencia adicional en el registro de auditoría |
 | PO.3.3 | Configure tools to generate artifacts of their support of secure software development practices as defined by the organization. | Aplica | Cumple | `.github/workflows/ci.yml:89`; `.github/workflows/ci.yml:222`; `tools/public-pack.ts:130`; `test/repo/ci-required-gate.test.ts:110` «rejects results from a different commit»; `test/repo/ci-required-gate.test.ts:203` «rejects missing, failed, cancelled or skipped jobs before any green result» |
 | PO.4.1 | Define criteria for software security checks and track throughout the SDLC. | Aplica | Cumple | `packages/check/README.md:18`; `test/README.md:79`; `.github/workflows/ci.yml:222`; `test/repo/ci-required-gate.test.ts:203` «rejects missing, failed, cancelled or skipped jobs before any green result» |
 | PO.4.2 | Implement processes, mechanisms, etc. to gather and safeguard the necessary information in support of the criteria. | Aplica | Parcial | `.github/workflows/ci.yml:89`; `docs/residuos-de-auditoria.md:3`; `test/repo/ci-required-gate.test.ts:110` «rejects results from a different commit» |
@@ -86,7 +84,7 @@ Total de requisitos: 42.
 | PW.9.2 | Implement the default settings (or groups of default settings, if applicable), and document each setting for software administrators. | Aplica | Cumple | `docs/env-reference.md:23`; `packages/pagaqr/src/core/config.ts:47`; `packages/pagaqr/test/unit/config.test.ts:129` «reports every violation at once» |
 | RV.1.1 | Gather information from software acquirers, users, and public sources on potential vulnerabilities in the software and third-party components that the software uses, and investigate all credible reports. | Aplica | Cumple | `SECURITY.md:6`; evidencia adicional en el registro de auditoría |
 | RV.1.2 | Review, analyze, and/or test the software’s code to identify or confirm the presence of previously undetected vulnerabilities. | Aplica | Cumple | `docs/residuos-de-auditoria.md:59`; `test/README.md:12`; `.github/workflows/ci.yml:31`; `.github/workflows/ci.yml:198` |
-| RV.1.3 | Have a policy that addresses vulnerability disclosure and remediation, and implement the roles, responsibilities, and processes needed to support that policy. | Aplica | Parcial | `SECURITY.md:6`; `SECURITY.md:42`; `SECURITY.md:3`; `SECURITY.md:38`; `docs/security/revision-de-controles.md:17`; evidencia adicional en el registro de auditoría |
+| RV.1.3 | Have a policy that addresses vulnerability disclosure and remediation, and implement the roles, responsibilities, and processes needed to support that policy. | Aplica | Cumple | `SECURITY.md:6`; `SECURITY.md:42`; `SECURITY.md:3`; `SECURITY.md:38`; `docs/security/revision-de-controles.md:17`; `docs/compliance/controles-de-la-demo.md:162`; `packages/postgres/test/integration/recovery-drill.test.ts:14` «contains a synthetic payment incident and verifies recovery before reopening»; `docs/runbooks/respuesta-a-incidentes.md:46`; evidencia adicional en el registro de auditoría |
 | RV.2.1 | Analyze each vulnerability to gather sufficient information about risk to plan its remediation or other risk response. | Aplica | Cumple | `docs/residuos-de-auditoria.md:3`; `docs/residuos-de-auditoria.md:13`; `SECURITY.md:18`; `SECURITY.md:3`; `SECURITY.md:38`; `docs/security/revision-de-controles.md:17`; `SECURITY.md:19` |
 | RV.2.2 | Plan and implement risk responses for vulnerabilities. | Aplica | Cumple | `docs/residuos-de-auditoria.md:13`; `docs/residuos-de-auditoria.md:59`; `CHANGELOG.md:238` |
 | RV.3.1 | Analyze identified vulnerabilities to determine their root causes. | Aplica | Cumple | `docs/residuos-de-auditoria.md:41`; `docs/residuos-de-auditoria.md:102`; `docs/runbooks/respuesta-a-incidentes.md:1`; `docs/runbooks/respuesta-a-incidentes.md:46`; `docs/security/revision-de-controles.md:17` |

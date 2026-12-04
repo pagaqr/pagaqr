@@ -25,16 +25,13 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 | Resultado | Requisitos |
 | --- | --- |
 | Cumple | 5 |
-| Habilita | 1 |
-| Habilita en parte | 1 |
+| Habilita | 2 |
 
 Total de requisitos: 7.
 
 ## Hallazgos
 
-| Requisito | Resultado |
-| --- | --- |
-| CISA-SbD-7 | Habilita en parte |
+Sin hallazgos abiertos.
 
 ## Matriz
 
@@ -46,4 +43,4 @@ Total de requisitos: 7.
 | CISA-SbD-4 | Security patches | Indirecto (tienda) | Habilita | `SECURITY.md:44`; `.github/dependabot.yml:1`; `SECURITY.md:3`; `SECURITY.md:38`; `.github/workflows/release.yml:100`; `docs/security/revision-de-controles.md:17` |
 | CISA-SbD-5 | Vulnerability disclosure policy | Aplica | Cumple | `SECURITY.md:8`; `SECURITY.md:3`; `SECURITY.md:38`; `SECURITY.md:10`; evidencia adicional en el registro de auditoría |
 | CISA-SbD-6 | CVEs | Aplica | Cumple | `SECURITY.md:18`; `SECURITY.md:3`; `SECURITY.md:38` |
-| CISA-SbD-7 | Evidence of intrusions | Indirecto (tienda) | Habilita en parte | `packages/pagaqr/src/adapters/logger/index.ts:75`; `packages/pagaqr/src/app/notice-handler.ts:104`; `packages/postgres/migrations/008_order_timeline.sql:1`; `packages/pagaqr/README.md` |
+| CISA-SbD-7 | Evidence of intrusions | Indirecto (tienda) | Habilita | `packages/pagaqr/src/adapters/logger/index.ts:75`; `packages/pagaqr/src/app/notice-handler.ts:104`; `packages/postgres/migrations/008_order_timeline.sql:1`; `packages/pagaqr/README.md`; `docs/compliance/controles-de-la-demo.md:52`; `docs/security/inventario-de-registros.md:20`; `apps/demo/test/postgres/payment-routes.test.ts:385` «observes valid attempts, rejected input and authenticated notices at the mounted payment boundary»; `apps/demo/test/integration/security-telemetry.test.ts:5` «routes an ambiguous payment and a critical incident to distinct alert priorities» |

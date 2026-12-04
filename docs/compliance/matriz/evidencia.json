@@ -496,6 +496,26 @@
     "línea": 35
   },
   {
+    "archivo": "apps/demo/README.md",
+    "línea": 141
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 154
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 168
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 193
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 210
+  },
+  {
     "archivo": "apps/demo/dev/prepare-database.mjs",
     "línea": 27
   },
@@ -505,22 +525,22 @@
   },
   {
     "archivo": "apps/demo/e2e/payment.spec.ts",
-    "línea": 171,
+    "línea": 172,
     "test_name": "enforces the production nonce before storefront scripts run"
   },
   {
     "archivo": "apps/demo/e2e/payment.spec.ts",
-    "línea": 178,
+    "línea": 179,
     "test_name": "blocks an inline script without the nonce"
   },
   {
     "archivo": "apps/demo/e2e/payment.spec.ts",
-    "línea": 244,
+    "línea": 245,
     "test_name": "refuses a charge from another origin"
   },
   {
     "archivo": "apps/demo/e2e/payment.spec.ts",
-    "línea": 313,
+    "línea": 314,
     "test_name": "shows no sentinel value on success or error"
   },
   {
@@ -729,6 +749,11 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 58,
+    "test_name": "shows the lines and the total with the checkout in its slot"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
     "línea": 80,
     "test_name": "makes the recorded privacy notice available before choosing a payment channel"
   },
@@ -736,6 +761,21 @@
     "archivo": "apps/demo/test/integration/order-page.test.ts",
     "línea": 90,
     "test_name": "identifies the project and the private rights channel in the demo privacy notices"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 104,
+    "test_name": "passes the checkout the order as the server read it"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 168,
+    "test_name": "shows the demonstration terms and order support before requesting payment"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 186,
+    "test_name": "announces the revised notice and describes the previous version before phone authorization"
   },
   {
     "archivo": "apps/demo/test/integration/orders.test.ts",
@@ -823,6 +863,11 @@
     "test_name": "routes an ambiguous payment and a critical incident to distinct alert priorities"
   },
   {
+    "archivo": "apps/demo/test/integration/security-telemetry.test.ts",
+    "línea": 46,
+    "test_name": "signals repeated failures by payment and repeated notices by attempt at their threshold"
+  },
+  {
     "archivo": "apps/demo/test/postgres/database-role.test.ts",
     "línea": 11,
     "test_name": "starts with an authorized application role and refuses the schema owner"
@@ -830,6 +875,11 @@
   {
     "archivo": "apps/demo/test/postgres/database-role.test.ts",
     "línea": 30
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-acceptance.test.ts",
+    "línea": 9,
+    "test_name": "records only the exact accepted quote and retains it when the order changes"
   },
   {
     "archivo": "apps/demo/test/postgres/order-repository.test.ts",
@@ -840,6 +890,11 @@
     "archivo": "apps/demo/test/postgres/order-repository.test.ts",
     "línea": 93,
     "test_name": "keeps the first availability of each privacy notice version by order"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-support.test.ts",
+    "línea": 9,
+    "test_name": "delivers one support case to the operator for the buyer of the order"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
@@ -868,37 +923,61 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 160,
+    "línea": 164,
     "test_name": "hands the notice to the SDK with its exact bytes"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 236,
+    "línea": 240,
     "test_name": "shows one payment and delivery in the buyer timeline"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 267,
+    "línea": 271,
     "test_name": "hides the timeline from another buyer just like an unknown order"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 315,
+    "línea": 319,
     "test_name": "shows a late payment as an incident without confirming or delivering"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 342,
+    "línea": 346,
     "test_name": "serves a marked reason as literal text"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 381,
+    "línea": 385,
     "test_name": "observes valid attempts, rejected input and authenticated notices at the mounted payment boundary"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
     "línea": 406
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 453
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 484,
+    "test_name": "measures indistinguishable order responses with mixed local samples"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 535,
+    "test_name": "uses the displayed catalog quantities and prices for the exact payment amount"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 586,
+    "test_name": "checks the available current phone notice before recording consent or sending a push"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 653,
+    "test_name": "withdraws phone use prospectively without erasing prior consent"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-serialization.test.ts",
@@ -914,6 +993,51 @@
     "archivo": "apps/demo/test/postgres/payment-serialization.test.ts",
     "línea": 336,
     "test_name": "rejects changes to an already confirmed order"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 23,
+    "test_name": "blocks only the verified buyer and purges the link without removing paid evidence"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 112,
+    "test_name": "denies the application role access to the private buyer block"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 139,
+    "test_name": "rectifies only the verified buyer link while preserving the earlier payment evidence"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 208,
+    "test_name": "reapplies approved privacy blocks and suppression to an isolated restored copy"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 279,
+    "test_name": "keeps only the restricted association under an active contract or legal hold"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-cases.test.ts",
+    "línea": 29,
+    "test_name": "keeps independently scoped privacy requests and records the decision and communication"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-evidence.test.ts",
+    "línea": 16,
+    "test_name": "audits authorized evidence reads without storing an order identifier or receipt"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/security-review.test.ts",
+    "línea": 10,
+    "test_name": "opens an assigned incident for a critical signal and records a review without opening one"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/security-review.test.ts",
+    "línea": 67,
+    "test_name": "classifies a synthetic evidence copy and records containment after a privilege check"
   },
   {
     "archivo": "apps/demo/test/postgres/two-instances.test.ts",
@@ -1087,6 +1211,10 @@
   },
   {
     "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 32
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
     "línea": 45
   },
   {
@@ -1122,6 +1250,58 @@
     "línea": 86
   },
   {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 23
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 29
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 38
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 52
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 68
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 81
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 95
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 100
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 111
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 125
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 132
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 147
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 162
+  },
+  {
     "archivo": "docs/compliance/inventario-de-datos.md",
     "línea": 3
   },
@@ -1154,8 +1334,36 @@
     "línea": 60
   },
   {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 72
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 76
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 77
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 78
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 79
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 80
+  },
+  {
     "archivo": "docs/compliance/medidas-de-seguridad.md",
     "línea": 1
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 15
   },
   {
     "archivo": "docs/compliance/medidas-de-seguridad.md",
@@ -1172,6 +1380,10 @@
   {
     "archivo": "docs/compliance/operacion-segura.md",
     "línea": 1
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 3
   },
   {
     "archivo": "docs/compliance/operacion-segura.md",
@@ -1192,6 +1404,18 @@
   {
     "archivo": "docs/compliance/operacion-segura.md",
     "línea": 55
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 62
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 73
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 90
   },
   {
     "archivo": "docs/compliance/privacidad-del-checkout.md",
@@ -1239,11 +1463,31 @@
   },
   {
     "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 122
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
     "línea": 127
   },
   {
     "archivo": "docs/compliance/privacidad-del-checkout.md",
     "línea": 131
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 21
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 31
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 46
   },
   {
     "archivo": "docs/compliance/responsabilidad-compartida.md",
@@ -1950,8 +2194,16 @@
     "línea": 46
   },
   {
+    "archivo": "docs/runbooks/respuesta-a-incidentes.md",
+    "línea": 48
+  },
+  {
     "archivo": "docs/security/gestion-de-riesgos.md",
     "línea": 3
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 33
   },
   {
     "archivo": "docs/security/gestion-de-riesgos.md",
@@ -1960,6 +2212,30 @@
   {
     "archivo": "docs/security/gestion-de-riesgos.md",
     "línea": 58
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 80
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 91
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 100
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 113
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 120
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 128
   },
   {
     "archivo": "docs/security/inventario-de-registros.md",
@@ -2157,6 +2433,11 @@
     "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
     "línea": 184,
     "test_name": "keeps the QR option and never links a foreign privacy URL"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
+    "línea": 194,
+    "test_name": "requires a separate confirmation before sending the phone and keeps QR available"
   },
   {
     "archivo": "packages/checkout-react/test/unit/package-boundary.test.ts",
@@ -2554,6 +2835,10 @@
   {
     "archivo": "packages/pagaqr/README.md",
     "línea": 177
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 210
   },
   {
     "archivo": "packages/pagaqr/package.json",
@@ -2981,23 +3266,28 @@
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
-    "línea": 20,
+    "línea": 22,
     "test_name": "reads the original bytes up to the limit and stops beyond it"
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
-    "línea": 34,
+    "línea": 36,
     "test_name": "requires the JSON media type before the SDK handler"
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
-    "línea": 41,
+    "línea": 43,
     "test_name": "retains the notice capacity until timed-out payment work settles"
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
-    "línea": 73,
+    "línea": 75,
     "test_name": "returns an unavailable response at the deadline while the payment handler is pending"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
+    "línea": 99,
+    "test_name": "classifies every POST result using only a fixed outcome"
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
@@ -3353,6 +3643,10 @@
     "línea": 102
   },
   {
+    "archivo": "packages/postgres/README.md",
+    "línea": 116
+  },
+  {
     "archivo": "packages/postgres/migrations/001_initial.sql",
     "línea": 22
   },
@@ -3427,6 +3721,10 @@
   {
     "archivo": "packages/postgres/src/persistence.ts",
     "línea": 698
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 701
   },
   {
     "archivo": "packages/postgres/src/retention.ts",
@@ -3628,24 +3926,44 @@
     "test_name": "a failed migration leaves nothing half applied"
   },
   {
+    "archivo": "packages/postgres/test/integration/migrations.test.ts",
+    "línea": 260,
+    "test_name": "documents every migrated field of the payment event"
+  },
+  {
     "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
-    "línea": 117,
+    "línea": 111,
+    "test_name": "verifies the signature over the raw bytes and answers without endless retries"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 122,
     "test_name": "rejects a bad signature without touching the persistence and logs a security event"
   },
   {
     "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
-    "línea": 129,
+    "línea": 134,
     "test_name": "refuses an oversized notice before touching anything"
   },
   {
     "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
-    "línea": 140,
+    "línea": 145,
     "test_name": "records an authentic notice it cannot settle and answers 200"
   },
   {
     "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
-    "línea": 191,
+    "línea": 196,
     "test_name": "keeps signature authentication observable when the receipt cannot be stored"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 217,
+    "test_name": "deduplicates a signed notice across two tolerance windows while keeping its first receipt"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 252,
+    "test_name": "waits for durable queue admission and retries pending settlement without duplicating it"
   },
   {
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
@@ -3671,6 +3989,16 @@
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
     "línea": 205,
     "test_name": "keeps a second payment of the same order as an incident"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 230,
+    "test_name": "records later discrepancies without offering a confirmed transaction for refund"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 253,
+    "test_name": "excludes a disputed transaction from refunds when its confirmation commits"
   },
   {
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
@@ -4010,6 +4338,11 @@
     "test_name": "publishes measured branches before emitting test evidence"
   },
   {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 132,
+    "test_name": "releases an approved artifact only after matching public npm provenance"
+  },
+  {
     "archivo": "test/repo/workspace-security.test.ts",
     "línea": 43,
     "test_name": "pins both supply-chain settings in the workspace"
@@ -4084,6 +4417,10 @@
   },
   {
     "archivo": "tools/package-sbom.mjs",
+    "línea": 17
+  },
+  {
+    "archivo": "tools/package-sbom.mjs",
     "línea": 19
   },
   {
@@ -4104,6 +4441,10 @@
   {
     "archivo": "tools/public-pack.ts",
     "línea": 68
+  },
+  {
+    "archivo": "tools/public-pack.ts",
+    "línea": 115
   },
   {
     "archivo": "tools/public-pack.ts",

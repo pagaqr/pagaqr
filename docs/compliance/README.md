@@ -13,3 +13,6 @@ cuando cambien el flujo, las finalidades o los servicios contratados.
 La [matriz pública por marco](matriz/README.md) reúne el alcance evaluado
 y las referencias del repositorio. El índice de evidencia que consume el
 CI está en [evidencia.json](matriz/evidencia.json).
+
+[Controles observados en la demo](controles-de-la-demo.md).
+[Revisión de proveedores de la demo](proveedores-de-la-demo.md).
