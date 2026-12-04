@@ -1,4 +1,4 @@
-import { centavosSinValidar } from "pagaqr";
+import { centavosSinValidar } from "../../src/index.js";
 import { expect, test, vi } from "vitest";
 import { createPeyGateway } from "../../src/adapters/pey/index.js";
 
