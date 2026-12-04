@@ -553,11 +553,16 @@ importers:
         version: 2.9.1
 
   packages/mongodb:
-    dependencies:
-      pagaqr:
-        specifier: workspace:^
-        version: link:../pagaqr
     devDependencies:
+      '@pagaqr/check':
+        specifier: workspace:*
+        version: link:../check
+      mongodb:
+        specifier: 'catalog:'
+        version: 7.9.1
+      pagaqr:
+        specifier: workspace:*
+        version: link:../pagaqr
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

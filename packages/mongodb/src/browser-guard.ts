@@ -1,0 +1,3 @@
+import "pagaqr";
+
+export {};
