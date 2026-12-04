@@ -59,6 +59,7 @@ jobs:
       TEST_PROFILE: eficiente
       PAGAQR_TEST_DATABASE_URL: postgres://pagaqr:pagaqr-test@localhost:55432/pagaqr_test
       PAGAQR_TEST_MYSQL_URL: mysql://pagaqr:pagaqr-test@127.0.0.1:53306/pagaqr_test
+      PAGAQR_TEST_MONGODB_URL: mongodb://pagaqr:pagaqr-test@127.0.0.1:57017/pagaqr_test?authSource=admin&directConnection=true&replicaSet=rs0
     outputs:
       evidence: ${{ steps.evidence.outputs.evidence }}
     services:
@@ -99,6 +100,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # A service container cannot start mongod as a replica set: the Compose service does, and its
+      # health check waits for the elected primary.
+      - run: docker compose --profile mongodb up -d --wait --wait-timeout 120 mongo
+        env:
+          PAGAQR_STACK_PROJECT: pagaqr-ci-test
+          PAGAQR_STACK_DB_PASSWORD: pagaqr-test
+          PAGAQR_STACK_MONGO_PORT: "57017"
       # The CI reaches only the pey simulator: real pey credentials here fail the run.
       - run: pnpm exec jiti packages/check/src/cli/bin.ts env
       - run: pnpm test --reporter=default --reporter=./test/setup/ci-evidence.ts

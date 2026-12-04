@@ -23,7 +23,7 @@
       "port": 27017,
       "battery": "mongodb",
       "workers": 1,
-      "contract": null
+      "contract": ["mongodb-integracion", "packages/mongodb/test/integration/contract.test.ts"]
     },
     "dynamodb": {
       "image": "amazon/dynamodb-local:3.3.2",
