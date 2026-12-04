@@ -56,6 +56,34 @@ export function productionHost(env: NodeJS.ProcessEnv): string | undefined {
   return env["VERCEL_ENV"] === "production" && host && /^[a-z0-9][a-z0-9.-]+$/.test(host) ? host : undefined;
 }
 
+/**
+ * Rejects requests outside the configured production host with an empty 404.
+ * Logs only booleans and the deployment kind so the rejection can be diagnosed
+ * without echoing request-controlled values.
+ */
+export function rejectForeignHost(request: Request, env: NodeJS.ProcessEnv): Response | undefined {
+  const host = productionHost(env);
+  const requestHost = new URL(request.url).hostname;
+  if (host && requestHost === host) return undefined;
+  const deployment = env["VERCEL_ENV"];
+  process.stdout.write(
+    JSON.stringify({
+      evento: "pey_capture_host_rejected",
+      vercel_env:
+        deployment === "production" || deployment === "preview" || deployment === "development"
+          ? deployment
+          : deployment === undefined
+            ? "missing"
+            : "other",
+      host_configured: Boolean(host),
+      request_host_matches: Boolean(host) && requestHost === host,
+      request_host_is_deployment: env["VERCEL_URL"] !== undefined && requestHost === env["VERCEL_URL"],
+      forwarded_host_matches: Boolean(host) && request.headers.get("x-forwarded-host") === host,
+    }) + "\n",
+  );
+  return new Response(null, { status: 404 });
+}
+
 export async function receiverFromEnvironment(
   env: NodeJS.ProcessEnv,
 ): Promise<ReturnType<typeof createCaptureReceiver>> {
