@@ -1,0 +1,27 @@
+# Medidas de seguridad de datos personales
+
+Completa y aprueba este registro para el entorno y encargados de la tienda.
+Identifica función de seguridad, suplente, responsables de base, aplicación,
+soporte, privacidad y revisores de proveedores. Define quién autoriza, aplica
+y comprueba cambios. Mantén el deber de confidencialidad tras la baja y
+revoca accesos, sesiones y permisos de terceros.
+[LFPDPPP, arts. 18, párrs. 1–2, 20 y 58, frs. IV, VIII–IX y XI.
+Reglamento, arts. 57, 59 y 61, fr. II](responsabilidad-compartida.md#textos-de-referencia).
+
+| Campo a completar | Qué registra la tienda |
+| --- | --- |
+| Dato y tratamiento | [Conjunto y ubicación, titular, finalidad y base, volumen, sensibilidad, vigencia y proveedores]. Parte del [inventario](inventario-de-datos.md). |
+| Riesgo | [Amenaza, probabilidad, consecuencia al titular, antecedentes, desarrollo tecnológico, impacto y prioridad]. Compara con tus medidas para información propia. |
+| Controles | [Medida requerida, medida actual, evidencia y dueño]. Incluye medidas administrativas de autorización, técnicas de identidad, cifrado y copias, y físicas para equipos, locales y centros de datos. |
+| Acceso privilegiado | [Persona o servicio, autorización, rol, alcance, expiración y registro de consulta, copia, cambio o borrado]. Exige evidencia equivalente a operadores de terceros. Conserva registros ante acceso indebido. |
+| Brechas y plan | [Faltante, control temporal, acción, operador, fecha y comprobación de cierre]. |
+| Auditoría calendarizada | [Fecha, revisor, sistemas, muestra, resultado y seguimiento]. Coteja el rol efectivo de operación con los permisos separados de migración (`packages/postgres/src/roles.ts:14`). |
+| Capacitación | [Rol, persona, fecha, ejercicio y resultado]. Integración valida accesos y salidas, operación ensaya restauración y revocación, y soporte tramita ARCO y notificación. |
+| Reevaluación | [Disparador, fecha, medidas revisadas y aprobación]. Aplica por mejora continua, cambio sustancial en datos, uso o proveedor, vulneración u otra afectación. |
+
+Documenta principios y fines en el [aviso](privacidad-del-checkout.md).
+Autoriza los cambios de finalidad antes de tratar datos y conserva evidencia
+de la autorización. Repite la revisión cuando cambien los encargados o una
+medida quede obsoleta. [Reglamento, arts. 60, párr. 1, frs. III–IV y párr. 2,
+frs. I–II, 61, frs. III–VIII, y 62, frs. I–IV. CPF,
+art. 211 Bis 1, párrs. 1–2](responsabilidad-compartida.md#textos-de-referencia).

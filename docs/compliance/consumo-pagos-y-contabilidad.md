@@ -1,0 +1,84 @@
+# Consumo, CoDi y contabilidad
+
+## Términos y reclamaciones
+
+Antes de cobrar, publica identidad, domicilio, teléfono y canal de
+reclamaciones. Informa características y cantidades, entrega, plazos,
+restricciones, devoluciones y formas de pago. Presenta el total visible con
+impuestos, comisiones y cargos antes de elegir el medio. Permite revisar
+artículos y cantidades, evita extras sin consentimiento y respeta la
+decisión sobre publicidad. Verifica la oferta, protege a compradores
+vulnerables y conserva lo aceptado y el medio de entrega. Identifica la
+operación y verifica al comprador por medios proporcionados. [LFPC, arts.
+7, párr. 1, 7 Bis, párr. 2, 10, párr. 2, 32, párr. 1, 76 Bis, frs. III–VII, y
+76 Bis 1, frs. I, VI–VII](responsabilidad-compartida.md#textos-de-referencia).
+
+Registra reclamación, pedido, soporte y resolución. Evalúa reposición o
+devolución por cantidad faltante, producto distinto o demás supuestos
+aplicables. Documenta la forma de pago original o la aceptación de otra.
+Si procede bonificación, conserva cálculo, evidencia y pago, con mínimo
+del 20 % del precio pagado bajo el art. 92 Ter. La bonificación puede
+considerarse al determinar daños y perjuicios. Entrega comprobante para
+que el comprador pueda exigir la bonificación cuando aplique. [LFPC, arts. 92, frs. I,
+II y IV y párrafo sobre forma de pago, y 92 Ter, párrs. 1–3](responsabilidad-compartida.md#textos-de-referencia).
+
+Ante un segundo abono, consulta `listIncidents` y coteja la transacción
+real con el banco. Aprueba la devolución y opera una transferencia
+separada con importe, beneficiario autorizado y referencia. Conserva la
+confirmación original, el comprobante de devolución y su autorización.
+Usa `resolveIncident` tras ejecutar y verificar la resolución
+(`packages/pagaqr/src/ports/inbound.ts:73`).
+
+## Uso de CoDi y conciliación bancaria
+
+La tienda solicita el cobro con su cuenta. pey genera el Mensaje de Cobro
+mediante su integración con el participante. El SDK muestra el QR recibido.
+Conserva la carga íntegra del proveedor y su asociación al intento, sin
+sustituir imagen ni carga con una generada a partir de los datos del pedido.
+El adaptador envía la referencia del intento como `concept`. `numRef` es la
+referencia numérica de la orden bancaria cuando el participante la proporciona.
+La vigencia local del intento se contrasta con la vigencia efectiva del
+mensaje y pide a pey evidencia del registro o certificación de su generador.
+Coteja el mapeo real de ambas referencias y usa un concepto sin datos
+personales. (`packages/pagaqr/src/adapters/pey/index.ts:141`,
+`packages/pagaqr/src/adapters/fetch/routes.ts:230`.)
+[Circulares 13/2017, regla 2.ª, frs. II Ter y IX Bis, y 14/2017,
+reglas 2.ª, fr. XXX Bis, y 9.ª Bis, fr. III, inc. d, y fr. IV,
+inc. c, nums. 2–3](responsabilidad-compartida.md#textos-de-referencia).
+
+Concilia por cuenta e importe con `reconcile`
+(`packages/pagaqr/src/ports/inbound.ts:61`) y cruza con el estado de cuenta y
+los identificadores bancarios. Para el CEP reúne fecha, clave de rastreo o
+referencia numérica, bancos emisor y receptor, cuenta beneficiaria y monto
+liquidado. Consulta el [CEP de Banco de México](https://www.banxico.org.mx/cep/)
+o solicita datos faltantes al participante. Guarda el resultado con acceso
+restringido. Indica al comprador el canal de su banco para reportar una
+solicitud no reconocida o monto mayor. El participante acredita el reporte
+y sus notificaciones al Administrador cuando corresponda. El comercio
+puede recibir monto, estado y referencias, y los datos bancarios que se
+habiliten al beneficiario autorizado. Custodia esos datos fuera de vistas
+públicas, logs y asistentes. Una devolución tiene referencia
+propia y la orden liquidada conserva su firmeza.
+[14/2017, reglas 2.ª, frs. IX y XV, 9.ª Bis, fr. V, incs. h–i, y
+85.ª, párr. 3, frs. II y V. LRITF, art. 73, párr. 1. LIC, art. 142,
+párr. 1. LSP, arts. 1 y 11](responsabilidad-compartida.md#textos-de-referencia).
+
+## Comprobante, contabilidad y CFDI
+
+Entrega comprobante de la operación al comprador. Usa
+`exportOrderEvidence(pool, orderId, authorize)` para ligar confirmación, pedido, referencia,
+monto en centavos, fecha e incidencias con el asiento y el soporte bancario.
+Revisa operaciones omitidas o duplicadas, relaciona los registros con
+acumulados, cuentas y estados financieros y conserva la conciliación.
+[LFPC, arts. 12 y 92 Ter, párr. 3. Código de Comercio, art. 33, incs. a–e.
+CFF, art. 28, fr. III](responsabilidad-compartida.md#textos-de-referencia).
+
+La tienda lleva el timbrado en su sistema fiscal. Emite CFDI de ingreso y, si
+procede, complemento de pago y CFDI de egreso por devolución, descuento o
+bonificación. Vincula el egreso con el comprobante original y su justificación.
+Pon a disposición el XML timbrado y su representación impresa cuando se
+solicite. Conserva asiento, XML, folio, comprobante de pago y devolución y
+soporte fiscal disponible. Aplica el plazo del art. 30, párr. 1, y verifica
+con el responsable fiscal reglas de cómputo y excepciones antes de suprimir.
+[CFF, art. 29, párr. 1, frs. III y V y párrafo de egresos, y art. 30,
+párr. 1](responsabilidad-compartida.md#textos-de-referencia).
