@@ -9,14 +9,21 @@ export class StoreDatabaseNotReady extends Error {
 // Resolve in the same schema the adapters use. Checking effective privileges also catches inherited
 // grants and database owners, even when the login itself is not named as the owner.
 export async function assertApplicationDatabase(pool: Pool) {
-  const result = await pool.query<{ prepared: boolean; restricted: boolean }>(`
+  const result = await pool.query<{ prepared: boolean; restricted: boolean; operable: boolean }>(`
     WITH required(name) AS (
       VALUES ('store_orders'), ('pagaqr_migrations'), ('pagaqr_attempts'),
         ('pagaqr_confirmations'), ('pagaqr_events'), ('pagaqr_incidents'), ('pagaqr_fulfillments'),
         ('pagaqr_qr_material'), ('pagaqr_session_phones'), ('pagaqr_incident_resolutions'),
         ('pagaqr_order_timeline'), ('pagaqr_notice_receipts'), ('store_privacy_notices')
     ), relations AS (
-      SELECT c.oid, c.relname, c.relowner
+      SELECT c.oid, c.relname, c.relowner,
+        CASE c.relname
+          WHEN 'pagaqr_attempts' THEN ARRAY['state', 'charge_id', 'cancelled']
+          WHEN 'pagaqr_fulfillments' THEN ARRAY['taken_at', 'lease_until', 'acknowledged_at']
+          WHEN 'store_orders' THEN ARRAY['version', 'lines', 'total_centavos', 'cancelled', 'fulfilled_at']
+          ELSE ARRAY[]::text[]
+        END AS writable_columns,
+        c.relname IN ('pagaqr_qr_material', 'pagaqr_session_phones') AS is_cache
       FROM required AS r JOIN pg_class AS c ON c.oid = to_regclass(r.name)
     )
     SELECT
@@ -33,22 +40,33 @@ export async function assertApplicationDatabase(pool: Pool) {
         ) OR EXISTS (SELECT 1 FROM relations WHERE pg_has_role(relowner, 'MEMBER')) OR
         EXISTS (
           SELECT 1 FROM relations WHERE has_table_privilege(oid, 'TRUNCATE')
-            OR (relname NOT IN ('pagaqr_qr_material', 'pagaqr_session_phones') AND has_table_privilege(oid, 'DELETE'))
+            OR (NOT is_cache AND has_table_privilege(oid, 'DELETE'))
         ) OR EXISTS (
           SELECT 1 FROM relations r JOIN pg_attribute col ON col.attrelid = r.oid
           WHERE col.attnum > 0 AND NOT col.attisdropped
-            AND r.relname NOT IN ('pagaqr_qr_material', 'pagaqr_session_phones')
-            AND col.attname::text <> ALL (CASE r.relname
-              WHEN 'pagaqr_attempts' THEN ARRAY['state', 'charge_id', 'cancelled']
-              WHEN 'pagaqr_fulfillments' THEN ARRAY['taken_at', 'lease_until', 'acknowledged_at']
-              WHEN 'store_orders' THEN ARRAY['version', 'lines', 'total_centavos', 'cancelled', 'fulfilled_at']
-              ELSE ARRAY[]::text[]
-            END)
+            AND NOT r.is_cache
+            AND col.attname::text <> ALL (r.writable_columns)
             AND has_column_privilege(r.oid, col.attnum, 'UPDATE')
         )
-      ) AS restricted
+      ) AS restricted,
+      NOT EXISTS (
+        SELECT 1 FROM relations
+        WHERE (relname <> 'pagaqr_migrations' AND NOT has_table_privilege(oid, 'INSERT'))
+          OR (is_cache AND (NOT has_table_privilege(oid, 'UPDATE') OR NOT has_table_privilege(oid, 'DELETE')))
+      ) AND NOT EXISTS (
+        SELECT 1 FROM relations r, unnest(r.writable_columns) AS required_column(name)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM pg_attribute col
+          WHERE col.attrelid = r.oid AND col.attname = required_column.name
+            AND col.attnum > 0 AND NOT col.attisdropped
+            AND has_column_privilege(r.oid, col.attnum, 'UPDATE')
+        )
+      ) AND COALESCE(
+        has_sequence_privilege(to_regclass('pagaqr_incidents_incident_id_seq'), 'USAGE'), false
+      ) AS operable
   `);
   const status = result.rows[0];
   if (!status?.prepared) throw new StoreDatabaseNotReady("database_schema_unprepared");
   if (!status.restricted) throw new StoreDatabaseNotReady("database_role_overprivileged");
+  if (!status.operable) throw new StoreDatabaseNotReady("database_schema_unprepared");
 }
