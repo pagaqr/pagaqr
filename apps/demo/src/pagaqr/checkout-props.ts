@@ -1,6 +1,12 @@
 import "server-only";
 import type { CheckoutPhonePrivacyNotice } from "@pagaqr/checkout-react";
 import type { Order } from "../store/orders";
+import {
+  PRIVACY_CONTACT,
+  PRIVACY_CONTEXT,
+  PRIVACY_CONTROLLER,
+  PRIVACY_NOTICE_VERSION,
+} from "./privacy-notice";
 
 /** What the order page hands the buyer checkout: one read of the order, and the merchant's registered name. */
 export interface CheckoutProps {
@@ -16,9 +22,14 @@ const TEST_MERCHANT_NOTICE =
   "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
 
 const PHONE_NOTICE = Object.freeze({
-  summary: "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
+  summary: [
+    PRIVACY_CONTROLLER,
+    PRIVACY_CONTEXT,
+    "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
+    "Para ejercer tus derechos, escribe a " + PRIVACY_CONTACT + ".",
+  ].join(" "),
   href: "/privacidad",
-  version: "2026-12",
+  version: PRIVACY_NOTICE_VERSION,
 });
 
 type Env = Readonly<Record<string, string | undefined>>;

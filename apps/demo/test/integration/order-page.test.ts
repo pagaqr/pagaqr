@@ -3,6 +3,7 @@ import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import OrderPage from "../../src/app/pedido/[orderId]/page";
+import PrivacyPage from "../../src/app/privacidad/page";
 import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session";
 import { orderRepository, orderService } from "../../src/store/instance";
 
@@ -80,10 +81,24 @@ describe("order page", () => {
     const id = await newOrder();
     using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
     const html = await render(id);
-    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12", expect.any(Date));
-    expect(html).toContain('data-privacy-notice-version="2026-12"');
+    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12-04", expect.any(Date));
+    expect(html).toContain('data-privacy-notice-version="2026-12-04"');
     expect(html).toContain('<a href="/privacidad">Aviso de privacidad integral</a>');
     expect(html).not.toContain('type="tel"');
+  });
+
+  test("identifies the project and the private rights channel in the demo privacy notices", async () => {
+    const html = await render(await newOrder());
+    const summary = html.match(/data-privacy-notice-version="[^"]+">([^<]+)/)?.[1];
+    const provider = "El proyecto PagaQR es responsable de estos datos.";
+    const demonstration = "Esta tienda de demostración no tiene operación comercial.";
+    expect(summary).toContain(provider);
+    expect(summary).toContain(demonstration);
+    expect(summary).toContain("pagarqr@gmail.com");
+    const full = renderToStaticMarkup(createElement(PrivacyPage));
+    expect(full).toContain(provider);
+    expect(full).toContain(demonstration);
+    expect(full).toContain('<a href="mailto:pagarqr@gmail.com">pagarqr@gmail.com</a>');
   });
 
   test("passes the checkout the order as the server read it", async () => {
@@ -101,9 +116,10 @@ describe("order page", () => {
       merchantName: MERCHANT_NAME,
       phonePrivacyNotice: {
         href: "/privacidad",
-        summary:
+        summary: expect.stringContaining(
           "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
-        version: "2026-12",
+        ),
+        version: "2026-12-04",
       },
     });
     expect(stored?.version).toBe(2);
