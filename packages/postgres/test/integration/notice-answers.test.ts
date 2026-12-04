@@ -208,3 +208,36 @@ test("keeps signature authentication observable when the receipt cannot be store
   ]);
   expect(JSON.stringify(logged)).not.toContain(trap);
 });
+
+test("deduplicates a signed notice across two tolerance windows while keeping its first receipt", async () => {
+  const { chargeId, send } = await arrange();
+  const transaction = mock.pay(chargeId);
+  const { body } = await mock.prepareWebhook(transaction.transactionId);
+  const id = "msg-retried-after-two-windows";
+  const at = Date.now();
+  using clock = vi.spyOn(Date, "now").mockReturnValue(at);
+  const firstSignature = sign(mock.webhookSecret, id, body);
+
+  mock.script("GET", "/transaction/" + transaction.transactionId, [{ kind: "respond", status: 404 }]);
+  expect(await send(body, firstSignature)).toMatchObject({ status: 200, decision: { kind: "pending" } });
+  const receipt = async () =>
+    (
+      await db.pool.query(
+        "SELECT event_id, received_at, body_sha256 FROM pagaqr_notice_receipts ORDER BY event_id",
+      )
+    ).rows;
+  const firstReceipt = await receipt();
+  expect(firstReceipt).toEqual([{ event_id: id, received_at: expect.any(Date), body_sha256: digest(body) }]);
+  expect(await recorded()).toEqual([]);
+
+  clock.mockReturnValue(at + 600_000);
+  expect(await send(body, firstSignature)).toEqual({ status: 401 });
+  const fresh = sign(mock.webhookSecret, id, body);
+  expect(await send(body, fresh)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
+  expect(await send(body, fresh)).toEqual({ status: 200 });
+  expect(await recorded()).toEqual([id]);
+  expect(await receipt()).toEqual(firstReceipt);
+  expect((await db.pool.query("SELECT transaction_id FROM pagaqr_confirmations")).rows).toEqual([
+    { transaction_id: transaction.transactionId },
+  ]);
+});

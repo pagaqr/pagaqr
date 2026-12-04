@@ -1,8 +1,10 @@
 import "server-only";
+import { createSafeLogger } from "pagaqr";
 import { withinNoticeDeadline } from "pagaqr/fetch";
 import type { Payments } from "./compose";
 import { unavailableResponse, type PaymentsLoader } from "./loader";
 import { serveOrderTimeline } from "./timeline";
+import { writeDemoTelemetry } from "./telemetry";
 
 type OrderContext = { readonly params: Promise<{ readonly orderId: string }> };
 
@@ -18,6 +20,8 @@ export function createPaymentHandlers(
   loader: PaymentsLoader<Payments>,
   noticeOptions?: Parameters<typeof withinNoticeDeadline>[2],
 ) {
+  const noticeLogger =
+    noticeOptions?.logger ?? createSafeLogger((entry) => writeDemoTelemetry(entry), noticeOptions?.clock);
   const withPayments = async (handle: (payments: Payments) => Promise<Response>): Promise<Response> => {
     let payments: Payments;
     try {
@@ -54,7 +58,7 @@ export function createPaymentHandlers(
       withinNoticeDeadline(
         request,
         (context) => withPayments((payments) => payments.notice(request, context)),
-        noticeOptions,
+        { ...noticeOptions, logger: noticeLogger },
       ),
   };
 }

@@ -64,7 +64,10 @@ async function store(catalogue = catalog) {
     },
   );
   const composed = payments;
-  const handlers = createPaymentHandlers({ get: () => Promise.resolve(composed) });
+  const handlers = createPaymentHandlers(
+    { get: () => Promise.resolve(composed) },
+    { logger: composed.logger },
+  );
   const orders = createOrderRoutes(service);
   /** A buyer with their own session, creating orders through the store route. */
   const buyer = async (productId = "taza-barro") => {
@@ -411,6 +414,7 @@ test("observes valid attempts, rejected input and authenticated notices at the m
     "charge_input_refused",
     "charge_requested",
     "notice_authenticated",
+    "notice_http_result",
   ]);
   expect(entries.every((entry) => entry.occurredAt === new Date(storeNow).toISOString())).toBe(true);
   for (const trap of [notice.body, pey.apiKey, shopper.cookie, shopper.order.id]) {

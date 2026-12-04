@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, test, vi } from "vitest";
+import { createSafeLogger, type SafeLogEntry } from "../../src/adapters/logger/index.js";
 import { createNoticeRoute } from "../../src/adapters/fetch/notice-route.js";
 
 const url = "https://shop.example.test/api/pagaqr/webhooks/pey";
@@ -92,4 +94,37 @@ describe("the notice HTTP boundary", () => {
       handler.resolve({ status: 200 });
     }
   });
+});
+
+test("classifies every POST result using only a fixed outcome", async () => {
+  const logged: SafeLogEntry[] = [];
+  const sentinel = randomUUID();
+  const handler = vi
+    .fn()
+    .mockResolvedValueOnce({ status: 401 })
+    .mockResolvedValueOnce({ status: 503 })
+    .mockResolvedValueOnce({ status: 200 });
+  const route = createNoticeRoute(
+    { handlePaymentNotice: handler },
+    { logger: createSafeLogger((entry) => logged.push(entry)) },
+  );
+  const request = (type: string, body = JSON.stringify({ sentinel })) =>
+    new Request(url, { method: "POST", headers: { "content-type": type, "webhook-id": sentinel }, body });
+  const outcomes = [
+    await route(request("text/plain")),
+    await route(request("application/json", sentinel.padEnd(65_537, " "))),
+    await route(request("application/json")),
+    await route(request("application/json")),
+    await route(request("application/json")),
+  ];
+  expect(outcomes.map(({ status }) => status)).toEqual([415, 413, 401, 503, 200]);
+  expect(handler).toHaveBeenCalledTimes(3);
+  expect(logged.filter(({ event }) => event === "notice_http_result").map(({ fields }) => fields)).toEqual([
+    { outcome: "unsupported_media_type" },
+    { outcome: "too_large" },
+    { outcome: "authentication_refused" },
+    { outcome: "retry" },
+    { outcome: "accepted" },
+  ]);
+  expect(JSON.stringify(logged)).not.toContain(sentinel);
 });

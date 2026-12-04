@@ -63,7 +63,21 @@ const INCIDENT_REASONS: Readonly<Record<IncidentReason, true>> = {
 };
 const isIncidentReason = (value: string): value is IncidentReason => Object.hasOwn(INCIDENT_REASONS, value);
 
+const HTTP_NOTICE_OUTCOMES = new Set([
+  "accepted",
+  "authentication_refused",
+  "method_not_allowed",
+  "too_large",
+  "unsupported_media_type",
+  "retry",
+  "unexpected_status",
+]);
+
 const fieldsByName = {
+  outcome: {
+    output: "outcome",
+    encode: (value: string) => (HTTP_NOTICE_OUTCOMES.has(value) ? value : undefined),
+  },
   eventId: { output: "eventIdHash", encode: fingerprint },
   transactionId: { output: "transactionIdHash", encode: fingerprint },
   phone: { output: "phone", encode: maskPhone },
@@ -80,6 +94,7 @@ const fieldsByName = {
 type LogPolicy = readonly [component: LogComponent, fields: readonly (keyof typeof fieldsByName)[]];
 
 const fieldsByEvent = new Map<string, LogPolicy>([
+  ["notice_http_result", ["notice", ["outcome"]]],
   ["notice_too_large", ["notice", []]],
   ["notice_signature_invalid", ["notice", []]],
   ["notice_unrecognized", ["notice", ["eventId"]]],

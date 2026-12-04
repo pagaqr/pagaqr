@@ -8,6 +8,20 @@ const MAX_BODY_BYTES = 65_536;
 const DEADLINE_MS = 14_000;
 const MAX_IN_FLIGHT_NOTICES = 8;
 const empty = (status: number) => new Response(null, { status, headers: PRIVATE });
+const noticeOutcomes = new Map([
+  [200, "accepted"],
+  [401, "authentication_refused"],
+  [405, "method_not_allowed"],
+  [413, "too_large"],
+  [415, "unsupported_media_type"],
+  [503, "retry"],
+]);
+
+function finish(response: Response, logger?: LoggerPort): Response {
+  const outcome = noticeOutcomes.get(response.status) ?? "unexpected_status";
+  logger?.event("notice_http_result", { outcome });
+  return response;
+}
 
 export interface NoticeContext {
   readonly receivedAt: Date;
@@ -23,21 +37,21 @@ interface NoticeRouteOptions {
 export async function withinNoticeDeadline(
   request: Request,
   run: (context: NoticeContext) => Promise<Response>,
-  options: Pick<NoticeRouteOptions, "clock" | "deadline"> = {},
+  options: NoticeRouteOptions = {},
 ): Promise<Response> {
   const receivedAt = (options.clock ?? systemClock).now();
   const signal = AbortSignal.any([
     request.signal,
     (options.deadline ?? (() => AbortSignal.timeout(DEADLINE_MS)))(),
   ]);
-  if (signal.aborted) return empty(503);
+  if (signal.aborted) return finish(empty(503), options.logger);
   let expire: (() => void) | undefined;
   const timeout = new Promise<Response>((resolve) => {
     expire = () => resolve(empty(503));
     signal.addEventListener("abort", expire, { once: true });
   });
   try {
-    return await Promise.race([run({ receivedAt, signal }), timeout]);
+    return finish(await Promise.race([run({ receivedAt, signal }), timeout]), options.logger);
   } finally {
     if (expire) signal.removeEventListener("abort", expire);
   }
@@ -84,7 +98,10 @@ export function createNoticeRoute(
 
   return async function notice(request: Request, context?: NoticeContext): Promise<Response> {
     if (request.method !== "POST")
-      return new Response(null, { status: 405, headers: { ...PRIVATE, Allow: "POST" } });
+      return finish(
+        new Response(null, { status: 405, headers: { ...PRIVATE, Allow: "POST" } }),
+        options.logger,
+      );
     return context
       ? admit(request, context)
       : withinNoticeDeadline(request, (value) => admit(request, value), options);
