@@ -111,7 +111,12 @@ function parseControl(root: string, entry: unknown): RiskControl {
   const control = jsonObject(entry, "control");
   const id = nonemptyString(control["id"], "control id");
   if (!CONTROL_ID.test(id)) throw new CheckDiagnostic("Invalid control id");
-  const references = nonemptyStringArray(control["references"], `${id} reference`);
+  let references: string[];
+  try {
+    references = nonemptyStringArray(control["references"], `${id} reference`);
+  } catch {
+    throw new CheckDiagnostic(`Invalid risk reference for ${id}`);
+  }
   if (references.some((reference) => !REFERENCES.some((pattern) => pattern.test(reference)))) {
     throw new CheckDiagnostic(`Invalid risk reference for ${id}`);
   }
