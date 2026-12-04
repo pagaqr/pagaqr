@@ -8,7 +8,9 @@ tienda. La tienda aporta el pedido, su cuenta de pey y la persistencia.
 - [Instalación](#instalación)
 - [Composición](#composición)
 - [Rutas HTTP](#rutas-http)
+- [Cronología del pedido](#cronología-del-pedido)
 - [Garantías del pago](#garantías-del-pago)
+- [Procedencia de los paquetes](#procedencia-de-los-paquetes)
 
 ## Instalación
 
@@ -126,6 +128,8 @@ un identificador de la sesión verificada por el servidor.
 | `POST /api/pagaqr/charge` | `charge(request)` | `Origin` exacto de la tienda, `orderId`, `orderVersion` y `channel`. `orderVersion` es la versión del pedido que vio el comprador: si cambió, responde `409 order_changed` antes de llamar a la pasarela. Para `push` incluye `phone` de 10 dígitos. Para `qr` se omite. El SDK obtiene el monto del pedido en el servidor |
 | `GET /api/pagaqr/orders/:orderId/status` | `status(request, orderId)` | `{ state }`. Un pedido sin intento para su versión vigente es `pending`, o `cancelled` si la tienda lo canceló. Un intento vivo agrega su `channel`. Un intento vencido es `expired`, aunque la conciliación aún no lo haya marcado, y admite un cobro nuevo |
 | `GET /api/pagaqr/orders/:orderId/qr` | `qr(request, orderId)` | Devuelve la imagen PNG del intento vigente |
+| `GET /api/pagaqr/orders/:orderId/timeline` | `getOrderTimeline(orderId)` mediante la ruta de la tienda | Sesión del comprador. La demo sirve texto privado (`apps/demo/src/pagaqr/timeline.ts:46`) |
+| `GET /api/pagaqr/cron` | Trabajo programado de la tienda | La demo verifica Bearer antes de conciliar y entregar (`apps/demo/src/pagaqr/cron.ts:21`) |
 | `POST /api/pagaqr/webhooks/pey` | `notice(request)` | Entrega a la verificación el cuerpo crudo y las cabeceras de firma. Monta esta ruta antes de cualquier lector de JSON |
 
 Las rutas responden con `Cache-Control: private, no-store`. Un pedido ajeno y
@@ -137,6 +141,25 @@ pasa a `createFetchRoutes` los almacenes compartidos de `@pagaqr/postgres`:
 `phoneSessions: createPostgresPhoneCounter(pool, secreto)`, con el mismo secreto
 en todas las instancias. Sin ellos, la descarga del QR que llega a otra
 instancia responde `404`.
+
+Registra en pey la URL HTTPS canónica del aviso, sin barra final ni
+redirecciones. Usa TLS 1.2 o superior y un certificado de una CA confiable.
+Rechaza HTTP en el borde antes de que el cuerpo llegue a la aplicación.
+Standard Webhooks considera `2xx` entrega exitosa y `3xx` fallo. Un `410`
+indica retirar el destino. En pruebas, entrega un aviso sintético firmado
+directamente por HTTPS y coteja el acuse esperado y el registro de recepción.
+
+Mantén por entorno un inventario con URL, método, dueño, consumidor,
+autorización, versión y estado de cada ruta o trabajo. Al retirarlo, quita
+su registro en pey o el programador, revoca accesos y verifica el cierre.
+El operador de la tienda es dueño de las rutas de comprador y del webhook.
+Asigna al operador de pagos las interfaces de conciliación, entrega e
+incidencias. Cualquier ruta que invoque `reconcile`, `takeOrdersToFulfill`
+o `resolveIncident` exige autenticación y autorización operativas, separadas
+de la sesión del comprador (`packages/pagaqr/src/ports/inbound.ts:61`).
+Comprueba la ruta interna con y sin autorización y registra el resultado.
+
+[Operación segura para la tienda](../../docs/compliance/operacion-segura.md).
 
 ## Cronología del pedido
 

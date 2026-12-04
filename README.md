@@ -61,6 +61,24 @@ defecto. Detalle en [test/README.md](test/README.md).
 - [Cómo trabajan los carriles de desarrollo](docs/development/carriles.md)
 - [Versiones de dependencias](docs/development/versiones.md)
 
+## Reportar errores
+
+Consulta [cómo contribuir](CONTRIBUTING.md) y abre un reporte con la
+[plantilla de errores](https://github.com/pagaqr/pagaqr/issues/new?template=bug.md).
+Para pedir una mejora, abre un [issue](https://github.com/pagaqr/pagaqr/issues/new)
+y describe el resultado que necesitas. En un reporte de error incluye
+versión, resultado esperado y observado, y pasos con datos
+sintéticos. Se aceptan reportes en español e inglés. Usa el
+[canal privado de seguridad](SECURITY.md) para vulnerabilidades.
+
+## English summary
+
+PagaQR is a server-side SDK for stores that accept CoDi payments through
+pey. Stores use their own provider account and database. The SDK verifies
+payment evidence against the order, records a single confirmation and
+queues fulfillment. See the [SDK guide](packages/pagaqr/README.md) and
+[security policy](SECURITY.md).
+
 ## Licencia
 
 [Apache-2.0](LICENSE). Ver también [NOTICE](NOTICE).

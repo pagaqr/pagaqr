@@ -30,6 +30,10 @@
 | Documento                            | Descripción                                   |
 | ------------------------------------ | --------------------------------------------- |
 | [architecture.md](architecture.md)   | Visión arquitectónica: hexagonal con núcleo funcional, paquetes y fronteras |
+| [Modelo de amenazas](security/modelo-de-amenazas.md) | Activos, fronteras, riesgos y controles |
+| [Gestión de riesgos](security/gestion-de-riesgos.md) | Aceptación, revisión y cadena de suministro |
+| [Cuentas y accesos](development/accesos-y-cuentas.md) | Roles, identidad y permisos del proyecto |
+| [Cumplimiento](compliance/README.md) | Obligaciones y evidencia de la tienda, el SDK y sus proveedores |
 | [env-reference.md](env-reference.md) | Variables de entorno del repositorio y del SDK |
 | [residuos-de-auditoria.md](residuos-de-auditoria.md) | Lo que las auditorías de cierre registraron sin bloquear, con su responsable |
 
