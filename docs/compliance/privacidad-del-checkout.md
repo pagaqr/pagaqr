@@ -4,6 +4,8 @@
 - [Presentación y constancia](#presentación-y-constancia)
 - [ARCO, revocación y oposición](#arco-revocación-y-oposición)
 - [Vulneraciones](#vulneraciones)
+- [Revisión humana de una oposición](#revisión-humana-de-una-oposición)
+- [Constancia de transferencias](#constancia-de-transferencias)
 
 ## Plantilla de aviso integral
 
@@ -72,7 +74,11 @@ LFPC, arts. 1, fr. VIII, y 76 Bis, frs. I–II](responsabilidad-compartida.md#te
    `transaction_id` para incidencias, `incident_id` para resoluciones y el
    id autenticado del aviso para consultar su constancia. Busca las huellas
    solo cuando dispongas de un vínculo acreditado con la persona y acceso
-   autorizado. Revisa archivos, logs, copias y encargados pertinentes.
+   autorizado. En la demo, busca `store_privacy_notices` por `order_id`
+   para ubicar la primera fecha de disponibilidad de cada `notice_version`.
+   El registro acredita puesta a disposición y la manifestación se registra
+   aparte (`apps/demo/src/store/postgres-orders.ts:114`). Revisa archivos,
+   logs, copias y encargados pertinentes.
    [Inventario y campos](inventario-de-datos.md).
 3. **Acceso.** Entrega por canal seguro los datos de la persona y condiciones
    de tratamiento, filtrando datos ajenos. **Rectificación.** Corrige el
@@ -112,3 +118,22 @@ titular. Preserva el expediente, investiga causa, corrige y actualiza medidas.
 
 [LFPDPPP, art. 19 y Reglamento, arts. 63, frs. I–IV, 64–66, incluido
 art. 65, frs. I–V, y 69](responsabilidad-compartida.md#textos-de-referencia).
+
+## Revisión humana de una oposición
+
+Si una limitación automatizada del pago puede tener un efecto significativo
+sobre el titular, registra la regla y versión, explica la decisión aplicable
+y ofrece revisión por una persona con facultad de resolver. Permite aportar
+información y recibir la determinación por el canal de privacidad. Conserva
+motivo, resultado y destinatarios autorizados.
+[LFPDPPP, art. 26, fr. II](responsabilidad-compartida.md#textos-de-referencia).
+
+## Constancia de transferencias
+
+Registra por transferencia destinatario, papel, finalidad, datos mínimos,
+base, aviso o manifestación aplicable, cláusula contractual o instrucción,
+responsable, fecha y evidencia de entrega. Conserva este registro con el
+expediente del tratamiento y coteja que el destinatario puede recibir
+esos datos. Para una vulneración, usa el registro para identificar qué
+sistemas y terceros deben confirmar el alcance.
+[Reglamento de la LFPDPPP, art. 69](responsabilidad-compartida.md#textos-de-referencia).

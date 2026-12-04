@@ -48,3 +48,17 @@ En la copia, simula un aviso repetido, uno perdido y una entrega ya realizada.
 Espera una sola confirmación, conciliación del pago omitido y ninguna
 repetición del efecto. Registra tiempo, pérdida observada, evidencia y
 responsable de cada corrección. Retira el destino aislado al cerrar el ensayo.
+
+## Acta de reapertura
+
+El dueño de operación y quien responde por el comercio registran la base
+restaurada, instante de corte, fuente, verificación de integridad y alcance
+de pagos y entregas conciliados. Antes de aprobar, comprueban catálogo y
+lectura, autorización del pedido, receptor, consulta a pey y unicidad de
+confirmación y entrega. Si falla una dependencia, mantienen cerrada la
+función que depende de ella y registran la condición para levantar la pausa.
+
+En el acta conserva resultado de cada control, datos faltantes, decisión,
+responsables, fecha UTC y canal de comunicación. Cuando se reanuda la
+operación, verifica un recorrido acotado y deja constancia de cierre,
+pérdida residual y pendientes. Cada ensayo genera su propia acta.

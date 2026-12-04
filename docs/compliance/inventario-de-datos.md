@@ -48,3 +48,23 @@ rastro según la [política de conservación](conservacion-y-expediente.md).
 En una copia de pruebas, consulta `information_schema.columns`. Coteja las
 tablas y columnas desplegadas con el inventario y comprueba que el rol de
 aplicación carezca de permiso de modificación del rastro.
+
+## Clasificación y plazos por finalidad
+
+| Alcance | Campos y vínculo | Protección mínima |
+| --- | --- | --- |
+| Datos financieros transitorios | CLABE, cuenta, referencias y montos cuando la pasarela los entrega en el aviso o consulta. Se vinculan por pedido, intento o transacción. | Restringidos. TLS, memoria de servidor y proyección de campos; identifica dato financiero en el aviso. Evita volcados, logs, analítica y copias del cuerpo crudo. `packages/pagaqr/src/adapters/pey/index.ts:53`, `packages/pagaqr/src/adapters/fetch/index.ts:24`. |
+| Constancia SDK | `pagaqr_notice_receipts` guarda `event_id`, `received_at`, `body_sha256`, `transaction_id` y `charge_id`. La tienda puede asociarlos al pago. | Confidenciales. Lectura autorizada, integridad de inserción y exportación con huella. `packages/postgres/migrations/009_notice_receipts.sql:2`. |
+| Pedidos de la demo | `store_orders` guarda pedido, versión, líneas, total, cancelación, alta, huella de sesión y fecha de entrega. | Confidenciales. Lectura y escritura del ciclo con rol limitado. `apps/demo/src/store/store-schema.ts:5`. |
+| Presentación de aviso en la demo | `store_privacy_notices` vincula pedido, versión y hora. La sesión del comprador se controla fuera del rastro del pago. | Confidenciales. Consulta autorizada y escritura idempotente por pedido y versión. `apps/demo/src/store/store-schema.ts:18`. |
+| Rastro, comprobantes y evidencia | Pedido, pagos, confirmaciones, incidencias, entrega y expedientes ligados al titular. | Confidenciales. Protege acceso, integridad, cifrado y bitácora; aplica plazo mercantil, fiscal o de tratamiento según cuál sea el original o soporte. |
+| Diagnóstico agregado | Estado o frecuencia sin identidad ni referencias individuales. | Interno. Controla destinatarios, autenticidad del origen y acceso; conserva solo por finalidad de diagnóstico. |
+
+Para información restringida separa credenciales por entorno y limita la
+captura técnica a la ventana indispensable. En la sonda se usa custodia
+aislada, cifrado, acceso y baja según el [runbook de campaña](../runbooks/campana-captura-pey.md).
+Para información confidencial programa la purga de material efímero y
+documenta el plazo de originales, bloqueos y copias. Para diagnóstico usa la
+[política de registros](../security/inventario-de-registros.md#acceso-retención-y-alertas).
+Cada grupo se cifra según su medio, verifica integridad antes de restaurar
+y requiere autorización nominativa para consulta o exportación.

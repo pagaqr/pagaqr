@@ -44,7 +44,7 @@ Las lee `apps/demo/src/pagaqr/config.ts`. Cada una ausente o inválida deja las 
 
 | Variable | Rango | Notas |
 | --- | --- | --- |
-| `DATABASE_URL` | URL `postgres://` o `postgresql://` | Pedidos, pagos y almacenes compartidos |
+| `DATABASE_URL` | URL directa `postgres://` o `postgresql://` del rol de aplicación | Pedidos, pagos y almacenes compartidos. Vercel exige `sslmode=verify-full`, también con cuenta de prueba (`apps/demo/src/store/database-profile.ts:40`) |
 | `PAGAQR_ENVIRONMENT` | `production` o `test` | En `production`, `PEY_BASE_URL` es la oficial y el origen es HTTPS |
 | `PEY_BASE_URL` | URL HTTP o HTTPS | En `production`, exactamente `https://api.pey.mx` |
 | `PEY_API_KEY`, `PEY_API_KEY_ID`, `PEY_BANK_ACCOUNT_ID` | No vacías | La llave, su identificador y la cuenta de cobro |
@@ -54,6 +54,12 @@ Las lee `apps/demo/src/pagaqr/config.ts`. Cada una ausente o inválida deja las 
 | `PAGAQR_STORE_ORIGIN` | Origen canónico, sin ruta ni barra final | HTTPS en `production` |
 | `PAGAQR_MERCHANT_NAME` | No vacía, hasta 120 caracteres | El «Pagarás a» del checkout |
 | `CRON_SECRET` | Al menos 32 bytes | El Bearer del trabajo programado; Vercel Cron lo envía con ese nombre |
+
+Para preparar el esquema en una terminal del operador, `pnpm -C apps/demo
+db:prepare` lee `PAGAQR_MIGRATOR_DATABASE_URL` con el rol dueño y
+`PAGAQR_APPLICATION_ROLE` con el nombre del rol de ejecución
+(`apps/demo/dev/prepare-database.mjs:6`). La tienda usa el esquema ya
+preparado con `DATABASE_URL`.
 
 ## Pruebas
 

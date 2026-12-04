@@ -12,6 +12,7 @@
 
 - [Registro de cierre](#abiertos)
 - [Dependencias de terceros](#dependencias-de-terceros)
+- [Evidencia externa pendiente](#evidencia-externa-pendiente)
 - [Decisiones de descarte](#decisiones-de-descarte)
 - [Defectos del aparato de pruebas](#defectos-del-aparato-de-pruebas)
 - [Línea base dinámica](#línea-base-dinámica)
@@ -164,3 +165,58 @@ de Vitest.
 ## Línea base dinámica
 
 La línea base pasiva de la demo desechable revisó el documento principal y la respuesta del aviso sin firma. El documento respondió 200 y el aviso 401. ZAP 2.17.1 terminó el análisis de estas peticiones sin alertas. El alcance y el comando están en el [runbook de línea base](runbooks/linea-base-zap.md).
+
+## Evidencia externa pendiente
+
+El proyecto conserva la capacidad local y el procedimiento cuando los
+tiene. El operador correspondiente acredita la ejecución o condición real
+del entorno externo.
+
+| ID | Qué | Responsable | Se sostiene mientras |
+| --- | --- | --- | --- |
+| R-110 | OpenSSF OSPS Baseline · OSPS-VM-06.02 | GitHub y coordinación | GitHub y los administradores deben acreditar que el análisis del SHA integrado bloquea cambios no conformes. |
+| R-111 | CIS Critical Security Controls · 3.10 | Operadores de Neon, Vercel y pey | Operador de Neon y Vercel debe acreditar TLS verificable de los pools desplegados. |
+| R-112 | NIST CSF · PR.DS-02 | Operadores de Neon, Vercel y pey | Operadores de los entornos y pey deben acreditar protección efectiva del tránsito, además de la guarda TLS del SDK. |
+| R-113 | NIST CSF · PR.DS-01 | undefined | Neon y el operador deben acreditar cifrado, acceso y conservación de base y respaldos efectivos. |
+| R-114 | NIST CSF · PR.DS-10 | undefined | Operadores de alojamiento y terceros deben acreditar manejo efectivo de memoria, trazas y respaldos. |
+| R-115 | Ley Federal de Protección al Consumidor · LFPC:art.92.p.forma-de-pago | Banco participante y tienda | El banco debe acreditar la vía de reintegro CoDi y la tienda conserva aceptación de otra forma cuando corresponda. |
+| R-116 | CIS Critical Security Controls · 6.5 | Operadores de los servicios | Administradores de Vercel, Neon y pey deben presentar evidencia efectiva de MFA o del mecanismo disponible. |
+| R-117 | NIST CSF · PR.AA-03 | Operadores de los servicios | Operadores de GitHub, npm, Vercel, Neon y pey deben acreditar autenticación de sus identidades efectivas. |
+| R-118 | NIST CSF · RC.CO-03 | Operador de la recuperación | El operador del servicio debe acreditar comunicaciones efectivas de progreso a interesados. |
+| R-119 | NIST CSF · RC.CO-04 | Operador de la recuperación | El operador y el titular del servicio deben acreditar la actualización pública aprobada cuando aplique. |
+| R-120 | CIS Critical Security Controls · 15.6 | Operadores y proveedores | pey y el operador deben acreditar ejecución recurrente del contrato y del monitor de producción. |
+| R-121 | NIST CSF · GV.SC-07 | Operadores y proveedores | Operadores y proveedores deben aportar resultados de reevaluación recurrente de los servicios críticos. |
+| R-122 | NIST CSF · DE.CM-06 | Operadores y proveedores | Operadores y proveedores deben acreditar que el monitor desplegado cubre los servicios pactados. |
+| R-123 | NIST CSF · DE.CM-09 | Operadores y proveedores | Vercel, Neon y el operador deben acreditar observabilidad efectiva de producción, datos y dependencias. |
+| R-124 | CIS Critical Security Controls · 16.7 | Erasmo y administradores de Neon y Vercel | Erasmo debe acreditar la aplicación de la plantilla de endurecimiento y el rol de runtime en Neon y Vercel. |
+| R-125 | NIST CSF · PR.AA-05 | Erasmo y administradores de Neon y Vercel | Erasmo y los administradores deben acreditar permisos efectivos de producción y su revisión. |
+| R-126 | NIST CSF · GV.SC-08 | Operadores e interesados externos | pey, Vercel o la tienda deben acreditar participación y contactos en planificación, respuesta y recuperación. |
+| R-127 | NIST CSF · RS.MA-01 | Operadores e interesados externos | La tienda y el proveedor deben acreditar activación y coordinación en un incidente o ejercicio conjunto. |
+| R-128 | NIST CSF · RS.CO-02 | Operadores e interesados externos | La tienda, hosting y proveedor deben acreditar la recepción de notificaciones cuando corresponda. |
+| R-129 | NIST CSF · RS.CO-03 | Operadores e interesados externos | Los interesados externos deben acreditar intercambio y custodia del canal acordado. |
+| R-130 | Código de Comercio · CCOM:art.92.fr.I.inc.b | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-131 | Código de Comercio · CCOM:art.92.fr.III.inc.b | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-132 | Código de Comercio · CCOM:art.93-bis.fr.I | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-133 | Código de Comercio · CCOM:art.97.fr.III | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-134 | NIST CSF · GV.SC-02 | Tiendas y proveedores | Tiendas y proveedores deben confirmar y acreditar coordinación de responsabilidades externas. |
+| R-135 | NOM-151-SCFI-2016 · NOM-151-SCFI-2016:num.6.3 | PSC y tienda | El PSC debe emitir una constancia vinculada al original bajo custodia de la tienda. |
+| R-136 | NOM-151-SCFI-2016 · NOM-151-SCFI-2016:ap.A.5.1.inc.a | PSC y tienda | El PSC debe aportar el certificado oficial mediante un canal confiable. |
+| R-137 | NIST CSF · PR.IR-04 | Operador del despliegue | Se requiere evidencia externa del proveedor, participante u operador del entorno. |
+| R-138 | OpenSSF OSPS Baseline · OSPS-VM-05.03 | GitHub, Dependabot y Scorecard | GitHub debe acreditar que el control automático se aplica a los cambios en main y a su cobertura de dependencias. |
+| R-139 | OpenSSF Scorecard · Vulnerabilities | GitHub, Dependabot y Scorecard | Dependabot y Scorecard deben observar el corte publicado y que la alerta cerró. |
+| R-140 | Standard Webhooks · Request timeouts | pey | pey debe confirmar el plazo contractual de webhook y el resultado con su emisor efectivo. |
+| R-141 | OWASP Application Security Verification Standard · 4.1.2 | Vercel, operador y pey | Vercel y el operador deben acreditar que el borde rechaza HTTP de API sin redirigirlo. |
+| R-142 | OWASP Cheat Sheet Series: Third Party Payment Gateway Integration y Webhook Security · WH-01 | Vercel, operador y pey | Vercel y el operador deben acreditar TLS mínimo y cadena confiable en el endpoint público. |
+| R-143 | Standard Webhooks · Delivery success and failure | Vercel, operador y pey | pey y el operador deben acreditar aceptación de 2xx y tratamiento efectivo de fallos y redirecciones. |
+| R-144 | Standard Webhooks · Enforcing HTTPS | Vercel, operador y pey | El alojamiento debe acreditar que el webhook público se sirve solo por HTTPS. |
+| R-145 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.2a.fr.IX | pey, banco o participante | El participante o pey deben aportar la clave de rastreo que pueda cotejarse con el intento. |
+| R-146 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.III.inc.d | pey, banco o participante | pey y el participante deben acreditar la certificación o registro efectivo del generador. |
+| R-147 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.IV.inc.c.num.3 | pey, banco o participante | El participante aporta la referencia numérica real y pey define si la devuelve a la tienda. |
+| R-148 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.V.inc.h | pey, banco o participante | El banco y operador deben acreditar recepción del reporte y la notificación aplicable. |
+| R-149 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.V.inc.i | pey, banco o participante | El banco y operador deben acreditar reporte por importe incorrecto y su notificación al Administrador. |
+| R-150 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.85a.p.3.fr.II | pey, banco o participante | El participante o Banco de México debe entregar el vínculo con la referencia efectiva. |
+| R-151 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.85a.p.3.fr.V | pey, banco o participante | El participante o Banco de México debe acreditar el monto liquidado en el vínculo real. |
+| R-152 | Ley para Regular las Instituciones de Tecnología Financiera · LRITF:art.73.p.1 | pey, banco o participante | La ITF aplicable debe acreditar sus controles sobre comunicaciones de información financiera. |
+| R-153 | Ley de Instituciones de Crédito · LIC:art.142.p.1 | pey, banco o participante | La institución bancaria debe acreditar autorización y alcance de la comunicación de datos. |
+| R-154 | OWASP Application Security Verification Standard · 13.3.4 | Operadores de las credenciales | pey, GitHub, npm y los operadores deben acreditar caducidad y rotación efectivas bajo sus mecanismos. |
+| R-155 | CIS Critical Security Controls · 16.13 | Evaluador autorizado | Corresponde a un evaluador autorizado aportar evidencia de una evaluación de penetración independiente; la línea base pasiva tiene alcance acotado. |

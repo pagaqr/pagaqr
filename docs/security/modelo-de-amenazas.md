@@ -57,3 +57,11 @@ Registra el dueño, cambios de riesgo y evidencia revisada. Contrasta los
 
 En una copia desechable, `pnpm vitest run --project postgres-integracion`
 debe acreditar las restricciones de persistencia con un rol de aplicación.
+
+## Dependencia que representa la carga del QR
+
+`qrcode` codifica únicamente la carga entregada por la pasarela cuando se
+necesita construir la imagen PNG. Un cambio de esta dependencia requiere
+comprobar que la imagen conserva esa carga, que solo corresponde al intento
+actual y que se retira al vencer. `packages/pagaqr/src/adapters/fetch/routes.ts:2`
+y `packages/pagaqr/src/adapters/fetch/routes.ts:230`.

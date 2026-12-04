@@ -82,3 +82,13 @@ soporte fiscal disponible. Aplica el plazo del art. 30, párr. 1, y verifica
 con el responsable fiscal reglas de cómputo y excepciones antes de suprimir.
 [CFF, art. 29, párr. 1, frs. III y V y párrafo de egresos, y art. 30,
 párr. 1](responsabilidad-compartida.md#textos-de-referencia).
+
+## Entrega de soporte fiscal
+
+Ante un requerimiento autorizado, identifica la operación y localiza el
+asiento, CFDI y comprobantes relacionados con el expediente del SDK.
+Conserva referencia a la versión exportada y verifica su huella. Entrega
+por el canal oficial del requerimiento y conserva registro de qué se
+entregó, cuándo y con qué autorización. La tienda resguarda el expediente
+completo y los plazos aplicables a esos originales.
+[CFF, art. 30, párr. 1](responsabilidad-compartida.md#textos-de-referencia).

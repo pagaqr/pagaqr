@@ -54,3 +54,25 @@ y los proveedores se incorporan al [plan de respuesta](../runbooks/respuesta-a-i
 
 `gh run list --workflow ci.yml --branch main --limit 5` debe mostrar
 corridas identificables para cotejar contra el SHA y resultado publicados.
+
+## Revisión y comunicación del corte
+
+Usa la [revisión de controles](revision-de-controles.md) como registro
+inicial de objetivos, límites, causas y acciones. Coordinación actualiza
+esta política al revisar evidencia, deja fecha y control afectado en el
+historial, y comunica el cambio a responsables de la integración. Usa el
+canal de seguimiento habitual del equipo cada semana operativa. Si una
+decisión afecta una cuenta o un servicio, registra el contacto contractual
+y envía el alcance, dueño, fecha y próxima comprobación. Ante una
+exposición de datos usa el canal de incidentes.
+
+Las decisiones del corte priorizan confirmación comprobable para la tienda,
+visibilidad del estado para el comprador y autenticidad del aviso para pey.
+Esas expectativas salen del flujo y sus requisitos. Registra discrepancias
+comunicadas por cada parte e incorpora cambios de norma, servicio o
+propósito a la revisión. Ante una alta, compara cada proveedor con los
+criterios de la tabla, confirma permisos, respaldo, salida y notificación
+en su contrato, y anota la evidencia y la brecha. La evaluación actual
+identifica los servicios críticos y los controles que se pueden verificar
+desde el repositorio. Los acuerdos y la configuración efectiva requieren
+confirmación de sus titulares.
