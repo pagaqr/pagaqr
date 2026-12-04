@@ -215,6 +215,88 @@ test("keeps a second payment of the same order as an incident", async () => {
   expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
 });
 
+async function reportDiscrepancy(pagaqr: Awaited<ReturnType<typeof createPagaqr>>, transactionId: string) {
+  const notice = await mock.prepareWebhook(transactionId);
+  const body = await rawTransaction(transactionId);
+  mock.script("GET", `/transaction/${transactionId}`, [
+    { kind: "respond", status: 200, body: { ...body, amount: 100 } },
+  ]);
+  return pagaqr.handlePaymentNotice({
+    rawBody: new TextEncoder().encode(notice.body),
+    headers: sign("msg-discrepant-observation", notice.body),
+  });
+}
+
+test("records later discrepancies without offering a confirmed transaction for refund", async () => {
+  const { pagaqr } = await arrange();
+  const { chargeId, transactionId } = await chargeAndPay(pagaqr);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ decision: { kind: "confirm" } });
+  expect(await reportDiscrepancy(pagaqr, transactionId)).toMatchObject({
+    decision: { kind: "incident", reason: "notice_and_query_mismatch" },
+  });
+
+  const second = mock.pay(chargeId).transactionId;
+  expect(await deliver(pagaqr, second)).toMatchObject({
+    decision: { kind: "incident", reason: "duplicate_payment", transactionId: second },
+  });
+  expect(await pagaqr.getOrderTimeline(base().orderId)).toContainEqual(
+    expect.objectContaining({ kind: "incident_recorded", reason: "notice_and_query_mismatch" }),
+  );
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_fulfillments")).toBe(1);
+  expect(await pagaqr.listIncidents({ limit: 1 })).toEqual([
+    expect.objectContaining({ transactionId: second, reason: "duplicate_payment" }),
+  ]);
+  expect(await pagaqr.listIncidents({ limit: 10 })).toHaveLength(1);
+});
+
+test("excludes a disputed transaction from refunds when its confirmation commits", async () => {
+  const started = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  const { deps } = await arrange();
+  let firstQuery = true;
+  const pagaqr = await createPagaqr({
+    ...deps,
+    gateway: {
+      ...deps.gateway,
+      async getTransaction(id) {
+        const isFirst = firstQuery;
+        firstQuery = false;
+        const transaction = await deps.gateway.getTransaction(id);
+        if (isFirst) {
+          started.resolve();
+          await resume.promise;
+        }
+        return transaction;
+      },
+    },
+  });
+  const { transactionId } = await chargeAndPay(pagaqr);
+  const confirmation = deliver(pagaqr, transactionId);
+  try {
+    await Promise.race([
+      started.promise,
+      confirmation.then(() => {
+        throw new Error("Confirmation did not reach the authenticated query barrier");
+      }),
+    ]);
+    expect(await reportDiscrepancy(pagaqr, transactionId)).toMatchObject({
+      decision: { kind: "incident", reason: "notice_and_query_mismatch" },
+    });
+  } finally {
+    resume.resolve();
+    await confirmation;
+  }
+
+  expect(await confirmation).toMatchObject({ decision: { kind: "confirm" } });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_fulfillments")).toBe(1);
+  expect(await pagaqr.getOrderTimeline(base().orderId)).toContainEqual(
+    expect.objectContaining({ kind: "incident_recorded", reason: "notice_and_query_mismatch" }),
+  );
+  expect(await pagaqr.listIncidents({ limit: 10 })).toEqual([]);
+});
+
 test("announces every recorded incident through the store logger", async () => {
   const { deps } = await arrange();
   const events: { event: string; fields: Readonly<Record<string, string>> }[] = [];

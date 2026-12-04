@@ -698,6 +698,7 @@ export function createPostgresPersistence(
         `SELECT i.incident_id::text AS incident_id, i.reason, a.order_id, i.attempt_id, i.transaction_id, i.recorded_at
          FROM pagaqr_incidents i LEFT JOIN pagaqr_attempts a ON a.attempt_id = i.attempt_id
          WHERE NOT EXISTS (SELECT 1 FROM pagaqr_incident_resolutions r WHERE r.incident_id = i.incident_id)
+           AND NOT EXISTS (SELECT 1 FROM pagaqr_confirmations c WHERE c.transaction_id = i.transaction_id)
          ORDER BY i.incident_id LIMIT $1`,
         [input.limit],
       );
