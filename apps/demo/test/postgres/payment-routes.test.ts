@@ -1,7 +1,6 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import { createSafeLogger } from "pagaqr";
-import type { OrderTimelineEntry, SafeLogEntry } from "pagaqr";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import type { OrderTimelineEntry } from "pagaqr";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createOrderAccess } from "../../src/pagaqr/access";
@@ -9,6 +8,7 @@ import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
 import { createPaymentHandlers } from "../../src/pagaqr/handlers";
 import { PaymentsUnavailable } from "../../src/pagaqr/loader";
+import * as telemetry from "../../src/pagaqr/telemetry";
 import { catalog, catalogFor, TEST_CHARGE_PRODUCT } from "../../src/store/catalog";
 import { createOrderRoutes } from "../../src/store/order-routes";
 import { createOrderService } from "../../src/store/order-service";
@@ -379,15 +379,9 @@ test("answers unavailable while the payments cannot start", async () => {
 });
 
 test("observes valid attempts, rejected input and authenticated notices at the mounted payment boundary", async () => {
-  const { buyer } = await store();
+  using write = vi.spyOn(telemetry, "writeDemoTelemetry").mockImplementation(() => undefined);
+  const { buyer, handlers: endpoints } = await store();
   const shopper = await buyer();
-  if (!payments) throw new Error("Payment fixture not mounted");
-  const entries: SafeLogEntry[] = [];
-  const composed = {
-    ...payments,
-    logger: createSafeLogger((entry) => entries.push(entry), { now: () => new Date(storeNow) }),
-  };
-  const endpoints = createPaymentHandlers({ get: () => Promise.resolve(composed) });
   const charge = (input: unknown, origin = ORIGIN) =>
     endpoints.charge(
       new Request(ORIGIN + "/api/pagaqr/charge", {
@@ -409,6 +403,7 @@ test("observes valid attempts, rejected input and authenticated notices at the m
     body: notice.body,
   });
   expect((await endpoints.notice(request)).status).toBe(200);
+  const entries = write.mock.calls.map(([entry]) => entry);
   expect(entries.map(({ event }) => event)).toEqual([
     "charge_requested",
     "charge_origin_refused",

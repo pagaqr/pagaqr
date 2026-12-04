@@ -117,6 +117,7 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
       log(verified.status === 413 ? "notice_too_large" : "notice_signature_invalid");
       return { status: verified.status };
     }
+    log("notice_authenticated");
     try {
       const notice = deps.gateway.parseNotice(verified.body);
       const receipt = await deps.persistence.recordNoticeReceipt?.({

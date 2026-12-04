@@ -248,7 +248,13 @@ test("records authenticated pending and duplicate notices without logging the bo
   expect(await deliver(pagaqr, transactionId)).toMatchObject({ decision: { kind: "pending" } });
   expect(await deliver(pagaqr, transactionId)).toMatchObject({ decision: { kind: "confirm" } });
   expect(await deliver(pagaqr, transactionId)).toEqual({ status: 200 });
-  expect(events).toEqual(["notice_pending", "notice_duplicate"]);
+  expect(events).toEqual([
+    "notice_authenticated",
+    "notice_pending",
+    "notice_authenticated",
+    "notice_authenticated",
+    "notice_duplicate",
+  ]);
 });
 
 test("exports the original receipt before settlement and preserves it through redelivery", async () => {

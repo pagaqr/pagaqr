@@ -146,7 +146,9 @@ test("records an authentic notice it cannot settle and answers 200", async () =>
   expect(await recorded()).toEqual(["msg_unknown"]);
   expect(calls).toEqual(["recordNoticeReceipt", "recordNotice", "recordNoticeReceipt", "recordNotice"]);
   expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_authenticated", fields: {} },
     { event: "notice_unrecognized", fields: { eventIdHash: digest("msg_unknown") } },
+    { event: "notice_authenticated", fields: {} },
     { event: "notice_unrecognized", fields: { eventIdHash: digest("msg_unknown") } },
   ]);
   const attempts = await db.pool.query<{ state: string }>("SELECT state FROM pagaqr_attempts");
@@ -167,6 +169,7 @@ test("records a notice for a charge this store does not know and answers 200", a
   expect(await recorded()).toEqual(["msg_foreign"]);
   // The money that arrived is kept as an incident, and the store hears about it.
   expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_authenticated", fields: {} },
     { event: "notice_unmatched", fields: { eventIdHash: digest("msg_foreign") } },
     { event: "payment_incident", fields: { reason: "unknown_attempt" } },
   ]);
@@ -180,6 +183,28 @@ test("keeps the validated logger when notice handler options change", async () =
   expect(await send(UNKNOWN, sign(mock.webhookSecret, id, UNKNOWN))).toEqual({ status: 200 });
   expect(event).not.toHaveBeenCalled();
   expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_authenticated", fields: {} },
     { event: "notice_unrecognized", fields: { eventIdHash: digest(id) } },
   ]);
+});
+
+test("keeps signature authentication observable when the receipt cannot be stored", async () => {
+  const { handlerOptions, logged, chargeId } = await arrange();
+  const body = (await mock.prepareWebhook(mock.pay(chargeId).transactionId)).body;
+  const trap = "synthetic storage failure detail";
+  const recordNoticeReceipt = vi.fn().mockRejectedValue(new Error(trap));
+  const handle = createNoticeHandler({
+    ...handlerOptions,
+    persistence: { ...handlerOptions.persistence, recordNoticeReceipt },
+  });
+  const headers = sign(mock.webhookSecret, "fixture-storage-failure", body);
+  const response = await handle({ rawBody: new TextEncoder().encode(body), headers });
+  expect(response).toEqual({ status: 503 });
+  expect(recordNoticeReceipt).toHaveBeenCalledOnce();
+  expect(await recorded()).toEqual([]);
+  expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_authenticated", fields: {} },
+    { event: "sdk_error", fields: { errorName: "Error" } },
+  ]);
+  expect(JSON.stringify(logged)).not.toContain(trap);
 });

@@ -707,7 +707,9 @@ test("emits route, notice and reconciliation diagnostics through the store logge
     expect(entries.map(({ event, fields }) => ({ event, fields }))).toEqual([
       { event: "notice_too_large", fields: {} },
       { event: "notice_signature_invalid", fields: {} },
+      { event: "notice_authenticated", fields: {} },
       { event: "notice_unrecognized", fields: { eventIdHash: digest("msg-unknown") } },
+      { event: "notice_authenticated", fields: {} },
       { event: "notice_unmatched", fields: { eventIdHash: digest("msg-unmatched") } },
       { event: "payment_incident", fields: { reason: "unknown_attempt" } },
       { event: "multiple_phones_in_session", fields: {} },

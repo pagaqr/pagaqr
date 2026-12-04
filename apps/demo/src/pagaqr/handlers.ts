@@ -53,12 +53,7 @@ export function createPaymentHandlers(
     notice: (request: Request) =>
       withinNoticeDeadline(
         request,
-        (context) =>
-          withPayments(async (payments) => {
-            const response = await payments.notice(request, context);
-            if (response.ok) payments.logger.event("notice_authenticated", {});
-            return response;
-          }),
+        (context) => withPayments((payments) => payments.notice(request, context)),
         noticeOptions,
       ),
   };
