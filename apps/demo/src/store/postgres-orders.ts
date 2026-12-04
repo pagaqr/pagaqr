@@ -56,6 +56,27 @@ const toOrder = (row: Row): Order => ({
   cancelled: row.cancelled,
 });
 
+/**
+ * Checks that the owner already prepared the store's table, for a role that may use it but never change its shape.
+ * A database nobody prepared fails here, on startup, instead of on a buyer's first order.
+ */
+export async function verifyStoreSchema(pool: Pool): Promise<void> {
+  await pool.query("SELECT order_id, buyer_session_hash, fulfilled_at FROM store_orders LIMIT 0");
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+/**
+ * Whether an owner prepares the schema before the store starts (`PAGAQR_DATABASE_SCHEMA=prepared`), so the store
+ * connects with a role that cannot run migrations. Unset, the store migrates on startup as before.
+ */
+export function schemaPrepared(env: Env): boolean {
+  const value = env["PAGAQR_DATABASE_SCHEMA"];
+  if (value === undefined || value === "" || value === "migrate") return false;
+  if (value === "prepared") return true;
+  throw new Error("PAGAQR_DATABASE_SCHEMA must be migrate or prepared");
+}
+
 /** Reads the live order using the SDK transaction that holds its order lock. */
 export const readPostgresOrderSnapshot: ReadPostgresOrderSnapshot = async (client, orderId) => {
   const { rows } = await client.query<Pick<Row, "version" | "total_centavos" | "cancelled">>(
@@ -70,10 +91,13 @@ export const readPostgresOrderSnapshot: ReadPostgresOrderSnapshot = async (clien
 };
 
 /** The order repository on Postgres: a change applies only over the version it was computed from. */
-export function createPostgresOrderRepository(pool: Pool): OrderRepository {
+export function createPostgresOrderRepository(
+  pool: Pool,
+  prepareSchema: (pool: Pool) => Promise<void> = migrateStore,
+): OrderRepository {
   let ready: Promise<void> | undefined;
   const migrated = () => {
-    ready ??= migrateStore(pool).catch((cause: unknown) => {
+    ready ??= prepareSchema(pool).catch((cause: unknown) => {
       ready = undefined;
       throw cause;
     });

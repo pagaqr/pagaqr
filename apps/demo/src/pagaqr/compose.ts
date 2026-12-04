@@ -22,7 +22,12 @@ import { PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "./config";
 export interface StoreSide {
   readonly orders: OrderSnapshotPort;
   readonly authorizeOrderAccess: AuthorizeOrderAccess;
-  /** Runs the store's own migrations after the SDK's. */
+  /**
+   * The owner already applied the SDK's migrations, and this instance connects with a role that may not: it only
+   * checks they are there.
+   */
+  readonly schemaPrepared?: boolean;
+  /** Runs the store's own migrations after the SDK's (or checks them, when the schema is prepared). */
   readonly migrateStore?: (pool: Pool) => Promise<void>;
   readonly readOrderSnapshot?: ReadPostgresOrderSnapshot;
   /** The store's clock; the system's unless a test drives the time. */
@@ -33,6 +38,12 @@ export interface StoreSide {
 const writeEntry = (entry: unknown) => {
   process.stdout.write(JSON.stringify(entry) + "\n");
 };
+
+/** Fails unless an owner already ran the SDK's migrations on this database. */
+async function verifyMigrated(pool: Pool): Promise<void> {
+  const { rows } = await pool.query<{ applied: string }>("SELECT count(*) AS applied FROM pagaqr_migrations");
+  if (Number(rows[0]?.applied ?? 0) === 0) throw new Error("The payments schema was not prepared");
+}
 
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
@@ -48,7 +59,8 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
   // An idle connection the database closes (a restart, a failover) must not bring the store down.
   pool.on("error", () => process.stderr.write(JSON.stringify({ event: "payments_database_error" }) + "\n"));
   try {
-    await migrate(pool);
+    if (store.schemaPrepared) await verifyMigrated(pool);
+    else await migrate(pool);
     await store.migrateStore?.(pool);
     const logger = createSafeLogger(writeEntry);
     const sdk = await createPagaqr({

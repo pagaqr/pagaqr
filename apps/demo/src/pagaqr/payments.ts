@@ -1,6 +1,11 @@
 import "server-only";
 import { orderService, orderSnapshots } from "../store/instance";
-import { migrateStore, readPostgresOrderSnapshot } from "../store/postgres-orders";
+import {
+  migrateStore,
+  readPostgresOrderSnapshot,
+  schemaPrepared,
+  verifyStoreSchema,
+} from "../store/postgres-orders";
 import { createOrderAccess } from "./access";
 import { startPayments, type Payments } from "./compose";
 import { createPaymentsLoader, type PaymentsLoader } from "./loader";
@@ -10,11 +15,14 @@ const holder = globalThis as typeof globalThis & { __pagaqrDemoPayments?: Paymen
 
 export const payments = (holder.__pagaqrDemoPayments ??= createPaymentsLoader({
   env: () => process.env,
-  start: (config) =>
-    startPayments(config, {
+  start: (config) => {
+    const prepared = schemaPrepared(process.env);
+    return startPayments(config, {
       orders: orderSnapshots,
       authorizeOrderAccess: createOrderAccess((id) => orderService.ownerOf(id)),
-      migrateStore,
+      schemaPrepared: prepared,
+      migrateStore: prepared ? verifyStoreSchema : migrateStore,
       readOrderSnapshot: readPostgresOrderSnapshot,
-    }),
+    });
+  },
 }));

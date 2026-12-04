@@ -3,7 +3,12 @@ import { catalog } from "./catalog";
 import { createInMemoryOrderRepository, type OrderRepository } from "./order-repository";
 import { createOrderService } from "./order-service";
 import { createOrderSnapshotPort } from "./order-snapshot";
-import { createPostgresOrderRepository } from "./postgres-orders";
+import {
+  createPostgresOrderRepository,
+  migrateStore,
+  schemaPrepared,
+  verifyStoreSchema,
+} from "./postgres-orders";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -23,7 +28,7 @@ export function chooseOrderRepository(env: Env): OrderRepository {
     });
     // An idle connection the database closes (a restart, a failover) must not bring the store down.
     pool.on("error", () => process.stderr.write(JSON.stringify({ event: "orders_database_error" }) + "\n"));
-    return createPostgresOrderRepository(pool);
+    return createPostgresOrderRepository(pool, schemaPrepared(env) ? verifyStoreSchema : migrateStore);
   }
   if (env["NODE_ENV"] === "production")
     throw new Error("DATABASE_URL is required to keep orders in production");
