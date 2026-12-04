@@ -45,6 +45,7 @@ test("the CI runs lint, typecheck, tests and architecture as separate jobs", () 
   expect(Object.keys(ciJobs()).sort()).toEqual([
     "arquitectura",
     "browser",
+    "compose-browser",
     "contract",
     "lint",
     "required",
@@ -138,6 +139,7 @@ test("the CI reproduces the local verification", () => {
   expect(Object.keys(ciJobs()).sort()).toEqual([
     "arquitectura",
     "browser",
+    "compose-browser",
     "contract",
     "lint",
     "required",
@@ -146,6 +148,21 @@ test("the CI reproduces the local verification", () => {
     "typecheck",
   ]);
   expect(ciJobs()["test"]?.env?.["TEST_PROFILE"]).toBe("eficiente");
+});
+
+// Breaks with: dropping the image builds or running the Compose journey without its own runner and inventory.
+test("runs the Compose journey as its own job, apart from the container smoke", () => {
+  const job = ciJobs()["compose-browser"];
+  expect(job?.env?.["TEST_PROFILE"]).toBe("eficiente");
+  const run = (job?.steps ?? []).map((step) => step.run).filter(Boolean);
+  expect(run).toEqual([
+    "pnpm install --frozen-lockfile",
+    'docker build --target demo-prepare --tag "$PAGAQR_COMPOSE_PREPARE_IMAGE" .',
+    'docker build --target demo --tag "$PAGAQR_COMPOSE_DEMO_IMAGE" .',
+    'docker build --target mock --tag "$PAGAQR_COMPOSE_PEY_IMAGE" .',
+    "pnpm -C apps/demo exec playwright install --with-deps chromium",
+    "pnpm -C apps/demo e2e:compose",
+  ]);
 });
 
 test("runs the browser job with a lockfile-keyed Chromium cache and recorded evidence", () => {

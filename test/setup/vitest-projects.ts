@@ -72,7 +72,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
     "tools/tarball-smoke/test/integration/mysql-package.test.ts",
   ];
   const dockerTests = [
-    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
+    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image,docker-demo-health}.test.ts",
   ];
   const projects: TestProjectInlineConfiguration[] = [
     {
