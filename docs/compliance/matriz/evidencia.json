@@ -2695,7 +2695,7 @@
   },
   {
     "archivo": "packages/mcp/test/generated-store.test.ts",
-    "línea": 168,
+    "línea": 192,
     "test_name": "builds the installed template and pays through the generated routes"
   },
   {
@@ -2710,42 +2710,42 @@
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 94,
+    "línea": 101,
     "test_name": "applies only the selected local preview in an isolated directory"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 145,
+    "línea": 152,
     "test_name": "compares the catalogue pins to the workspace and installs no dependencies"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 183,
+    "línea": 190,
     "test_name": "rejects a payment dependency outside the catalogue"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 208,
+    "línea": 215,
     "test_name": "rejects extra arguments or absent write authority and preserves a linked directory"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 226,
+    "línea": 233,
     "test_name": "captures the installer tool surface in its own snapshot"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 265,
+    "línea": 272,
     "test_name": "rejects a hard-linked project manifest and a replaced project directory"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 289,
+    "línea": 296,
     "test_name": "identifies the MCP server by the package version"
   },
   {
     "archivo": "packages/mcp/test/installer.test.ts",
-    "línea": 295,
+    "línea": 302,
     "test_name": "records only known tool names and results when local auditing is enabled"
   },
   {
