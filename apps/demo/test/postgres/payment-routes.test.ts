@@ -752,3 +752,10 @@ test("refuses a charge without acceptance of the current offer", async () => {
   await expectContract(await accepted.charge({ channel: "qr" }), "charge-qr");
   expect(pey.creations()).toHaveLength(1);
 });
+
+test("refuses to start the demo when the test bank account returns 404", async () => {
+  const path = "/bank-account/" + pey.bankAccountId;
+  pey.script("GET", path, [{ kind: "respond", status: 404 }]);
+  await expect(store()).rejects.toMatchObject({ codes: ["bank_account_unavailable"] });
+  expect(pey.requests()).toContainEqual({ method: "GET", path });
+});

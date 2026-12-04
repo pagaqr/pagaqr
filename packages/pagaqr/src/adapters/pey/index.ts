@@ -205,16 +205,10 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
 
   /** GET with pey's credentials and the timeout; any failure is undefined, never an exception. */
   async function getJson(path: string): Promise<unknown> {
-    const result = await getWithStatus(path);
-    return result?.status === 200 ? result.body : undefined;
-  }
-
-  /** Like getJson, but keeps the status so a caller can tell an exact 404 from any other failure. */
-  async function getWithStatus(path: string): Promise<{ status: number; body: unknown } | undefined> {
     try {
       const response = await doFetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(timeoutMs) });
-      if (response.status !== 200) return { status: response.status, body: undefined };
-      return { status: 200, body: parseWithLiterals(await response.text()) };
+      if (response.status !== 200) return undefined;
+      return parseWithLiterals(await response.text());
     } catch {
       return undefined;
     }
@@ -278,17 +272,11 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
       return { items: parsed, nextCursor: next };
     },
 
-    /**
-     * The bank account as pey knows it: its CLABE and whether CoDi is active on it. pey only reads
-     * accounts registered through the API with the same key, so an exact 404 is reported apart.
-     */
+    /** The account's CLABE and CoDi status, read with the same key used to register it. */
     async getBankAccount(
       bankAccountId: string,
-    ): Promise<{ readonly clabe: string; readonly active: boolean } | "not_found" | undefined> {
-      const result = await getWithStatus(`/bank-account/${encodeURIComponent(bankAccountId)}`);
-      if (result?.status === 404) return "not_found";
-      if (result?.status !== 200) return undefined;
-      const account = record(result.body);
+    ): Promise<{ readonly clabe: string; readonly active: boolean } | undefined> {
+      const account = record(await getJson(`/bank-account/${encodeURIComponent(bankAccountId)}`));
       const clabe = text(account["clabe"]);
       const status = text(account["codiStatus"]);
       if (clabe === undefined || status === undefined) return undefined;

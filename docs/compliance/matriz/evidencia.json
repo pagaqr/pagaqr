@@ -2926,11 +2926,11 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/config/index.ts",
-    "línea": 69
+    "línea": 67
   },
   {
     "archivo": "packages/pagaqr/src/adapters/config/index.ts",
-    "línea": 89
+    "línea": 87
   },
   {
     "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
@@ -3122,7 +3122,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
-    "línea": 134
+    "línea": 133
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
@@ -3182,7 +3182,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 229
+    "línea": 223
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/transport.ts",
@@ -3314,7 +3314,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/ports/outbound.ts",
-    "línea": 311
+    "línea": 310
   },
   {
     "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
@@ -3444,72 +3444,72 @@
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
     "línea": 138,
-    "test_name": "starts in test mode when the gateway answers an exact 404 for the account, and says so"
+    "test_name": "refuses an exact 404 for the account in test mode"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 180,
+    "línea": 145,
     "test_name": "refuses an exact 404 for the account in production"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 188,
+    "línea": 159,
     "test_name": "refuses a 5xx or a timeout for the account in test mode"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 206,
+    "línea": 175,
     "test_name": "still refuses a readable account with another CLABE in test mode"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 276,
+    "línea": 243,
     "test_name": "detects public provider key and secret variable names independently of their value"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 385,
+    "línea": 352,
     "test_name": "refuses to start when the startup key is not the gateway credential"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 402,
+    "línea": 369,
     "test_name": "refuses a gateway URL different from the validated configuration"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 430,
+    "línea": 397,
     "test_name": "rejects secrets exposed by the actual process environment"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 473,
+    "línea": 440,
     "test_name": "reports account failures through codes without disclosing their cause"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 529,
+    "línea": 496,
     "test_name": "rejects documented test identities in production without store-provided lists"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 573,
+    "línea": 540,
     "test_name": "blocks alternate encodings of the same synthetic signing key"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 591,
+    "línea": 558,
     "test_name": "starts in test with the documented pey test CLABE"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 613,
+    "línea": 580,
     "test_name": "refuses the documented pey test CLABE before calling the account in production"
   },
   {
     "archivo": "packages/pagaqr/test/integration/startup.test.ts",
-    "línea": 634,
-    "test_name": "keeps a redirected account reply outside the test-only 404 exception"
+    "línea": 601,
+    "test_name": "refuses a redirected account reply in test mode"
   },
   {
     "archivo": "packages/pagaqr/test/unit/config.test.ts",

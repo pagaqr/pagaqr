@@ -114,10 +114,9 @@ debe coincidir exactamente con `config.gatewayBaseUrl`. Si difiere, devuelve
 con la que el arranque busca fugas en `NEXT_PUBLIC_*`, debe ser la credencial de
 la pasarela: la pasarela la coteja sin exponer la suya y, si difiere, el arranque
 se niega con `gateway_credential_mismatch`.
-En producción, registra la cuenta por API (`POST /bank-account`) con la misma
-llave: pey solo deja leer esas cuentas, y con un 404 el arranque se niega con
-`bank_account_unavailable`. En modo `test`, ese 404 exacto deja arrancar con la
-CLABE aprobada y registra el aviso `bank_account_unverified`.
+Registra la cuenta por API (`POST /bank-account`) con la misma llave para que
+pey pueda leerla. Si la consulta responde 404, el SDK se niega a arrancar con
+`bank_account_unavailable` en prueba y en producción.
 Las opciones inválidas de composición, como un secreto corto para el hash del
 teléfono, también impiden el arranque. [Rangos y entorno](../../docs/env-reference.md).
 

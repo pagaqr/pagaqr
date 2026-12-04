@@ -135,61 +135,31 @@ test("returns local and authenticated account violations at the startup boundary
   });
 });
 
-test("starts in test mode when the gateway answers an exact 404 for the account, and says so", async () => {
+test("refuses an exact 404 for the account in test mode", async () => {
   await withMock(async (mock, options) => {
-    mock.script("GET", "/bank-account/" + mock.bankAccountId, [
-      { kind: "respond", status: 404 },
-      { kind: "respond", status: 404 },
-    ]);
-    const warn = vi.fn();
-    await expect(validate({ ...options, warn })).resolves.toEqual([]);
-    expect(warn.mock.calls).toEqual([["bank_account_unverified"]]);
-
-    const writes: sdk.SafeLogEntry[] = [];
-    const loggedAt = new Date("2026-12-03T15:00:00Z");
-    const gateway = createPeyGateway({
-      baseUrl: mock.baseUrl,
-      apiKey: mock.apiKey,
-      bankAccountId: mock.bankAccountId,
-    });
-    await expect(
-      createPagaqr({
-        config: options.config as unknown as sdk.PagaqrConfig,
-        startup: { profile: options.profile, apiKey: options.apiKey },
-        verifyNotice: () => ({ ok: false, status: 401 }),
-        gateway,
-        persistence: {} as sdk.PersistencePort,
-        orders: { getOrderSnapshot: () => Promise.reject(new Error("Startup must not read orders")) },
-        store: { bankAccountId: mock.bankAccountId, apiKeyId: "fixture-key-id" },
-        clock: sdk.systemClock,
-        logger: sdk.createSafeLogger((entry) => writes.push(entry), { now: () => loggedAt }),
-        phoneKeySecret: "X".repeat(32),
-      }),
-    ).resolves.toBeDefined();
-    expect(writes).toEqual([
-      {
-        event: "bank_account_unverified",
-        component: "startup",
-        occurredAt: loggedAt.toISOString(),
-        fields: {},
-      },
-    ]);
+    mock.script("GET", "/bank-account/" + mock.bankAccountId, [{ kind: "respond", status: 404 }]);
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_unavailable" }]);
   });
 });
 
 test("refuses an exact 404 for the account in production", async () => {
-  const warn = vi.fn();
-  await expect(validate({ getBankAccount: () => Promise.resolve("not_found"), warn })).resolves.toEqual([
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 }));
+  const gateway = createPeyGateway({
+    baseUrl: production.gatewayBaseUrl,
+    bankAccountId: production.bankAccountId,
+    apiKey: API_KEY,
+    fetch: fetcher,
+  });
+  await expect(validate({ getBankAccount: (id) => gateway.getBankAccount(id) })).resolves.toEqual([
     { code: "bank_account_unavailable" },
   ]);
-  expect(warn).not.toHaveBeenCalled();
+  expect(fetcher).toHaveBeenCalledOnce();
 });
 
 test("refuses a 5xx or a timeout for the account in test mode", async () => {
   await withMock(async (mock, options) => {
-    const warn = vi.fn();
     mock.script("GET", "/bank-account/" + mock.bankAccountId, [{ kind: "respond", status: 503 }]);
-    await expect(validate({ ...options, warn })).resolves.toEqual([{ code: "bank_account_unavailable" }]);
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_unavailable" }]);
     const timedOut = createPeyGateway({
       baseUrl: mock.baseUrl,
       apiKey: mock.apiKey,
@@ -197,18 +167,15 @@ test("refuses a 5xx or a timeout for the account in test mode", async () => {
       fetch: () => Promise.reject(new DOMException("The operation timed out.", "TimeoutError")),
     });
     await expect(
-      validate({ ...options, warn, getBankAccount: (id) => timedOut.getBankAccount(id) }),
+      validate({ ...options, getBankAccount: (id) => timedOut.getBankAccount(id) }),
     ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
-    expect(warn).not.toHaveBeenCalled();
   });
 });
 
 test("still refuses a readable account with another CLABE in test mode", async () => {
   await withMock(async (mock, options) => {
-    const warn = vi.fn();
     mock.prepareAccount(mock.bankAccountId, { clabe: DIFFERENT, codiStatus: "ACTIVE" });
-    await expect(validate({ ...options, warn })).resolves.toEqual([{ code: "bank_account_clabe_mismatch" }]);
-    expect(warn).not.toHaveBeenCalled();
+    await expect(validate(options)).resolves.toEqual([{ code: "bank_account_clabe_mismatch" }]);
   });
 });
 
@@ -631,22 +598,19 @@ test("refuses the documented pey test CLABE before calling the account in produc
   expect(getBankAccount).not.toHaveBeenCalled();
 });
 
-test("keeps a redirected account reply outside the test-only 404 exception", async () => {
+test("refuses a redirected account reply in test mode", async () => {
   const account = "fixture-account";
   const baseUrl = "https://provider.example.test";
   const redirected = new Response(null, { status: 404 });
   Object.defineProperty(redirected, "redirected", { value: true });
   const fetcher = vi.fn<typeof fetch>().mockResolvedValue(redirected);
   const gateway = createPeyGateway({ baseUrl, bankAccountId: account, apiKey: API_KEY, fetch: fetcher });
-  const warn = vi.fn();
   await expect(
     validate({
       config: { ...production, environment: "test", gatewayBaseUrl: baseUrl, bankAccountId: account },
       gateway,
-      warn,
       getBankAccount: (id) => gateway.getBankAccount(id),
     }),
   ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
-  expect(warn).not.toHaveBeenCalled();
   expect(fetcher).toHaveBeenCalledOnce();
 });

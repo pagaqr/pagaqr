@@ -118,7 +118,6 @@ const fieldsByEvent = new Map<string, LogPolicy>([
   ["cron_failed", ["cron", []]],
   ["fulfillment_duplicate", ["fulfillment", []]],
   ["sdk_error", ["sdk", ["errorName"]]],
-  ["bank_account_unverified", ["startup", []]],
 ]);
 
 export function assertSafeLogger(logger: unknown): asserts logger is SafeLogger {

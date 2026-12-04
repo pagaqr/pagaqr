@@ -159,13 +159,13 @@ test("never turns a malformed listing or account into evidence", async () => {
   expect(await gateway.getBankAccount(mock.bankAccountId)).toBeUndefined();
 });
 
-test("tells an exact 404 for the account apart from any other failure", async () => {
+test("gives no account evidence on 404, 5xx, or an authorization failure", async () => {
   const gateway = createPeyGateway({
     baseUrl: mock.baseUrl,
     apiKey: mock.apiKey,
     bankAccountId: mock.bankAccountId,
   });
-  expect(await gateway.getBankAccount("not-registered-with-this-key")).toBe("not_found");
+  expect(await gateway.getBankAccount("not-registered-with-this-key")).toBeUndefined();
   mock.script("GET", `/bank-account/${mock.bankAccountId}`, [
     { kind: "respond", status: 500 },
     { kind: "respond", status: 401 },
