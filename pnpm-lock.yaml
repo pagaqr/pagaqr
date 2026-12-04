@@ -494,11 +494,16 @@ importers:
         version: 6.0.3
 
   packages/dynamodb:
-    dependencies:
-      pagaqr:
-        specifier: workspace:^
-        version: link:../pagaqr
     devDependencies:
+      '@aws-sdk/client-dynamodb':
+        specifier: 'catalog:'
+        version: 3.1183.0
+      '@pagaqr/check':
+        specifier: workspace:*
+        version: link:../check
+      pagaqr:
+        specifier: workspace:*
+        version: link:../pagaqr
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
