@@ -543,11 +543,16 @@ importers:
         version: 6.0.3
 
   packages/mysql:
-    dependencies:
-      pagaqr:
-        specifier: workspace:^
-        version: link:../pagaqr
     devDependencies:
+      '@pagaqr/check':
+        specifier: workspace:*
+        version: link:../check
+      mysql2:
+        specifier: 'catalog:'
+        version: 3.26.0(@types/node@26.6.11)
+      pagaqr:
+        specifier: workspace:*
+        version: link:../pagaqr
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
