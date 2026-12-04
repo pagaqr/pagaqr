@@ -1,5 +1,11 @@
 # Expediente y conservación de mensajes
 
+- [Recepción y evidencia](#recepción-y-evidencia)
+- [Falsa atribución](#falsa-atribución)
+- [Constancia NOM-151](#constancia-nom-151)
+- [Alcance del acuse técnico](#alcance-del-acuse-técnico)
+- [Verificación del procedimiento de sello](#verificación-del-procedimiento-de-sello)
+
 ## Recepción y evidencia
 
 Designa en el acuerdo con pey el sistema receptor, destinatario, formato
@@ -93,3 +99,32 @@ frs. III–IV](responsabilidad-compartida.md#textos-de-referencia).
 [NOM-151-SCFI-2016, nums. 2, 5.1 y 6.3, apéndice A, nums. A.2.1–A.2.4,
 A.5.1, incs. a–d, A.8.2, inc. a, A.8.3, inc. d,
 A.8.4.2 y A.8.5–A.8.6](responsabilidad-compartida.md#textos-de-referencia).
+
+## Alcance del acuse técnico
+
+Para conciliar un acuse, relaciona id del aviso, hora, huella y el estado de
+asiento bajo `exportOrderEvidence`. La exportación distingue un aviso
+autenticado que ingresó de otro ya asentado. Conserva el registro del
+proveedor para el acuse que efectivamente recibió y el formato técnico
+pactado. Coteja cada requisito técnico según qué expresa ese acuse.
+[Código de Comercio, art. 92, fr. IV](responsabilidad-compartida.md#textos-de-referencia).
+
+## Verificación del procedimiento de sello
+
+En un ensayo con OpenSSL 3.5.7 y una autoridad de tiempo local se verificó
+la solicitud y se comprobó el original exacto contra el sello. En ambos
+casos la herramienta devolvió `Verification: OK`. El archivo modificado
+dio `message imprint mismatch` y salida distinta de cero. En una emisión
+del PSC verifica además el certificado confiable y la política y el
+algoritmo que el PSC y la Secretaría indiquen.
+
+| Registro del ensayo | Valor |
+| --- | --- |
+| Original | Archivo sintético separado del expediente público y del aviso real. |
+| Huella y política | SHA-256 y OID privado de laboratorio. El OID aplicable se toma del PSC en la operación. |
+| Comprobación | Firma, solicitud y huella del archivo coinciden para el original; el cambio de bytes se rechaza. |
+
+Conserva original, solicitud, respuesta, certificado de confianza, fecha,
+serie y salida de verificación. Esta prueba acredita el recorrido con
+datos sintéticos. La constancia de conservación la emite el PSC habilitado.
+[NOM-151-SCFI-2016, apéndice A](responsabilidad-compartida.md#textos-de-referencia).

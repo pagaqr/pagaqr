@@ -4,6 +4,8 @@
 - [Presentación y constancia](#presentación-y-constancia)
 - [ARCO, revocación y oposición](#arco-revocación-y-oposición)
 - [Vulneraciones](#vulneraciones)
+- [Revisión humana de una oposición](#revisión-humana-de-una-oposición)
+- [Constancia de transferencias](#constancia-de-transferencias)
 
 ## Plantilla de aviso integral
 
@@ -112,3 +114,22 @@ titular. Preserva el expediente, investiga causa, corrige y actualiza medidas.
 
 [LFPDPPP, art. 19 y Reglamento, arts. 63, frs. I–IV, 64–66, incluido
 art. 65, frs. I–V, y 69](responsabilidad-compartida.md#textos-de-referencia).
+
+## Revisión humana de una oposición
+
+Si una limitación automatizada del pago puede tener un efecto significativo
+sobre el titular, registra la regla y versión, explica la decisión aplicable
+y ofrece revisión por una persona con facultad de resolver. Permite aportar
+información y recibir la determinación por el canal de privacidad. Conserva
+motivo, resultado y destinatarios autorizados.
+[LFPDPPP, art. 26, fr. II](responsabilidad-compartida.md#textos-de-referencia).
+
+## Constancia de transferencias
+
+Registra por transferencia destinatario, papel, finalidad, datos mínimos,
+base, aviso o manifestación aplicable, cláusula contractual o instrucción,
+responsable, fecha y evidencia de entrega. Conserva este registro con el
+expediente del tratamiento y coteja que el destinatario puede recibir
+esos datos. Para una vulneración, usa el registro para identificar qué
+sistemas y terceros deben confirmar el alcance.
+[Reglamento de la LFPDPPP, art. 69](responsabilidad-compartida.md#textos-de-referencia).

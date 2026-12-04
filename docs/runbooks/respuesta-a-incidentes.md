@@ -42,3 +42,19 @@ tienda, pey por su canal contractual y los servicios afectados.
 
 `gh run view <corrida> --json headSha,conclusion` debe identificar el SHA y
 la conclusión del despliegue evaluado.
+
+## Registro de caso y lecciones
+
+Conserva por caso el identificador, origen, fecha UTC, clasificación,
+alcance, verificación y responsable. El registro de custodia anota origen,
+huella SHA-256, versión, custodio, permiso, traslado y comprobación posterior.
+Mantén evidencia original y copias de trabajo con acceso restringido.
+Cuando uses una referencia bancaria o de un tercero, registra además lo
+que necesita confirmación por ese tercero.
+
+La [revisión de controles](../security/revision-de-controles.md#revisión-de-un-hallazgo-verificado)
+registra el triage del hallazgo KaTeX y la corrección aplicada al lockfile.
+Úsala para contrastar versión afectada, origen, causa, alcance, verificación
+y cierre externo pendiente. La comparación entre ese caso y otros cambios
+prueba la revisión documental de causas. Los incidentes que afecten la
+operación siguen requiriendo registro de actuación y respuesta.

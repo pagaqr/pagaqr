@@ -43,3 +43,19 @@ verifique la operación nueva.
 
 En una cuenta de pruebas, el receptor debe aceptar un aviso nuevo válido y
 responder `401` a uno firmado solo con un secreto retirado.
+
+## Material criptográfico de referencia
+
+| Material o medio | Algoritmo y finalidad | Custodio y límite |
+| --- | --- | --- |
+| Secreto firmado del aviso | HMAC-SHA256 de Standard Webhooks sobre el aviso original (`packages/pagaqr/src/adapters/fetch/index.ts:24`). | pey y receptor. No se reutiliza para otros orígenes o ambientes. |
+| Huellas de celular y sesión de envío | HMAC-SHA256 para cupo por celular y observaciones de sesión (`packages/pagaqr/src/app/create-pagaqr.ts:69` y `packages/postgres/src/route-stores.ts:96`). | Tienda. La huella del teléfono sigue siendo vinculable y tiene retención operativa. |
+| Sesión de comprador y Bearer de cron | SHA-256 para la comparación de cada credencial con su valor esperado (`apps/demo/src/store/buyer-session.ts:21` y `apps/demo/src/pagaqr/cron.ts:14`). | Tienda. Los dos usos tienen fuentes distintas y permanecen bajo control del servidor. |
+| Huellas de identificadores de log y del expediente | SHA-256 para minimizar referencias permitidas y verificar integridad (`packages/pagaqr/src/adapters/logger/index.ts:35` y `packages/postgres/src/order-evidence.ts:52`). | Tienda. No ofrece confidencialidad del archivo original ni firma avanzada. |
+| Cifrado y derivaciones de la sonda | Par RSA y cifrado autenticado del aviso. HMAC-SHA256 de la huella de captura. | Custodia aislada, solo campaña autorizada. [Campaña](campana-captura-pey.md). |
+| TLS de hosting, pey y PostgreSQL | Certificados de los operadores. La demo requiere validación de certificado y nombre para Postgres (`apps/demo/src/store/database-profile.ts:40`). | El operador acredita CA, vigencia, entorno y alerta de renovación. |
+| Firma de paquete y procedencia | Identidad OIDC del publicador, firma y atestación verificadas en el registro. | GitHub y npm. Verifica identidad, flujo, SHA y artefacto. [Publicación](publicar-paquetes.md#verificar-y-completar-una-versión). |
+
+Conserva el inventario efectivo de certificados, llaves y expiraciones en
+los gestores de cada entorno. Actualiza cada fila cuando cambie el algoritmo,
+custodio, certificado o biblioteca de referencia.
