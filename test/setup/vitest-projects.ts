@@ -68,6 +68,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
     "test/repo/ci-gate-acceptance.test.ts",
     "tools/tarball-smoke/test/integration/package-entrypoints.test.ts",
     "tools/tarball-smoke/test/integration/installed-shop.test.ts",
+    "tools/tarball-smoke/test/integration/mysql-package.test.ts",
   ];
   const dockerTests = [
     "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
