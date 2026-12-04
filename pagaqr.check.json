@@ -218,7 +218,7 @@
         "path": "packages/postgres/test/integration/fetch-routes.test.ts",
         "name": "keeps unauthorized orders indistinguishable from missing orders",
         "project": "postgres-integracion",
-        "sha256": "2ac20040418c0aec235e60edfb91936452bc8dfb973506299bd9b03afd52ea84"
+        "sha256": "a5f410701916b3bfcf58626f37c89102bfb624090840b2d082161e20ddce4c86"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-16.json",
@@ -274,7 +274,7 @@
         "path": "packages/postgres/test/integration/payment-notice.test.ts",
         "name": "confirms only with the authenticated query",
         "project": "postgres-integracion",
-        "sha256": "bc1df1a2992bc8f8c889e0a7edd196db0cc265143c8030564405ac6d8f37c4e1"
+        "sha256": "84ab59165a0de3d4e2ecf37fc46c50cb814afb836ad00781218888dd8e85d070"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-21.json",
@@ -288,7 +288,7 @@
         "path": "packages/postgres/test/integration/fetch-routes.test.ts",
         "name": "accepts only POST from the exact store origin",
         "project": "postgres-integracion",
-        "sha256": "2ac20040418c0aec235e60edfb91936452bc8dfb973506299bd9b03afd52ea84"
+        "sha256": "a5f410701916b3bfcf58626f37c89102bfb624090840b2d082161e20ddce4c86"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-22.json",
@@ -428,7 +428,7 @@
         "path": "test/repo/deploy-verify.test.ts",
         "name": "the gate of the deployed SHA > lets a deployment through when the latest CI run of its SHA has a green gate",
         "project": "repo",
-        "sha256": "f396cfab20cd48f311ab2fe682fb92097e9ce9bd6e402960c40c216d82b25b48"
+        "sha256": "324ce06902de60a2d8042875253ab57ccb3b894957b9542db4ed76200b2d5041"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-33.json",
@@ -562,7 +562,7 @@
         "path": "packages/postgres/test/integration/payment-notice.test.ts",
         "name": "exports the original receipt before settlement and preserves it through redelivery",
         "project": "postgres-integracion",
-        "sha256": "bc1df1a2992bc8f8c889e0a7edd196db0cc265143c8030564405ac6d8f37c4e1"
+        "sha256": "84ab59165a0de3d4e2ecf37fc46c50cb814afb836ad00781218888dd8e85d070"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-44.json",
@@ -590,7 +590,7 @@
         "path": "packages/postgres/test/integration/fetch-routes.test.ts",
         "name": "marks successful and unsuccessful responses private and uncached",
         "project": "postgres-integracion",
-        "sha256": "2ac20040418c0aec235e60edfb91936452bc8dfb973506299bd9b03afd52ea84"
+        "sha256": "a5f410701916b3bfcf58626f37c89102bfb624090840b2d082161e20ddce4c86"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-47.json",
@@ -632,7 +632,7 @@
         "path": "packages/postgres/test/integration/payment-notice.test.ts",
         "name": "records later discrepancies without offering a confirmed transaction for refund",
         "project": "postgres-integracion",
-        "sha256": "bc1df1a2992bc8f8c889e0a7edd196db0cc265143c8030564405ac6d8f37c4e1"
+        "sha256": "84ab59165a0de3d4e2ecf37fc46c50cb814afb836ad00781218888dd8e85d070"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-52.json",

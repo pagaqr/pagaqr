@@ -40,7 +40,9 @@ export function isLocalBasePath(basePath: string): boolean {
 }
 
 function base(basePath: string): string {
-  return basePath.replace(/\/+$/, "");
+  let end = basePath.length;
+  while (end > 0 && basePath[end - 1] === "/") end--;
+  return basePath.slice(0, end);
 }
 
 function orderPath(basePath: string, orderId: string): string {
