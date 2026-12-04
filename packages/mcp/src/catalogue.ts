@@ -15,13 +15,14 @@ export const catalogue = {
   preview: {
     profile: "next-postgres",
     status: "local_preparation",
-    checkout: "pending",
+    checkout: "ready",
     node: "26.14.0",
     dependencies: {
       next: "16.5.0",
       react: "19.3.1",
       "react-dom": "19.3.1",
       pg: "8.23.1",
+      "server-only": "0.0.1",
     },
     devDependencies: {
       typescript: "6.0.3",

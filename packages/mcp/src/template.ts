@@ -4,6 +4,7 @@ import {
   mkdirSync,
   openSync,
   lstatSync,
+  readFileSync,
   realpathSync,
   rmdirSync,
   unlinkSync,
@@ -11,53 +12,19 @@ import {
 } from "node:fs";
 import type { Stats } from "node:fs";
 import { join } from "node:path";
-import { catalogue, usesCatalogue } from "./catalogue.js";
+import { usesCatalogue } from "./catalogue.js";
 import { readProjectManifest } from "./diagnose.js";
 
 export const TEMPLATE_DIRECTORY = "pagaqr-installation";
 type TemplateStatus = "prepared" | "conflict" | "dependency_outside_catalogue" | "unavailable";
 
-const files: Readonly<Record<string, string>> = {
-  "payment-routes.ts": `import { createPagaqr } from "pagaqr/app";
-import type { CreatePagaqrDeps } from "pagaqr/app";
-import { createFetchRoutes, createNoticeRoute } from "pagaqr/fetch";
-import type { FetchRoutesOptions } from "pagaqr/fetch";
-
-export async function mountPaymentRoutes(deps: CreatePagaqrDeps, options: FetchRoutesOptions) {
-  const sdk = await createPagaqr(deps);
-  const routes = createFetchRoutes(sdk, options);
-  return { ...routes, notice: createNoticeRoute(sdk) };
+// The package ships a snapshot of the demo source. Applying it never executes the store.
+function templateFiles(): Readonly<Record<string, string>> {
+  return JSON.parse(readFileSync(new URL("../dist/next-postgres.json", import.meta.url), "utf8")) as Record<
+    string,
+    string
+  >;
 }
-`,
-  "checkout-mount.tsx": `"use client";
-
-import type { ComponentType } from "react";
-
-export function createCheckoutMount<Props extends object>(Checkout: ComponentType<Props>) {
-  return function CheckoutMount(props: Props) {
-    return <Checkout {...props} />;
-  };
-}
-`,
-  "README.md": `# Preparación local para Next App Router y PostgreSQL
-
-Este scaffold deja listos el montaje de rutas Fetch y el punto de enlace
-del checkout. \`compatibility.json\` muestra los pins del perfil de trabajo.
-
-- \`payment-routes.ts\` se usa en servidor. Pasa las dependencias y
-  autorización de la tienda a \`mountPaymentRoutes\`.
-- Conecta \`charge\` y \`notice\` como POST. Conecta \`status\` y \`qr\` como GET
-  y pasa el identificador de pedido que obtiene el router.
-- \`checkout-mount.tsx\` acepta el componente de checkout cuando se entregue.
-- \`.env.example\` enumera las variables. Conserva \`.env.local\` ignorado
-  para desarrollo y captura sus valores desde la terminal humana.
-
-El checkout real y la combinación npm quedan pendientes de su entrega
-y validación. Revisa las versiones publicadas antes de instalar paquetes.
-`,
-  ".env.example": "PEY_API_KEY=\nPEY_WEBHOOK_SECRET=\n",
-  "compatibility.json": JSON.stringify(catalogue.preview, null, 2) + "\n",
-};
 
 function currentDirectory(path: string): Stats | undefined {
   const stat = lstatSync(path);
@@ -73,10 +40,33 @@ function sameDirectory(path: string, original: Stats): boolean {
   return current !== undefined && sameIdentity(current, original);
 }
 
+interface CreatedEntry {
+  readonly path: string;
+  readonly identity: Stats;
+  readonly parent: string;
+  readonly directory: boolean;
+}
+
+function directoryGuard(
+  destination: string,
+  directories: ReadonlyMap<string, Stats>,
+  relative: string,
+): void {
+  const segments = relative ? relative.split("/") : [];
+  for (let length = 0; length <= segments.length; length++) {
+    const name = segments.slice(0, length).join("/");
+    const identity = directories.get(name);
+    if (!identity || !sameDirectory(join(destination, name), identity)) {
+      throw new Error("Template directory changed");
+    }
+  }
+}
+
 function writeTemplate(root: string): TemplateStatus {
   const project = readProjectManifest(root);
   if (project.status !== "found") return "unavailable";
   if (!usesCatalogue(project.manifest)) return "dependency_outside_catalogue";
+  const files = templateFiles();
   const directory = join(root, TEMPLATE_DIRECTORY);
   try {
     mkdirSync(directory, { mode: 0o700 });
@@ -85,14 +75,37 @@ function writeTemplate(root: string): TemplateStatus {
   }
   const original = currentDirectory(directory);
   if (!original) return "unavailable";
-  const owned: { path: string; identity: Stats }[] = [];
+  const owned: CreatedEntry[] = [];
+  const directories = new Map([["", original]]);
   try {
     for (const [name, contents] of Object.entries(files)) {
-      if (!sameDirectory(directory, original)) return "unavailable";
+      const segments = name.split("/");
+      if (
+        segments.some(
+          (part) => !/^(?:[A-Za-z0-9._-]+|\[[A-Za-z0-9_-]+\])$/.test(part) || part === "." || part === "..",
+        )
+      ) {
+        throw new Error("Invalid packaged template path");
+      }
+      let parent = "";
+      for (const part of segments.slice(0, -1)) {
+        directoryGuard(directory, directories, parent);
+        const relative = parent ? parent + "/" + part : part;
+        if (!directories.has(relative)) {
+          const path = join(directory, relative);
+          mkdirSync(path, { mode: 0o700 });
+          const identity = currentDirectory(path);
+          if (!identity) throw new Error("Template directory changed");
+          directories.set(relative, identity);
+          owned.push({ path, identity, parent, directory: true });
+        }
+        parent = relative;
+      }
+      directoryGuard(directory, directories, parent);
       const output = join(directory, name);
       const fd = openSync(output, "wx", 0o600);
       try {
-        owned.push({ path: output, identity: fstatSync(fd) });
+        owned.push({ path: output, identity: fstatSync(fd), parent, directory: false });
         writeFileSync(fd, contents);
       } finally {
         closeSync(fd);
@@ -100,10 +113,12 @@ function writeTemplate(root: string): TemplateStatus {
     }
     return "prepared";
   } catch {
-    for (const { path, identity } of owned) {
-      if (!sameDirectory(directory, original)) return "unavailable";
+    for (const { path, identity, parent, directory: isDirectory } of owned.reverse()) {
+      directoryGuard(directory, directories, parent);
       const current = lstatSync(path, { throwIfNoEntry: false });
-      if (current && sameIdentity(current, identity)) unlinkSync(path);
+      if (!current || !sameIdentity(current, identity)) continue;
+      if (isDirectory) rmdirSync(path);
+      else unlinkSync(path);
     }
     if (sameDirectory(directory, original)) rmdirSync(directory);
     return "unavailable";

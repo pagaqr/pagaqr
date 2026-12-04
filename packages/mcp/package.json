@@ -29,7 +29,7 @@
     "pagaqr-capture": "./dist/capture-cli.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-template.mjs",
     "prepack": "pnpm run build"
   },
   "dependencies": {

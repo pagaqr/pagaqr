@@ -31,6 +31,7 @@ const authorities = {
       "mkdirSync",
       "openSync",
       "lstatSync",
+      "readFileSync",
       "realpathSync",
       "rmdirSync",
       "unlinkSync",
@@ -38,7 +39,7 @@ const authorities = {
       "Stats",
     ],
     "node:path": ["join"],
-    "./catalogue.js": ["catalogue", "usesCatalogue"],
+    "./catalogue.js": ["usesCatalogue"],
     "./diagnose.js": ["readProjectManifest"],
   },
   "capture-cli.ts": {
