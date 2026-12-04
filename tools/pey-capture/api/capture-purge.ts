@@ -1,12 +1,12 @@
 import { createPurgeHandler } from "../src/purge.js";
-import { capturePool, productionHost } from "../src/runtime.js";
+import { capturePool, rejectForeignHost } from "../src/runtime.js";
 
 let handler: ReturnType<typeof createPurgeHandler> | undefined;
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    const host = productionHost(process.env);
-    if (!host || new URL(request.url).hostname !== host) return new Response(null, { status: 404 });
+    const rejected = rejectForeignHost(request, process.env);
+    if (rejected) return rejected;
     if (!handler) {
       try {
         const campaignId = process.env["CAPTURE_CAMPAIGN_ID"];

@@ -192,6 +192,39 @@ test("keeps the private deployment out of the SDK and rejects preview invocation
   expect(JSON.parse(manifest)).toHaveProperty("private", true);
 });
 
+test("logs why a foreign host was rejected without echoing request values", async () => {
+  const api = (await import("../../api/pey-capture.js")).default;
+  const lines: string[] = [];
+  const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    lines.push(String(chunk));
+    return true;
+  });
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("CAPTURE_PUBLIC_HOST", "sonda.example");
+  vi.stubEnv("VERCEL_URL", "localhost");
+  try {
+    const request = new Request("http://localhost" + CAPTURE_PATH, {
+      method: "POST",
+      headers: { "x-forwarded-host": "untrusted-forwarded-canary" },
+    });
+    expect((await api.fetch(request)).status).toBe(404);
+  } finally {
+    write.mockRestore();
+    vi.unstubAllEnvs();
+  }
+  expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+    {
+      evento: "pey_capture_host_rejected",
+      vercel_env: "production",
+      host_configured: true,
+      request_host_matches: false,
+      request_host_is_deployment: true,
+      forwarded_host_matches: false,
+    },
+  ]);
+  expect(lines.join("")).not.toContain("untrusted-forwarded-canary");
+});
+
 test("keeps capture code and migrations out of every public tarball", () => {
   const archives = inspectPublicArchives();
   const names = archives.map(({ name }) => name);
