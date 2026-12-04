@@ -29,7 +29,6 @@ jobs:
           PAGAQR_DEMO_VERCEL_PROJECT: ${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_DEMO_BYPASS_SECRET: ${{ secrets.VERCEL_DEMO_BYPASS_SECRET }}
   report:
     needs: [monitor]
     if: ${{ failure() && needs.monitor.result == 'failure' }}

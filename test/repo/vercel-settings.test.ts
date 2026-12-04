@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, test, vi } from "vitest";
 import { enableDispatch, monitorProduction } from "../../tools/vercel-settings.js";
 
@@ -54,7 +55,7 @@ test("only updates disabled deployment events on a verified project", async () =
   expect(forbidden).toHaveBeenCalledTimes(1);
 });
 
-test("probes only the active production document without forwarding API credentials", async () => {
+test("probes the public production domain without forwarding API credentials", async () => {
   const headers = {
     "Content-Security-Policy": "script-src 'self' 'nonce-fixture' 'strict-dynamic'",
     "X-Content-Type-Options": "nosniff",
@@ -64,6 +65,14 @@ test("probes only the active production document without forwarding API credenti
   const fetcher = vi
     .fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json(project))
+    .mockResolvedValueOnce(
+      Response.json({
+        domains: [
+          { name: "demo-public.example.test", verified: true, gitBranch: null },
+          { name: "preview.example.test", verified: true, gitBranch: "feature" },
+        ],
+      }),
+    )
     .mockResolvedValueOnce(new Response("document", { headers }));
   await expect(monitorProduction(env, fetcher)).resolves.toBeUndefined();
   const requests = fetcher.mock.calls.map(([url, options]) => [
@@ -72,14 +81,33 @@ test("probes only the active production document without forwarding API credenti
   ]);
   expect(requests).toEqual([
     ["https://api.vercel.com/v9/projects/demo-fixture?teamId=team_fixture", "GET"],
-    ["https://demo-fixture-build.vercel.app/", "GET"],
+    ["https://api.vercel.com/v9/projects/demo-fixture/domains?teamId=team_fixture", "GET"],
+    ["https://demo-public.example.test/", "GET"],
   ]);
-  expect(fetcher.mock.calls[1]?.[1]?.headers).toEqual({});
-  expect(fetcher.mock.calls[1]?.[1]?.redirect).toBe("manual");
+  expect(fetcher.mock.calls[2]?.[1]?.headers).toEqual({});
+  expect(fetcher.mock.calls[2]?.[1]?.redirect).toBe("manual");
 
   fetcher
     .mockReset()
     .mockResolvedValueOnce(Response.json(project))
+    .mockResolvedValueOnce(
+      Response.json({
+        domains: [
+          { name: "demo-public.example.test", verified: true, gitBranch: null },
+          { name: "preview.example.test", verified: true, gitBranch: "feature" },
+        ],
+      }),
+    )
     .mockResolvedValueOnce(new Response("document"));
   await expect(monitorProduction(env, fetcher)).rejects.toThrow("nonce");
+});
+
+test("loads the Vercel command in native Node", () => {
+  expect(() =>
+    execFileSync(
+      process.execPath,
+      ["--input-type=module", "-e", 'await import("./tools/vercel-settings.ts")'],
+      { cwd: new URL("../../", import.meta.url) },
+    ),
+  ).not.toThrow();
 });

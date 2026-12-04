@@ -6,7 +6,7 @@ export {
   type PostgresPersistence,
   type ReadPostgresOrderSnapshot,
 } from "./persistence.js";
-export { grantApplicationRole } from "./roles.js";
+export { assertApplicationRoleName, grantApplicationRole } from "./roles.js";
 export { createPostgresPhoneCounter, createPostgresQrStore } from "./route-stores.js";
 export { purgeExpiredPhoneData } from "./retention.js";
 export type { PhoneRetention } from "./retention.js";

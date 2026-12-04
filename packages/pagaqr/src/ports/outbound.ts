@@ -112,6 +112,8 @@ export interface AuthenticatedNoticeReceipt {
 
 export interface RecentPaymentConfirmation {
   readonly orderId: OrderId;
+  readonly orderVersion: number;
+  readonly expiresAt: Date;
   readonly transactionId: string;
   readonly chargeId: string | null;
   readonly channel: Channel;

@@ -147,6 +147,7 @@ describe("the scheduled job", () => {
         throw new Error("canary-dependency-detail");
       },
       log: (line) => lines.push(line),
+      clock: { now: () => new Date(nowMs) },
     });
     // A handler must answer, never throw: an escaped error would reach the scheduler, and maybe a log, as it is.
     const response = await leaking(
@@ -155,8 +156,8 @@ describe("the scheduled job", () => {
     expect(response?.status).toBe(503);
     expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response?.text()).not.toContain("canary");
-    expect(lines.map((line) => JSON.parse(line))).toEqual([
-      { event: "cron_failed", component: "cron", occurredAt: expect.any(String), fields: {} },
+    expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+      { event: "cron_failed", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
     ]);
   });
 
@@ -213,10 +214,11 @@ test("logs an unauthorized cron and a repeated delivery with fixed fields", asyn
     secret: () => SECRET,
     fulfill: (id) => repository.markFulfilled(id),
     clock: { now: () => new Date(nowMs) },
-    log: (line) => logs.push(JSON.parse(line)),
+    log: (line) => logs.push(JSON.parse(line) as unknown),
   });
   expect((await run(handler, "Bearer invalid-canary")).status).toBe(401);
-  expect((await (await run(handler)).json()).fulfilled).toBe(0);
+  const result = (await (await run(handler)).json()) as { fulfilled: number };
+  expect(result.fulfilled).toBe(0);
   expect(logs).toEqual([
     { event: "cron_unauthorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
     {

@@ -127,7 +127,13 @@ export function createDiagnosticServer(options: LaunchOptions): Server {
     };
     if (!options.auditLog) return invoke();
     const tool = available.some(({ name }) => name === params.name) ? params.name : "unknown";
-    return log?.(tool, invoke) ?? { ...data({ error: "audit_unavailable" }), isError: true };
+    const recorded = log?.(tool, invoke);
+    if (!recorded) return { ...data({ error: "audit_unavailable" }), isError: true };
+    if (recorded.complete) return recorded.result;
+    return {
+      ...data({ ...recorded.result.structuredContent, audit: "completion_unavailable" }),
+      ...("isError" in recorded.result && recorded.result.isError ? { isError: true } : {}),
+    };
   });
   return server;
 }

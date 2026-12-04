@@ -13,7 +13,8 @@ describe("the checkout props of the order page", () => {
       totalCentavos: order.totalCentavos,
       merchantName: "Café Origen S.A. de C.V.",
       phonePrivacyNotice: {
-        summary: expect.stringContaining("Puedes pagar con QR"),
+        summary:
+          "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
         href: "/privacidad",
         version: "2026-12",
       },

@@ -305,13 +305,21 @@ test("records only known tool names and results when local auditing is enabled",
   const bytes = readFileSync(join(directory, ".pagaqr-invocations.jsonl"), "utf8");
   expect(bytes.includes(CANARY)).toBe(false);
   const lines = bytes.trim().split("\n").filter(Boolean);
-  expect(lines).toHaveLength(2);
+  expect(lines).toHaveLength(4);
   const entries = lines.map((line) => JSON.parse(line) as Record<string, string>);
-  for (const [index, entry] of entries.entries()) {
-    expect(Object.keys(entry).sort()).toEqual(["at", "result", "tool"]);
-    expect(entry["tool"]).toBe(index === 0 ? "installation_catalog" : "unknown");
-    expect(entry["result"]).toBe(index === 0 ? "ok" : "error");
+  expect(entries.map(({ tool, result }) => ({ tool, result }))).toEqual([
+    { tool: "installation_catalog", result: "started" },
+    { tool: "installation_catalog", result: "ok" },
+    { tool: "unknown", result: "started" },
+    { tool: "unknown", result: "error" },
+  ]);
+  for (const entry of entries) {
+    expect(Object.keys(entry).sort()).toEqual(["at", "invocationId", "result", "tool"]);
+    expect(entry["at"]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   }
+  expect(entries[0]?.["invocationId"]).toBe(entries[1]?.["invocationId"]);
+  expect(entries[2]?.["invocationId"]).toBe(entries[3]?.["invocationId"]);
+  expect(entries[0]?.["invocationId"]).not.toBe(entries[2]?.["invocationId"]);
 });
 
 test("refuses to run a tool when its requested audit log is linked to another file", async () => {

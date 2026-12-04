@@ -545,7 +545,7 @@ test("rejects documented test identities in production without store-provided li
         },
       }),
     ),
-  ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_clabe_in_production"]) });
+  ).rejects.toMatchObject({ codes: ["test_clabe_in_production"] });
   await expect(
     construct(
       input({
@@ -553,7 +553,7 @@ test("rejects documented test identities in production without store-provided li
         config: { ...production, gatewayBaseUrl: officialBaseUrl, webhookSecrets: [syntheticSecret] },
       }),
     ),
-  ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_secret_in_production"]) });
+  ).rejects.toMatchObject({ codes: ["test_secret_in_production"] });
   expect(getAccount).not.toHaveBeenCalled();
   await expect(
     construct(
@@ -585,7 +585,7 @@ test("blocks alternate encodings of the same synthetic signing key", async () =>
         config: { ...production, gatewayBaseUrl: officialBaseUrl, webhookSecrets: ["whsec_" + variant] },
       }),
     ),
-  ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_secret_in_production"]) });
+  ).rejects.toMatchObject({ codes: ["test_secret_in_production"] });
 });
 
 test("starts in test with the documented pey test CLABE", async () => {
@@ -644,7 +644,7 @@ test("keeps a redirected account reply outside the test-only 404 exception", asy
       config: { ...production, environment: "test", gatewayBaseUrl: baseUrl, bankAccountId: account },
       gateway,
       warn,
-      getBankAccount: gateway.getBankAccount,
+      getBankAccount: (id) => gateway.getBankAccount(id),
     }),
   ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
   expect(warn).not.toHaveBeenCalled();

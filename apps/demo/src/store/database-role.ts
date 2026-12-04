@@ -18,12 +18,6 @@ export async function assertApplicationDatabase(pool: Pool) {
     ), relations AS (
       SELECT c.oid, c.relname, c.relowner
       FROM required AS r JOIN pg_class AS c ON c.oid = to_regclass(r.name)
-    ), history AS (
-      SELECT oid FROM relations WHERE relname IN (
-        'pagaqr_confirmations', 'pagaqr_events', 'pagaqr_incidents',
-        'pagaqr_order_timeline', 'pagaqr_incident_resolutions', 'pagaqr_migrations',
-        'pagaqr_notice_receipts', 'store_privacy_notices'
-      )
     )
     SELECT
       (SELECT count(*) FROM relations WHERE has_table_privilege(oid, 'SELECT'))
@@ -38,8 +32,19 @@ export async function assertApplicationDatabase(pool: Pool) {
           )
         ) OR EXISTS (SELECT 1 FROM relations WHERE pg_has_role(relowner, 'MEMBER')) OR
         EXISTS (
-          SELECT 1 FROM history WHERE has_table_privilege(oid, 'DELETE, TRUNCATE')
-            OR has_any_column_privilege(oid, 'UPDATE')
+          SELECT 1 FROM relations WHERE has_table_privilege(oid, 'TRUNCATE')
+            OR (relname NOT IN ('pagaqr_qr_material', 'pagaqr_session_phones') AND has_table_privilege(oid, 'DELETE'))
+        ) OR EXISTS (
+          SELECT 1 FROM relations r JOIN pg_attribute col ON col.attrelid = r.oid
+          WHERE col.attnum > 0 AND NOT col.attisdropped
+            AND r.relname NOT IN ('pagaqr_qr_material', 'pagaqr_session_phones')
+            AND col.attname::text <> ALL (CASE r.relname
+              WHEN 'pagaqr_attempts' THEN ARRAY['state', 'charge_id', 'cancelled']
+              WHEN 'pagaqr_fulfillments' THEN ARRAY['taken_at', 'lease_until', 'acknowledged_at']
+              WHEN 'store_orders' THEN ARRAY['version', 'lines', 'total_centavos', 'cancelled', 'fulfilled_at']
+              ELSE ARRAY[]::text[]
+            END)
+            AND has_column_privilege(r.oid, col.attnum, 'UPDATE')
         )
       ) AS restricted
   `);

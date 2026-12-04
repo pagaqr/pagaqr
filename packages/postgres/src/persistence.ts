@@ -576,8 +576,10 @@ export function createPostgresPersistence(
         charge_id: string | null;
         amount: string;
         channel: Channel;
+        order_version: number;
+        expires_at: Date;
       }>(
-        `SELECT c.order_id, c.transaction_id, c.amount, a.charge_id, a.channel
+        `SELECT c.order_id, c.transaction_id, c.amount, a.charge_id, a.channel, a.order_version, a.expires_at
          FROM pagaqr_confirmations c JOIN pagaqr_attempts a ON a.attempt_id = c.attempt_id
          WHERE c.confirmed_at >= $1 AND ($3::text IS NULL OR c.order_id = $3)
          ORDER BY c.confirmed_at DESC, c.order_id
@@ -586,6 +588,8 @@ export function createPostgresPersistence(
       );
       return rows.map((row) => ({
         orderId: row.order_id,
+        orderVersion: row.order_version,
+        expiresAt: row.expires_at,
         transactionId: row.transaction_id,
         chargeId: row.charge_id,
         amount: Number(row.amount) as Centavos,

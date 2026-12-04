@@ -10,7 +10,7 @@ const options = {
 };
 
 test("refuses redirect following for both queries and charge creation", async () => {
-  const observed: (RequestRedirect | undefined)[] = [];
+  const observed: (RequestInit["redirect"] | undefined)[] = [];
   const fixture: typeof fetch = (_input, init) => {
     observed.push(init?.redirect);
     return Promise.resolve(new Response(null, { status: 302 }));

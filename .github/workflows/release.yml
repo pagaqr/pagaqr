@@ -31,29 +31,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      checks: read
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Require a green gate for this SHA
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          result=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '.check_runs[] | select(.name == "pagaqr-ci-required" and .app.slug == "github-actions" and .status == "completed") | .conclusion')
-          test "$result" = success
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Require CodeQL policy to pass for this SHA
+      - name: Require the CI and CodeQL workflows for this SHA
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          result=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '.check_runs[] | select(.name == "pagaqr-codeql" and .app.slug == "github-actions" and .status == "completed") | .conclusion')
-          test "$result" = success
+        run: node tools/release-gate.ts > "$RUNNER_TEMP/pagaqr-release-gate.json"
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm audit --prod --audit-level=high
       - name: Pack the selected package
@@ -65,14 +56,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ci_run=$(gh run list --workflow ci.yml --branch main --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          ci_run=$(jq -r '.[] | select(.workflow == "ci.yml") | .runId' "$RUNNER_TEMP/pagaqr-release-gate.json")
           [[ "$ci_run" =~ ^[0-9]+$ ]]
           gh run download "$ci_run" --name "pagaqr-check-$GITHUB_SHA" --dir "$RUNNER_TEMP/pagaqr-release"
       - name: Retain the gate evidence for the archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.app.slug == "github-actions" and .status == "completed" and (.name == "pagaqr-ci-required" or .name == "pagaqr-codeql")) | {name, head_sha, conclusion, details_url}]' > "$RUNNER_TEMP/pagaqr-release/gate.json"
+        run: cp "$RUNNER_TEMP/pagaqr-release-gate.json" "$RUNNER_TEMP/pagaqr-release/gate.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-tarball-${{ github.sha }}

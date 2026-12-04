@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import * as postgres from "@pagaqr/postgres";
 import { grantApplicationRole, migrate } from "@pagaqr/postgres";
 import pg from "pg";
 import { expect, test } from "vitest";
@@ -35,6 +36,16 @@ test("starts with an authorized application role and refuses the schema owner", 
     const order = openOrder();
     await expect(repository.insert(order)).resolves.toBe(true);
     await expect(repository.get(order.id)).resolves.toEqual(order);
+    await db.pool.query(`GRANT UPDATE (amount) ON pagaqr_attempts TO ${user}`);
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_role_overprivileged",
+    });
+    await db.pool.query(`REVOKE UPDATE (amount) ON pagaqr_attempts FROM ${user}`);
+    await db.pool.query(`GRANT DELETE ON pagaqr_fulfillments TO ${user}`);
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_role_overprivileged",
+    });
+    await db.pool.query(`REVOKE DELETE ON pagaqr_fulfillments FROM ${user}`);
     await db.pool.query(`GRANT UPDATE ON pagaqr_order_timeline TO ${user}`);
     await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
       code: "database_role_overprivileged",
@@ -48,4 +59,13 @@ test("starts with an authorized application role and refuses the schema owner", 
       await db.dispose();
     }
   }
+});
+
+test("rejects a role shared by every user before accepting a schema owner command", () => {
+  const assertApplicationRoleName = Reflect.get(postgres, "assertApplicationRoleName") as
+    ((role: string) => void) | undefined;
+  expect(typeof assertApplicationRoleName).toBe("function");
+  for (const name of ["public", "current_user", "pg_read_all_data", "neon_superuser"])
+    expect(() => assertApplicationRoleName?.(name)).toThrow("plain lowercase name of its own");
+  expect(() => assertApplicationRoleName?.("fixture_store_app")).not.toThrow();
 });

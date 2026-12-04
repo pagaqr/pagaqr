@@ -13,7 +13,7 @@ function noticeRequest(parts: readonly Uint8Array[], type = "application/json") 
         controller.close();
       },
     }),
-  } as RequestInit);
+  });
 }
 
 describe("the notice HTTP boundary", () => {

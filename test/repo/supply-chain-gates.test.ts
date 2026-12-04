@@ -89,9 +89,7 @@ test("runs CodeQL for main and pull requests and gates the same release SHA", ()
   expect(steps[policy]?.if).toBeUndefined();
   expect(steps[policy]?.["continue-on-error"]).not.toBe(true);
   const release = readWorkflow("release.yml").jobs["prepare"]?.steps ?? [];
-  const check = release.findIndex(
-    ({ run }) => run?.includes("pagaqr-codeql") && run.includes("$GITHUB_SHA") && run.includes("test"),
-  );
+  const check = release.findIndex(({ run }) => run?.includes("node tools/release-gate.ts"));
   const pack = release.findIndex(({ run }) => run?.includes("tools/public-pack.ts"));
   expect(check).toBeGreaterThanOrEqual(0);
   expect(check).toBeLessThan(pack);

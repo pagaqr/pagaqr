@@ -26,7 +26,16 @@ const authorities = {
   },
   "webhook.ts": {},
   "invocation-log.ts": {
-    "node:fs": ["closeSync", "fstatSync", "lstatSync", "openSync", "realpathSync", "writeFileSync"],
+    "node:crypto": ["randomUUID"],
+    "node:fs": [
+      "closeSync",
+      "fstatSync",
+      "constants",
+      "lstatSync",
+      "openSync",
+      "realpathSync",
+      "writeFileSync",
+    ],
     "node:path": ["join"],
   },
   "catalogue.ts": {},

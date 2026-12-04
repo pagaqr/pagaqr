@@ -305,8 +305,9 @@ test("exports the original receipt before settlement and preserves it through re
   expect(exported?.evidence).toMatchObject({
     confirmation: { transactionId, amount: 15000 },
     receipts: [{ bodySha256: bodyHash, receivedAt, processing: "recorded" }],
-    fulfillment: { acknowledgedAt: expect.any(Date) },
   });
+  const fulfillment = exported?.evidence["fulfillment"] as { acknowledgedAt?: unknown } | undefined;
+  expect(fulfillment?.acknowledgedAt).toBeInstanceOf(Date);
   expect(exported?.integrity.sha256).toBe(
     createHash("sha256").update(JSON.stringify(exported?.evidence)).digest("hex"),
   );

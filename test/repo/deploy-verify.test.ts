@@ -441,7 +441,8 @@ describe("verifying a candidate end to end", () => {
     ];
     let pauses = 0;
     const early: typeof fetch = (input, init) => {
-      if (String(input).includes("/workflows/ci.yml/runs?") && stages.length > 0)
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/workflows/ci.yml/runs?") && stages.length > 0)
         return Promise.resolve(Response.json(stages.shift()));
       return fetcher(input, init);
     };

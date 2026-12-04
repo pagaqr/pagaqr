@@ -445,3 +445,35 @@ test("preserves an unknown result after a failed account listing", async () => {
   expect(await auditor.reconcile({})).toEqual([]);
   expect(events).toEqual(["reconcile_listing_unavailable"]);
 });
+
+test("checks the full recorded payment evidence before accepting the same total", async () => {
+  const { deps, pagaqr } = await arrange();
+  const id = "ord-reconcile-breakdown" as OrderId;
+  mock.pay(await charged(pagaqr, id));
+  expect((await pagaqr.reconcile({})).map((value) => value.kind)).toEqual(["confirm"]);
+  const before = await pagaqr.getOrderTimeline(id);
+  const events: string[] = [];
+  const page = await deps.gateway.listAccountTransactions({ bankAccountId: mock.bankAccountId });
+  const auditor = await createPagaqr({
+    ...deps,
+    logger: createSafeLogger(({ event }) => events.push(event)),
+  });
+  expect(await auditor.reconcile({})).toEqual([]);
+  expect(events).toEqual([]);
+  if (!page || page.items.length === 0) throw new Error("Missing authenticated fixture");
+  const altered = await createPagaqr({
+    ...deps,
+    gateway: {
+      ...deps.gateway,
+      listAccountTransactions: () =>
+        Promise.resolve({
+          ...page,
+          items: page.items.map((transaction) => ({ ...transaction, base: "149.00", tip: "1.00" })),
+        }),
+    },
+    logger: createSafeLogger(({ event }) => events.push(event)),
+  });
+  expect(await altered.reconcile({})).toEqual([]);
+  expect(events).toEqual(["reconcile_confirmation_discrepancy"]);
+  expect(await altered.getOrderTimeline(id)).toEqual(before);
+});

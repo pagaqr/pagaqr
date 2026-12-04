@@ -1,4 +1,5 @@
-import { closeSync, fstatSync, lstatSync, openSync, realpathSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LOG_NAME = ".pagaqr-invocations.jsonl";
@@ -12,7 +13,10 @@ export function bindInvocationLog(root: string | undefined) {
   if (!directory.isDirectory()) return undefined;
   const path = join(root, LOG_NAME);
 
-  return function log<T extends Result>(tool: string, invoke: () => T): T | undefined {
+  return function log<T extends Result>(
+    tool: string,
+    invoke: () => T,
+  ): { result: T; complete: boolean } | undefined {
     try {
       const current = lstatSync(root);
       if (
@@ -24,23 +28,49 @@ export function bindInvocationLog(root: string | undefined) {
         return undefined;
       const before = lstatSync(path, { throwIfNoEntry: false });
       if (before && (!before.isFile() || before.nlink !== 1 || realpathSync(path) !== path)) return undefined;
-      const file = openSync(path, before ? "a" : "ax", 0o600);
+      // Sync writes at open time. Node's permission model rejects a separate fsync on the descriptor.
+      const appendOnly = constants.O_WRONLY | constants.O_APPEND | constants.O_SYNC;
+      const file = openSync(
+        path,
+        before ? appendOnly : appendOnly | constants.O_CREAT | constants.O_EXCL,
+        0o600,
+      );
       try {
         const opened = fstatSync(file);
         if (
           !opened.isFile() ||
           opened.nlink !== 1 ||
-          opened.size + 256 > MAX_BYTES ||
+          opened.size + 512 > MAX_BYTES ||
           (before && (before.dev !== opened.dev || before.ino !== opened.ino))
         )
           return undefined;
 
-        const result = invoke();
-        const entry = { at: new Date().toISOString(), tool, result: result.isError ? "error" : "ok" };
-        writeFileSync(file, JSON.stringify(entry) + "\n");
-        return result;
+        const invocationId = randomUUID();
+        const append = (result: "started" | "error" | "ok") => {
+          const entry = { at: new Date().toISOString(), invocationId, tool, result };
+          writeFileSync(file, JSON.stringify(entry) + "\n");
+        };
+        append("started");
+        let result: T;
+        try {
+          result = invoke();
+        } catch {
+          append("error");
+          return undefined;
+        }
+        try {
+          append(result.isError ? "error" : "ok");
+          return { result, complete: true };
+        } catch {
+          // The operation already took effect. Its response stays authoritative if the disk fails.
+          return { result, complete: false };
+        }
       } finally {
-        closeSync(file);
+        try {
+          closeSync(file);
+        } catch {
+          // A close failure cannot change the outcome written or returned above.
+        }
       }
     } catch {
       return undefined;

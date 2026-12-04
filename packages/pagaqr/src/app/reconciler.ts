@@ -1,5 +1,4 @@
 import { decidePayment, type PaymentDecision, type StoreAccount } from "../core/decision.js";
-import { parseCentavosLiteral } from "../core/money.js";
 import type {
   ChargeAttempt,
   ClockPort,
@@ -120,17 +119,22 @@ export function createReconciler(deps: ReconcilerDeps) {
         if (walked.complete) reportMismatch(confirmation);
         continue;
       }
-      const amount = parseCentavosLiteral(found.amount);
-      if (
-        found.status !== "PAID" ||
-        found.paymentMethod !== "CODI" ||
-        found.currency !== "MXN" ||
-        found.payableType !== deps.gateway.profile.payableTypeByChannel[confirmation.channel] ||
-        (found.bankAccountId !== undefined && found.bankAccountId !== deps.store.bankAccountId) ||
-        found.chargeId !== confirmation.chargeId ||
-        !amount.ok ||
-        amount.value !== confirmation.amount
-      )
+      const comparison = decidePayment(
+        {
+          attempt: {
+            chargeId: confirmation.chargeId ?? "",
+            orderVersion: confirmation.orderVersion,
+            channel: confirmation.channel,
+            expiresAtMs: confirmation.expiresAt.getTime(),
+            cancelled: false,
+          },
+          order: { total: confirmation.amount, version: confirmation.orderVersion },
+          transaction: toEvidence(found),
+          store: deps.store,
+        },
+        deps.gateway.profile,
+      );
+      if (comparison.kind !== "confirm" || comparison.amount !== confirmation.amount)
         reportMismatch(confirmation);
     }
   }

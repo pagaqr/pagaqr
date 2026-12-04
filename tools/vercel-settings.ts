@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { verifyProductionHeaders } from "./deploy-verify.js";
-import type { Env } from "./deploy-verify.js";
+import { verifyProductionHeaders } from "./deploy-verify.ts";
+import type { Env } from "./deploy-verify.ts";
 
 interface GitProviderOptions {
   disableRepositoryDispatchEvents?: boolean;
@@ -15,10 +15,9 @@ interface ProjectSettings {
   name?: string;
   link?: { type?: string; org?: string; repo?: string };
   gitProviderOptions?: GitProviderOptions;
-  targets?: { production?: { url?: string } };
 }
 
-function projectRequest(env: Env, project: string, fetcher: typeof fetch) {
+function projectConnection(env: Env, project: string) {
   const token = env["VERCEL_TOKEN"];
   const team = env["VERCEL_TEAM_ID"];
   if (!token || !team || !/^[a-z0-9][a-z0-9-]*$/i.test(project)) {
@@ -26,6 +25,11 @@ function projectRequest(env: Env, project: string, fetcher: typeof fetch) {
   }
   const endpoint = new URL("/v9/projects/" + encodeURIComponent(project), "https://api.vercel.com");
   endpoint.searchParams.set("teamId", team);
+  return { endpoint, token };
+}
+
+function projectRequest(env: Env, project: string, fetcher: typeof fetch) {
+  const { endpoint, token } = projectConnection(env, project);
   return async (method: "GET" | "PATCH", gitProviderOptions?: GitProviderOptions) => {
     const response = await fetcher(endpoint, {
       method,
@@ -65,18 +69,42 @@ export async function enableDispatch(env: Env, project: string, fetcher: typeof 
   return true;
 }
 
+interface ProjectDomain {
+  readonly name: string;
+  readonly verified: boolean;
+  readonly gitBranch?: string | null;
+  readonly customEnvironmentId?: string | null;
+  readonly redirect?: string | null;
+}
+
 export async function monitorProduction(env: Env, fetcher: typeof fetch): Promise<void> {
-  const request = projectRequest(env, env["PAGAQR_DEMO_VERCEL_PROJECT"] ?? "", fetcher);
-  const host = (await request("GET")).targets?.production?.url;
-  if (!host || !/^[a-z0-9][a-z0-9-]*\.vercel\.app$/.test(host)) {
-    throw new Error("Vercel did not identify an active production deployment");
-  }
-  const problem = await verifyProductionHeaders(
-    new URL("https://" + host),
-    env["VERCEL_DEMO_BYPASS_SECRET"],
-    fetcher,
+  const project = env["PAGAQR_DEMO_VERCEL_PROJECT"] ?? "";
+  await projectRequest(env, project, fetcher)("GET");
+  const { endpoint, token } = projectConnection(env, project);
+  endpoint.pathname += "/domains";
+  const response = await fetcher(endpoint, {
+    method: "GET",
+    headers: { authorization: "Bearer " + token },
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error("Vercel project domains request failed with HTTP " + response.status);
+  const result = (await response.json()) as { domains?: ProjectDomain[]; pagination?: { next?: unknown } };
+  if (!Array.isArray(result.domains) || result.pagination?.next)
+    throw new Error("Incomplete Vercel domain list");
+  const domains = result.domains.filter(
+    (entry) =>
+      entry.verified === true &&
+      !entry.gitBranch &&
+      !entry.customEnvironmentId &&
+      !entry.redirect &&
+      /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}$/i.test(entry.name),
   );
-  if (problem) throw new Error(problem);
+  if (domains.length === 0) throw new Error("Vercel did not identify a public production domain");
+  for (const domain of domains) {
+    const problem = await verifyProductionHeaders(new URL("https://" + domain.name), undefined, fetcher);
+    if (problem) throw new Error(problem);
+  }
 }
 
 async function main(command: string | undefined) {
