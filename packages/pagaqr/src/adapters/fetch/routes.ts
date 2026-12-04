@@ -23,6 +23,14 @@ export interface FetchRoutesOptions {
   readonly clock?: ClockPort;
   readonly qrStore?: FetchQrStore;
   readonly phoneSessions?: SessionPhoneCounter;
+  /** Store policy for authorized push requests, before any phone observation or charge. */
+  readonly authorizePhoneUse?: (input: {
+    readonly headers: Headers;
+    readonly orderId: OrderId;
+    readonly orderVersion: number;
+    readonly sessionId: string;
+    readonly now: Date;
+  }) => Promise<boolean>;
 }
 
 function respond(
@@ -151,15 +159,27 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
       const orderId = input.orderId as OrderId;
       const authorization = await access(request, orderId);
       if (!authorization) return notFound();
-      if (
-        input.channel === "push" &&
-        (await phones.observe({
-          sessionId: authorization.sessionId,
-          phone: input.phone,
-          observedAtMs: clock.now().getTime(),
-        }))
-      ) {
-        logger.event("multiple_phones_in_session", {});
+      if (input.channel === "push") {
+        const now = clock.now();
+        if (
+          options.authorizePhoneUse &&
+          !(await options.authorizePhoneUse({
+            headers: request.headers,
+            orderId,
+            orderVersion: input.orderVersion,
+            sessionId: authorization.sessionId,
+            now,
+          }))
+        )
+          return invalid();
+        if (
+          await phones.observe({
+            sessionId: authorization.sessionId,
+            phone: input.phone,
+            observedAtMs: now.getTime(),
+          })
+        )
+          logger.event("multiple_phones_in_session", {});
       }
       const result = await pagaqr.startCharge({
         orderId,

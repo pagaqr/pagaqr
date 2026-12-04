@@ -38,7 +38,7 @@ afterEach(async () => {
 });
 
 /** The store as Next mounts it: its order routes and the payment handlers over one composition. */
-async function store(catalogue = catalog) {
+async function store(catalogue = catalog, requireConsent = false) {
   const repository = createPostgresOrderRepository(db.pool);
   const service = createOrderService(repository, catalogue);
   payments = await startPayments(
@@ -60,6 +60,7 @@ async function store(catalogue = catalog) {
       orders: createOrderSnapshotPort(repository),
       authorizeOrderAccess: createOrderAccess((id) => service.ownerOf(id)),
       migrateStore,
+      requireConsent,
       clock: { now: () => new Date(storeNow) },
     },
   );
@@ -117,7 +118,7 @@ async function store(catalogue = catalog) {
         headers: { authorization: `Bearer ${composed.cronSecret}` },
       }),
     );
-  return { buyer, handlers, runCron };
+  return { buyer, handlers, runCron, orders };
 }
 
 // Acceptance: the mounted routes answer exactly what the checkout consumes.
@@ -529,4 +530,122 @@ test("measures indistinguishable order responses with mixed local samples", asyn
   expect(observed.equivalent).toBe(true);
   expect(contrast.delta.medianMs - observed.delta.medianMs).toBeCloseTo(OPACITY_CONTROL_MS);
   expect(contrast.equivalent).toBe(false);
+});
+
+test("uses the displayed catalog quantities and prices for the exact payment amount", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { default: ProductPage } = await import("../../src/app/producto/[productId]/page");
+  const { formatMXN } = await import("../../src/store/money");
+  const { orders, handlers } = await store();
+  const items = [
+    { productId: "taza-barro", quantity: 2 },
+    { productId: "cafe-chiapas", quantity: 1 },
+  ];
+  const offeredPrices = { "taza-barro": 8500, "cafe-chiapas": 18500 } as const;
+  for (const { productId } of items) {
+    const html = renderToStaticMarkup(await ProductPage({ params: Promise.resolve({ productId }) }));
+    expect(html).toContain(formatMXN(offeredPrices[productId as keyof typeof offeredPrices]));
+  }
+  const post = (body: object) =>
+    orders.POST(
+      new Request(ORIGIN + "/api/store/orders", {
+        method: "POST",
+        headers: { Origin: ORIGIN, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+  expect((await post({ items, totalCentavos: 1 })).status).toBe(400);
+  expect(pey.creations()).toEqual([]);
+  const response = await post({ items });
+  expect(response.status).toBe(201);
+  const order = (await response.json()) as {
+    id: string;
+    totalCentavos: number;
+    version: number;
+    lines: unknown;
+  };
+  expect(order.lines).toMatchObject([
+    { productId: "taza-barro", quantity: 2, unitPriceCentavos: 8500, subtotalCentavos: 17000 },
+    { productId: "cafe-chiapas", quantity: 1, unitPriceCentavos: 18500, subtotalCentavos: 18500 },
+  ]);
+  expect(order.totalCentavos).toBe(35500);
+  const cookie = (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  const charge = await handlers.charge(
+    new Request(ORIGIN + "/api/pagaqr/charge", {
+      method: "POST",
+      headers: { Origin: ORIGIN, "content-type": "application/json", cookie },
+      body: JSON.stringify({ orderId: order.id, orderVersion: order.version, channel: "qr" }),
+    }),
+  );
+  expect(charge.status).toBe(201);
+  expect(pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/qr")).toMatchObject(
+    [{ amountLiteral: "355.00" }],
+  );
+});
+
+test("checks the available current phone notice before recording consent or sending a push", async () => {
+  const { buyer, handlers } = await store(catalog, true);
+  const shopper = await buyer();
+  const other = await buyer();
+  const { PRIVACY_NOTICE_VERSION: version } = await import("../../src/pagaqr/privacy-notice");
+  const send = (notice?: string, cookie = shopper.cookie) =>
+    handlers.charge(
+      new Request(ORIGIN + "/api/pagaqr/charge", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          cookie,
+          "content-type": "application/json",
+          ...(notice === undefined ? {} : { "x-pagaqr-privacy-notice": notice }),
+        },
+        body: JSON.stringify({
+          orderId: shopper.order.id,
+          orderVersion: shopper.order.version,
+          channel: "push",
+          phone: "5510100101",
+        }),
+      }),
+    );
+  expect((await send(version, other.cookie)).status).toBe(404);
+  expect((await send(version)).status).toBe(400);
+  await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
+    shopper.order.id,
+    "previous-version",
+    new Date(storeNow),
+  ]);
+  expect((await send("previous-version")).status).toBe(400);
+  await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
+    shopper.order.id,
+    version,
+    new Date(storeNow),
+  ]);
+  expect((await send()).status).toBe(400);
+  const posts = () => pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn");
+  expect(posts()).toEqual([]);
+  expect((await send(version)).status).toBe(202);
+  expect(posts()).toHaveLength(1);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT order_id, order_version, purpose, notice_version, consented_at FROM store_privacy_consents",
+      )
+    ).rows,
+  ).toEqual([
+    {
+      order_id: shopper.order.id,
+      order_version: shopper.order.version,
+      purpose: "send_order_charge",
+      notice_version: version,
+      consented_at: new Date(storeNow),
+    },
+  ]);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT notice_version FROM store_privacy_notices WHERE order_id=$1 ORDER BY notice_version",
+        [shopper.order.id],
+      )
+    ).rows,
+  ).toEqual([{ notice_version: version }, { notice_version: "previous-version" }]);
+  expect((await other.charge({ channel: "qr" })).status).toBe(201);
 });

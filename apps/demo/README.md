@@ -104,3 +104,36 @@ pnpm -C apps/demo dev:pagos
 **Las pruebas de punta a punta:** `pnpm -C apps/demo e2e` construye la tienda para producción y la recorre en Chromium contra el simulador: QR y celular hasta «Pagado», la CSP, la privacidad y el vencimiento. Cómo instalar el navegador, en [las herramientas de prueba](../../test/testing-tools.md#chromium-para-la-demo).
 
 **Las variables y el despliegue** están en el [runbook de despliegue](../../docs/runbooks/desplegar-la-demo.md).
+
+## Bloqueo de la asociación de la sesión
+
+El responsable resuelve el caso por el canal de privacidad y verifica la
+titularidad antes de operar. Conserva fuera de la app la motivación, el
+plazo aplicable y la comunicación al titular. Ejecuta primero
+`pnpm -C apps/demo db:prepare` para crear el registro privado de bloqueos.
+
+Desde una terminal administrativa con `PAGAQR_MIGRATOR_DATABASE_URL`
+cargada por el operador, envía por la entrada estándar un JSON de cuatro
+campos: `orderId`, `caseId` (UUID del expediente), `verifiedOwner`
+(huella de la sesión ya cotejada) y `until` (fecha y hora de fin del
+bloqueo en ISO 8601). Protege el documento de entrada con los permisos del
+expediente. Evita copiar a la entrada el token de sesión, teléfono o
+identificadores de pey.
+
+```bash
+node --conditions=react-server apps/demo/dev/privacy-blocks.mjs block < decision.json
+node --conditions=react-server apps/demo/dev/privacy-blocks.mjs purge
+```
+
+El bloqueo devuelve `{"applied":true}` y retira el acceso ordinario al
+pedido. La confirmación y la entrega conservan su estado. Un caso que no
+corresponde al titular devuelve `{"applied":false}` con código 2. La
+purga devuelve cuántas asociaciones vencidas suprimió. Ejecuta por lotes
+hasta recibir cero. El rol de la aplicación carece de acceso al registro
+privado y de permiso para ejecutar la operación.
+
+Al restaurar una copia previa, mantén la app fuera de servicio mientras
+reaplicas los bloqueos aprobados y compruebas el acceso. La purga de una
+base activa abarca su asociación de sesión. Gestiona por separado las
+copias, los plazos de conservación contractual o fiscal, y los datos
+custodiados por otros responsables.

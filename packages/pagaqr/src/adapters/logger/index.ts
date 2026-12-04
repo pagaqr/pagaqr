@@ -80,6 +80,7 @@ const fieldsByName = {
   },
   eventId: { output: "eventIdHash", encode: fingerprint },
   transactionId: { output: "transactionIdHash", encode: fingerprint },
+  attemptId: { output: "attemptIdHash", encode: fingerprint },
   phone: { output: "phone", encode: maskPhone },
   errorName: {
     output: "errorName",
@@ -99,8 +100,8 @@ const fieldsByEvent = new Map<string, LogPolicy>([
   ["notice_signature_invalid", ["notice", []]],
   ["notice_unrecognized", ["notice", ["eventId"]]],
   ["notice_unmatched", ["notice", ["eventId"]]],
-  ["notice_pending", ["notice", ["eventId"]]],
-  ["notice_duplicate", ["notice", ["eventId"]]],
+  ["notice_pending", ["notice", ["eventId", "transactionId"]]],
+  ["notice_duplicate", ["notice", ["eventId", "attemptId"]]],
   ["notice_authenticated", ["notice", []]],
   ["notice_receipt_conflict", ["notice", ["eventId"]]],
   ["charge_requested", ["charge", []]],

@@ -16,5 +16,6 @@ export const payments = (holder.__pagaqrDemoPayments ??= createPaymentsLoader({
       authorizeOrderAccess: createOrderAccess((id) => orderService.ownerOf(id)),
       migrateStore,
       readOrderSnapshot: readPostgresOrderSnapshot,
+      requireConsent: true,
     }),
 }));

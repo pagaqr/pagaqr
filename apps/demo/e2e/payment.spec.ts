@@ -76,6 +76,7 @@ async function payByPush(page: Page, phone: string, afterEntry?: () => Promise<v
   await page.getByRole("button", { name: "Recibir el cobro en mi celular" }).click();
   await page.getByLabel("Tu celular").fill(phone);
   await afterEntry?.();
+  await page.getByRole("checkbox", { name: "Autorizo usar mi celular para enviar este cobro" }).check();
   const response = await chargeClick(page, () =>
     page.getByRole("button", { name: "Enviar el cobro" }).click(),
   );

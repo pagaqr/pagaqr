@@ -9,6 +9,8 @@ export interface CheckoutPhonePrivacyNotice {
   readonly summary: string;
   readonly href: string;
   readonly version: string;
+  /** Require an explicit confirmation before sending the phone. */
+  readonly requireConsent?: boolean;
 }
 
 export interface PagaqrCheckoutProps {
@@ -126,16 +128,25 @@ interface ViewProps {
   readonly heading: (text: string) => ReactNode;
   readonly onAction: () => void;
   readonly phonePrivacyNoticeId: string | undefined;
+  readonly consentVersion: string | undefined;
 }
 
-function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNoticeId }: ViewProps) {
+function ChannelChoice({
+  state,
+  actions,
+  heading,
+  onAction,
+  phonePrivacyNoticeId,
+  consentVersion,
+}: ViewProps) {
   const [pushOpen, setPushOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [consent, setConsent] = useState(false);
   const fieldId = useId();
   const errorId = useId();
   const purposeId = useId();
-  const allowPush = state.notice !== "push_limit";
+  const allowPush = state.notice !== "push_limit" && consentVersion !== "";
 
   const payByQr = () => {
     setPhone("");
@@ -147,6 +158,7 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNoticeId
 
   const sendPush = (event: FormEvent) => {
     event.preventDefault();
+    if (consentVersion && !consent) return;
     const normalized = normalizePhone(phone);
     if (!normalized) {
       setInvalid(true);
@@ -155,7 +167,8 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNoticeId
     setPhone("");
     setInvalid(false);
     onAction();
-    actions.pay({ channel: "push", phone: normalized });
+    setConsent(false);
+    actions.pay({ channel: "push", phone: normalized }, consentVersion);
   };
 
   const describedBy = [phonePrivacyNoticeId ?? purposeId, invalid ? errorId : undefined]
@@ -185,6 +198,7 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNoticeId
             onClick={() => {
               setPhone("");
               setInvalid(false);
+              setConsent(false);
               setPushOpen(true);
             }}
           >
@@ -214,6 +228,16 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNoticeId
             <p id={errorId} className="pagaqr-error">
               Escribe los 10 dígitos de tu celular, sin +52.
             </p>
+          ) : null}
+          {consentVersion ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+              />
+              Autorizo usar mi celular para enviar este cobro
+            </label>
           ) : null}
           <button type="submit" className="pagaqr-button">
             Enviar el cobro
@@ -447,6 +471,7 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
           basePath={basePath}
           orderId={props.orderId}
           phonePrivacyNoticeId={phoneNotice ? privacyNoticeId : undefined}
+          consentVersion={props.phonePrivacyNotice?.requireConsent ? (phoneNotice?.version ?? "") : undefined}
           secondsLeft={secondsLeft}
           heading={heading}
           onAction={() => {

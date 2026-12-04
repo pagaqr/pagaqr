@@ -81,8 +81,8 @@ describe("order page", () => {
     const id = await newOrder();
     using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
     const html = await render(id);
-    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12-04", expect.any(Date));
-    expect(html).toContain('data-privacy-notice-version="2026-12-04"');
+    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12-04.1", expect.any(Date));
+    expect(html).toContain('data-privacy-notice-version="2026-12-04.1"');
     expect(html).toContain('<a href="/privacidad">Aviso de privacidad integral</a>');
     expect(html).not.toContain('type="tel"');
   });
@@ -121,7 +121,8 @@ describe("order page", () => {
           "Esta tienda de demostración no tiene operación comercial. " +
           "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo. " +
           "Para ejercer tus derechos, escribe a pagarqr@gmail.com.",
-        version: "2026-12-04",
+        version: "2026-12-04.1",
+        requireConsent: true,
       },
     });
     expect(stored?.version).toBe(2);
@@ -161,4 +162,21 @@ describe("order page", () => {
     );
     expect(html).toContain("Tu carrito está vacío");
   });
+});
+
+test("shows the demonstration terms and order support before requesting payment", async () => {
+  const id = await newOrder();
+  const html = await render(id);
+  const terms = html.indexOf('id="condiciones-del-pedido"');
+  const checkout = html.indexOf('data-slot="checkout"');
+  expect(terms).toBeGreaterThan(0);
+  expect(checkout).toBeGreaterThan(terms);
+
+  const shown = html.slice(terms, checkout);
+  expect(shown).toContain("Esta tienda es una demostración. Los productos no se envían.");
+  expect(shown).toContain("El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.");
+  expect(shown).toContain('href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido"');
+  expect(shown).not.toContain(id);
+  expect(html.slice(0, checkout)).toContain("$355.00");
+  expect(html).not.toMatch(/<input[^>]+type="checkbox"[^>]+checked/);
 });

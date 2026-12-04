@@ -27,7 +27,9 @@ test("starts with an authorized application role and refuses the schema owner", 
     await db.pool.query(`CREATE ROLE ${user} LOGIN PASSWORD ${pg.escapeLiteral(password)}`);
     created = true;
     await db.pool.query(`GRANT USAGE ON SCHEMA public TO ${user}`);
-    await db.pool.query(`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${user}`);
+    await db.pool.query(
+      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${user}; REVOKE ALL ON store_privacy_blocks FROM ${user}`,
+    );
     const url = new URL(db.url);
     url.username = role;
     url.password = password;
@@ -36,7 +38,9 @@ test("starts with an authorized application role and refuses the schema owner", 
       code: "database_schema_unprepared",
     });
     await grantApplicationRole(db.pool, role);
-    await db.pool.query(`GRANT INSERT ON store_orders, store_privacy_notices TO ${user}`);
+    await db.pool.query(
+      `GRANT INSERT ON store_orders, store_privacy_notices, store_privacy_consents TO ${user}`,
+    );
     await db.pool.query(
       `GRANT UPDATE (version, lines, total_centavos, cancelled, fulfilled_at) ON store_orders TO ${user}`,
     );

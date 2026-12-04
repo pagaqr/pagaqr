@@ -19,7 +19,8 @@ describe("the checkout props of the order page", () => {
           "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo. " +
           "Para ejercer tus derechos, escribe a pagarqr@gmail.com.",
         href: "/privacidad",
-        version: "2026-12-04",
+        version: "2026-12-04.1",
+        requireConsent: true,
       },
     });
   });

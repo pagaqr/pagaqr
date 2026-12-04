@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         PagaQR usa el celular que escribes para solicitar a pey el envío del cobro por CoDi. Puedes elegir QR
-        sin ingresar el número.
+        sin ingresar el número. Para usar tu celular, el checkout te pide autorización por separado.
       </p>
       <p>
         El número se envía a pey al solicitar el cobro. Se conserva una huella para limitar los envíos y el

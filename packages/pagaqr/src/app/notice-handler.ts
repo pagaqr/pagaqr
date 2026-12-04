@@ -168,7 +168,7 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
         deps.gateway.profile,
       );
       if (decision.kind === "pending") {
-        log("notice_pending", { eventId: verified.eventId });
+        log("notice_pending", { eventId: verified.eventId, transactionId: notice.transactionId });
         return { status: 200, decision };
       }
       const applied = await deps.persistence.applyNotice({
@@ -178,7 +178,7 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
         decision,
       });
       if (applied === "duplicate" || applied === "already_confirmed") {
-        log("notice_duplicate", { eventId: verified.eventId });
+        log("notice_duplicate", { eventId: verified.eventId, attemptId: attempt.attemptId });
       }
       const recorded = decisionAfterSettlement(decision, applied);
       if (recorded?.kind === "incident") announceIncident(deps.logger, recorded.reason);

@@ -18,6 +18,7 @@ import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
 import { assertApplicationDatabase } from "../store/database-role";
 import type { PaymentConfig } from "./config";
+import { createPhoneConsent } from "./phone-consent";
 import { operationalEntry, writeDemoTelemetry } from "./telemetry";
 
 /** What the store needs from its own side to take payments. */
@@ -29,6 +30,7 @@ export interface StoreSide {
   readonly readOrderSnapshot?: ReadPostgresOrderSnapshot;
   /** The store's clock; the system's unless a test drives the time. */
   readonly clock?: ClockPort;
+  readonly requireConsent?: boolean;
 }
 
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
@@ -91,6 +93,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       clock,
       qrStore: createPostgresQrStore(pool, clock),
       phoneSessions: createPostgresPhoneCounter(pool, config.phoneKeySecret),
+      ...(store.requireConsent ? { authorizePhoneUse: createPhoneConsent(pool) } : {}),
     });
     return {
       sdk,

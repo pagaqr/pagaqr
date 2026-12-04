@@ -30,6 +30,7 @@ const PHONE_NOTICE = Object.freeze({
   ].join(" "),
   href: "/privacidad",
   version: PRIVACY_NOTICE_VERSION,
+  requireConsent: true,
 });
 
 type Env = Readonly<Record<string, string | undefined>>;

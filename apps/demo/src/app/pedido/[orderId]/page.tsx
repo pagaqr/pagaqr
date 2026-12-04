@@ -59,6 +59,16 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             </tr>
           </tfoot>
         </table>
+        <section aria-labelledby="condiciones-del-pedido">
+          <h2 id="condiciones-del-pedido">Condiciones del pedido</h2>
+          <p>Esta tienda es una demostración. Los productos no se envían.</p>
+          <p>El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.</p>
+          <p>
+            <a href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido">
+              Solicitar una aclaración sobre el pedido
+            </a>
+          </p>
+        </section>
         {order.cancelled ? null : (
           <div data-slot="checkout">
             {checkout ? (
