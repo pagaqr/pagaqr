@@ -29,7 +29,24 @@ export function loadCatalog(products: readonly Product[]): Catalog {
   return { products: frozen, find: (id) => byId.get(id) };
 }
 
-export const catalog: Catalog = loadCatalog([
+/**
+ * One cent, to prove a real charge end to end. pey's shared test account does not refund payments,
+ * so this product exists only when the store runs against the test account.
+ */
+export const TEST_CHARGE_PRODUCT: Product = Object.freeze({
+  id: "prueba-de-cobro",
+  name: "Prueba de cobro",
+  description: "Un centavo para probar un cobro real de punta a punta. Solo existe en modo de prueba.",
+  priceCentavos: 1,
+  image: "/products/taza-barro.svg",
+});
+
+/** The store catalog for an environment; only "test" adds the one-cent product. */
+export function catalogFor(environment: string | undefined): Catalog {
+  return loadCatalog(environment === "test" ? [...STORE_PRODUCTS, TEST_CHARGE_PRODUCT] : STORE_PRODUCTS);
+}
+
+const STORE_PRODUCTS: readonly Product[] = [
   {
     id: "cafe-chiapas",
     name: "Chiapas · Jaltenango",
@@ -66,4 +83,6 @@ export const catalog: Catalog = loadCatalog([
     priceCentavos: 45000,
     image: "/products/prensa-francesa.svg",
   },
-]);
+];
+
+export const catalog: Catalog = catalogFor(process.env["PAGAQR_ENVIRONMENT"]);
