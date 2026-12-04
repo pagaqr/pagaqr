@@ -201,7 +201,7 @@ it("requires a separate confirmation before sending the phone and keeps QR avail
       summary: "Solo para enviarte este cobro.",
       version: "test-notice-v2",
       requireConsent: true,
-    } as NonNullable<NonNullable<Parameters<typeof renderCheckout>[1]>["phonePrivacyNotice"]>,
+    },
   });
   await settle();
   await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));

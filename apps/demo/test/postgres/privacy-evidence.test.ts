@@ -61,16 +61,21 @@ test("audits authorized evidence reads without storing an order identifier or re
     const {
       rows: [operator],
     } = await db.pool.query<{ principal: string }>("SELECT current_user AS principal");
-    const entries = async () => (await db.pool.query("SELECT * FROM store_evidence_read_audit")).rows;
+    const entries = async () =>
+      (
+        await db.pool.query<{ operator_role: string; occurred_at: Date; operation: string }>(
+          "SELECT * FROM store_evidence_read_audit",
+        )
+      ).rows;
     const items = await entries();
     expect(items).toEqual([
       {
         operator_role: operator?.principal,
-        occurred_at: expect.any(Date),
+        occurred_at: expect.any(Date) as unknown,
         operation: "export_order_evidence",
       },
     ]);
-    expect((items[0]?.occurred_at as Date).getTime()).toBeGreaterThanOrEqual(before - 1_000);
+    expect(items[0]?.occurred_at.getTime()).toBeGreaterThanOrEqual(before - 1_000);
     for (const value of [order.id, chargeId, eventId, bodySha256])
       expect(JSON.stringify(items)).not.toContain(value);
 

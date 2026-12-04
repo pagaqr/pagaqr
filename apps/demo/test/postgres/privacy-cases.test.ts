@@ -86,7 +86,7 @@ test("keeps independently scoped privacy requests and records the decision and c
         decided_at: decidedAt,
         communicated_at: communicatedAt,
         communication_ref: resolution.communicationRef,
-        operator_role: expect.any(String),
+        operator_role: expect.any(String) as unknown,
       },
       {
         case_id: rectify.caseId,

@@ -4,7 +4,6 @@ import { createPostgresOrderRepository, migrateStore } from "../../src/store/pos
 import { buyerSessionHash, buyerSessionCookie, newBuyerSession } from "../../src/store/buyer-session";
 import * as support from "../../src/store/order-support";
 import { listOrderSupport } from "../../src/store/privacy-evidence";
-import type { OrderRepository } from "../../src/store/order-repository";
 import { openOrder } from "../support/order-repository-contract";
 
 test("delivers one support case to the operator for the buyer of the order", async () => {
@@ -15,9 +14,7 @@ test("delivers one support case to the operator for the buyer of the order", asy
     const order = openOrder();
     const buyer = newBuyerSession();
     await repository.insert(order, buyerSessionHash(buyer));
-    const create = Reflect.get(support, "createOrderSupportRoute") as (
-      repo: OrderRepository,
-    ) => (request: Request, context: { params: Promise<{ orderId: string }> }) => Promise<Response>;
+    const create = support.createOrderSupportRoute;
     expect(create).toBeTypeOf("function");
     const route = create(repository);
     const submit = (session: string, orderId = order.id, origin = "http://localhost") =>
@@ -36,7 +33,7 @@ test("delivers one support case to the operator for the buyer of the order", asy
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect((await submit(buyer)).status).toBe(202);
     expect(await listOrderSupport(db.pool, null)).toEqual([
-      { order_id: order.id, requested_at: expect.any(Date) },
+      { order_id: order.id, requested_at: expect.any(Date) as unknown },
     ]);
     expect(await listOrderSupport(db.pool, order.id)).toEqual([]);
   } finally {

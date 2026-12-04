@@ -25,8 +25,8 @@ test("opens an assigned incident for a critical signal and records a review with
     ) => Promise<unknown>;
     expect(record).toBeTypeOf("function");
     expect(signals).toHaveLength(2);
-    const reviewed = { caseId: randomUUID(), signal: JSON.parse(signals[0] ?? ""), at };
-    const critical = { caseId: randomUUID(), signal: JSON.parse(signals[1] ?? ""), at };
+    const reviewed = { caseId: randomUUID(), signal: JSON.parse(signals[0] ?? "") as unknown, at };
+    const critical = { caseId: randomUUID(), signal: JSON.parse(signals[1] ?? "") as unknown, at };
     await record(db.pool, reviewed);
     await record(db.pool, critical);
     await record(db.pool, critical);
@@ -94,10 +94,7 @@ test("classifies a synthetic evidence copy and records containment after a privi
       code: "42501",
     });
     await client.query("RESET ROLE");
-    const followup = Reflect.get(review, "recordCopyExerciseFollowup") as (
-      pool: Pool,
-      input: { caseId: string; verifiedAt: Date },
-    ) => Promise<boolean>;
+    const followup = review.recordCopyExerciseFollowup;
     const verifiedAt = new Date(at.getTime() + 10_000);
     expect(await followup(db.pool, { caseId, verifiedAt })).toBe(true);
     expect(await followup(db.pool, { caseId, verifiedAt })).toBe(false);

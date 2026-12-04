@@ -16,23 +16,9 @@ import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session
 import * as privacy from "../../src/store/privacy-blocks";
 import { openOrder } from "../support/order-repository-contract";
 import { randomUUID } from "node:crypto";
-import type { Pool } from "pg";
-import type { OrderId } from "pagaqr";
 
-type Block = (
-  pool: Pool,
-  input: {
-    orderId: OrderId;
-    verifiedOwner: string;
-    caseId: string;
-    at: Date;
-    until: Date;
-    basis?: "liability" | "contract" | "legal";
-  },
-) => Promise<boolean>;
-type Purge = (pool: Pool, now: Date) => Promise<number>;
-const block = Reflect.get(privacy, "blockBuyerAccess") as Block;
-const purge = Reflect.get(privacy, "purgeBlockedBuyerLinks") as Purge;
+const block = privacy.blockBuyerAccess;
+const purge = privacy.purgeBlockedBuyerLinks;
 
 test("blocks only the verified buyer and purges the link without removing paid evidence", async () => {
   const db = await isolatedDatabase();
@@ -82,7 +68,13 @@ test("blocks only the verified buyer and purges the link without removing paid e
     expect(await repo.ownerOf(order.id)).toBeUndefined();
     const blocked = async () =>
       (
-        await db.pool.query(
+        await db.pool.query<{
+          case_id: string;
+          buyer_session_hash: string | null;
+          blocked_at: Date;
+          blocked_until: Date;
+          purged_at: Date | null;
+        }>(
           "SELECT case_id, buyer_session_hash, blocked_at, blocked_until, purged_at FROM store_privacy_blocks WHERE order_id = $1",
           [order.id],
         )
@@ -185,16 +177,7 @@ test("rectifies only the verified buyer link while preserving the earlier paymen
     const snapshot = await ledger.getOrderTimeline(order.id);
     expect(snapshot.length).toBeGreaterThan(1);
 
-    const correct = Reflect.get(privacy, "rectifyBuyerLink") as (
-      pool: Pool,
-      input: {
-        orderId: OrderId;
-        verifiedOwner: string;
-        correctedOwner: string;
-        caseId: string;
-        at: Date;
-      },
-    ) => Promise<boolean>;
+    const correct = privacy.rectifyBuyerLink;
     expect(correct).toBeTypeOf("function");
     const entry = {
       orderId: order.id,
@@ -302,10 +285,7 @@ test("keeps only the restricted association under an active contract or legal ho
     const verifiedOwner = buyerSessionHash(newBuyerSession());
     const at = new Date("2026-12-04T12:00:00Z");
     const until = new Date("2027-12-04T12:00:00Z");
-    const release = Reflect.get(privacy, "releaseBuyerHold") as (
-      pool: Pool,
-      input: { orderId: OrderId; caseId: string; releaseCaseId: string; at: Date },
-    ) => Promise<boolean>;
+    const release = privacy.releaseBuyerHold;
     for (const basis of ["contract", "legal"] as const) {
       const held = { ...order, id: openOrder().id };
       const caseId = randomUUID();

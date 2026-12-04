@@ -25,7 +25,8 @@ test("records only the exact accepted quote and retains it when the order change
     expect(created.status).toBe(201);
     const order = (await created.json()) as { id: string; version: number };
     const receipts = async () =>
-      (await db.pool.query("SELECT acceptance FROM store_orders ORDER BY order_id")).rows;
+      (await db.pool.query<{ acceptance: unknown }>("SELECT acceptance FROM store_orders ORDER BY order_id"))
+        .rows;
     const snapshot = await receipts();
     expect(snapshot).toEqual([
       {
@@ -33,7 +34,7 @@ test("records only the exact accepted quote and retains it when the order change
           orderVersion: 1,
           totalCentavos: 30000,
           termsVersion: "2026-12-04",
-          acceptedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          acceptedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) as unknown,
         },
       },
     ]);

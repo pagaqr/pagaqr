@@ -7,7 +7,12 @@ import {
   type OrderSnapshot,
   type SafeLogEntry,
 } from "pagaqr";
-import { createNoticeHandler, type NoticeHandlerDeps } from "pagaqr/app";
+import {
+  createNoticeHandler,
+  createQueuedNoticeHandler,
+  type AuthenticatedNoticeWork,
+  type NoticeHandlerDeps,
+} from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -222,12 +227,14 @@ test("deduplicates a signed notice across two tolerance windows while keeping it
   expect(await send(body, firstSignature)).toMatchObject({ status: 200, decision: { kind: "pending" } });
   const receipt = async () =>
     (
-      await db.pool.query(
+      await db.pool.query<{ event_id: string; received_at: Date; body_sha256: string }>(
         "SELECT event_id, received_at, body_sha256 FROM pagaqr_notice_receipts ORDER BY event_id",
       )
     ).rows;
   const firstReceipt = await receipt();
-  expect(firstReceipt).toEqual([{ event_id: id, received_at: expect.any(Date), body_sha256: digest(body) }]);
+  expect(firstReceipt).toEqual([
+    { event_id: id, received_at: expect.any(Date) as unknown, body_sha256: digest(body) },
+  ]);
   expect(await recorded()).toEqual([]);
 
   clock.mockReturnValue(at + 600_000);
@@ -244,14 +251,6 @@ test("deduplicates a signed notice across two tolerance windows while keeping it
 
 test("waits for durable queue admission and retries pending settlement without duplicating it", async () => {
   const { handlerOptions, chargeId } = await arrange();
-  const queued = Reflect.get(await import("pagaqr/app"), "createQueuedNoticeHandler") as (
-    options: NoticeHandlerDeps,
-    queue: { enqueue(work: unknown): Promise<"durable" | "full"> },
-  ) => {
-    receive(input: Parameters<ReturnType<typeof createNoticeHandler>>[0]): Promise<unknown>;
-    process(input: unknown): Promise<"complete" | "retry">;
-  };
-  expect(queued).toBeTypeOf("function");
   const paid = mock.pay(chargeId);
   const notice = await mock.prepareWebhook(paid.transactionId);
   const admitted = Promise.withResolvers<unknown>();
@@ -260,7 +259,7 @@ test("waits for durable queue admission and retries pending settlement without d
   await db.pool.query("CREATE TABLE fixture_queue (work jsonb NOT NULL)");
   const marker = "fixture-unnecessary-private-value";
   const original = handlerOptions.gateway;
-  const { receive, process } = queued(
+  const handler = createQueuedNoticeHandler(
     {
       ...handlerOptions,
       gateway: {
@@ -282,12 +281,12 @@ test("waits for durable queue admission and retries pending settlement without d
     },
   );
   const request = { rawBody: new TextEncoder().encode(notice.body), headers: notice.headers };
-  expect(await receive(request)).toEqual({ status: 503 });
+  expect(await handler.receive(request)).toEqual({ status: 503 });
   expect(await recorded()).toEqual([]);
 
   full = false;
   let returned = false;
-  const receipt = receive(request).then((response) => {
+  const receipt = handler.receive(request).then((response) => {
     returned = true;
     return response;
   });
@@ -304,14 +303,15 @@ test("waits for durable queue admission and retries pending settlement without d
   expect(await receipt).toEqual({ status: 200 });
   expect(await recorded()).toEqual([]);
 
-  const { rows } = await db.pool.query("SELECT work FROM fixture_queue");
+  const { rows } = await db.pool.query<{ work: AuthenticatedNoticeWork }>("SELECT work FROM fixture_queue");
   expect(rows).toHaveLength(1);
   const work = rows[0]?.work;
+  if (!work) throw new Error("Missing queued notice");
   mock.script("GET", "/transaction/" + paid.transactionId, [{ kind: "respond", status: 404 }]);
-  expect(await process(work)).toBe("retry");
+  expect(await handler.process(work)).toBe("retry");
   expect(await recorded()).toEqual([]);
-  expect(await process(work)).toBe("complete");
-  expect(await process(work)).toBe("complete");
+  expect(await handler.process(work)).toBe("complete");
+  expect(await handler.process(work)).toBe("complete");
   expect(await recorded()).toEqual([notice.headers["webhook-id"]]);
   expect((await db.pool.query("SELECT transaction_id FROM pagaqr_confirmations")).rows).toEqual([
     { transaction_id: paid.transactionId },
