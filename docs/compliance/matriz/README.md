@@ -12,6 +12,7 @@ Cada resultado se refiere al requisito, versión y alcance indicados.
 El [índice de referencias](evidencia.json) reúne los archivos del repositorio
 y los nombres exactos de las pruebas citadas. El [vínculo por requisito](pruebas-por-fila.json) une
 los resultados publicados con sus pruebas.
+Consulta los [requisitos por archivo](por-archivo.md) o el [alcance de la medición](alcance.md).
 
 ## Índice
 

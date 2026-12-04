@@ -63,6 +63,9 @@ hooks existentes. El hook rechaza commits si falta el ejecutable
 Con acceso autorizado, consulta `gh api repos/pagaqr/pagaqr/private-vulnerability-reporting
 --jq .enabled`. La salida esperada es `true`.
 
+La guía [Cómo auditar PagaQR](docs/compliance/como-auditar.md) indica cómo
+cotejar los controles y la evidencia publicada para un SHA.
+
 ## English summary
 
 Report vulnerabilities privately through
