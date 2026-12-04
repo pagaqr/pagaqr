@@ -449,3 +449,80 @@ test("creates and confirms the one-cent catalog product in the test store", asyn
       .rows,
   ).toEqual([{ amount: "1" }]);
 });
+
+const OPACITY_MARGIN_MS = 5;
+const OPACITY_CONTROL_MS = 20;
+
+function timingSummary(samples: readonly number[]) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const quantile = (fraction: number) => {
+    const index = (sorted.length - 1) * fraction;
+    const lowerIndex = Math.floor(index);
+    const lower = sorted[lowerIndex];
+    const upper = sorted[Math.ceil(index)];
+    if (lower === undefined || upper === undefined) throw new Error("Missing timing samples");
+    return lower + (upper - lower) * (index - lowerIndex);
+  };
+  return { medianMs: quantile(0.5), iqrMs: quantile(0.75) - quantile(0.25) };
+}
+
+function orderOpacity(pairs: readonly { missingMs: number; foreignMs: number }[]) {
+  const delta = timingSummary(pairs.map(({ missingMs, foreignMs }) => foreignMs - missingMs));
+  return {
+    missing: timingSummary(pairs.map(({ missingMs }) => missingMs)),
+    foreign: timingSummary(pairs.map(({ foreignMs }) => foreignMs)),
+    delta,
+    equivalent: Math.abs(delta.medianMs) <= OPACITY_MARGIN_MS,
+  };
+}
+
+test("measures indistinguishable order responses with mixed local samples", async () => {
+  const { buyer, handlers } = await store();
+  const foreignId = (await buyer()).order.id;
+  const { cookie } = await buyer();
+  const missingId = "AAAAAAAAAAAAAAAAAAAAAA";
+  const observe = async (orderId: string) => {
+    const request = new Request(`${ORIGIN}/api/pagaqr/orders/${orderId}/status`, { headers: { cookie } });
+    const context = { params: Promise.resolve({ orderId }) };
+    const started = performance.now();
+    const response = await handlers.status(request, context);
+    const observed = {
+      status: response.status,
+      headers: [...response.headers.entries()],
+      body: await response.text(),
+    };
+    return { observed, elapsed: performance.now() - started };
+  };
+
+  const warmupPairs = 2;
+  const measuredPairs = 12;
+  const pairs: { missingMs: number; foreignMs: number }[] = [];
+  for (let index = 0; index < warmupPairs + measuredPairs; index++) {
+    // Alternate the order so the first request in a pair does not always belong to the same class.
+    const missingFirst = index % 2 === 0;
+    const first = await observe(missingFirst ? missingId : foreignId);
+    const second = await observe(missingFirst ? foreignId : missingId);
+    const [missing, foreign] = missingFirst ? [first, second] : [second, first];
+    expect(missing.observed.status).toBe(404);
+    expect(foreign.observed).toEqual(missing.observed);
+    if (index >= warmupPairs) pairs.push({ missingMs: missing.elapsed, foreignMs: foreign.elapsed });
+  }
+
+  const observed = orderOpacity(pairs);
+  const contrast = orderOpacity(
+    pairs.map(({ missingMs, foreignMs }) => ({ missingMs, foreignMs: foreignMs + OPACITY_CONTROL_MS })),
+  );
+  console.info(
+    "Local order opacity diagnostic",
+    JSON.stringify({
+      pairs: pairs.length,
+      marginMs: OPACITY_MARGIN_MS,
+      controlShiftMs: OPACITY_CONTROL_MS,
+      observed,
+      contrast,
+    }),
+  );
+  expect(observed.equivalent).toBe(true);
+  expect(contrast.delta.medianMs - observed.delta.medianMs).toBeCloseTo(OPACITY_CONTROL_MS);
+  expect(contrast.equivalent).toBe(false);
+});
