@@ -3,6 +3,7 @@ import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import OrderPage from "../../src/app/pedido/[orderId]/page";
+import PrivacyPage from "../../src/app/privacidad/page";
 import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session";
 import { orderRepository, orderService } from "../../src/store/instance";
 
@@ -63,6 +64,43 @@ describe("order page", () => {
     expect(html).toContain("Pagarás a:");
   });
 
+  test("displays the test account notice only in the test environment", async () => {
+    const id = await newOrder();
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "test");
+    const notice = "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
+    const html = await render(id);
+    const recipient = html.match(/<dt>Pagarás a:<\/dt>(.*?)<\/div>/)?.[1];
+    expect(recipient).toContain(notice);
+    for (const environment of ["production", undefined]) {
+      vi.stubEnv("PAGAQR_ENVIRONMENT", environment);
+      expect(await render(id)).not.toContain(notice);
+    }
+  });
+
+  test("makes the recorded privacy notice available before choosing a payment channel", async () => {
+    const id = await newOrder();
+    using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
+    const html = await render(id);
+    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12-04.1", expect.any(Date));
+    expect(html).toContain('data-privacy-notice-version="2026-12-04.1"');
+    expect(html).toContain('<a href="/privacidad">Aviso de privacidad integral</a>');
+    expect(html).not.toContain('type="tel"');
+  });
+
+  test("identifies the project and the private rights channel in the demo privacy notices", async () => {
+    const html = await render(await newOrder());
+    const summary = html.match(/data-privacy-notice-version="[^"]+">([^<]+)/)?.[1];
+    const provider = "El proyecto PagaQR es responsable de estos datos.";
+    const demonstration = "Esta tienda de demostración no tiene operación comercial.";
+    expect(summary).toContain(provider);
+    expect(summary).toContain(demonstration);
+    expect(summary).toContain("pagarqr@gmail.com");
+    const full = renderToStaticMarkup(createElement(PrivacyPage));
+    expect(full).toContain(provider);
+    expect(full).toContain(demonstration);
+    expect(full).toContain('<a href="mailto:pagarqr@gmail.com">pagarqr@gmail.com</a>');
+  });
+
   test("passes the checkout the order as the server read it", async () => {
     const id = await newOrder();
     const changed = await orderService.change(id, [{ productId: "cafe-oaxaca", quantity: 3 }]);
@@ -76,6 +114,17 @@ describe("order page", () => {
       orderVersion: stored?.version,
       totalCentavos: stored?.totalCentavos,
       merchantName: MERCHANT_NAME,
+      phonePrivacyNotice: {
+        href: "/privacidad",
+        summary:
+          "El proyecto PagaQR es responsable de estos datos. " +
+          "Esta tienda de demostración no tiene operación comercial. " +
+          "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo. " +
+          "Para ejercer tus derechos, escribe a pagarqr@gmail.com. " +
+          "Aviso actualizado: ahora te pedimos autorización al elegir celular.",
+        version: "2026-12-04.1",
+        requireConsent: true,
+      },
     });
     expect(stored?.version).toBe(2);
     expect(JSON.parse(JSON.stringify(checkout?.props))).toEqual(checkout?.props);
@@ -114,4 +163,31 @@ describe("order page", () => {
     );
     expect(html).toContain("Tu carrito está vacío");
   });
+});
+
+test("shows the demonstration terms and order support before requesting payment", async () => {
+  const id = await newOrder();
+  const html = await render(id);
+  const terms = html.indexOf('id="condiciones-del-pedido"');
+  const checkout = html.indexOf('data-slot="checkout"');
+  expect(terms).toBeGreaterThan(0);
+  expect(checkout).toBeGreaterThan(terms);
+
+  const shown = html.slice(terms, checkout);
+  expect(shown).toContain("Esta tienda es una demostración. Los productos no se envían.");
+  expect(shown).toContain("El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.");
+  expect(shown).toContain('href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido"');
+  expect(shown).toContain("Registrar una aclaración");
+  expect(shown).not.toContain(id);
+  expect(html.slice(0, checkout)).toContain("$355.00");
+  expect(html).not.toMatch(/<input[^>]+type="checkbox"[^>]+checked/);
+});
+
+test("announces the revised notice and describes the previous version before phone authorization", async () => {
+  const html = await render(await newOrder());
+  const notice = renderToStaticMarkup(createElement(PrivacyPage));
+  expect(html).toContain('data-privacy-notice-version="2026-12-04.1"');
+  expect(html).toContain("Aviso actualizado: ahora te pedimos autorización al elegir celular.");
+  expect(notice).toContain("La versión anterior informaba el uso del celular para el cobro.");
+  expect(notice).toContain("La versión vigente pide una autorización separada para ese uso.");
 });

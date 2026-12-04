@@ -2,16 +2,55 @@
   "version": 1,
   "controls": [
     {
-      "id": "confirm-synthetic-order-once",
-      "references": ["CWE-362"],
+      "id": "authenticated-payment-query",
+      "references": ["CWE-345"],
       "test": {
         "path": "tests/payment.test.mjs",
         "name": "confirms the synthetic order once after two authenticated deliveries",
-        "sha256": "629acb6dd13d02efae7ab52a9d098542935e0e1630baaf31060a14b7a7e1f65c"
+        "sha256": "763817b8fbf57dcc66033ad4a4a3592d9f49a432e5a18612493c5e0da62fdbed"
+      },
+      "mutant": {
+        "path": "payment-query-mutant.json",
+        "sha256": "e3487629bf05d615a5cf796956fdf889a38dfebdfbc3d88ae5bb443bed8d41af"
+      }
+    },
+    {
+      "id": "exact-order-cents",
+      "references": ["CWE-682"],
+      "test": {
+        "path": "tests/payment.test.mjs",
+        "name": "settles the exact cent amount observed by the buyer",
+        "sha256": "763817b8fbf57dcc66033ad4a4a3592d9f49a432e5a18612493c5e0da62fdbed"
       },
       "mutant": {
         "path": "payment-mutant.json",
-        "sha256": "d27daa31abe0732577846d9ddaaf5cd8ead6fd74e36ea31c09042842c81721ef"
+        "sha256": "f02fd0e25f5d0261ed364f872c1a17619f3f0cba91b20a2b28010d649f872b99"
+      }
+    },
+    {
+      "id": "parameterized-order-lookup",
+      "references": ["CWE-89"],
+      "test": {
+        "path": "tests/payment.test.mjs",
+        "name": "passes the order identifier as a bound value to the real database",
+        "sha256": "763817b8fbf57dcc66033ad4a4a3592d9f49a432e5a18612493c5e0da62fdbed"
+      },
+      "mutant": {
+        "path": "payment-binding-mutant.json",
+        "sha256": "62b66546251cc187cf813d3c70ddfd7e31907f9e1ba763d0d4175698ba2520f1"
+      }
+    },
+    {
+      "id": "unique-order-confirmation",
+      "references": ["CWE-362"],
+      "test": {
+        "path": "tests/payment.test.mjs",
+        "name": "rejects a second distinct transaction for the same order at the database boundary",
+        "sha256": "763817b8fbf57dcc66033ad4a4a3592d9f49a432e5a18612493c5e0da62fdbed"
+      },
+      "mutant": {
+        "path": "payment-unique-mutant.json",
+        "sha256": "871a0718c2f457eb18e949f7eaec169006249e7e8a0328ef6537de711630e7e6"
       }
     }
   ]

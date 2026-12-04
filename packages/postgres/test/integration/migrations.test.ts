@@ -256,3 +256,18 @@ test("carries in its code exactly the SQL of every migration file", async () => 
   for (const { name, sql } of embedded)
     expect(sql, name).toBe(readFileSync(new URL(name, folder), "utf8").replace(/\r\n/g, "\n"));
 });
+
+test("documents every migrated field of the payment event", async () => {
+  await migrate(db.pool);
+  const { rows } = await db.pool.query<{ column_name: string }>(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'pagaqr_events' ORDER BY ordinal_position",
+  );
+  const inventory = readFileSync(
+    new URL("../../../../docs/compliance/inventario-de-datos.md", import.meta.url),
+    "utf8",
+  );
+  const table = inventory.split(/\r?\n/).find((line) => line.startsWith("| `pagaqr_events` |"));
+  const fields = table?.split("|")[2] ?? "";
+  const documented = [...fields.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
+  expect(documented).toEqual(rows.map(({ column_name }) => column_name));
+});

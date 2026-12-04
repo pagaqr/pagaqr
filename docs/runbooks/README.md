@@ -31,6 +31,9 @@ disparan.
 
 | Runbook | Cuando se usa | Estado |
 | --- | --- | --- |
+| [Respuesta a incidentes](respuesta-a-incidentes.md) | Clasificar, contener, escalar y cerrar incidentes | Procedimiento |
+| [Recuperar pagos](recuperar-pagos.md) | Restaurar con integridad de confirmación y entrega | Procedimiento |
+| [Custodia de secretos](politica-de-llaves.md) | Rotar, revocar y dar de baja credenciales | Política |
 | [Campaña de captura](campana-captura-pey.md) | Despliegue, custodia, rotación y purga | Listo para operación |
 | [Aviso simplificado](aviso-privacidad-captura-pey.md) | Consentimiento individual antes del cobro | Listo para envío |
 | [CI por SHA](ci-por-sha.md) | Reproducción de gate verde y rojo en GitHub | Pendiente de autorización |

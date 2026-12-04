@@ -29,6 +29,12 @@ cuerpo.
 El negocio lo deciden las rutas Fetch: `405` con `Allow`, el `404` opaco
 para la sesión ajena y `Cache-Control: private, no-store` vienen de ellas.
 
+El puente llama al manejador con dos argumentos: el `Request` y la petición de
+Express. La ruta de avisos acepta un segundo argumento propio (el contexto con
+la hora de llegada y la señal de plazo), así que se monta envuelta,
+`(request) => notice(request)`. Montada directo, recibiría la petición de
+Express en lugar de su contexto.
+
 ## Orden de middleware
 
 Monta las rutas de `pagaqr` **antes** de `express.json()` y de cualquier otro
@@ -42,8 +48,9 @@ const { createFetchRoutes, createNoticeRoute } = require("pagaqr/fetch");
 const app = express();
 const options = { storeOrigin: "https://tienda.example" };
 const routes = createFetchRoutes(pagaqr, { storeOrigin: options.storeOrigin, authorizeOrderAccess, logger });
+const notice = createNoticeRoute(pagaqr);
 
-app.post("/api/pagaqr/notice", createExpressHandler(createNoticeRoute(pagaqr), options));
+app.post("/api/pagaqr/notice", createExpressHandler((request) => notice(request), options));
 app.all("/api/pagaqr/charge", createExpressHandler(routes.charge, options));
 app.all("/api/pagaqr/orders/:id/status", createExpressHandler((request, req) => routes.status(request, req.params.id), options));
 app.all("/api/pagaqr/orders/:id/qr", createExpressHandler((request, req) => routes.qr(request, req.params.id), options));

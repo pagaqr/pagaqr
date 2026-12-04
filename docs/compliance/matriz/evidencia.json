@@ -1,0 +1,4527 @@
+[
+  {
+    "archivo": ".changeset/config.json",
+    "línea": 1
+  },
+  {
+    "archivo": ".dependency-cruiser.cjs",
+    "línea": 31
+  },
+  {
+    "archivo": ".dockerignore",
+    "línea": 33
+  },
+  {
+    "archivo": ".githooks/pre-commit",
+    "línea": 1
+  },
+  {
+    "archivo": ".githooks/pre-commit",
+    "línea": 3
+  },
+  {
+    "archivo": ".github/CODEOWNERS",
+    "línea": 1
+  },
+  {
+    "archivo": ".github/CODEOWNERS",
+    "línea": 4
+  },
+  {
+    "archivo": ".github/dependabot.yml",
+    "línea": 1
+  },
+  {
+    "archivo": ".github/dependabot.yml",
+    "línea": 3
+  },
+  {
+    "archivo": ".github/dependabot.yml",
+    "línea": 13
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 3
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 9
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 15
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 22
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 30
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 31
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 32
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 34
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 36
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 53
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 87
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 88
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 89
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 97
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 104
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 132
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 174
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 183
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 198
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 200
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 222
+  },
+  {
+    "archivo": ".github/workflows/codeql.yml",
+    "línea": 31
+  },
+  {
+    "archivo": ".github/workflows/deploy-verify.yml",
+    "línea": 1
+  },
+  {
+    "archivo": ".github/workflows/deploy-verify.yml",
+    "línea": 9
+  },
+  {
+    "archivo": ".github/workflows/deploy-verify.yml",
+    "línea": 10
+  },
+  {
+    "archivo": ".github/workflows/deploy-verify.yml",
+    "línea": 18
+  },
+  {
+    "archivo": ".github/workflows/deploy-verify.yml",
+    "línea": 38
+  },
+  {
+    "archivo": ".github/workflows/deploy-verify.yml",
+    "línea": 41
+  },
+  {
+    "archivo": ".github/workflows/pey-contract.yml",
+    "línea": 1
+  },
+  {
+    "archivo": ".github/workflows/pey-contract.yml",
+    "línea": 4
+  },
+  {
+    "archivo": ".github/workflows/pey-contract.yml",
+    "línea": 10
+  },
+  {
+    "archivo": ".github/workflows/pey-contract.yml",
+    "línea": 11
+  },
+  {
+    "archivo": ".github/workflows/pey-contract.yml",
+    "línea": 25
+  },
+  {
+    "archivo": ".github/workflows/pey-contract.yml",
+    "línea": 28
+  },
+  {
+    "archivo": ".github/workflows/production-monitor.yml",
+    "línea": 3
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 13
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 20
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 21
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 22
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 26
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 29
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 39
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 40
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 41
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 46
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 49
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 54
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 55
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 56
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 59
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 62
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 65
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 69
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 70
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 100
+  },
+  {
+    "archivo": ".node-version",
+    "línea": 1
+  },
+  {
+    "archivo": "AGENTS.md",
+    "línea": 3
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 6
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 131
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 177
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 185
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 238
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 341
+  },
+  {
+    "archivo": "CHANGELOG.md",
+    "línea": 471
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 3
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 5
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 14
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 19
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 40
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 41
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 43
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 45
+  },
+  {
+    "archivo": "CLAUDE.md",
+    "línea": 47
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 1
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 5
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 7
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 11
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 13
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 14
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 16
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 18
+  },
+  {
+    "archivo": "CONTRIBUTING.md",
+    "línea": 20
+  },
+  {
+    "archivo": "Dockerfile",
+    "línea": 2
+  },
+  {
+    "archivo": "Dockerfile",
+    "línea": 33
+  },
+  {
+    "archivo": "LICENSE",
+    "línea": 1
+  },
+  {
+    "archivo": "LICENSE",
+    "línea": 2
+  },
+  {
+    "archivo": "NOTICE",
+    "línea": 1
+  },
+  {
+    "archivo": "README.md",
+    "línea": 1
+  },
+  {
+    "archivo": "README.md",
+    "línea": 3
+  },
+  {
+    "archivo": "README.md",
+    "línea": 4
+  },
+  {
+    "archivo": "README.md",
+    "línea": 12
+  },
+  {
+    "archivo": "README.md",
+    "línea": 14
+  },
+  {
+    "archivo": "README.md",
+    "línea": 19
+  },
+  {
+    "archivo": "README.md",
+    "línea": 25
+  },
+  {
+    "archivo": "README.md",
+    "línea": 36
+  },
+  {
+    "archivo": "README.md",
+    "línea": 39
+  },
+  {
+    "archivo": "README.md",
+    "línea": 44
+  },
+  {
+    "archivo": "README.md",
+    "línea": 64
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 1
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 3
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 6
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 8
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 9
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 10
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 18
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 19
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 21
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 35
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 38
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 42
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 44
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 48
+  },
+  {
+    "archivo": "SECURITY.md",
+    "línea": 66
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 35
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 141
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 154
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 168
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 193
+  },
+  {
+    "archivo": "apps/demo/README.md",
+    "línea": 210
+  },
+  {
+    "archivo": "apps/demo/dev/prepare-database.mjs",
+    "línea": 27
+  },
+  {
+    "archivo": "apps/demo/dev/verificar-http.mjs",
+    "línea": 185
+  },
+  {
+    "archivo": "apps/demo/e2e/payment.spec.ts",
+    "línea": 172,
+    "test_name": "enforces the production nonce before storefront scripts run"
+  },
+  {
+    "archivo": "apps/demo/e2e/payment.spec.ts",
+    "línea": 179,
+    "test_name": "blocks an inline script without the nonce"
+  },
+  {
+    "archivo": "apps/demo/e2e/payment.spec.ts",
+    "línea": 245,
+    "test_name": "refuses a charge from another origin"
+  },
+  {
+    "archivo": "apps/demo/e2e/payment.spec.ts",
+    "línea": 314,
+    "test_name": "shows no sentinel value on success or error"
+  },
+  {
+    "archivo": "apps/demo/next.config.ts",
+    "línea": 4
+  },
+  {
+    "archivo": "apps/demo/src/app/pedido/[orderId]/page.tsx",
+    "línea": 20
+  },
+  {
+    "archivo": "apps/demo/src/app/pedido/[orderId]/page.tsx",
+    "línea": 25
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/access.ts",
+    "línea": 10
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/compose.ts",
+    "línea": 33
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/compose.ts",
+    "línea": 41
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/compose.ts",
+    "línea": 51
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/compose.ts",
+    "línea": 81
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/compose.ts",
+    "línea": 83
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/config.ts",
+    "línea": 61
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/config.ts",
+    "línea": 73
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/config.ts",
+    "línea": 74
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/handlers.ts",
+    "línea": 35
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/handlers.ts",
+    "línea": 59
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/privacy-notice.ts",
+    "línea": 1
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/telemetry.ts",
+    "línea": 16
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/telemetry.ts",
+    "línea": 27
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/telemetry.ts",
+    "línea": 47
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/timeline.ts",
+    "línea": 28
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/timeline.ts",
+    "línea": 59
+  },
+  {
+    "archivo": "apps/demo/src/proxy.ts",
+    "línea": 16
+  },
+  {
+    "archivo": "apps/demo/src/proxy.ts",
+    "línea": 18
+  },
+  {
+    "archivo": "apps/demo/src/proxy.ts",
+    "línea": 19
+  },
+  {
+    "archivo": "apps/demo/src/store/buyer-session.ts",
+    "línea": 15
+  },
+  {
+    "archivo": "apps/demo/src/store/buyer-session.ts",
+    "línea": 41
+  },
+  {
+    "archivo": "apps/demo/src/store/database-role.ts",
+    "línea": 39
+  },
+  {
+    "archivo": "apps/demo/src/store/database-role.ts",
+    "línea": 51
+  },
+  {
+    "archivo": "apps/demo/src/store/database-role.ts",
+    "línea": 71
+  },
+  {
+    "archivo": "apps/demo/src/store/order-id.ts",
+    "línea": 8
+  },
+  {
+    "archivo": "apps/demo/src/store/order-input.ts",
+    "línea": 26
+  },
+  {
+    "archivo": "apps/demo/src/store/order-input.ts",
+    "línea": 38
+  },
+  {
+    "archivo": "apps/demo/src/store/order-routes.ts",
+    "línea": 21
+  },
+  {
+    "archivo": "apps/demo/src/store/order-routes.ts",
+    "línea": 36
+  },
+  {
+    "archivo": "apps/demo/src/store/order-service.ts",
+    "línea": 36
+  },
+  {
+    "archivo": "apps/demo/src/store/postgres-orders.ts",
+    "línea": 43
+  },
+  {
+    "archivo": "apps/demo/src/store/postgres-orders.ts",
+    "línea": 83
+  },
+  {
+    "archivo": "apps/demo/src/store/privacy-blocks.ts",
+    "línea": 33
+  },
+  {
+    "archivo": "apps/demo/src/store/privacy-blocks.ts",
+    "línea": 46
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 28
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 39
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 49
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 103
+  },
+  {
+    "archivo": "apps/demo/test/integration/boundaries.test.ts",
+    "línea": 88,
+    "test_name": "never reads payment secrets from the store code"
+  },
+  {
+    "archivo": "apps/demo/test/integration/boundaries.test.ts",
+    "línea": 101,
+    "test_name": "uses no raw HTML, scripts or external resources"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 57,
+    "test_name": "hides an order from any other session"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 69,
+    "test_name": "is born with the first order as a secure, script-proof cookie"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 75,
+    "test_name": "is marked Secure on an HTTPS store"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 81,
+    "test_name": "carries the __Host- prefix over HTTPS and reads only that name there"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 109,
+    "test_name": "replaces a malformed cookie with a new session instead of adopting it"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 117,
+    "test_name": "stores only a digest of the session, never the session or the order in it"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 141,
+    "test_name": "shows the order only to its session, with the same not found as an unknown order"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 160
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 172,
+    "test_name": "authorizes the payment routes for the owning session only"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 189,
+    "test_name": "refuses to create or change an order from another origin, or without one"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 271,
+    "test_name": "uses the configured HTTPS origin even when a proxy header disagrees"
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 297,
+    "test_name": "never creates an order from a JSON stream beyond the byte limit"
+  },
+  {
+    "archivo": "apps/demo/test/integration/csp-reports.test.ts",
+    "línea": 8,
+    "test_name": "keeps browser policy reports bounded and logs only known directives"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-body.test.ts",
+    "línea": 8,
+    "test_name": "bounds concurrent order bodies and releases the slot at the read deadline"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-opacity.test.ts",
+    "línea": 11
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-opacity.test.ts",
+    "línea": 11,
+    "test_name": "looks up and compares alike for a missing or foreign order"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 58,
+    "test_name": "shows the lines and the total with the checkout in its slot"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 80,
+    "test_name": "makes the recorded privacy notice available before choosing a payment channel"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 90,
+    "test_name": "identifies the project and the private rights channel in the demo privacy notices"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 104,
+    "test_name": "passes the checkout the order as the server read it"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 168,
+    "test_name": "shows the demonstration terms and order support before requesting payment"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-page.test.ts",
+    "línea": 186,
+    "test_name": "announces the revised notice and describes the previous version before phone authorization"
+  },
+  {
+    "archivo": "apps/demo/test/integration/orders.test.ts",
+    "línea": 66,
+    "test_name": "rejects unknown and repeated products, bad quantities and empty orders"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-config.test.ts",
+    "línea": 105,
+    "test_name": "never lets production talk to anything but the official pey URL over HTTPS"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-config.test.ts",
+    "línea": 140,
+    "test_name": "keeps the startup codes and never the configuration values"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-config.test.ts",
+    "línea": 172,
+    "test_name": "requires certificate-verifying Postgres for a deployed demo even with a test pey account"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-config.test.ts",
+    "línea": 189,
+    "test_name": "bounds the notice even before payment composition finishes"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-preview.test.ts",
+    "línea": 53,
+    "test_name": "hides the payment preview in production"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-route-modules.test.ts",
+    "línea": 26,
+    "test_name": "never caches a payment response: %s runs on Node, rendered per request"
+  },
+  {
+    "archivo": "apps/demo/test/integration/payment-route-modules.test.ts",
+    "línea": 35,
+    "test_name": "answers 405 with Allow and no-store to every method outside the contract: %s"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 19,
+    "test_name": "gives each document a strict policy whose nonce also reaches the render"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 44,
+    "test_name": "never allows inline scripts without the nonce"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 55,
+    "test_name": "allows evaluated code only on the development server"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 60,
+    "test_name": "sends the same-origin referrer policy, nosniff and the permissions policy everywhere"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 74,
+    "test_name": "asks for HTTPS only on an HTTPS store"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 95,
+    "test_name": "covers documents, API routes and prefetches, and only skips Next's static files"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 107,
+    "test_name": "gives API responses a framing policy without a document nonce"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-headers.test.ts",
+    "línea": 113,
+    "test_name": "announces the same-origin endpoint for browser policy reports"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-telemetry.test.ts",
+    "línea": 5,
+    "test_name": "routes an ambiguous payment and a critical incident to distinct alert priorities"
+  },
+  {
+    "archivo": "apps/demo/test/integration/security-telemetry.test.ts",
+    "línea": 46,
+    "test_name": "signals repeated failures by payment and repeated notices by attempt at their threshold"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/database-role.test.ts",
+    "línea": 11,
+    "test_name": "starts with an authorized application role and refuses the schema owner"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/database-role.test.ts",
+    "línea": 30
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-acceptance.test.ts",
+    "línea": 9,
+    "test_name": "records only the exact accepted quote and retains it when the order changes"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-repository.test.ts",
+    "línea": 83,
+    "test_name": "does not create an orders pool from an unverified deployed database URL"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-repository.test.ts",
+    "línea": 93,
+    "test_name": "keeps the first availability of each privacy notice version by order"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/order-support.test.ts",
+    "línea": 9,
+    "test_name": "delivers one support case to the operator for the buyer of the order"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
+    "línea": 99,
+    "test_name": "answers 401 without the secret and never reaches the SDK"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
+    "línea": 143,
+    "test_name": "answers a failure mid-run with a private 503 and logs no data of it"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
+    "línea": 169,
+    "test_name": "never starts the payments nor runs the job for a refused call or another method"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
+    "línea": 198,
+    "test_name": "compares the cron secret in constant time"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
+    "línea": 213,
+    "test_name": "logs an unauthorized cron and a repeated delivery with fixed fields"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 175,
+    "test_name": "hands the notice to the SDK with its exact bytes"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 251,
+    "test_name": "shows one payment and delivery in the buyer timeline"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 282,
+    "test_name": "hides the timeline from another buyer just like an unknown order"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 337,
+    "test_name": "shows a late payment as an incident without confirming or delivering"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 364,
+    "test_name": "serves a marked reason as literal text"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 403,
+    "test_name": "observes valid attempts, rejected input and authenticated notices at the mounted payment boundary"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 406
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 453
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 502,
+    "test_name": "measures indistinguishable order responses with mixed local samples"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 553,
+    "test_name": "uses the displayed catalog quantities and prices for the exact payment amount"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 607,
+    "test_name": "checks the available current phone notice before recording consent or sending a push"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 674,
+    "test_name": "withdraws phone use prospectively without erasing prior consent"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-serialization.test.ts",
+    "línea": 239,
+    "test_name": "reads the reservation snapshot only after acquiring the order lock"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-serialization.test.ts",
+    "línea": 288,
+    "test_name": "notice does not settle a replaced order from an earlier snapshot"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-serialization.test.ts",
+    "línea": 336,
+    "test_name": "rejects changes to an already confirmed order"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 23,
+    "test_name": "blocks only the verified buyer and purges the link without removing paid evidence"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 112,
+    "test_name": "denies the application role access to the private buyer block"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 139,
+    "test_name": "rectifies only the verified buyer link while preserving the earlier payment evidence"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 208,
+    "test_name": "reapplies approved privacy blocks and suppression to an isolated restored copy"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
+    "línea": 279,
+    "test_name": "keeps only the restricted association under an active contract or legal hold"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-cases.test.ts",
+    "línea": 29,
+    "test_name": "keeps independently scoped privacy requests and records the decision and communication"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-evidence.test.ts",
+    "línea": 16,
+    "test_name": "audits authorized evidence reads without storing an order identifier or receipt"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/security-review.test.ts",
+    "línea": 10,
+    "test_name": "opens an assigned incident for a critical signal and records a review without opening one"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/security-review.test.ts",
+    "línea": 67,
+    "test_name": "classifies a synthetic evidence copy and records containment after a privilege check"
+  },
+  {
+    "archivo": "apps/demo/test/postgres/two-instances.test.ts",
+    "línea": 82,
+    "test_name": "counts the phones of a session in the shared database"
+  },
+  {
+    "archivo": "apps/demo/test/unit/cart-storage.test.ts",
+    "línea": 29,
+    "test_name": "keeps only the product and the quantity of each line"
+  },
+  {
+    "archivo": "apps/demo/test/unit/order-id.test.ts",
+    "línea": 5,
+    "test_name": "creates identifiers that cannot be guessed"
+  },
+  {
+    "archivo": "apps/demo/test/unit/orders.test.ts",
+    "línea": 25,
+    "test_name": "computes every line and the total from the catalog"
+  },
+  {
+    "archivo": "apps/demo/test/unit/orders.test.ts",
+    "línea": 35,
+    "test_name": "ignores any price sent by the browser"
+  },
+  {
+    "archivo": "apps/demo/test/unit/orders.test.ts",
+    "línea": 72,
+    "test_name": "rejects an item that is not an object or whose product id is not text"
+  },
+  {
+    "archivo": "compose.yaml",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/README.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 25
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 31
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 42
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 71
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 77
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 95
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 100
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 120
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 129
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 151
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 153
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 164
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 171
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 175
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 177
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 191
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 205
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 215
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 229
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 239
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 264
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 274
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 280
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 296
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 318
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 322
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 335
+  },
+  {
+    "archivo": "docs/architecture.md",
+    "línea": 344
+  },
+  {
+    "archivo": "docs/compliance/alcance-pld-y-pci.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/compliance/alcance-pld-y-pci.md",
+    "línea": 28
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 11
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 25
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 32
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 45
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 61
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 103
+  },
+  {
+    "archivo": "docs/compliance/conservacion-y-expediente.md",
+    "línea": 112
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 32
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 66
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 81
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 86
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 23
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 29
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 38
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 52
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 68
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 81
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 95
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 100
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 111
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 125
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 132
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 147
+  },
+  {
+    "archivo": "docs/compliance/controles-de-la-demo.md",
+    "línea": 162
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 16
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 30
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 43
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 52
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 58
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 59
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 60
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 72
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 76
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 77
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 78
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 79
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 80
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 15
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 17
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 19
+  },
+  {
+    "archivo": "docs/compliance/medidas-de-seguridad.md",
+    "línea": 29
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 13
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 38
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 44
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 50
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 55
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 62
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 73
+  },
+  {
+    "archivo": "docs/compliance/operacion-segura.md",
+    "línea": 90
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 8
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 25
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 41
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 43
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 48
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 65
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 67
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 98
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 104
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 118
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 122
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 127
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 131
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 21
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 31
+  },
+  {
+    "archivo": "docs/compliance/proveedores-de-la-demo.md",
+    "línea": 46
+  },
+  {
+    "archivo": "docs/compliance/responsabilidad-compartida.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/compliance/responsabilidad-compartida.md",
+    "línea": 15
+  },
+  {
+    "archivo": "docs/compliance/responsabilidad-compartida.md",
+    "línea": 64
+  },
+  {
+    "archivo": "docs/compliance/responsabilidad-compartida.md",
+    "línea": 85
+  },
+  {
+    "archivo": "docs/decisions/0001-arquitectura-hexagonal-con-nucleo-funcional.md",
+    "línea": 31
+  },
+  {
+    "archivo": "docs/decisions/0003-fronteras-con-dependency-cruiser.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/decisions/0003-fronteras-con-dependency-cruiser.md",
+    "línea": 43
+  },
+  {
+    "archivo": "docs/decisions/README.md",
+    "línea": 103
+  },
+  {
+    "archivo": "docs/development/accesos-y-cuentas.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/development/accesos-y-cuentas.md",
+    "línea": 18
+  },
+  {
+    "archivo": "docs/development/accesos-y-cuentas.md",
+    "línea": 36
+  },
+  {
+    "archivo": "docs/development/carriles.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/development/carriles.md",
+    "línea": 12
+  },
+  {
+    "archivo": "docs/development/carriles.md",
+    "línea": 16
+  },
+  {
+    "archivo": "docs/development/carriles.md",
+    "línea": 42
+  },
+  {
+    "archivo": "docs/development/carriles.md",
+    "línea": 46
+  },
+  {
+    "archivo": "docs/development/carriles.md",
+    "línea": 54
+  },
+  {
+    "archivo": "docs/development/infraestructura-ci.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/development/infraestructura-ci.md",
+    "línea": 23
+  },
+  {
+    "archivo": "docs/development/infraestructura-ci.md",
+    "línea": 26
+  },
+  {
+    "archivo": "docs/development/infraestructura-ci.md",
+    "línea": 32
+  },
+  {
+    "archivo": "docs/development/infraestructura-ci.md",
+    "línea": 110
+  },
+  {
+    "archivo": "docs/development/versiones.md",
+    "línea": 8
+  },
+  {
+    "archivo": "docs/development/versiones.md",
+    "línea": 16
+  },
+  {
+    "archivo": "docs/development/versiones.md",
+    "línea": 31
+  },
+  {
+    "archivo": "docs/development/versiones.md",
+    "línea": 36
+  },
+  {
+    "archivo": "docs/development/versiones.md",
+    "línea": 94
+  },
+  {
+    "archivo": "docs/development/versiones.md",
+    "línea": 111
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 23
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 25
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 31
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 41
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 47
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 48
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 52
+  },
+  {
+    "archivo": "docs/env-reference.md",
+    "línea": 54
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 7
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 11
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 13
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 20
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 24
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 29
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 41
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 59
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 77
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 85
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 86
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 90
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 93
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 102
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 104
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 125
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 126
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 127
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 128
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 129
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 130
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 131
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 132
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 133
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 134
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 135
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 136
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 137
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 147
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 148
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 149
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 150
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 151
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 152
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 153
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 154
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 155
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 177
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 178
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 179
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 180
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 181
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 182
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 183
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 184
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 185
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 186
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 187
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 188
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 189
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 190
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 191
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 192
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 193
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 194
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 195
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 196
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 197
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 198
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 199
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 200
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 201
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 202
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 203
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 204
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 205
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 206
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 207
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 208
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 209
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 210
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 211
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 212
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 213
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 214
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 215
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 216
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 217
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 218
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 219
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 220
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 221
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 222
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 223
+  },
+  {
+    "archivo": "docs/residuos-de-auditoria.md",
+    "línea": 224
+  },
+  {
+    "archivo": "docs/runbooks/_template.md",
+    "línea": 53
+  },
+  {
+    "archivo": "docs/runbooks/_template.md",
+    "línea": 59
+  },
+  {
+    "archivo": "docs/runbooks/aviso-privacidad-captura-pey.md",
+    "línea": 5
+  },
+  {
+    "archivo": "docs/runbooks/aviso-privacidad-captura-pey.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/runbooks/aviso-privacidad-captura-pey.md",
+    "línea": 27
+  },
+  {
+    "archivo": "docs/runbooks/campana-captura-pey.md",
+    "línea": 24
+  },
+  {
+    "archivo": "docs/runbooks/campana-captura-pey.md",
+    "línea": 26
+  },
+  {
+    "archivo": "docs/runbooks/campana-captura-pey.md",
+    "línea": 51
+  },
+  {
+    "archivo": "docs/runbooks/campana-captura-pey.md",
+    "línea": 138
+  },
+  {
+    "archivo": "docs/runbooks/campana-captura-pey.md",
+    "línea": 173
+  },
+  {
+    "archivo": "docs/runbooks/campana-captura-pey.md",
+    "línea": 198
+  },
+  {
+    "archivo": "docs/runbooks/ci-por-sha.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/runbooks/cobro-real-demo.md",
+    "línea": 23
+  },
+  {
+    "archivo": "docs/runbooks/cobro-real-demo.md",
+    "línea": 33
+  },
+  {
+    "archivo": "docs/runbooks/cobro-real-demo.md",
+    "línea": 60
+  },
+  {
+    "archivo": "docs/runbooks/contrato-pey-real.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/runbooks/contrato-pey-real.md",
+    "línea": 8
+  },
+  {
+    "archivo": "docs/runbooks/contrato-pey-real.md",
+    "línea": 45
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 10
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 30
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 32
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 36
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 43
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 53
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 70
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 73
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 80
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 142
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 158
+  },
+  {
+    "archivo": "docs/runbooks/linea-base-zap.md",
+    "línea": 13
+  },
+  {
+    "archivo": "docs/runbooks/politica-de-llaves.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/runbooks/politica-de-llaves.md",
+    "línea": 11
+  },
+  {
+    "archivo": "docs/runbooks/politica-de-llaves.md",
+    "línea": 21
+  },
+  {
+    "archivo": "docs/runbooks/politica-de-llaves.md",
+    "línea": 27
+  },
+  {
+    "archivo": "docs/runbooks/politica-de-llaves.md",
+    "línea": 47
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 5
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 8
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 22
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 41
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 44
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 46
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 48
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 53
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 65
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 82
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 94
+  },
+  {
+    "archivo": "docs/runbooks/recuperar-pagos.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/runbooks/recuperar-pagos.md",
+    "línea": 29
+  },
+  {
+    "archivo": "docs/runbooks/recuperar-pagos.md",
+    "línea": 52
+  },
+  {
+    "archivo": "docs/runbooks/recuperar-pagos.md",
+    "línea": 66
+  },
+  {
+    "archivo": "docs/runbooks/respuesta-a-incidentes.md",
+    "línea": 1
+  },
+  {
+    "archivo": "docs/runbooks/respuesta-a-incidentes.md",
+    "línea": 46
+  },
+  {
+    "archivo": "docs/runbooks/respuesta-a-incidentes.md",
+    "línea": 48
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 33
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 39
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 58
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 80
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 91
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 100
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 113
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 120
+  },
+  {
+    "archivo": "docs/security/gestion-de-riesgos.md",
+    "línea": 128
+  },
+  {
+    "archivo": "docs/security/inventario-de-registros.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/security/inventario-de-registros.md",
+    "línea": 20
+  },
+  {
+    "archivo": "docs/security/modelo-de-amenazas.md",
+    "línea": 3
+  },
+  {
+    "archivo": "docs/security/modelo-de-amenazas.md",
+    "línea": 40
+  },
+  {
+    "archivo": "docs/security/modelo-de-amenazas.md",
+    "línea": 61
+  },
+  {
+    "archivo": "docs/security/revision-de-controles.md",
+    "línea": 17
+  },
+  {
+    "archivo": "docs/security/revision-de-controles.md",
+    "línea": 19
+  },
+  {
+    "archivo": "docs/security/revision-de-controles.md",
+    "línea": 26
+  },
+  {
+    "archivo": "eslint.config.ts",
+    "línea": 9
+  },
+  {
+    "archivo": "eslint.config.ts",
+    "línea": 10
+  },
+  {
+    "archivo": "eslint.config.ts",
+    "línea": 26
+  },
+  {
+    "archivo": "package.json",
+    "línea": 5
+  },
+  {
+    "archivo": "package.json",
+    "línea": 6
+  },
+  {
+    "archivo": "package.json",
+    "línea": 12
+  },
+  {
+    "archivo": "package.json",
+    "línea": 13
+  },
+  {
+    "archivo": "package.json",
+    "línea": 15
+  },
+  {
+    "archivo": "package.json",
+    "línea": 19
+  },
+  {
+    "archivo": "package.json",
+    "línea": 21
+  },
+  {
+    "archivo": "package.json",
+    "línea": 27
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 1
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 13
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 15
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 18
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 25
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 52
+  },
+  {
+    "archivo": "packages/check/README.md",
+    "línea": 60
+  },
+  {
+    "archivo": "packages/check/src/cli/index.ts",
+    "línea": 138
+  },
+  {
+    "archivo": "packages/check/test/contract/pey-openapi.test.ts",
+    "línea": 63,
+    "test_name": "validates the six simulated operations against the pinned provider document"
+  },
+  {
+    "archivo": "packages/check/test/integration/check-acceptance.test.ts",
+    "línea": 4,
+    "test_name": "the CLI attributes a real integration failure and restores the fixture"
+  },
+  {
+    "archivo": "packages/check/test/integration/environment-check.test.ts",
+    "línea": 25,
+    "test_name": "refuses real pey credentials in the CI"
+  },
+  {
+    "archivo": "packages/check/test/integration/mutation-attribution.test.ts",
+    "línea": 38,
+    "test_name": "does not credit failures without an assertion"
+  },
+  {
+    "archivo": "packages/check/test/integration/mutation-attribution.test.ts",
+    "línea": 89,
+    "test_name": "rejects an unrelated failure as mutation evidence"
+  },
+  {
+    "archivo": "packages/checkout-react/README.md",
+    "línea": 14
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 138
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 152
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 178
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 195
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 196
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 202
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 403
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 405
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 409
+  },
+  {
+    "archivo": "packages/checkout-react/src/checkout.tsx",
+    "línea": 438
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
+    "línea": 30,
+    "test_name": "never sends the phone for a QR payment"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
+    "línea": 131,
+    "test_name": "asks for the phone again on a second charge"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
+    "línea": 160,
+    "test_name": "shows the store privacy notice before accepting a phone number"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
+    "línea": 184,
+    "test_name": "keeps the QR option and never links a foreign privacy URL"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/channel-choice.test.tsx",
+    "línea": 194,
+    "test_name": "requires a separate confirmation before sending the phone and keeps QR available"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/package-boundary.test.ts",
+    "línea": 60,
+    "test_name": "never injects HTML"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/package-boundary.test.ts",
+    "línea": 85,
+    "test_name": "accepts only a local base path"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/package-boundary.test.ts",
+    "línea": 103,
+    "test_name": "sends the order id as a single path segment"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/package-boundary.test.ts",
+    "línea": 108,
+    "test_name": "sends every request same-origin, without redirects or cache"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/payment-summary.test.tsx",
+    "línea": 83,
+    "test_name": "takes the channel from the server, not from browser storage"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/payment-summary.test.tsx",
+    "línea": 99,
+    "test_name": "keeps the chosen channel out of browser storage while paying"
+  },
+  {
+    "archivo": "packages/checkout-react/test/unit/status-polling.test.tsx",
+    "línea": 141,
+    "test_name": "never declares the charge expired on its own clock"
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 1
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 8
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 11
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 13
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 16
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 18
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 20
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 22
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 36
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 38
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 41
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 45
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 47
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 51
+  },
+  {
+    "archivo": "packages/mcp/package.json",
+    "línea": 3
+  },
+  {
+    "archivo": "packages/mcp/package.json",
+    "línea": 27
+  },
+  {
+    "archivo": "packages/mcp/package.json",
+    "línea": 36
+  },
+  {
+    "archivo": "packages/mcp/package.json",
+    "línea": 48
+  },
+  {
+    "archivo": "packages/mcp/src/capture-store.ts",
+    "línea": 49
+  },
+  {
+    "archivo": "packages/mcp/src/capture-store.ts",
+    "línea": 103
+  },
+  {
+    "archivo": "packages/mcp/src/cli.ts",
+    "línea": 17
+  },
+  {
+    "archivo": "packages/mcp/src/diagnose.ts",
+    "línea": 4
+  },
+  {
+    "archivo": "packages/mcp/src/diagnose.ts",
+    "línea": 15
+  },
+  {
+    "archivo": "packages/mcp/src/diagnose.ts",
+    "línea": 26
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 9
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 15
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 44
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 53
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 74
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 76
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 78
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 80
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 83
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 90
+  },
+  {
+    "archivo": "packages/mcp/src/index.ts",
+    "línea": 94
+  },
+  {
+    "archivo": "packages/mcp/src/template.ts",
+    "línea": 17
+  },
+  {
+    "archivo": "packages/mcp/src/template.ts",
+    "línea": 20
+  },
+  {
+    "archivo": "packages/mcp/src/template.ts",
+    "línea": 82
+  },
+  {
+    "archivo": "packages/mcp/src/template.ts",
+    "línea": 93
+  },
+  {
+    "archivo": "packages/mcp/src/webhook.ts",
+    "línea": 6
+  },
+  {
+    "archivo": "packages/mcp/src/webhook.ts",
+    "línea": 21
+  },
+  {
+    "archivo": "packages/mcp/test/authority.test.ts",
+    "línea": 110,
+    "test_name": "limits each production module to its declared authorities"
+  },
+  {
+    "archivo": "packages/mcp/test/capture.test.ts",
+    "línea": 9,
+    "test_name": "packages the human capture separately from the MCP server"
+  },
+  {
+    "archivo": "packages/mcp/test/capture.test.ts",
+    "línea": 13,
+    "test_name": "offers the local capture without reflecting a chat canary"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 89,
+    "test_name": "reports fixed package identities and separates declaration from installation"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 132,
+    "test_name": "distinguishes missing metadata from invalid, oversized and non-regular files"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 166,
+    "test_name": "rejects an installed manifest linked to a private file"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 214,
+    "test_name": "rejects query and fragment without reflecting the supplied URL"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 222,
+    "test_name": "rejects ambiguous or non-public endpoint syntax"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 243,
+    "test_name": "advertises the complete read-only tool snapshot"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 250,
+    "test_name": "rejects unavailable tools and arguments without touching traps or changing the root"
+  },
+  {
+    "archivo": "packages/mcp/test/diagnostics.test.ts",
+    "línea": 277,
+    "test_name": "declares a standalone package without payment dependencies"
+  },
+  {
+    "archivo": "packages/mcp/test/generated-store.test.ts",
+    "línea": 195,
+    "test_name": "builds the installed template and pays through the generated routes"
+  },
+  {
+    "archivo": "packages/mcp/test/installer-io.test.ts",
+    "línea": 63,
+    "test_name": "removes its partial generation on a write failure and permits a retry"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 57,
+    "test_name": "lists the local preview without claiming published recipes"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 101,
+    "test_name": "applies only the selected local preview in an isolated directory"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 152,
+    "test_name": "compares the catalogue pins to the workspace and installs no dependencies"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 190,
+    "test_name": "rejects a payment dependency outside the catalogue"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 215,
+    "test_name": "rejects extra arguments or absent write authority and preserves a linked directory"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 233,
+    "test_name": "captures the installer tool surface in its own snapshot"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 272,
+    "test_name": "rejects a hard-linked project manifest and a replaced project directory"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 296,
+    "test_name": "identifies the MCP server by the package version"
+  },
+  {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 302,
+    "test_name": "records only known tool names and results when local auditing is enabled"
+  },
+  {
+    "archivo": "packages/mcp/test/invocation-log.test.ts",
+    "línea": 12,
+    "test_name": "does not invoke an operation when it cannot write the audit start"
+  },
+  {
+    "archivo": "packages/mcp/test/local-terminal.test.ts",
+    "línea": 110,
+    "test_name": "requires a local terminal and keeps the canary out of both CLI streams"
+  },
+  {
+    "archivo": "packages/mcp/test/local-terminal.test.ts",
+    "línea": 130,
+    "test_name": "requires Git to exclude the secret path and rejects a tracked file"
+  },
+  {
+    "archivo": "packages/mcp/test/local-terminal.test.ts",
+    "línea": 149,
+    "test_name": "rechecks the ignore rule after the human prompt"
+  },
+  {
+    "archivo": "packages/mcp/test/local-terminal.test.ts",
+    "línea": 190,
+    "test_name": "redacts invalid, cancelled, oversized and successful webhook captures"
+  },
+  {
+    "archivo": "packages/pagaqr/README.md"
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 13
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 25
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 29
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 97
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 98
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 99
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 100
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 118
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 120
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 124
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 129
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 145
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 154
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 170
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 177
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 210
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 3
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 6
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 9
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 19
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 55
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 57
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 61
+  },
+  {
+    "archivo": "packages/pagaqr/package.json",
+    "línea": 72
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/config/index.ts",
+    "línea": 67
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/config/index.ts",
+    "línea": 87
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 2
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 22
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 24
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 28
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 29
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 30
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 31
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 32
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 35
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/index.ts",
+    "línea": 48
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 7
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 12
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 15
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 18
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 27
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 39
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 51
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 52
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 67
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+    "línea": 73
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/qr-store.ts",
+    "línea": 20
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 27
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 35
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 37
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 46
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 47
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 54
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 62
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 68
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 149
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 156
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 171
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 180
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 183
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 189
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 204
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 219
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
+    "línea": 223
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/fetch/session-phones.ts",
+    "línea": 23
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 30
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 33
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 36
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 73
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 75
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 78
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 82
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 101
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/logger/index.ts",
+    "línea": 133
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 38
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 92
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 101
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 111
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 120
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 127
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 152
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 154
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 162
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 178
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 186
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 190
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 206
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 207
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
+    "línea": 223
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/transport.ts",
+    "línea": 8
+  },
+  {
+    "archivo": "packages/pagaqr/src/adapters/pey/transport.ts",
+    "línea": 15
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 1
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 59
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 67
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 69
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 87
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 104
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 173
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/create-pagaqr.ts",
+    "línea": 178
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 45
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 84
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 95
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 103
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 104
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 117
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 120
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 122
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 130
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 139
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/notice-handler.ts",
+    "línea": 149
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/reconciler.ts",
+    "línea": 109
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/settled-decision.ts",
+    "línea": 18
+  },
+  {
+    "archivo": "packages/pagaqr/src/app/settled-decision.ts",
+    "línea": 31
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/config.ts",
+    "línea": 47
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/config.ts",
+    "línea": 62
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/config.ts",
+    "línea": 86
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/config.ts",
+    "línea": 137
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/decision.ts",
+    "línea": 168
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/decision.ts",
+    "línea": 205
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/money.ts",
+    "línea": 9
+  },
+  {
+    "archivo": "packages/pagaqr/src/ports/inbound.ts",
+    "línea": 75
+  },
+  {
+    "archivo": "packages/pagaqr/src/ports/outbound.ts",
+    "línea": 310
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
+    "línea": 22,
+    "test_name": "reads the original bytes up to the limit and stops beyond it"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
+    "línea": 36,
+    "test_name": "requires the JSON media type before the SDK handler"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
+    "línea": 43,
+    "test_name": "retains the notice capacity until timed-out payment work settles"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
+    "línea": 75,
+    "test_name": "returns an unavailable response at the deadline while the payment handler is pending"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-http.test.ts",
+    "línea": 99,
+    "test_name": "classifies every POST result using only a fixed outcome"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 24,
+    "test_name": "verifies the signature over the raw bytes"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 29,
+    "test_name": "accepts a signature from any secret of the rotation list"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 35,
+    "test_name": "reads the headers whatever their case"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 45,
+    "test_name": "rejects a body with one byte changed"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 53,
+    "test_name": "rejects a signature made with another secret"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 61,
+    "test_name": "reads the pey notice with its exact amount literal and its charge"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 82,
+    "test_name": "refuses a body over 64 KiB before verifying"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 94,
+    "test_name": "rejects a signature outside the five-minute tolerance"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 108,
+    "test_name": "rejects incomplete headers"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 127,
+    "test_name": "gives no notice for a body that is not a complete pey notice"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 133,
+    "test_name": "gives no notice for a type pey does not document"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "línea": 142,
+    "test_name": "accepts the new signing secret and rejects the retired one after the overlap"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-charges.test.ts",
+    "línea": 18,
+    "test_name": "creates a QR charge with the exact amount literal"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-charges.test.ts",
+    "línea": 32,
+    "test_name": "treats a server error or a rate limit as uncertain and a bad request as rejected"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-queries.test.ts",
+    "línea": 45,
+    "test_name": "never turns a failed or malformed query into evidence"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-queries.test.ts",
+    "línea": 143,
+    "test_name": "never turns a malformed listing or account into evidence"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-queries.test.ts",
+    "línea": 177,
+    "test_name": "gives no evidence when the query never answers"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-transport.test.ts",
+    "línea": 18,
+    "test_name": "refuses redirect following for both queries and charge creation"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-transport.test.ts",
+    "línea": 30,
+    "test_name": "bounds successful replies before interpreting their JSON"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/pey-transport.test.ts",
+    "línea": 55,
+    "test_name": "keeps malformed successful creation replies uncertain for QR and push"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 138,
+    "test_name": "refuses an exact 404 for the account in test mode"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 145,
+    "test_name": "refuses an exact 404 for the account in production"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 159,
+    "test_name": "refuses a 5xx or a timeout for the account in test mode"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 175,
+    "test_name": "still refuses a readable account with another CLABE in test mode"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 243,
+    "test_name": "detects public provider key and secret variable names independently of their value"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 352,
+    "test_name": "refuses to start when the startup key is not the gateway credential"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 369,
+    "test_name": "refuses a gateway URL different from the validated configuration"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 397,
+    "test_name": "rejects secrets exposed by the actual process environment"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 440,
+    "test_name": "reports account failures through codes without disclosing their cause"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 496,
+    "test_name": "rejects documented test identities in production without store-provided lists"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 540,
+    "test_name": "blocks alternate encodings of the same synthetic signing key"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 558,
+    "test_name": "starts in test with the documented pey test CLABE"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 580,
+    "test_name": "refuses the documented pey test CLABE before calling the account in production"
+  },
+  {
+    "archivo": "packages/pagaqr/test/integration/startup.test.ts",
+    "línea": 601,
+    "test_name": "refuses a redirected account reply in test mode"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 4
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 45,
+    "test_name": "requires at least one Standard Webhooks secret of 24 to 64 bytes"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 58,
+    "test_name": "production refuses a webhook secret the provider publishes for tests"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 71,
+    "test_name": "production only talks to the gateway's official URL"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 112,
+    "test_name": "production refuses the provider's test CLABE"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 121,
+    "test_name": "every charge expires after 360 seconds or more"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 129,
+    "test_name": "reports every violation at once"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 140,
+    "test_name": "the environment is production or test, exactly"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 151,
+    "test_name": "a webhook secret list with anything that is not text is invalid"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 156,
+    "test_name": "refuses any key it does not know, so a skip flag cannot exist"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/config.test.ts",
+    "línea": 162,
+    "test_name": "the acceptance contract for configuration holds"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 61,
+    "test_name": "a payment that matches no reserved attempt is an incident"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 68,
+    "test_name": "the account and the key come from the signed notice, or from the query by account"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 83,
+    "test_name": "only a CoDi payment in pesos of the channel's payable type can confirm"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 112,
+    "test_name": "a payment after the attempt expired, or on a cancelled attempt, is late"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 118,
+    "test_name": "every amount literal must be exact, and amount never stands in for a missing base"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 126,
+    "test_name": "the signed notice and the authenticated query must report the same amount"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 131,
+    "test_name": "amount must be exactly base plus tip plus fee"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 146,
+    "test_name": "the base is compared with the order total to the cent"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 188,
+    "test_name": "changing one dimension of a confirmed payment never confirms"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 250,
+    "test_name": "a pending transaction is never an incident, whatever else is wrong"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 273,
+    "test_name": "an order total that is not a safe whole number of cents never confirms"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/decision.test.ts",
+    "línea": 308,
+    "test_name": "each neighbouring pair of rules keeps its order"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/logger.test.ts",
+    "línea": 33,
+    "test_name": "filters event names and allows only their own fields"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/logger.test.ts",
+    "línea": 75,
+    "test_name": "never writes a trap value"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/logger.test.ts",
+    "línea": 116,
+    "test_name": "reports only an allowed error name and never error details"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/logger.test.ts",
+    "línea": 128,
+    "test_name": "masks only a ten digit phone on events that allow it"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/logger.test.ts",
+    "línea": 216,
+    "test_name": "uses the supplied clock and the fixed component of a security event"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/money.test.ts",
+    "línea": 8,
+    "test_name": "rejects anything that is not a JSON number literal"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/money.test.ts",
+    "línea": 53,
+    "test_name": "rejects negative and out-of-range literals"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/money.test.ts",
+    "línea": 65,
+    "test_name": "answers at once for an exponent an attacker can make huge"
+  },
+  {
+    "archivo": "packages/pagaqr/test/unit/payment.test.ts",
+    "línea": 6,
+    "test_name": "allows only forward transitions"
+  },
+  {
+    "archivo": "packages/pagaqr/tsconfig.core.json",
+    "línea": 1
+  },
+  {
+    "archivo": "packages/postgres/README.md",
+    "línea": 11
+  },
+  {
+    "archivo": "packages/postgres/README.md",
+    "línea": 24
+  },
+  {
+    "archivo": "packages/postgres/README.md",
+    "línea": 50
+  },
+  {
+    "archivo": "packages/postgres/README.md",
+    "línea": 95
+  },
+  {
+    "archivo": "packages/postgres/README.md",
+    "línea": 102
+  },
+  {
+    "archivo": "packages/postgres/README.md",
+    "línea": 116
+  },
+  {
+    "archivo": "packages/postgres/migrations/001_initial.sql",
+    "línea": 22
+  },
+  {
+    "archivo": "packages/postgres/migrations/001_initial.sql",
+    "línea": 23
+  },
+  {
+    "archivo": "packages/postgres/migrations/001_initial.sql",
+    "línea": 29
+  },
+  {
+    "archivo": "packages/postgres/migrations/002_lifecycle.sql",
+    "línea": 28
+  },
+  {
+    "archivo": "packages/postgres/migrations/006_shared_route_stores.sql",
+    "línea": 5
+  },
+  {
+    "archivo": "packages/postgres/migrations/008_order_timeline.sql",
+    "línea": 1
+  },
+  {
+    "archivo": "packages/postgres/migrations/008_order_timeline.sql",
+    "línea": 2
+  },
+  {
+    "archivo": "packages/postgres/migrations/008_order_timeline.sql",
+    "línea": 5
+  },
+  {
+    "archivo": "packages/postgres/migrations/009_notice_receipts.sql",
+    "línea": 2
+  },
+  {
+    "archivo": "packages/postgres/migrations/010_link_notice_evidence.sql",
+    "línea": 3
+  },
+  {
+    "archivo": "packages/postgres/src/order-evidence.ts",
+    "línea": 52
+  },
+  {
+    "archivo": "packages/postgres/src/order-evidence.ts",
+    "línea": 78
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 58
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 232
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 437
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 564
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 570
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 576
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 698
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 701
+  },
+  {
+    "archivo": "packages/postgres/src/retention.ts",
+    "línea": 11
+  },
+  {
+    "archivo": "packages/postgres/src/roles.ts",
+    "línea": 14
+  },
+  {
+    "archivo": "packages/postgres/src/roles.ts",
+    "línea": 18
+  },
+  {
+    "archivo": "packages/postgres/src/roles.ts",
+    "línea": 21
+  },
+  {
+    "archivo": "packages/postgres/src/route-stores.ts",
+    "línea": 106
+  },
+  {
+    "archivo": "packages/postgres/src/route-stores.ts",
+    "línea": 112
+  },
+  {
+    "archivo": "packages/postgres/test/integration/concurrency.test.ts",
+    "línea": 87,
+    "test_name": "confirms once under two interleaved connections"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/concurrency.test.ts",
+    "línea": 161,
+    "test_name": "rejects a second confirmation, transaction or notice in the database"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/concurrency.test.ts",
+    "línea": 184,
+    "test_name": "a failure between confirming and committing leaves nothing behind"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/concurrency.test.ts",
+    "línea": 243,
+    "test_name": "a paid order never gets a new attempt under interleaving"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/create-pagaqr.test.ts",
+    "línea": 132,
+    "test_name": "lends an order to fulfil through the port until it is acknowledged"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/end-to-end.test.ts",
+    "línea": 127,
+    "test_name": "confirms once when notice, redelivery and reconciler race"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/end-to-end.test.ts",
+    "línea": 151,
+    "test_name": "keeps a second payment that races the first as an incident"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/end-to-end.test.ts",
+    "línea": 180,
+    "test_name": "charges once when the creation is uncertain, the buyer retries and the notice arrives later"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/end-to-end.test.ts",
+    "línea": 196,
+    "test_name": "redelivers after a 503 with the same id and confirms once"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/end-to-end.test.ts",
+    "línea": 229,
+    "test_name": "confirms a notice delivered over HTTP with its raw bytes"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 128,
+    "test_name": "rejects a charge without the store origin"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 134,
+    "test_name": "accepts only POST from the exact store origin"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 149,
+    "test_name": "rejects the amount and unknown fields before the gateway"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 178,
+    "test_name": "keeps unauthorized orders indistinguishable from missing orders"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 215,
+    "test_name": "requires the store authorization callback when building the routes"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 221,
+    "test_name": "marks successful and unsuccessful responses private and uncached"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 367,
+    "test_name": "reports the fourth distinct phone and keeps sessions separate"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 427,
+    "test_name": "rejects a large cloned body while its other branch stays open"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 486,
+    "test_name": "does not charge an existing order while paused"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 494,
+    "test_name": "renders the payload when the provider PNG has a damaged chunk"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 545,
+    "test_name": "does not send a QR that expires while it is being resolved"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 609,
+    "test_name": "bounds the local QR and phone session stores"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 632,
+    "test_name": "emits route, notice and reconciliation diagnostics through the store logger"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 733,
+    "test_name": "preserves the HTTP safety response when the log destination fails"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 815,
+    "test_name": "follows the buyer through the checkout contract"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 917,
+    "test_name": "reads the status without reaching the gateway"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 927,
+    "test_name": "refuses a charge for a version the buyer did not see before the gateway"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 936,
+    "test_name": "requires a positive safe integer version"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 957,
+    "test_name": "checks the version against the snapshot it reserves"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 1098,
+    "test_name": "reports a charge past its expiry as expired, and lets the buyer charge again"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 1113,
+    "test_name": "reports the actual push limit and an opaque access denial"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
+    "línea": 1136,
+    "test_name": "sets nosniff on successful and hidden orders"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/migrations.test.ts",
+    "línea": 128,
+    "test_name": "keeps the order timeline insert-only for the application role"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/migrations.test.ts",
+    "línea": 168,
+    "test_name": "grants only to a named role, never to everyone"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/migrations.test.ts",
+    "línea": 182,
+    "test_name": "a failed migration leaves nothing half applied"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/migrations.test.ts",
+    "línea": 260,
+    "test_name": "documents every migrated field of the payment event"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 111,
+    "test_name": "verifies the signature over the raw bytes and answers without endless retries"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 122,
+    "test_name": "rejects a bad signature without touching the persistence and logs a security event"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 134,
+    "test_name": "refuses an oversized notice before touching anything"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 145,
+    "test_name": "records an authentic notice it cannot settle and answers 200"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 196,
+    "test_name": "keeps signature authentication observable when the receipt cannot be stored"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 217,
+    "test_name": "deduplicates a signed notice across two tolerance windows while keeping its first receipt"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/notice-answers.test.ts",
+    "línea": 252,
+    "test_name": "waits for durable queue admission and retries pending settlement without duplicating it"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 105,
+    "test_name": "confirms only with the authenticated query"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 126,
+    "test_name": "keeps a notice that disagrees with the query as an incident"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 137,
+    "test_name": "answers 503 when the database fails, and the retry confirms"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 151,
+    "test_name": "never confirms a cancelled order"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 205,
+    "test_name": "keeps a second payment of the same order as an incident"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 230,
+    "test_name": "records later discrepancies without offering a confirmed transaction for refund"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 253,
+    "test_name": "excludes a disputed transaction from refunds when its confirmation commits"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 300,
+    "test_name": "announces every recorded incident through the store logger"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 321,
+    "test_name": "records authenticated pending and duplicate notices without logging the body"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 342,
+    "test_name": "exports the original receipt before settlement and preserves it through redelivery"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
+    "línea": 407,
+    "test_name": "does not settle a revised body under the receipt of an earlier delivery"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/persistence.test.ts",
+    "línea": 45,
+    "test_name": "edits an unpaid order but never calls the edit for a paid order"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/persistence.test.ts",
+    "línea": 192,
+    "test_name": "keeps a payment for an attempt that is no longer pending as a late payment"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/persistence.test.ts",
+    "línea": 262,
+    "test_name": "limits concurrent push sends when the database defaults to repeatable read"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/reconcile.test.ts",
+    "línea": 78,
+    "test_name": "matches the lost payment by its charge"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/reconcile.test.ts",
+    "línea": 147,
+    "test_name": "walks every page and stops at a cursor that does not advance"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/reconcile.test.ts",
+    "línea": 178,
+    "test_name": "keeps a payment made in time after its attempt expired"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/reconcile.test.ts",
+    "línea": 406,
+    "test_name": "checks already confirmed payments even without open attempts"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/reconcile.test.ts",
+    "línea": 435,
+    "test_name": "preserves an unknown result after a failed account listing"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/recovery-drill.test.ts",
+    "línea": 14,
+    "test_name": "contains a synthetic payment incident and verifies recovery before reopening"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/retention.test.ts",
+    "línea": 7,
+    "test_name": "purges only expired phone hashes without reopening a confirmed payment"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/shared-route-stores.test.ts",
+    "línea": 135,
+    "test_name": "forgets every session older than an hour"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/start-charge.test.ts",
+    "línea": 76,
+    "test_name": "charges the server snapshot amount"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/start-charge.test.ts",
+    "línea": 96,
+    "test_name": "two simultaneous starts of one order send a single charge"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/start-charge.test.ts",
+    "línea": 115,
+    "test_name": "preserves an uncertain attempt for a malformed gateway success"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/start-charge.test.ts",
+    "línea": 133,
+    "test_name": "preserves the uncertain attempt even when the gateway throws"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/start-charge.test.ts",
+    "línea": 162,
+    "test_name": "limits pushes to a phone and charges per store, and honours the switch"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/start-charge.test.ts",
+    "línea": 196,
+    "test_name": "never stores the phone, only its keyed hash"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/thin-path.test.ts",
+    "línea": 140,
+    "test_name": "answers 401 to a bad signature without touching the database"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/timeline.test.ts",
+    "línea": 45,
+    "test_name": "rolls confirmation and its notice back when the timeline is unavailable"
+  },
+  {
+    "archivo": "packages/postgres/test/integration/timeline.test.ts",
+    "línea": 83,
+    "test_name": "stores and returns only the closed set of timeline fields"
+  },
+  {
+    "archivo": "pnpm-lock.yaml",
+    "línea": 1
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 6
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 8
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 14
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 45
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 53
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 59
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 61
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 62
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 64
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 10
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 12
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 13
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 21
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 52
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 56
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 65
+  },
+  {
+    "archivo": "test/README.md",
+    "línea": 79
+  },
+  {
+    "archivo": "test/repo/check-catalog.test.ts",
+    "línea": 82,
+    "test_name": "the real catalog matches docs/development/versiones.md"
+  },
+  {
+    "archivo": "test/repo/ci-required-gate.test.ts",
+    "línea": 111,
+    "test_name": "rejects results from a different commit"
+  },
+  {
+    "archivo": "test/repo/ci-required-gate.test.ts",
+    "línea": 204,
+    "test_name": "rejects missing, failed, cancelled or skipped jobs before any green result"
+  },
+  {
+    "archivo": "test/repo/ci-required-gate.test.ts",
+    "línea": 218,
+    "test_name": "rejects a missing or repeated battery, no executed case and a displaced worker budget"
+  },
+  {
+    "archivo": "test/repo/ci.test.ts",
+    "línea": 44,
+    "test_name": "the CI runs lint, typecheck, tests and architecture as separate jobs"
+  },
+  {
+    "archivo": "test/repo/ci.test.ts",
+    "línea": 58,
+    "test_name": "the CI runs on every push and on every pull request"
+  },
+  {
+    "archivo": "test/repo/ci.test.ts",
+    "línea": 112,
+    "test_name": "pnpm verify runs the same checks as the CI"
+  },
+  {
+    "archivo": "test/repo/deploy-verify.test.ts",
+    "línea": 542,
+    "test_name": "is green only when the verification step succeeded"
+  },
+  {
+    "archivo": "test/repo/docker-load.test.ts",
+    "línea": 21,
+    "test_name": "measures bounded checkout and signed notice traffic on an isolated stack"
+  },
+  {
+    "archivo": "test/repo/operational-workflows.test.ts",
+    "línea": 27,
+    "test_name": "keeps the real pey contract behind its dedicated reviewer environment"
+  },
+  {
+    "archivo": "test/repo/operational-workflows.test.ts",
+    "línea": 51,
+    "test_name": "stages an exact tarball with limited OIDC and leaves publication to a reviewer"
+  },
+  {
+    "archivo": "test/repo/operational-workflows.test.ts",
+    "línea": 101,
+    "test_name": "pins actions by commit in workflows with secrets or OIDC"
+  },
+  {
+    "archivo": "test/repo/readmes.test.ts",
+    "línea": 57,
+    "test_name": "no versioned file links to temp/ or carries work-document ids"
+  },
+  {
+    "archivo": "test/repo/release-gate.test.ts",
+    "línea": 43,
+    "test_name": "requires the newest green run of the actual workflow on the release SHA"
+  },
+  {
+    "archivo": "test/repo/release-proof.test.ts",
+    "línea": 9,
+    "test_name": "matches a visible package and verified provenance to its original release run"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 104,
+    "test_name": "runs a commit-pinned scanner over the full history as a required job"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 129,
+    "test_name": "finds a synthetic pey signing secret in earlier branch history"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 243,
+    "test_name": "blocks preparing a commit when gitleaks is missing"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 254,
+    "test_name": "passes only staged Git content to the hook scanner and propagates its result"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 277,
+    "test_name": "uses least privileges at workflow and job level"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 311,
+    "test_name": "forbids pull_request_target in every workflow"
+  },
+  {
+    "archivo": "test/repo/repository-security.test.ts",
+    "línea": 322,
+    "test_name": "directs vulnerability reports to the private repository advisory"
+  },
+  {
+    "archivo": "test/repo/runtime-telemetry.test.ts",
+    "línea": 37,
+    "test_name": "keeps store and SDK logging on their declared output channel"
+  },
+  {
+    "archivo": "test/repo/stack-password.test.ts",
+    "línea": 4,
+    "test_name": "requires an explicit password everywhere the stack injects it"
+  },
+  {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 27,
+    "test_name": "pins every external action in the repository workflows"
+  },
+  {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 39,
+    "test_name": "audits both runtime and development dependencies before integration and publication"
+  },
+  {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 56,
+    "test_name": "makes the required lint job verify the DCO across the pull request range"
+  },
+  {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 75,
+    "test_name": "runs CodeQL for main and pull requests and gates the same release SHA"
+  },
+  {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 98,
+    "test_name": "publishes measured branches before emitting test evidence"
+  },
+  {
+    "archivo": "test/repo/supply-chain-gates.test.ts",
+    "línea": 132,
+    "test_name": "releases an approved artifact only after matching public npm provenance"
+  },
+  {
+    "archivo": "test/repo/workspace-security.test.ts",
+    "línea": 43,
+    "test_name": "pins both supply-chain settings in the workspace"
+  },
+  {
+    "archivo": "test/repo/workspace-security.test.ts",
+    "línea": 56,
+    "test_name": "allows payment dependencies only from real workspace packages"
+  },
+  {
+    "archivo": "test/repo/workspace-security.test.ts",
+    "línea": 87,
+    "test_name": "recognizes payment packages in every dependency section and through npm aliases"
+  },
+  {
+    "archivo": "test/repo/workspace-security.test.ts",
+    "línea": 113,
+    "test_name": "resolves the Markdown math renderer to a patched version"
+  },
+  {
+    "archivo": "test/setup/branch-coverage-baseline.json",
+    "línea": 2
+  },
+  {
+    "archivo": "test/testing-guidelines.md",
+    "línea": 1
+  },
+  {
+    "archivo": "test/testing-guidelines.md",
+    "línea": 25
+  },
+  {
+    "archivo": "tools/arch-mutants/test/apis-prohibidas.test.ts",
+    "línea": 16,
+    "test_name": "the core does not use fetch"
+  },
+  {
+    "archivo": "tools/arch-mutants/test/apis-prohibidas.test.ts",
+    "línea": 37,
+    "test_name": "the core does not reach fetch or Date through globalThis"
+  },
+  {
+    "archivo": "tools/arch-mutants/test/apis-prohibidas.test.ts",
+    "línea": 52,
+    "test_name": "the isolated core type-check does not know fetch"
+  },
+  {
+    "archivo": "tools/arch-mutants/test/apis-prohibidas.test.ts",
+    "línea": 56,
+    "test_name": "the core rejects fetch, process and Date"
+  },
+  {
+    "archivo": "tools/arch-mutants/test/fronteras.test.ts",
+    "línea": 76,
+    "test_name": "rejects app reaching adapters through the package barrel"
+  },
+  {
+    "archivo": "tools/branch-coverage.ts",
+    "línea": 15
+  },
+  {
+    "archivo": "tools/check-catalog.mjs",
+    "línea": 1
+  },
+  {
+    "archivo": "tools/deploy-verify.ts",
+    "línea": 63
+  },
+  {
+    "archivo": "tools/package-sbom.mjs",
+    "línea": 15
+  },
+  {
+    "archivo": "tools/package-sbom.mjs",
+    "línea": 17
+  },
+  {
+    "archivo": "tools/package-sbom.mjs",
+    "línea": 19
+  },
+  {
+    "archivo": "tools/pey-capture/test/integration/capture-receiver.test.ts",
+    "línea": 127,
+    "test_name": "logs only the allowed fields on capture, failed signature and unavailable storage"
+  },
+  {
+    "archivo": "tools/pey-capture/test/integration/capture-receiver.test.ts",
+    "línea": 197,
+    "test_name": "logs why a foreign host was rejected without echoing request values"
+  },
+  {
+    "archivo": "tools/pey-capture/test/integration/capture-receiver.test.ts",
+    "línea": 254,
+    "test_name": "ignores a forwarded host claim at both probe entry points"
+  },
+  {
+    "archivo": "tools/public-pack.ts",
+    "línea": 68
+  },
+  {
+    "archivo": "tools/public-pack.ts",
+    "línea": 115
+  },
+  {
+    "archivo": "tools/public-pack.ts",
+    "línea": 119
+  },
+  {
+    "archivo": "tools/public-pack.ts",
+    "línea": 130
+  },
+  {
+    "archivo": "tools/tarball-smoke/README.md",
+    "línea": 16
+  },
+  {
+    "archivo": "tools/tarball-smoke/test/integration/installed-shop.test.ts",
+    "línea": 69,
+    "test_name": "loads the SDK and Check from installed tarballs only"
+  },
+  {
+    "archivo": "tools/tarball-smoke/test/integration/installed-shop.test.ts",
+    "línea": 155,
+    "test_name": "verifies and detects every shipped control through installed Check"
+  },
+  {
+    "archivo": "tsconfig.base.json",
+    "línea": 8
+  }
+]

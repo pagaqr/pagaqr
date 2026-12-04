@@ -47,13 +47,16 @@ function orderPath(basePath: string, orderId: string): string {
   return `${base(basePath)}/orders/${encodeURIComponent(orderId)}`;
 }
 
-export function chargeRequest(basePath: string, body: ChargeBody): ContractRequest {
+export function chargeRequest(basePath: string, body: ChargeBody, consentVersion?: string): ContractRequest {
   return {
     url: `${base(basePath)}/charge`,
     init: {
       ...SAME_ORIGIN,
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(body.channel === "push" && consentVersion ? { "X-PagaQR-Privacy-Notice": consentVersion } : {}),
+      },
       body: JSON.stringify(body),
     },
   };

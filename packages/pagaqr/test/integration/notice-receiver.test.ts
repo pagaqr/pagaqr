@@ -138,3 +138,20 @@ test("gives no notice for a type pey does not document", () => {
 test("gives no notice for a QR payment without its QR", () => {
   expect(parsePeyNotice(BODY.replace(' "codiQrId": "abcd1234ef",', ""))).toBeUndefined();
 });
+
+test("accepts the new signing secret and rejects the retired one after the overlap", () => {
+  const next = "whsec_" + Buffer.alloc(32, 36).toString("base64");
+  const receivedAt = new Date(1_800_000_000_000);
+  const body = bytes(BODY);
+  const newHeaders = {
+    ...HEADERS,
+    "webhook-signature": new Webhook(next).sign(HEADERS["webhook-id"], receivedAt, BODY),
+  };
+  expect(verifyNotice({ rawBody: body, headers: HEADERS, secrets: [SECRET, next] }).ok).toBe(true);
+  expect(verifyNotice({ rawBody: body, headers: newHeaders, secrets: [SECRET, next] }).ok).toBe(true);
+  expect(verifyNotice({ rawBody: body, headers: HEADERS, secrets: [next] })).toEqual({
+    ok: false,
+    status: 401,
+  });
+  expect(verifyNotice({ rawBody: body, headers: newHeaders, secrets: [next] }).ok).toBe(true);
+});

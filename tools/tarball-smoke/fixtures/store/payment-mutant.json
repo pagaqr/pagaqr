@@ -9,8 +9,8 @@
   "edits": [
     {
       "path": "tests/shop.mjs",
-      "before": "total: money(15_000)",
-      "after": "total: money(15_001)"
+      "before": "    total: money(15_001),",
+      "after": "    total: money(Math.trunc(15_001 / 100) * 100),"
     }
   ]
 }

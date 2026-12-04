@@ -1,3 +1,5 @@
+import { readJsonBody } from "pagaqr/fetch";
+import type { AcceptedOffer } from "../order-terms";
 import type { ItemInput } from "./orders";
 
 export type ChangeInput = { kind: "items"; items: readonly ItemInput[] } | { kind: "cancel" };
@@ -21,9 +23,23 @@ function parseItems(value: unknown): readonly ItemInput[] | undefined {
   return items;
 }
 
-export function parseCreateBody(body: unknown): readonly ItemInput[] | undefined {
-  if (!isRecord(body) || !hasOnlyKeys(body, ["items"])) return undefined;
-  return parseItems(body["items"]);
+export function parseCreateBody(
+  body: unknown,
+): { items: readonly ItemInput[]; acceptedOffer?: AcceptedOffer } | undefined {
+  if (!isRecord(body) || !hasOnlyKeys(body, ["items", "acceptedOffer"])) return undefined;
+  const items = parseItems(body["items"]);
+  if (!items) return undefined;
+  const offer = body["acceptedOffer"];
+  if (offer === undefined) return { items };
+  if (!isRecord(offer) || !hasOnlyKeys(offer, ["termsVersion", "totalCentavos"])) return undefined;
+  const { termsVersion, totalCentavos } = offer;
+  if (
+    typeof termsVersion !== "string" ||
+    typeof totalCentavos !== "number" ||
+    !Number.isSafeInteger(totalCentavos)
+  )
+    return undefined;
+  return { items, acceptedOffer: { termsVersion, totalCentavos } };
 }
 
 export function parseChangeBody(body: unknown): ChangeInput | undefined {
@@ -34,11 +50,27 @@ export function parseChangeBody(body: unknown): ChangeInput | undefined {
   return items ? { kind: "items", items } : undefined;
 }
 
-/** Reads a JSON body without throwing; malformed JSON is undefined. */
-export async function readJson(request: Request): Promise<unknown> {
-  try {
-    return (await request.json()) as unknown;
-  } catch {
-    return undefined;
-  }
+const MAX_ORDER_BODY_BYTES = 16_384;
+
+/** Limits the work on JSON bodies across POST and PATCH before sending anything downstream. */
+export function createOrderBodyReader({
+  capacity,
+  deadline,
+}: {
+  capacity: number;
+  deadline: () => AbortSignal;
+}) {
+  let active = 0;
+  return async (request: Request): Promise<unknown> => {
+    if (active >= capacity) return undefined;
+    active++;
+    try {
+      const result = await readJsonBody(request, MAX_ORDER_BODY_BYTES, deadline());
+      return result.ok ? result.value : undefined;
+    } finally {
+      active--;
+    }
+  };
 }
+
+export const readJson = createOrderBodyReader({ capacity: 16, deadline: () => AbortSignal.timeout(5_000) });

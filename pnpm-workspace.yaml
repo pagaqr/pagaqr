@@ -43,6 +43,7 @@ catalog:
   mongodb: 7.9.1
   mysql2: 3.26.0
   next: 16.5.0
+  parse5: 8.1.1
   pg: 8.23.1
   prettier: 3.10.1
   qrcode: 1.5.4
@@ -64,3 +65,8 @@ strictDepBuilds: true
 minimumReleaseAgeExclude:
   - globals@17.15.0
   - "@fast-check/vitest@0.6.1"
+
+# KaTeX before 0.18.2 is affected by GHSA-238p-pmpm-9mq7.
+# Remove this override once micromark-extension-math allows the patched line.
+overrides:
+  "micromark-extension-math>katex": 0.19.1

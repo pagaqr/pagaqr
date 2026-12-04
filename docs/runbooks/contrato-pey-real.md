@@ -51,3 +51,5 @@ jobs de pull request corren con el simulador.
    gh secret delete PEY_TEST_TRANSACTION_ID --env pey-contract --repo pagaqr/pagaqr
    gh secret delete PEY_API_KEY --env pey-contract --repo pagaqr/pagaqr
    ```
+
+La corrida programada entra al mismo entorno protegido. El revisor comprueba que exista una transacción supervisada vigente antes de aprobar. La verificación solo consulta esa transacción. Cuando falte evidencia autorizada, conserva el requisito como pendiente y programa el siguiente contraste supervisado.

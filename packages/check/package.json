@@ -15,7 +15,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build && node ../../tools/package-sbom.mjs"
   },
   "bin": {
     "pagaqr-check": "./dist/cli/bin.js"
@@ -24,7 +24,8 @@
     "dist",
     "fixtures/pey-openapi.json",
     "README.md",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {

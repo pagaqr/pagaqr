@@ -33,6 +33,8 @@ test("gives each document a strict policy whose nonce also reaches the render", 
     "base-uri": "'none'",
     "form-action": "'self'",
     "frame-ancestors": "'none'",
+    "report-to": "pagaqr",
+    "report-uri": "/api/security/csp",
   });
   // Next renders with the request's policy: the same one, nonce included, goes into the request it forwards.
   expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(policy);
@@ -64,12 +66,20 @@ describe("the security headers of the store", () => {
   });
 
   test("keeps the page policy off the API routes", () => {
-    expect(page("http://localhost:3000/api/pagaqr/charge").headers.get("Content-Security-Policy")).toBeNull();
+    const policy = policyOf(page("http://localhost:3000/api/pagaqr/charge"));
+    expect(policy).not.toContain("script-src");
+    expect(policy).not.toContain("nonce-");
   });
 
   test("asks for HTTPS only on an HTTPS store", () => {
     expect(page().headers.get("Strict-Transport-Security")).toBeNull();
-    const secure = page("http://internal/pedido/x", { "x-forwarded-proto": "https" });
+    expect(
+      page("http://internal/pedido/x", { "x-forwarded-proto": "https" }).headers.get(
+        "Strict-Transport-Security",
+      ),
+    ).toBeNull();
+    vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
+    const secure = page("http://internal/pedido/x", { "x-forwarded-proto": "http" });
     expect(secure.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
     expect(policyOf(secure)).toContain("upgrade-insecure-requests");
     expect(securityHeaders({ dev: false, https: false })["Strict-Transport-Security"]).toBeUndefined();
@@ -92,4 +102,21 @@ describe("which requests the proxy covers", () => {
     const prefetch = page("http://localhost:3000/carrito", PREFETCH);
     expect(prefetch.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
+});
+
+test("gives API responses a framing policy without a document nonce", () => {
+  const response = page("http://localhost:3000/api/pagaqr/charge");
+  expect(policyOf(response)).toBe("frame-ancestors 'none'");
+  expect(response.headers.get("x-middleware-request-content-security-policy")).toBeNull();
+});
+
+test("announces the same-origin endpoint for browser policy reports", () => {
+  vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
+  const response = page("http://internal/pedido/x");
+  const policy = directives(policyOf(response));
+  expect(policy["report-to"]).toBe("pagaqr");
+  expect(policy["report-uri"]).toBe("/api/security/csp");
+  expect(response.headers.get("Reporting-Endpoints")).toBe(
+    'pagaqr="https://demo.example.mx/api/security/csp"',
+  );
 });

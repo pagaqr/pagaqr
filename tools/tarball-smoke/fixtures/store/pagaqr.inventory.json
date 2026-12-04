@@ -1,4 +1,15 @@
 {
-  "requiredControls": ["confirm-synthetic-order-once"],
-  "artifacts": ["tests/payment.test.mjs", "payment-mutant.json"]
+  "requiredControls": [
+    "authenticated-payment-query",
+    "exact-order-cents",
+    "parameterized-order-lookup",
+    "unique-order-confirmation"
+  ],
+  "artifacts": [
+    "tests/payment.test.mjs",
+    "payment-query-mutant.json",
+    "payment-mutant.json",
+    "payment-binding-mutant.json",
+    "payment-unique-mutant.json"
+  ]
 }

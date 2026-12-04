@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import fc from "fast-check";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { productDetails } from "../../src/app/product-details.js";
 import { catalog, catalogFor, loadCatalog, TEST_CHARGE_PRODUCT } from "../../src/store/catalog.js";
 import { formatMXN } from "../../src/store/money.js";
@@ -57,6 +57,21 @@ describe("catalog", () => {
     }
   });
 
+  test("loads the one-cent product from the actual test catalog environment", async () => {
+    try {
+      for (const mode of ["test", "production", undefined]) {
+        vi.stubEnv("PAGAQR_ENVIRONMENT", mode);
+        vi.resetModules();
+        const { catalog: mounted } = await import("../../src/store/catalog.js");
+        const price = mounted.find("prueba-de-cobro")?.priceCentavos;
+        expect(price, mode).toBe(mode === "test" ? 1 : undefined);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   test("keeps the catalog module free of client markers", () => {
     const source = readFileSync(join(demoRoot, "src", "store", "catalog.ts"), "utf8");
     expect(source).not.toMatch(/["']use client["']/);
@@ -75,9 +90,10 @@ describe("formatMXN", () => {
   test("formats every amount without floating point", () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 100_000_000 }), (c) => {
-        const [pesos = "", cents = ""] = formatMXN(c).replace("$", "").replaceAll(",", "").split(".");
-        expect(cents).toHaveLength(2);
-        expect(Number.parseInt(pesos, 10) * 100 + Number.parseInt(cents, 10)).toBe(c);
+        const cents = BigInt(c);
+        const pesos = new Intl.NumberFormat("en-US").format(cents / 100n);
+        const remainder = String(cents % 100n).padStart(2, "0");
+        expect(formatMXN(c)).toBe("$" + pesos + "." + remainder);
       }),
       { numRuns: 2000 },
     );

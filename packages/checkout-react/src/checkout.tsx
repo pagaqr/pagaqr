@@ -5,6 +5,14 @@ import { formatCentavos, isPositiveSafeInteger } from "./money.js";
 import { normalizePhone } from "./phone.js";
 import { type PaymentActions, usePayment } from "./use-payment.js";
 
+export interface CheckoutPhonePrivacyNotice {
+  readonly summary: string;
+  readonly href: string;
+  readonly version: string;
+  /** Require an explicit confirmation before sending the phone. */
+  readonly requireConsent?: boolean;
+}
+
 export interface PagaqrCheckoutProps {
   /** The store order to pay. */
   readonly orderId: string;
@@ -12,8 +20,12 @@ export interface PagaqrCheckoutProps {
   readonly orderVersion: number;
   /** Who the buyer pays, as the store reads it on the server. */
   readonly merchantName: string;
+  /** Optional plain-text context about the payee, supplied by the store. */
+  readonly merchantNotice?: string;
   /** The order total in whole centavos, from the same read as `orderVersion`. */
   readonly totalCentavos: number;
+  /** The store's short notice and its local privacy page, shown before entering a phone. */
+  readonly phonePrivacyNotice?: CheckoutPhonePrivacyNotice;
   /** Where the store mounts the payment routes; a local path. Defaults to `/api/pagaqr`. */
   readonly basePath?: string;
   /** Wait between status reads while the payment is open. Defaults to 3000 ms. */
@@ -115,16 +127,27 @@ interface ViewProps {
   readonly secondsLeft: number | undefined;
   readonly heading: (text: string) => ReactNode;
   readonly onAction: () => void;
+  readonly phonePrivacyNoticeId: string | undefined;
+  readonly consentVersion: string | undefined;
 }
 
-function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
+function ChannelChoice({
+  state,
+  actions,
+  heading,
+  onAction,
+  phonePrivacyNoticeId,
+  consentVersion,
+}: ViewProps) {
   const [pushOpen, setPushOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const [agreedVersion, setAgreedVersion] = useState<string>();
+  const consent = consentVersion !== undefined && agreedVersion === consentVersion;
   const fieldId = useId();
   const errorId = useId();
   const purposeId = useId();
-  const allowPush = state.notice !== "push_limit";
+  const allowPush = state.notice !== "push_limit" && consentVersion !== "";
 
   const payByQr = () => {
     setPhone("");
@@ -136,6 +159,7 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
 
   const sendPush = (event: FormEvent) => {
     event.preventDefault();
+    if (consentVersion && !consent) return;
     const normalized = normalizePhone(phone);
     if (!normalized) {
       setInvalid(true);
@@ -144,10 +168,13 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
     setPhone("");
     setInvalid(false);
     onAction();
-    actions.pay({ channel: "push", phone: normalized });
+    setAgreedVersion(undefined);
+    actions.pay({ channel: "push", phone: normalized }, consentVersion);
   };
 
-  const describedBy = [purposeId, invalid ? errorId : undefined].filter(Boolean).join(" ");
+  const describedBy = [phonePrivacyNoticeId ?? purposeId, invalid ? errorId : undefined]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
       {heading("¿Cómo quieres pagar?")}
@@ -172,6 +199,7 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
             onClick={() => {
               setPhone("");
               setInvalid(false);
+              setAgreedVersion(undefined);
               setPushOpen(true);
             }}
           >
@@ -181,6 +209,11 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
       </div>
       {allowPush && pushOpen ? (
         <form className="pagaqr-push" onSubmit={sendPush} noValidate>
+          {phonePrivacyNoticeId ? null : (
+            <p id={purposeId} className="pagaqr-hint">
+              Usamos tu celular solo para enviarte este cobro por CoDi
+            </p>
+          )}
           <label htmlFor={fieldId}>Tu celular</label>
           <input
             id={fieldId}
@@ -192,13 +225,20 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
             aria-describedby={describedBy}
             onChange={(event) => setPhone(event.target.value)}
           />
-          <p id={purposeId} className="pagaqr-hint">
-            Usamos tu celular solo para enviarte este cobro por CoDi
-          </p>
           {invalid ? (
             <p id={errorId} className="pagaqr-error">
               Escribe los 10 dígitos de tu celular, sin +52.
             </p>
+          ) : null}
+          {consentVersion ? (
+            <label className="pagaqr-phone-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(event) => setAgreedVersion(event.target.checked ? consentVersion : undefined)}
+              />
+              Autorizo usar mi celular para enviar este cobro
+            </label>
           ) : null}
           <button type="submit" className="pagaqr-button">
             Enviar el cobro
@@ -372,6 +412,11 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
   const userAction = useRef(false);
   const focusInside = useRef(false);
   const titleId = useId();
+  const privacyNoticeId = useId();
+  const phoneNotice =
+    props.phonePrivacyNotice && isLocalBasePath(props.phonePrivacyNotice.href)
+      ? props.phonePrivacyNotice
+      : undefined;
 
   const viewKey = valid ? `${state.view.kind}:${secondsLeft === 0 ? "late" : "on"}` : "unavailable";
   useEffect(() => {
@@ -404,18 +449,30 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
         <div>
           <dt>Pagarás a:</dt>
           <dd>{props.merchantName}</dd>
+          {props.merchantNotice ? <dd className="pagaqr-merchant-notice">{props.merchantNotice}</dd> : null}
         </div>
         <div>
           <dt>Total</dt>
           <dd className="pagaqr-amount">{valid ? formatCentavos(props.totalCentavos) : "—"}</dd>
         </div>
       </dl>
+      {valid && phoneNotice ? (
+        <p
+          id={privacyNoticeId}
+          className="pagaqr-hint pagaqr-privacy-notice"
+          data-privacy-notice-version={phoneNotice.version}
+        >
+          {phoneNotice.summary} <a href={phoneNotice.href}>Aviso de privacidad integral</a>
+        </p>
+      ) : null}
       {valid ? (
         <Body
           state={state}
           actions={actions}
           basePath={basePath}
           orderId={props.orderId}
+          phonePrivacyNoticeId={phoneNotice ? privacyNoticeId : undefined}
+          consentVersion={props.phonePrivacyNotice?.requireConsent ? (phoneNotice?.version ?? "") : undefined}
           secondsLeft={secondsLeft}
           heading={heading}
           onAction={() => {

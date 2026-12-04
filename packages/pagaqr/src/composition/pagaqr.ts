@@ -55,10 +55,17 @@ export async function createPagaqr(input: CreatePagaqrDeps): Promise<PagaqrInbou
   const wiring = [...accountWiring(deps), ...credentialWiring(deps)];
   const runtimeProcess = globalThis.process;
   const nodeVersion = runtimeProcess?.versions?.node;
+  const { profile } = deps.startup;
   const violations = await validateStartup({
     config: deps.config,
     apiKey: deps.startup.apiKey,
-    profile: deps.startup.profile,
+    profile: {
+      ...profile,
+      testClabes: [...profile.testClabes, ...(deps.gateway.profile.testClabes ?? [])],
+      isTestWebhookSecret: (secret) =>
+        profile.isTestWebhookSecret?.(secret) === true ||
+        deps.gateway.profile.isTestWebhookSecret?.(secret) === true,
+    },
     gateway: deps.gateway,
     env: runtimeProcess?.env ?? {},
     runtime: {

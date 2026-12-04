@@ -19,7 +19,8 @@
     "dist",
     "migrations",
     "README.md",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {
@@ -32,7 +33,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "pnpm --filter pagaqr build && pnpm run build",
+    "prepack": "pnpm --filter pagaqr build && pnpm run build && node ../../tools/package-sbom.mjs",
     "embed:migrations": "node scripts/embed-migrations.mjs && prettier --write src/migrations.ts"
   },
   "peerDependencies": {

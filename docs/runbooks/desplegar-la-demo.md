@@ -20,7 +20,7 @@ variables.
 | Qué | Por qué |
 | --- | --- |
 | Plan Vercel **Pro** | El trabajo programado corre cada minuto. El plan Hobby solo lo permite una vez al día |
-| Una base PostgreSQL, por ejemplo Neon | La tienda guarda pedidos, intentos, QR y celulares por sesión. Varias instancias deben compartirlos |
+| Una base PostgreSQL, por ejemplo Neon | La tienda usa la misma base para preparar el esquema con el dueño y operar con un rol limitado |
 | La llave «PagaQR demo» de pey y su identificador | Es una llave distinta de la de la sonda de captura |
 
 **La conexión a la base es directa,** no por el *pooler*. Usa `sslmode=verify-full`.
@@ -33,7 +33,7 @@ Se cargan en Vercel solo en el entorno **Production**. Las marcadas como secreta
 
 | Variable | Valor | Secreta |
 | --- | --- | --- |
-| `DATABASE_URL` | La conexión directa, `postgres://…?sslmode=verify-full` | Sí |
+| `DATABASE_URL` | La conexión directa del rol de aplicación, `postgres://…?sslmode=verify-full` | Sí |
 | `PAGAQR_ENVIRONMENT` | `test` con la cuenta de prueba; `production` con la cuenta productiva | No |
 | `PEY_BASE_URL` | `https://api.pey.mx`. En `production` no admite otra | No |
 | `PEY_API_KEY` | La llave «PagaQR demo» | Sí |
@@ -67,15 +67,37 @@ mostrando su catálogo.
      aplica» y el preview queda sin protección;
    - que la build pueda leer el workspace fuera de `apps/demo` (el SDK y Check
      se compilan desde ahí).
-2. **Las variables** de la tabla, solo en Production.
+2. **Prepara la base** desde una terminal del operador. Usa la misma rama,
+   base y versión que desplegarás. Crea un rol de aplicación restringido y
+   prepara el esquema con el rol dueño. Usa una URL directa con
+   `sslmode=verify-full`, incluso si `PAGAQR_ENVIRONMENT=test` en Vercel.
+
+   ```powershell
+   $env:PAGAQR_MIGRATOR_DATABASE_URL = Read-Host -MaskInput 'URL del dueño'
+   $env:PAGAQR_APPLICATION_ROLE = 'pagaqr_demo_app'
+   try {
+     pnpm --filter pagaqr --filter @pagaqr/postgres build
+     if ($LASTEXITCODE -ne 0) { throw 'Falló el build' }
+     pnpm -C apps/demo db:prepare
+     if ($LASTEXITCODE -ne 0) { throw 'Falló la preparación de base' }
+   } finally {
+     Remove-Item Env:PAGAQR_MIGRATOR_DATABASE_URL, Env:PAGAQR_APPLICATION_ROLE
+   }
+   ```
+
+   Espera `Store and payment schema prepared for the application role`.
+   Carga en Vercel `DATABASE_URL` del rol de aplicación y las demás
+   variables de Production. Conserva la URL del dueño en el gestor usado
+   por la preparación local (`apps/demo/dev/prepare-database.mjs:6`).
 3. **Despliega.** `vercel.json` registra el trabajo programado
    `/api/pagaqr/cron` cada minuto.
 4. **El webhook en el Portal de pey,** para la llave «PagaQR demo»:
    - la URL es el origen canónico más `/api/pagaqr/webhooks/pey`;
    - copia el secreto que muestra el Portal a `PEY_WEBHOOK_SECRETS` y vuelve a desplegar.
-5. **Las migraciones** corren solas en la primera solicitud de pago, primero las
-   del SDK y luego las de la tienda. Son idempotentes, y dos instancias que
-   arrancan a la vez no chocan.
+5. **Comprueba el arranque.** La aplicación exige esquema preparado y
+   permisos efectivos restringidos. Revisa `database_schema_unprepared` y
+   `database_role_overprivileged` antes de habilitar pagos
+   (`apps/demo/src/store/database-role.ts:10`).
 
 ## Promoción atada al SHA verificado
 
@@ -90,8 +112,11 @@ listo. El evento solo lo señala.
 
 - **El gate del CI del SHA desplegado:** la corrida más reciente de `ci.yml`
   para ese SHA, terminada y con su job `pagaqr-ci-required` en verde. Los
-  push llevan `[skip ci]`, así que antes de desplegar a Production se corre el
-  CI para ese SHA: `gh workflow run ci.yml --ref main`.
+  pushes ejecutan el gate por SHA. Si Vercel se adelanta, el estado permanece
+  pendiente hasta diez minutos para que termine ese mismo CI. Una ejecución
+  terminada en rojo bloquea de inmediato. Para repetir el CI de un SHA que sigue
+  siendo la punta de `main`, ejecuta `gh workflow run ci.yml --ref main` antes de
+  repetir el despliegue.
 - **La superficie del despliegue,** sin credenciales:
   - la CSP con *nonce* y sin `'unsafe-inline'`, `nosniff`, `Referrer-Policy` y HSTS;
   - `/vista-de-pago` en `404`;
@@ -115,7 +140,8 @@ en `failure`.
    equipo de Vercel, `VERCEL_TEAM_ID` con su id.
 2. **Un token de Vercel de solo lectura** para consultar despliegues, como el
    secreto de Actions `VERCEL_TOKEN`, limitado al equipo de los proyectos. Sin
-   él, `deploy-verify` falla: no puede confirmar qué despliegue es.
+   él, `deploy-verify` falla: no puede confirmar qué despliegue es. Activa
+   el transporte de eventos desde Vercel si el token solo permite leer.
 3. **Si un proyecto tiene Deployment Protection,** crea en ese proyecto el
    secreto *Protection Bypass for Automation* y cárgalo en GitHub como
    `VERCEL_DEMO_BYPASS_SECRET` o `VERCEL_PROBE_BYPASS_SECRET`. Cada uno solo
@@ -176,3 +202,12 @@ La coordinación las corre al terminar.
 La tienda no depende de Vercel. En cualquier otro destino:
 - se configuran las mismas variables;
 - un programador llama `GET /api/pagaqr/cron` cada minuto con `Authorization: Bearer <CRON_SECRET>`.
+
+El operador habilita los eventos de la demo y la sonda en Vercel. Si el
+`VERCEL_TOKEN` tiene permiso de escritura sobre los dos proyectos y la rama
+predeterminada ya trae el workflow, puede solicitar el ajuste con
+`gh api repos/pagaqr/pagaqr/dispatches -f event_type=pagaqr.vercel.configure`.
+El job consulta el estado antes de enviar `PATCH`
+(`tools/vercel-settings.ts:64`). Con un token de lectura, la activación
+corresponde al operador en el panel. La selección de Deployment Checks
+queda en Vercel. El monitor separado revisa por GET el documento de la producción activa cada seis horas y abre un issue si falla. Los dos flujos conservan permisos propios y el monitor no decide la promoción.

@@ -704,10 +704,12 @@ test("emits route, notice and reconciliation diagnostics through the store logge
     expect(await routes.pagaqr.reconcile({})).toHaveLength(4);
     failAuthorization = true;
     expect((await routes.status(query(), "event-a")).status).toBe(503);
-    expect(entries).toEqual([
+    expect(entries.map(({ event, fields }) => ({ event, fields }))).toEqual([
       { event: "notice_too_large", fields: {} },
       { event: "notice_signature_invalid", fields: {} },
+      { event: "notice_authenticated", fields: {} },
       { event: "notice_unrecognized", fields: { eventIdHash: digest("msg-unknown") } },
+      { event: "notice_authenticated", fields: {} },
       { event: "notice_unmatched", fields: { eventIdHash: digest("msg-unmatched") } },
       { event: "payment_incident", fields: { reason: "unknown_attempt" } },
       { event: "multiple_phones_in_session", fields: {} },
@@ -804,7 +806,9 @@ test("preserves the HTTP error if reading an error name throws", async () => {
     },
   });
   await expect(routes.status(query(), ORDER)).resolves.toMatchObject({ status: 503 });
-  expect(entries).toEqual([{ event: "sdk_error", fields: { errorName: "Error" } }]);
+  expect(entries.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "sdk_error", fields: { errorName: "Error" } },
+  ]);
 });
 
 // Acceptance: the contract the buyer checkout consumes.
@@ -1104,4 +1108,38 @@ test("reports a charge past its expiry as expired, and lets the buyer charge aga
     state: "charge_issued",
     channel: "qr",
   });
+});
+
+test("reports the actual push limit and an opaque access denial", async () => {
+  const pending = new Map(["first", "second", "third", "fourth"].map((id) => [id, order(id)]));
+  let allowed = true;
+  const routes = await setup(
+    {
+      authorizeOrderAccess: () => (allowed ? { sessionId: SESSION } : false),
+    },
+    pending,
+  );
+  for (const id of pending.keys()) {
+    const response = await routes.charge(
+      chargeRequest({ orderId: id, orderVersion: 1, channel: "push", phone: "5511223399" }),
+    );
+    expect(response.status).toBe(id === "fourth" ? 429 : 202);
+  }
+  allowed = false;
+  expect((await routes.status(query(), "first")).status).toBe(404);
+  expect(events).toEqual([
+    { name: "push_limit", fields: {} },
+    { name: "order_access_denied", fields: {} },
+  ]);
+});
+
+test("sets nosniff on successful and hidden orders", async () => {
+  const routes = await setup();
+  const known = await routes.status(query(), ORDER);
+  const absent = await routes.status(query(), "missing-order");
+  expect([known.status, absent.status]).toEqual([200, 404]);
+  for (const response of [known, absent]) {
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  }
 });

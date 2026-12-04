@@ -4,7 +4,8 @@ FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c4423
 FROM base AS workspace
 ENV PNPM_HOME=/pnpm
 ENV PATH=/pnpm:$PATH
-RUN npm install --global --ignore-scripts pnpm@12.25.1
+COPY tools/bootstrap-pnpm.sh /usr/local/bin/bootstrap-pnpm
+RUN --mount=type=tmpfs,target=/tmp sh /usr/local/bin/bootstrap-pnpm
 WORKDIR /workspace
 COPY . .
 RUN --mount=type=cache,id=pagaqr-pnpm,target=/pnpm/store \

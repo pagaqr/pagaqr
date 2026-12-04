@@ -1,10 +1,14 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { publicStoreOrigin } from "./pagaqr/origin";
 
 /** The headers every response of the store carries; the page policy only on documents. */
 export function securityHeaders(options: {
   readonly nonce?: string;
   readonly dev: boolean;
   readonly https: boolean;
+  readonly origin?: string;
+  readonly api?: boolean;
 }) {
   const headers: Record<string, string> = {
     "X-Content-Type-Options": "nosniff",
@@ -29,9 +33,14 @@ export function securityHeaders(options: {
       "base-uri 'none'",
       "form-action 'self'",
       "frame-ancestors 'none'",
+      "report-to pagaqr",
+      "report-uri /api/security/csp",
       ...(options.https ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
-  }
+    if (options.origin !== undefined) {
+      headers["Reporting-Endpoints"] = `pagaqr="${new URL("/api/security/csp", options.origin).href}"`;
+    }
+  } else if (options.api) headers["Content-Security-Policy"] = "frame-ancestors 'none'";
   return headers;
 }
 
@@ -42,16 +51,22 @@ const isDocument = (pathname: string) => !pathname.startsWith("/api/") && !pathn
  * policy goes back on the response.
  */
 export function proxy(request: NextRequest): NextResponse {
-  const https =
-    (request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "")) === "https";
+  const origin = publicStoreOrigin(request);
+  const https = origin?.startsWith("https:") === true;
   const dev = process.env.NODE_ENV === "development";
   const nonce = isDocument(request.nextUrl.pathname)
     ? Buffer.from(crypto.randomUUID()).toString("base64")
     : undefined;
-  const headers = securityHeaders({ ...(nonce === undefined ? {} : { nonce }), dev, https });
+  const headers = securityHeaders({
+    ...(nonce === undefined ? {} : { nonce }),
+    ...(origin === undefined ? {} : { origin }),
+    api: request.nextUrl.pathname.startsWith("/api/"),
+    dev,
+    https,
+  });
   const forwarded = new Headers(request.headers);
   const policy = headers["Content-Security-Policy"];
-  if (policy !== undefined) forwarded.set("Content-Security-Policy", policy);
+  if (nonce !== undefined && policy !== undefined) forwarded.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers: forwarded } });
   for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
   return response;

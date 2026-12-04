@@ -22,6 +22,7 @@
 !tools
 !tools/*/
 !tools/*/package.json
+!tools/bootstrap-pnpm.sh
 !tools/compose-shop/README.md
 !tools/compose-shop/tsconfig*.json
 !tools/compose-shop/src/

@@ -1,4 +1,4 @@
-import type { PagaqrConfig } from "../core/config.js";
+import type { GatewayProfile, PagaqrConfig } from "../core/config.js";
 import type { DecisionProfile, IncidentReason, PaymentDecision, VerifiedNotice } from "../core/decision.js";
 import type { Centavos } from "../core/money.js";
 import type { PaymentState } from "../core/payment.js";
@@ -102,7 +102,35 @@ export interface OrderTimelineEntry {
   readonly reason: IncidentReason | "order_changed" | "order_cancelled" | null;
 }
 
+export interface AuthenticatedNoticeReceipt {
+  readonly eventId: string;
+  readonly receivedAt: Date;
+  readonly bodySha256: string;
+  readonly transactionId: string | null;
+  readonly chargeId: string | null;
+}
+
+export interface RecentPaymentConfirmation {
+  readonly orderId: OrderId;
+  readonly orderVersion: number;
+  readonly expiresAt: Date;
+  readonly transactionId: string;
+  readonly chargeId: string | null;
+  readonly channel: Channel;
+  readonly amount: Centavos;
+}
+
 export interface PersistencePort {
+  /** Records an authenticated receipt without settling it. Rejects a different body for a known event id. */
+  recordNoticeReceipt?(input: AuthenticatedNoticeReceipt): Promise<"conflict" | void>;
+
+  /** Optional bounded sample for checking existing confirmations against authenticated provider evidence. */
+  listRecentConfirmations?(input: {
+    readonly since: Date;
+    readonly limit: number;
+    readonly orderId?: OrderId;
+  }): Promise<readonly RecentPaymentConfirmation[]>;
+
   /** Reads committed transitions in insertion order. An unknown order has no entries. */
   getOrderTimeline(orderId: OrderId): Promise<readonly OrderTimelineEntry[]>;
 
@@ -162,6 +190,8 @@ export interface PersistencePort {
   applyNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    readonly receiptSha256?: string;
+    readonly decidedAt?: Date;
     readonly attemptId: AttemptId;
     readonly decision: SettlingDecision;
   }): Promise<ApplyResult>;
@@ -173,6 +203,8 @@ export interface PersistencePort {
   recordNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    readonly receiptSha256?: string;
+    readonly decidedAt?: Date;
     /** A payment that matches no attempt is kept as an incident, written with the notice. */
     readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
   }): Promise<"recorded" | "duplicate">;
@@ -235,7 +267,7 @@ export type CreateChargeResult =
 /** A CoDi payment gateway. pagaqr ships an adapter for the hackathon's gateway. */
 export interface PaymentGatewayPort {
   /** The gateway's own vocabulary, which the core needs to recognise a payment of each channel. */
-  readonly profile: DecisionProfile;
+  readonly profile: DecisionProfile & Partial<Pick<GatewayProfile, "testClabes" | "isTestWebhookSecret">>;
   /** The base URL configured for all gateway requests, before transport normalization. */
   readonly baseUrl: string;
   /** The bank account every charge it creates is paid into. */
@@ -267,7 +299,9 @@ export interface PaymentGatewayPort {
   }): Promise<
     { readonly items: readonly GatewayTransaction[]; readonly nextCursor: string | null } | undefined
   >;
-  /** The bank account as the gateway knows it, to check it at startup. */
+  /**
+   * The bank account as the gateway knows it, or undefined if it cannot be verified.
+   */
   getBankAccount(
     bankAccountId: string,
   ): Promise<{ readonly clabe: string; readonly active: boolean } | undefined>;

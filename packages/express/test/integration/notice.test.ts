@@ -43,10 +43,11 @@ function noticeRoute() {
 
 async function mount(options: { parserFirst?: boolean; bodyTimeoutMs?: number } = {}) {
   const app = express();
+  const route = noticeRoute();
   if (options.parserFirst) app.use(express.json());
   app.post(
     "/api/pagaqr/notice",
-    createExpressHandler(noticeRoute(), {
+    createExpressHandler((request) => route(request), {
       storeOrigin: ORIGIN,
       ...(options.bodyTimeoutMs === undefined ? {} : { bodyTimeoutMs: options.bodyTimeoutMs }),
     }),
@@ -167,7 +168,8 @@ test("takes the receiver's decision at the size limit and one byte above, and st
   const cut = await send(port, { method: "POST", path, headers, segments: [huge] });
   expect([atLimit, above].map((bytes) => bytes.byteLength)).toEqual([LIMIT, LIMIT + 1]);
   expect(cut.status).toBe(413);
-  expect(received.map(({ length }) => length)).toEqual([LIMIT, LIMIT, LIMIT + 1, LIMIT + 1, LIMIT + 1]);
+  // The route refuses a body over the limit itself, so only the bodies at the limit reach the receiver.
+  expect(received.map(({ length }) => length)).toEqual([LIMIT, LIMIT]);
 });
 
 test("applies the read budget to a body that never ends", async () => {

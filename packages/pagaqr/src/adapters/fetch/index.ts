@@ -2,7 +2,9 @@
 import { Webhook } from "standardwebhooks";
 import type { NoticeVerifierPort } from "../../ports/outbound.js";
 
-export { createNoticeRoute } from "./notice-route.js";
+export { createNoticeRoute, withinNoticeDeadline } from "./notice-route.js";
+export type { NoticeContext } from "./notice-route.js";
+export { readJsonBody } from "../http/bounded-body.js";
 export { createFetchRoutes, type AuthorizeOrderAccess, type FetchRoutesOptions } from "./routes.js";
 export type { FetchQrMaterial, FetchQrStore } from "./qr-store.js";
 export type { SessionPhoneCounter, SessionPhoneObservation } from "./session-phones.js";

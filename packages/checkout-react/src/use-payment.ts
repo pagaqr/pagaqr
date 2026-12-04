@@ -20,7 +20,7 @@ export interface PaymentOptions {
 export type ChargeChoice = { readonly channel: "qr" } | { readonly channel: "push"; readonly phone: string };
 
 export interface PaymentActions {
-  pay(choice: ChargeChoice): void;
+  pay(choice: ChargeChoice, consentVersion?: string): void;
   imageFailed(revision: number): void;
   reloadImage(): void;
   checkAgain(): void;
@@ -142,11 +142,11 @@ export function usePayment(options: PaymentOptions): readonly [State, PaymentAct
   }, [state.view.kind]);
 
   const pay = useCallback(
-    (choice: ChargeChoice) => {
+    (choice: ChargeChoice, consentVersion?: string) => {
       if (submitting.current) return;
       submitting.current = true;
       dispatch({ type: "chargeStarted", channel: choice.channel, at: Date.now() });
-      const request = chargeRequest(basePath, { orderId, orderVersion, ...choice });
+      const request = chargeRequest(basePath, { orderId, orderVersion, ...choice }, consentVersion);
       void fetch(request.url, request.init)
         .then(readCharge)
         .catch(() => ({ kind: "ambiguous" }) as const)

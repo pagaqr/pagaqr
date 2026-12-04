@@ -4,9 +4,23 @@
 > tiene un ID estable, un responsable y la condición que lo sostiene. Un
 > residuo cuya condición deja de cumplirse se reclasifica con el mismo ID.
 >
-> **Última actualización:** 2026-12-02
+> **Última actualización:** 2026-12-03
 
 ---
+
+## Contenido
+
+- [Registro de cierre](#abiertos)
+- [Dependencias de terceros](#dependencias-de-terceros)
+- [Evidencia externa pendiente](#evidencia-externa-pendiente)
+- [Decisiones de descarte](#decisiones-de-descarte)
+- [Defectos del aparato de pruebas](#defectos-del-aparato-de-pruebas)
+- [Línea base dinámica](#línea-base-dinámica)
+
+La revisión usa la [escala de impacto y probabilidad](security/gestion-de-riesgos.md#evaluación-y-aceptación)
+del modelo de amenazas. Evalúa en conjunto continuidad, autenticidad,
+integridad y acceso. Las dependencias externas se revisan si cambia el
+mecanismo del proveedor o se recibe evidencia nueva.
 
 ## Abiertos
 
@@ -17,8 +31,8 @@
 | R-03 | La dirección catálogo → tabla de `tools/check-catalog.mjs` no tiene prueba propia | Carril B | `check-catalog.mjs` no cambia |
 | R-04 | `test/repo/readmes.test.ts` enumera a mano las herramientas y carpetas que exigen README | Carril A | No se añade una herramienta sin `package.json` |
 | R-05 | La prueba de la selección de Vitest vacía acepta cualquier fallo, no el de «no hay ficheros» | Carril A | — |
-| R-06 | Prettier (`pnpm format`) y `pnpm lint:md` no forman parte de `verify` ni del CI | Carril B | Se corren en cada validación de cierre |
-| R-07 | Los tarballs no llevan `LICENSE` ni `NOTICE` (Apache-2.0 §4.a pide entregar la licencia) | Carril B (`tools/tarball-smoke`) | No se publica ninguna versión real |
+| R-06 | Prettier (`pnpm format`) y `pnpm lint:md` no forman parte de `verify` ni del CI | Carril B | **Resuelto (2026-12-03).** `pnpm lint:md` corre en `verify` (`package.json:19`) y en CI (`.github/workflows/ci.yml:41`) |
+| R-07 | Los tarballs no llevan `LICENSE` ni `NOTICE` (Apache-2.0 §4.a pide entregar la licencia) | Carril B (`tools/tarball-smoke`) | **Resuelto en el flujo de empaquetado (2026-12-03).** `tools/public-pack.ts:93` exige ambos archivos. Se conserva la verificación del artefacto publicado por versión |
 | R-08 | `docs/architecture.md` describe los *peers* de los drivers que los manifiestos aún no declaran | Carril de cada adaptador | Los adaptadores siguen siendo esqueletos |
 | R-09 | `.github/CODEOWNERS` no cubre `package.json`, `test/repo/`, `tsconfig*.json` ni `pnpm-workspace.yaml` | Jorge (protección de rama) | **Resuelto (2026-12-02).** `CODEOWNERS` cubre todo el repositorio con los dos dueños (`*`). Lo exige la protección de `main` (SG-03) |
 | R-10 | Los jobs `typecheck` y `arquitectura` del CI corren sin `dist/` | Carril B | Ningún paquete importa a otro fuera de `import type` resuelto por nombre |
@@ -26,7 +40,7 @@
 | R-12 | El typecheck de `pagaqr-tipos` podría ver un mutante transitorio de `arch-mutants` | Carril A | No aparece un rojo intermitente; cada proyecto corre en su propio grupo de Vitest |
 | R-13 | `const g = globalThis; g.Date.now()` evade las reglas del núcleo en ESLint | Carril A | — |
 | R-14 | Una subida de Dependabot cambia el catálogo sin `versiones.md`, y `check:catalog` la pone en rojo | Carril B | Por diseño: cada subida se registra en la tabla |
-| R-15 | Sin `publishConfig.access`, `prepack` ni *provenance* en los paquetes | Carril B (publicación) | No se publica |
+| R-15 | Sin `publishConfig.access`, `prepack` ni *provenance* en los paquetes | Carril B (publicación) | **Resuelto en el flujo de publicación (2026-12-03).** `packages/pagaqr/package.json:57` y `packages/pagaqr/package.json:73` declaran `prepack` y acceso. `.github/workflows/release.yml:100` genera procedencia al preparar el stage |
 | R-16 | Rutas de máquina en `carriles.md`, `Template version` en `docs/README.md` y `minimumReleaseAge` implícito | Carril A | — |
 | R-17 | La primera receta de rotura del criterio del núcleo («quitar `type-only` del alcance») no aplica: la regla no filtra por tipo de dependencia | — | La otra receta (`tsPreCompilationDeps: false`) sí aplica y se midió |
 | R-18 | El puerto entrega `paidAt?: Date`, pero el núcleo exige `paidAtMs: number`. Un relleno `?? 0` en la orquestación reabriría el pago tardío; lo seguro es `paidAt?.getTime()`, porque el núcleo trata lo ausente como pendiente | Carril A (orquestación) | **Resuelto (2026-12-02):** `toEvidence` devuelve evidencia incompleta sin `chargeId` o sin `paidAt`, y la decisión queda pendiente; nunca rellena con `0` |
@@ -74,7 +88,7 @@
 | R-59 | La *fixture* de Compose baja la pila sin `--volumes`, y cada corrida de `repo-docker` deja volúmenes con nombre aleatorio | Carril B | Se limpian a mano; no comparten datos entre corridas |
 | R-60 | Las sondas de salud de MySQL, MongoDB y DynamoDB del Compose no se ejecutan en ninguna parte | Carril B | La matriz de los cuatro motores no existe todavía |
 | R-61 | Un import lateral del SDK en un bundle de cliente se detecta al ejecutar, no al construir | Carril B | Los imports con nombre sí fallan al construir |
-| R-62 | El job que exige el CI usa acciones fijadas por etiqueta, no por SHA, y prepara pnpm sin usarlo | Carril B | Dependabot vigila las acciones; el escáner de secretos sí va por SHA |
+| R-62 | El job que exige el CI usaba acciones fijadas por etiqueta y preparaba pnpm sin usarlo | Carril B | **Resuelto (2026-12-03).** Las acciones se fijan por commit y el gate solo prepara Node. Lo comprueban `pins every external action in the repository workflows` y la prueba de los jobs de CI |
 | R-63 | El *gate* del CI exige al menos una prueba por batería, así que un `--shard` o un `--exclude` en la orden pasarían | Carril B | La orden de pruebas del CI la vigila `test/repo/ci.test.ts` |
 | R-64 | Un paquete propio declarado con versión del registro falla al instalar, no por la aserción de la lista permitida | Carril B | La instalación con el lockfile congelado lo detiene |
 | R-65 | El *gate* y la cuenta por batería solo corren en el CI, y los push validados en local van con `[skip ci]` | Coordinación | Cada push sigue a un `pnpm verify` local completo; una corrida remota real queda pendiente |
@@ -88,7 +102,7 @@
 | R-73 | El acuse de la entrega usa `now()` de la base, no el reloj inyectado | Coordinación | **Resuelto (2026-12-02).** `lends an order to fulfil through the port until it is acknowledged` comprueba el instante del reloj y que el primer acuse se conserva |
 | R-74 | Los intentos abandonados se listan en cada pasada del conciliador | Coordinación | **Resuelto (2026-12-02).** Un intento sin pago sale de la conciliación pasados su vencimiento y la gracia, cuando el listado cubre toda su vida (llegó al final o a un pago anterior a él): `retires an abandoned attempt once the whole listing shows it unpaid`, `retires an abandoned attempt when the listing reaches payments older than it`, `keeps an abandoned attempt while the listing does not cover its life` y `keeps reconciling an attempt within its grace` |
 | R-75 | Las incidencias no se leen por el puerto ni se emiten por el logger | Coordinación | **Resuelto (2026-12-02).** la lista de pendientes `listIncidents({ limit })` y `resolveIncident` en los puertos de entrada y de persistencia, con la suite de contrato (`lists the incidents the store must resolve`, `hands out each pending incident until it is resolved`, `lists incidents recorded at the same moment`, `records one incident per transaction`); una incidencia por transacción (`records one incident for a transaction the reconciler and a late notice both see`); el evento `payment_incident` con su motivo desde el aviso y el conciliador (`announces every recorded incident through the store logger`, `announces an incident the reconciler records`). pey no tiene operación de devolución: el comercio devuelve desde su banco, y el README lo dice |
-| R-76 | El tarball y la tienda Compose no ejercían `createPagaqr` ni `createNoticeRoute` | Carril B | **Resuelto (2026-12-02).** `confirms one order through the workflow command and installed Check` y `runs a synthetic checkout through the two container images and confirms exactly once` |
+| R-76 | El tarball y la tienda Compose no ejercían `createPagaqr` ni `createNoticeRoute` | Carril B | **Resuelto (2026-12-02).** `verifies and detects every shipped control through installed Check` y `runs a synthetic checkout through the two container images and confirms exactly once` |
 | R-77 | La imagen del QR y el contador de celulares viven en la memoria de cada instancia | Carril B | **Resuelto (2026-12-02).** `@pagaqr/postgres` ofrece `createPostgresQrStore` y `createPostgresPhoneCounter` (migración 006) para *serverless* y varias instancias: `serves a QR created by another routes instance`, `does not serve an expired QR from the shared store`, `detects the fourth phone of a session across instances once` y `stores only keyed hashes of sessions and phones` |
 | R-78 | Defectos menores del aparato de pruebas (abajo) | Carril B | **Resuelto (2026-12-02).** El trap test recorre la lista blanca del logger leída del fuente; `emits route, notice and reconciliation diagnostics through the store logger` incluye `notice_too_large`; la prueba del destino asíncrono comprueba el efecto, no `.catch`; la barrera de la e2e se libera en `finally` (`releases the attempt barrier if the work fails`); la prueba de migraciones mira todo `.sql`; `documents exactly the configured Vitest projects` compara la lista con la configuración |
 | R-79 | La pasarela relee `bankAccountId` de sus opciones en cada cobro, y `createPagaqr` no copia `store`: cambiarlos tras arrancar burla el cotejo de cuentas | Coordinación | **Resuelto (2026-12-02).** `uses the original gateway account after its options change` y `uses the original store account after its options change` comprueban los valores capturados |
@@ -101,9 +115,110 @@
 | R-83 | Una base de la 0.3.0 que ya registró dos veces la misma transacción como incidencia impide crear el índice único de la migración 007 | Coordinación | No hay ninguna base en producción anterior a la 007 |
 | R-82 | Dos guardias de cierre de Codex no corrieron sobre el árbol commiteado (el import de `startup.test.ts` y el alias de `tsconfig`) | Carril B | **Resuelto (2026-12-02).** El cierre ejecuta `pnpm verify` sobre el índice congelado. `git write-tree` antes y después de las pruebas y `git rev-parse HEAD^{tree}` después del commit comprueban que se trata del mismo árbol |
 
+## Dependencias de terceros
+
+La [matriz](compliance/responsabilidad-compartida.md#codi-y-evidencia-de-terceros)
+identifica el apoyo del SDK y el responsable de acreditar cada obligación.
+Consulta las [versiones de los textos](compliance/responsabilidad-compartida.md#textos-de-referencia).
+
+| ID | Qué | Responsable | Se sostiene mientras |
+| --- | --- | --- | --- |
+| R-88 | Circular 14/2017, regla 9.ª Bis, fr. IV, inc. c, num. 1. Importe del mensaje | pey y banco participante | Falta cotejar el importe incluido en el mensaje real. |
+| R-89 | Circular 14/2017, regla 9.ª Bis, fr. IV, inc. c, num. 4. Vigencia | pey y banco participante | Falta evidencia de la vigencia efectiva en el mensaje real. |
+| R-90 | Circular 14/2017, regla 9.ª Bis, fr. IV, inc. e. Vencimiento | Banco participante | Falta acreditar el estado del mensaje original al vencer. |
+| R-91 | Circular 14/2017, regla 9.ª Bis, fr. V, inc. c, num. 4. Importe bancario | Banco u operador | Falta acreditar lo que presenta y envía la aplicación bancaria. |
+| R-92 | Código de Comercio, art. 90, fr. I. Procedencia | pey | Falta evidencia del emisor para acreditar la procedencia en una disputa. |
+| R-93 | Código de Comercio, art. 93, párr. 2. Atribución de firma | pey | El mecanismo de la integración usa un secreto compartido. La atribución cuando se exige firma requiere evidencia adicional del emisor. |
+| R-94 | Código de Comercio, art. 97, fr. I. Exclusividad de datos de creación | pey | El secreto compartido impide acreditar datos de creación exclusivos con el mecanismo actual. |
+| R-95 | Código de Comercio, art. 97, fr. II. Control exclusivo | pey | Emisor y receptor pueden calcular el HMAC. El control exclusivo exige evidencia de otro mecanismo. |
+| R-96 | Código de Comercio, art. 90 Bis, párr. 3. Fiabilidad | pey | La presunción depende de la fiabilidad del método acreditada por el proveedor. |
+| R-97 | CPF, art. 211 Bis 4, párr. 2. Consulta o copia no autorizada | Operador de la pasarela | Falta acreditar alcance de la credencial real y controles de consulta y copia. |
+| R-98 | CPF, art. 211 Bis 5, párr. 1. Alteración o destrucción por usuario autorizado | Banco o entidad financiera aplicable | Falta evidencia de autorización, segregación y registro de modificaciones y destrucciones. Aplica según el alcance de la institución y del sistema. |
+| R-99 | CPF, art. 211 Bis 5, párr. 2. Copia por usuario autorizado | Banco o entidad financiera aplicable | Falta evidencia de autorización, segregación y registro de copias. Aplica según el alcance de la institución y del sistema. |
+| R-100 | LRITF, art. 56, párr. 1. Autenticación y canal contractual | ITF aplicable | Falta evidencia de la autenticación efectiva y del contrato de la API de la ITF que corresponda. |
+
+## Decisiones de descarte
+
+La coordinación registró valor bajo y esfuerzo alto para estas decisiones
+con la capacidad y los servicios disponibles. Revisa la condición de cada
+renglón con la escala de riesgo cuando cambie su premisa.
+
+| ID | Qué | Responsable | Se sostiene mientras |
+| --- | --- | --- | --- |
+| R-101 | CIS Critical Security Controls · 18.1 | Coordinación | Descartado. Programa de pruebas de penetración periódicas: dos personas antes de la entrega; la prueba puntual queda en su propio tema. |
+| R-102 | CIS Critical Security Controls · 18.2 | Coordinación | Descartado. Pruebas de penetración externas periódicas: requieren un tercero contratado y recurrencia. |
+| R-103 | CIS Critical Security Controls · 18.3 | Coordinación | Descartado. Procedimiento de remediación de pentest: sin programa de pentest no hay hallazgos que remediar. |
+| R-104 | CIS Critical Security Controls · 18.5 | Coordinación | Descartado. Pruebas de penetración internas periódicas: la capacidad del equipo no permite sostener la recurrencia antes de la entrega. |
+| R-105 | OpenSSF Scorecard · Contributors | Coordinación | Descartado. Contributors de Scorecard: con dos personas solo sube sumando colaboradores de otras organizaciones. |
+| R-106 | OpenSSF Scorecard · Maintained | Coordinación | Descartado. Maintained de Scorecard: el repo tiene menos de 90 días; además solo lo resuelve el tiempo. |
+| R-107 | SLSA (Supply-chain Levels for Software Artifacts) · Build: Provenance is Unforgeable | Coordinación | Descartado. Procedencia infalsificable (SLSA L3): exige un constructor de confianza aislado fuera del job. |
+| R-108 | SLSA (Supply-chain Levels for Software Artifacts) · Source: Source Verification Summary Attestations | Coordinación | Descartado. Atestación de verificación de fuente: GitHub no la emite y haría falta una herramienta propia. |
+| R-109 | SLSA (Supply-chain Levels for Software Artifacts) · Source: Source Provenance | Coordinación | Descartado. Procedencia de fuente por revisión: GitHub no la emite y haría falta una herramienta propia. |
+
 ## Defectos del aparato de pruebas
 
 R-78 reúne la enumeración manual de eventos, el aviso grande omitido, la
 observación de `.catch`, la limpieza de las barreras y del servidor HTTP de
 pruebas, la enumeración de migraciones y el índice incompleto de proyectos
 de Vitest.
+
+## Línea base dinámica
+
+La línea base pasiva de la demo desechable revisó el documento principal y la respuesta del aviso sin firma. El documento respondió 200 y el aviso 401. ZAP 2.17.1 terminó el análisis de estas peticiones sin alertas. El alcance y el comando están en el [runbook de línea base](runbooks/linea-base-zap.md).
+
+## Evidencia externa pendiente
+
+El proyecto conserva la capacidad local y el procedimiento cuando los
+tiene. El operador correspondiente acredita la ejecución o condición real
+del entorno externo.
+
+| ID | Qué | Responsable | Se sostiene mientras |
+| --- | --- | --- | --- |
+| R-110 | OpenSSF OSPS Baseline · OSPS-VM-06.02 | GitHub y coordinación | GitHub y los administradores deben acreditar que el análisis del SHA integrado bloquea cambios no conformes. |
+| R-111 | CIS Critical Security Controls · 3.10 | Operadores de Neon, Vercel y pey | Operador de Neon y Vercel debe acreditar TLS verificable de los pools desplegados. |
+| R-112 | NIST CSF · PR.DS-02 | Operadores de Neon, Vercel y pey | Operadores de los entornos y pey deben acreditar protección efectiva del tránsito, además de la guarda TLS del SDK. |
+| R-113 | NIST CSF · PR.DS-01 | undefined | Neon y el operador deben acreditar cifrado, acceso y conservación de base y respaldos efectivos. |
+| R-114 | NIST CSF · PR.DS-10 | undefined | Operadores de alojamiento y terceros deben acreditar manejo efectivo de memoria, trazas y respaldos. |
+| R-115 | Ley Federal de Protección al Consumidor · LFPC:art.92.p.forma-de-pago | Banco participante y tienda | El banco debe acreditar la vía de reintegro CoDi y la tienda conserva aceptación de otra forma cuando corresponda. |
+| R-116 | CIS Critical Security Controls · 6.5 | Operadores de los servicios | Administradores de Vercel, Neon y pey deben presentar evidencia efectiva de MFA o del mecanismo disponible. |
+| R-117 | NIST CSF · PR.AA-03 | Operadores de los servicios | Operadores de GitHub, npm, Vercel, Neon y pey deben acreditar autenticación de sus identidades efectivas. |
+| R-118 | NIST CSF · RC.CO-03 | Operador de la recuperación | El operador del servicio debe acreditar comunicaciones efectivas de progreso a interesados. |
+| R-119 | NIST CSF · RC.CO-04 | Operador de la recuperación | El operador y el titular del servicio deben acreditar la actualización pública aprobada cuando aplique. |
+| R-120 | CIS Critical Security Controls · 15.6 | Operadores y proveedores | pey y el operador deben acreditar ejecución recurrente del contrato y del monitor de producción. |
+| R-121 | NIST CSF · GV.SC-07 | Operadores y proveedores | Operadores y proveedores deben aportar resultados de reevaluación recurrente de los servicios críticos. |
+| R-122 | NIST CSF · DE.CM-06 | Operadores y proveedores | Operadores y proveedores deben acreditar que el monitor desplegado cubre los servicios pactados. |
+| R-123 | NIST CSF · DE.CM-09 | Operadores y proveedores | Vercel, Neon y el operador deben acreditar observabilidad efectiva de producción, datos y dependencias. |
+| R-124 | CIS Critical Security Controls · 16.7 | Erasmo y administradores de Neon y Vercel | Erasmo debe acreditar la aplicación de la plantilla de endurecimiento y el rol de runtime en Neon y Vercel. |
+| R-125 | NIST CSF · PR.AA-05 | Erasmo y administradores de Neon y Vercel | Erasmo y los administradores deben acreditar permisos efectivos de producción y su revisión. |
+| R-126 | NIST CSF · GV.SC-08 | Operadores e interesados externos | pey, Vercel o la tienda deben acreditar participación y contactos en planificación, respuesta y recuperación. |
+| R-127 | NIST CSF · RS.MA-01 | Operadores e interesados externos | La tienda y el proveedor deben acreditar activación y coordinación en un incidente o ejercicio conjunto. |
+| R-128 | NIST CSF · RS.CO-02 | Operadores e interesados externos | La tienda, hosting y proveedor deben acreditar la recepción de notificaciones cuando corresponda. |
+| R-129 | NIST CSF · RS.CO-03 | Operadores e interesados externos | Los interesados externos deben acreditar intercambio y custodia del canal acordado. |
+| R-130 | Código de Comercio · CCOM:art.92.fr.I.inc.b | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-131 | Código de Comercio · CCOM:art.92.fr.III.inc.b | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-132 | Código de Comercio · CCOM:art.93-bis.fr.I | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-133 | Código de Comercio · CCOM:art.97.fr.III | pey o el emisor del mensaje | El emisor, el participante o el operador debe acreditar la parte del aviso que ocurre fuera del SDK. |
+| R-134 | NIST CSF · GV.SC-02 | Tiendas y proveedores | Tiendas y proveedores deben confirmar y acreditar coordinación de responsabilidades externas. |
+| R-135 | NOM-151-SCFI-2016 · NOM-151-SCFI-2016:num.6.3 | PSC y tienda | El PSC debe emitir una constancia vinculada al original bajo custodia de la tienda. |
+| R-136 | NOM-151-SCFI-2016 · NOM-151-SCFI-2016:ap.A.5.1.inc.a | PSC y tienda | El PSC debe aportar el certificado oficial mediante un canal confiable. |
+| R-137 | NIST CSF · PR.IR-04 | Operador del despliegue | Se requiere evidencia externa del proveedor, participante u operador del entorno. |
+| R-138 | OpenSSF OSPS Baseline · OSPS-VM-05.03 | GitHub, Dependabot y Scorecard | GitHub debe acreditar que el control automático se aplica a los cambios en main y a su cobertura de dependencias. |
+| R-139 | OpenSSF Scorecard · Vulnerabilities | GitHub, Dependabot y Scorecard | Dependabot y Scorecard deben observar el corte publicado y que la alerta cerró. |
+| R-140 | Standard Webhooks · Request timeouts | pey | pey debe confirmar el plazo contractual de webhook y el resultado con su emisor efectivo. |
+| R-141 | OWASP Application Security Verification Standard · 4.1.2 | Vercel, operador y pey | Vercel y el operador deben acreditar que el borde rechaza HTTP de API sin redirigirlo. |
+| R-142 | OWASP Cheat Sheet Series: Third Party Payment Gateway Integration y Webhook Security · WH-01 | Vercel, operador y pey | Vercel y el operador deben acreditar TLS mínimo y cadena confiable en el endpoint público. |
+| R-143 | Standard Webhooks · Delivery success and failure | Vercel, operador y pey | pey y el operador deben acreditar aceptación de 2xx y tratamiento efectivo de fallos y redirecciones. |
+| R-144 | Standard Webhooks · Enforcing HTTPS | Vercel, operador y pey | El alojamiento debe acreditar que el webhook público se sirve solo por HTTPS. |
+| R-145 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.2a.fr.IX | pey, banco o participante | El participante o pey deben aportar la clave de rastreo que pueda cotejarse con el intento. |
+| R-146 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.III.inc.d | pey, banco o participante | pey y el participante deben acreditar la certificación o registro efectivo del generador. |
+| R-147 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.IV.inc.c.num.3 | pey, banco o participante | El participante aporta la referencia numérica real y pey define si la devuelve a la tienda. |
+| R-148 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.V.inc.h | pey, banco o participante | El banco y operador deben acreditar recepción del reporte y la notificación aplicable. |
+| R-149 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.9a-bis.fr.V.inc.i | pey, banco o participante | El banco y operador deben acreditar reporte por importe incorrecto y su notificación al Administrador. |
+| R-150 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.85a.p.3.fr.II | pey, banco o participante | El participante o Banco de México debe entregar el vínculo con la referencia efectiva. |
+| R-151 | Circular 14/2017 de Banxico, Reglas del SPEI · BANXICO-14-2017:regla.85a.p.3.fr.V | pey, banco o participante | El participante o Banco de México debe acreditar el monto liquidado en el vínculo real. |
+| R-152 | Ley para Regular las Instituciones de Tecnología Financiera · LRITF:art.73.p.1 | pey, banco o participante | La ITF aplicable debe acreditar sus controles sobre comunicaciones de información financiera. |
+| R-153 | Ley de Instituciones de Crédito · LIC:art.142.p.1 | pey, banco o participante | La institución bancaria debe acreditar autorización y alcance de la comunicación de datos. |
+| R-154 | OWASP Application Security Verification Standard · 13.3.4 | Operadores de las credenciales | pey, GitHub, npm y los operadores deben acreditar caducidad y rotación efectivas bajo sus mecanismos. |
+| R-155 | CIS Critical Security Controls · 16.13 | Evaluador autorizado | Corresponde a un evaluador autorizado aportar evidencia de una evaluación de penetración independiente; la línea base pasiva tiene alcance acotado. |
+| R-156 | NIST CSF · DE.CM-03. Actividad administrativa del personal en las plataformas | Administradores de GitHub, Vercel y Neon, y operador de pey | El cron y la bitácora local aportan señales del producto. Falta acceso autorizado a registros administrativos de las plataformas y evidencia de su revisión. |
+| R-157 | OWASP ASVS · 11.2.2. Cambio de algoritmo de firma del aviso | pey y responsables del protocolo de avisos | El receptor acredita rotación de secretos con el algoritmo vigente. La transición a otro algoritmo depende de que pey y el protocolo lo publiquen y lo admitan. |

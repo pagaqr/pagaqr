@@ -130,12 +130,30 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+### Added
+
+- La demo conserva la aceptación del pedido y la autorización para usar el celular con sus versiones. El operador puede rectificar o bloquear una asociación, registrar el trámite y contrastar las decisiones en el expediente privado.
+- El SDK ofrece una entrada autenticada para integraciones con cola durable. El trabajador conserva la deduplicación, registra casos pendientes y confirma con el mismo cotejo de pago.
+- La demo clasifica resultados del aviso y detecta reentregas o consultas pendientes repetidas mediante referencias opacas.
+
+---
+
+## [0.5.0] - 2026-12-04 - 📌 Checkout integrado, evidencia del pago y operación segura
+
+### 🎯 Resumen
+
+La demo y la plantilla del MCP montan el checkout completo. La tienda puede conservar el rastro del pedido y exportar evidencia autorizada del pago. El proceso de publicación y las guías de cumplimiento incorporan los controles verificados del repositorio.
+
 ### ✨ Added
+
+- **Expediente de pago exportable.** La tienda puede exportar el rastro, la confirmación, la entrega y las constancias autorizadas del pedido. La migración `010_link_notice_evidence.sql` vincula cada asiento nuevo con los bytes autenticados. Una reentrega posterior conserva su huella sin atribuirla a un asiento histórico.
+- **Producto de un centavo para la demo.** El catálogo lo muestra en modo `test`. El resumen del checkout aclara que el banco mostrará al titular de la cuenta de pruebas de pey.
+- **Matriz y guías de cumplimiento.** La matriz por marco permite cotejar la evidencia de cada resultado y distingue la capacidad del SDK de las obligaciones de la tienda. El CI comprueba archivos, líneas y nombres de prueba. [Matriz de cumplimiento](docs/compliance/matriz/README.md).
 
 - **Cronología del pedido.** Las transiciones de pago y entrega se guardan en la misma transacción en un historial de solo inserción. La demo muestra el rastro como texto a la sesión dueña del pedido.
 
 - **La captura local de la llave en el MCP:** quien instala PagaQR con un asistente de IA escribe su llave de pey en la terminal, nunca en el chat. La captura la guarda en `.env.local`, que Git ignora, y la herramienta solo devuelve un resultado redactado ([README del MCP](packages/mcp/README.md)).
-- **La plantilla `next-postgres` con su catálogo de versiones exactas,** que el MCP prepara. Una prueba se pone en rojo si aparece una dependencia `*pagaqr*` fuera del catálogo. El checkout del comprador se conecta en su punto de montaje cuando llegue `@pagaqr/checkout-react`.
+- **La plantilla `next-postgres` con su catálogo de versiones exactas,** que el MCP prepara. Una prueba se pone en rojo si aparece una dependencia `*pagaqr*` fuera del catálogo. La tienda generada monta `@pagaqr/checkout-react` con las rutas y la política de contenido de la demo.
 - **La tienda de demo cobra:** las rutas del pago montadas en `apps/demo` sobre PostgreSQL, con el contrato que consume el checkout del comprador ([README de la demo](apps/demo/README.md)).
   - **Pedidos, intentos, QR y celulares** se comparten en la base, así que la tienda corre en varias instancias o en *serverless*.
   - **La configuración se lee del entorno y se valida al arrancar.** Una variable que falta deja las rutas del pago en `503` y aparece por su nombre, nunca por su valor.
@@ -154,27 +172,32 @@ El proyecto llegará a `1.0.0` cuando:
 - **Pruebas de punta a punta en Chromium sobre la build de producción** (`pnpm -C apps/demo e2e`), con su job `pagaqr-ci-browser` dentro del gate. Cubren:
   - el pago por QR y por celular hasta «Pagado»;
   - la CSP aplicada en el navegador;
-  - ningún valor de configuración en lo que ve el navegador ni en los registros, en éxito y en error;
+  - la ausencia de valores centinela de credenciales en el navegador y en los registros, en éxito y en error;
   - otro origen y otra sesión;
   - un cobro nuevo tras el vencimiento.
-- **El CI se puede correr para un SHA ya empujado** (`workflow_dispatch`), para desplegar a producción un commit que llevaba `[skip ci]`.
+- **El CI se puede correr para un SHA ya empujado** (`workflow_dispatch`), para volver a comprobar un commit antes de autorizar su despliegue.
 
 ### 🔄 Changed
+
+- **⚠️ BREAKING:** una demo desplegada requiere PostgreSQL con TLS verificado y un rol de aplicación diferente del dueño, incluso con la cuenta de prueba de pey. Prepara la base con `pnpm -C apps/demo db:prepare` antes de desplegar. El arranque coteja los permisos necesarios y rechaza los excesos sobre las tablas de pago. [Runbook de despliegue](docs/runbooks/desplegar-la-demo.md).
+- **Aviso del celular.** El checkout permite consultar el aviso antes de elegir canal y la demo registra qué versión puso a disposición. Comprar por QR sigue disponible sin proporcionar el número.
 
 - **⚠️ BREAKING:** la ruta de cobro exige `orderVersion`, la versión del pedido que vio el comprador. Si el pedido cambió, responde `409 order_changed` antes de llamar a la pasarela. `startCharge` acepta `expectedVersion`, y `StartChargeResult` gana el motivo `order_changed`.
 - **⚠️ BREAKING:** `getOrderStatus` y la ruta de estado distinguen un pedido cobrable sin intento (`pending`) y uno cancelado sin intento (`cancelled`) de uno inexistente, que sigue en `404`. Un intento vivo agrega su `channel`.
 - **`@pagaqr/checkout-react` ya no importa nada de `pagaqr`, ni tipos.** La regla `checkout-sin-sdk` de las fronteras sustituye a la que le permitía importar tipos.
 
-### ⚠️ Deprecated
-
-### 🗑️ Removed
-
 ### 🐛 Fixed
+
+- **Resultados inciertos de creación.** Una respuesta inválida o una excepción de la pasarela conserva el intento y su rastro de incertidumbre. El pedido sigue protegido contra la repetición del cobro mientras el intento está activo.
+- **Recepción del aviso.** El receptor limita bytes, plazo y concurrencia por instancia. Una firma válida queda registrada aunque falle el almacenamiento. Si cambia el cuerpo para el mismo identificador, el receptor conserva la primera constancia y devuelve `503` sin aplicar el contenido distinto.
 
 - **El QR de un intento de una versión anterior del pedido ya no se sirve,** aunque el pedido haya cambiado sin un cobro nuevo.
 - **Un cobro que pasó su vencimiento se reporta como `expired` y se puede generar otro,** aunque la conciliación todavía no lo haya marcado. Antes el estado seguía vivo hasta la conciliación, y el comprador no podía volver a cobrar.
 
 ### 🔒 Security
+
+- **Transporte a pey.** El adaptador rechaza redirecciones y acota las respuestas. En producción rechaza identidades de prueba. Solo en `test` puede arrancar ante un `404` directo de la cuenta, con la CLABE aprobada configurada. La llave del arranque se coteja con `scrypt` y sal por instancia.
+- **Cadena de suministro.** El CI comprueba DCO, dependencias de producción y desarrollo, CodeQL y evidencia de Check. Se corrige la versión transitiva de KaTeX. La publicación por etapas verifica la procedencia y los resultados del mismo SHA, con aprobación humana en npm.
 
 - **`pagaqr-check env` rechaza credenciales reales de pey fuera de producción.** El CI y la build de la demo la corren: en el CI, o en un preview de Vercel, una `PEY_API_KEY` que no apunta al simulador detiene la corrida y nombra la variable, nunca su valor.
 - **Cada pedido de la demo pertenece a la sesión que lo creó:** una cookie de 128 bits, con `__Host-` en HTTPS, cuya huella guarda el pedido. La página, su cambio y las rutas del pago responden el mismo `404` a cualquier otra sesión. Crear o cambiar un pedido exige el `Origin` de la tienda.

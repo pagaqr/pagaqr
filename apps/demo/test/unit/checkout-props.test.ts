@@ -12,6 +12,17 @@ describe("the checkout props of the order page", () => {
       orderVersion: 4,
       totalCentavos: order.totalCentavos,
       merchantName: "Café Origen S.A. de C.V.",
+      phonePrivacyNotice: {
+        summary:
+          "El proyecto PagaQR es responsable de estos datos. " +
+          "Esta tienda de demostración no tiene operación comercial. " +
+          "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo. " +
+          "Para ejercer tus derechos, escribe a pagarqr@gmail.com. " +
+          "Aviso actualizado: ahora te pedimos autorización al elegir celular.",
+        href: "/privacidad",
+        version: "2026-12-04.1",
+        requireConsent: true,
+      },
     });
   });
 

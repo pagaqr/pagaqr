@@ -19,7 +19,8 @@
   "files": [
     "dist",
     "README.md",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {
@@ -53,7 +54,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "prepack": "pnpm run build"
+    "prepack": "pnpm run build && node ../../tools/package-sbom.mjs"
   },
   "dependencies": {
     "qrcode": "catalog:",

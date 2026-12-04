@@ -116,7 +116,7 @@ beforeAll(() => {
       "const {createNoticeRoute}=require('pagaqr/fetch');",
       "const seen=[];",
       "const receiver=createNoticeRoute({handlePaymentNotice:async({rawBody})=>{seen.push(Buffer.from(rawBody).toString('hex'));return {status:200};}});",
-      "app.post('/notice',createExpressHandler(receiver,{storeOrigin:'https://shop.example.test'}));",
+      "app.post('/notice',createExpressHandler(request=>receiver(request),{storeOrigin:'https://shop.example.test'}));",
       "const server=app.listen(0,'127.0.0.1',async()=>{",
       "try{const base='http://127.0.0.1:'+server.address().port;",
       "const state=await (await fetch(base+'/status')).json();",

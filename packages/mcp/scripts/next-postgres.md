@@ -10,6 +10,27 @@ La tienda incluye catálogo de ejemplo, carrito, pedido con checkout CoDi y cron
 4. Configura PostgreSQL y crea un `.env.local` privado. Consulta `.env.example` para los nombres. Para usar la captura humana, ejecuta primero `pagaqr-capture` y `pagaqr-capture --webhook` en esta carpeta dentro de un repositorio que ignore `.env.local`. Agrega las demás variables al archivo sin copiar las líneas vacías del ejemplo.
 5. Usa `PAGAQR_ENVIRONMENT=test`, la URL y cuenta del [simulador de Check](https://github.com/pagaqr/pagaqr/tree/main/packages/check), el nombre del comercio y el origen exacto. Omite `PEY_WEBHOOK_SECRETS` cuando uses el secreto singular capturado. Ejecuta `pnpm run dev` o bien `pnpm run build` y `pnpm start`. El SDK y la tienda preparan sus tablas en PostgreSQL.
 
+## Aviso de privacidad del integrador
+
+Configura estas variables públicas de la tienda antes de arrancar el checkout. Usa
+la [guía de privacidad del checkout](https://github.com/pagaqr/pagaqr/blob/main/docs/compliance/privacidad-del-checkout.md)
+para preparar y revisar tu aviso.
+
+| Variable | Contenido |
+| --- | --- |
+| `PAGAQR_PRIVACY_CONTROLLER` | Nombre del responsable de los datos. |
+| `PAGAQR_PRIVACY_ADDRESS` | Domicilio del responsable que publicará el aviso. |
+| `PAGAQR_PRIVACY_CONTACT` | Correo del canal para derechos y limitación de uso. |
+| `PAGAQR_PRIVACY_NOTICE_VERSION` | Identificador de la versión publicada, de hasta 64 letras ASCII, números, puntos, guiones o guiones bajos. |
+| `PAGAQR_PRIVACY_NOTICE_TEXT` | Texto integral de tu aviso, con finalidades, encargados, conservación, derechos y procedimiento de cambios. |
+
+Verifica que `/privacidad` muestre tu identidad y la versión configurada.
+El checkout enlaza al aviso antes de solicitar el celular y exige una
+manifestación separada. El cobro por QR prescinde del celular. Cada cambio
+del aviso usa una versión nueva y conserva la constancia de la anterior.
+El checkout queda fuera de servicio si falta la configuración del aviso,
+y el servidor rechaza el push si falta la manifestación vigente.
+
 ## Operación
 
 - El pedido muestra el total del servidor y el nombre del comercio. El checkout ofrece QR o envío al celular. La sesión del comprador autoriza el estado, la imagen y la cronología.

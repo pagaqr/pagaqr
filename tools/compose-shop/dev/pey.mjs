@@ -30,10 +30,18 @@ async function main() {
     void (async () => {
       const { transactionId } = mock.pay(id);
       const deliveries = [];
+      const durations = [];
       for (let attempt = 0; attempt < 2; attempt++) {
+        const started = performance.now();
         deliveries.push((await mock.deliverWebhook(transactionId, 5000)).status);
+        durations.push((performance.now() - started).toFixed(3));
       }
-      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ deliveries }));
+      response
+        .writeHead(200, {
+          "content-type": "application/json",
+          "x-pagaqr-fixture-notice-ms": durations.join(","),
+        })
+        .end(JSON.stringify({ deliveries }));
     })().catch(() => response.writeHead(503).end());
   });
   server.listen(3002, "0.0.0.0");

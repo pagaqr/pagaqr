@@ -8,7 +8,10 @@ import { createFetchRoutes, createNoticeRoute, createNoticeVerifier } from "paga
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
 
-const ORDER = "ord_compose_fixture_0000000000" as OrderId;
+const ORDER = "ord_compose_fixture_0000000000";
+const ORDERS = new Set(
+  Array.from({ length: 13 }, (_, index) => "ord_compose_fixture_" + String(index).padStart(10, "0")),
+);
 const PEY = "http://pey:3001";
 const STORE_ORIGIN = "http://shop:3000";
 const APPROVED_CLABE = "000000000000000000";
@@ -54,7 +57,8 @@ async function main(): Promise<void> {
   }
   const total = centavos(15000);
   if (!total.ok) throw new Error("Invalid fixture total");
-  const snapshot: OrderSnapshot = { orderId: ORDER, version: 1, total: total.value, cancelled: false };
+  const snapshot = (orderId: OrderId): OrderSnapshot | undefined =>
+    ORDERS.has(orderId) ? { orderId, version: 1, total: total.value, cancelled: false } : undefined;
   const pool = new Pool({
     host: "postgres",
     port: 5432,
@@ -100,7 +104,7 @@ async function main(): Promise<void> {
           fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(3000) }),
       }),
       persistence: createPostgresPersistence(pool),
-      orders: { getOrderSnapshot: (id) => Promise.resolve(id === ORDER ? snapshot : undefined) },
+      orders: { getOrderSnapshot: (id) => Promise.resolve(snapshot(id)) },
       store: { apiKeyId, bankAccountId },
       clock: systemClock,
       phoneKeySecret: "synthetic-shop-phone-key-fixture-v1",
@@ -112,7 +116,7 @@ async function main(): Promise<void> {
   const routes = createFetchRoutes(pagaqr, {
     logger,
     storeOrigin: STORE_ORIGIN,
-    authorizeOrderAccess: (_request, id) => (id === ORDER ? { sessionId: "synthetic" } : false),
+    authorizeOrderAccess: (_request, id) => (ORDERS.has(id) ? { sessionId: "synthetic" } : false),
   });
   const notice = createNoticeRoute(pagaqr);
 

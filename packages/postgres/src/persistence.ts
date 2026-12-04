@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type {
   ApplyResult,
+  AuthenticatedNoticeReceipt,
   AttemptId,
   Centavos,
   Channel,
@@ -13,6 +14,7 @@ import type {
   PaymentIncident,
   PaymentState,
   PersistencePort,
+  RecentPaymentConfirmation,
   ReserveChargeResult,
   SettlingDecision,
 } from "pagaqr";
@@ -64,6 +66,18 @@ const PHONE_LOCK_SPACE = 4_718_203;
 const STORE_LOCK_SPACE = 4_718_204;
 // One transaction's money: confirming it and keeping it aside as an unknown charge never interleave.
 const TRANSACTION_LOCK_SPACE = 4_718_206;
+function insertNoticeEvent(
+  client: PoolClient,
+  input: { readonly eventId: string; readonly receivedAt: Date; readonly receiptSha256?: string },
+) {
+  return client.query(
+    "INSERT INTO pagaqr_events (event_id, received_at, receipt_sha256) VALUES ($1, $2, " +
+      "(SELECT body_sha256 FROM pagaqr_notice_receipts WHERE event_id = $1 AND body_sha256 = $3)) " +
+      "ON CONFLICT (event_id) DO NOTHING",
+    [input.eventId, input.receivedAt, input.receiptSha256 ?? null],
+  );
+}
+
 async function lockTransaction(client: PoolClient, transactionId: string): Promise<void> {
   await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [
     TRANSACTION_LOCK_SPACE,
@@ -320,7 +334,14 @@ async function settle(
 /** The pagaqr persistence on the store's own Postgres pool. Every write is one atomic statement or transaction. */
 export function createPostgresPersistence(
   pool: Pool,
-  options: { readonly readOrderSnapshot?: ReadPostgresOrderSnapshot } = {},
+  options: {
+    readonly readOrderSnapshot?: ReadPostgresOrderSnapshot;
+    /** A store-specific check performed under the order lock before creating an attempt. */
+    readonly authorizeReservation?: (
+      client: Pick<PoolClient, "query">,
+      snapshot: OrderSnapshot,
+    ) => Promise<boolean>;
+  } = {},
 ): PersistencePort {
   return {
     async getOrderTimeline(orderId): Promise<readonly OrderTimelineEntry[]> {
@@ -386,6 +407,8 @@ export function createPostgresPersistence(
           snapshot.orderId,
         ]);
         if (paid.rowCount) return { reserved: false, reason: "order_already_paid" };
+        if (options.authorizeReservation && !(await options.authorizeReservation(client, current)))
+          return { reserved: false, reason: "order_changed" };
         await cancelAttempts(client, snapshot.orderId, snapshot.version, input.now);
         // An attempt past its expiry no longer blocks: the gateway no longer accepts its payment.
         await client.query(
@@ -559,33 +582,80 @@ export function createPostgresPersistence(
       return result.rows[0]?.transaction_id ?? null;
     },
 
+    async recordNoticeReceipt(input: AuthenticatedNoticeReceipt): Promise<"conflict" | void> {
+      const inserted = await pool.query(
+        `INSERT INTO pagaqr_notice_receipts (event_id, received_at, body_sha256, transaction_id, charge_id)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (event_id) DO NOTHING`,
+        [input.eventId, input.receivedAt, input.bodySha256, input.transactionId, input.chargeId],
+      );
+      if (inserted.rowCount === 1) return;
+      // The insert waits for competing writers. A new statement sees the committed immutable receipt.
+      const original = await pool.query<{ body_sha256: string }>(
+        "SELECT body_sha256 FROM pagaqr_notice_receipts WHERE event_id = $1",
+        [input.eventId],
+      );
+      if (original.rows[0]?.body_sha256 !== input.bodySha256) return "conflict";
+    },
+
+    async listRecentConfirmations(input): Promise<readonly RecentPaymentConfirmation[]> {
+      const { rows } = await pool.query<{
+        order_id: OrderId;
+        transaction_id: string;
+        charge_id: string | null;
+        amount: string;
+        channel: Channel;
+        order_version: number;
+        expires_at: Date;
+      }>(
+        `SELECT c.order_id, c.transaction_id, c.amount, a.charge_id, a.channel, a.order_version, a.expires_at
+         FROM pagaqr_confirmations c JOIN pagaqr_attempts a ON a.attempt_id = c.attempt_id
+         WHERE c.confirmed_at >= $1 AND ($3::text IS NULL OR c.order_id = $3)
+         ORDER BY c.confirmed_at DESC, c.order_id
+         LIMIT $2`,
+        [input.since, input.limit, input.orderId ?? null],
+      );
+      return rows.map((row) => ({
+        orderId: row.order_id,
+        orderVersion: row.order_version,
+        expiresAt: row.expires_at,
+        transactionId: row.transaction_id,
+        chargeId: row.charge_id,
+        amount: Number(row.amount) as Centavos,
+        channel: row.channel,
+      }));
+    },
+
     /** The notice id is recorded once; a replay changes nothing. */
     applyNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly receiptSha256?: string;
+      readonly decidedAt?: Date;
       readonly attemptId: AttemptId;
       readonly decision: SettlingDecision;
     }): Promise<ApplyResult> {
       return inTransaction(pool, async (client) => {
-        const event = await client.query(
-          "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
-          [input.eventId, input.receivedAt],
-        );
+        const event = await insertNoticeEvent(client, input);
         if (event.rowCount === 0) return "duplicate";
-        return settle(client, input.attemptId, input.decision, input.receivedAt, options.readOrderSnapshot);
+        return settle(
+          client,
+          input.attemptId,
+          input.decision,
+          input.decidedAt ?? input.receivedAt,
+          options.readOrderSnapshot,
+        );
       });
     },
 
     recordNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly receiptSha256?: string;
+      readonly decidedAt?: Date;
       readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
     }): Promise<"recorded" | "duplicate"> {
       return inTransaction(pool, async (client) => {
-        const event = await client.query(
-          "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
-          [input.eventId, input.receivedAt],
-        );
+        const event = await insertNoticeEvent(client, input);
         if (event.rowCount === 0) return "duplicate";
         if (input.incident !== undefined) {
           // Money already confirmed is not the store's to refund, even if the notice found no attempt.
@@ -595,7 +665,7 @@ export function createPostgresPersistence(
             null,
             input.incident.transactionId,
             input.incident.reason,
-            input.receivedAt,
+            input.decidedAt ?? input.receivedAt,
             true,
           );
           if (!kept) return "duplicate";
@@ -637,6 +707,7 @@ export function createPostgresPersistence(
         `SELECT i.incident_id::text AS incident_id, i.reason, a.order_id, i.attempt_id, i.transaction_id, i.recorded_at
          FROM pagaqr_incidents i LEFT JOIN pagaqr_attempts a ON a.attempt_id = i.attempt_id
          WHERE NOT EXISTS (SELECT 1 FROM pagaqr_incident_resolutions r WHERE r.incident_id = i.incident_id)
+           AND NOT EXISTS (SELECT 1 FROM pagaqr_confirmations c WHERE c.transaction_id = i.transaction_id)
          ORDER BY i.incident_id LIMIT $1`,
         [input.limit],
       );

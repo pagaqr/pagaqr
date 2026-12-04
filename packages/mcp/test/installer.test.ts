@@ -58,7 +58,14 @@ test("lists the local preview without claiming published recipes", async () => {
   using scratch = project();
   const { results } = await call(scratch.path, [LIST]);
   expect(results[0]).toMatchObject({
-    structuredContent: { published: [], preview: { profile: "next-postgres", checkout: "ready" } },
+    structuredContent: {
+      published: [],
+      preview: {
+        profile: "next-postgres",
+        checkout: "ready",
+        privacyNotice: "merchant_configuration_required",
+      },
+    },
   });
 });
 
@@ -284,4 +291,55 @@ test("rejects a hard-linked project manifest and a replaced project directory", 
   } finally {
     renameSync(live, second.path);
   }
+});
+
+test("identifies the MCP server by the package version", async () => {
+  using scratch = project();
+  const { ready } = await call(scratch.path, []);
+  expect(ready).toMatchObject({ serverInfo: { name: "pagaqr-mcp", version: manifest(PACKAGE).version } });
+});
+
+test("records only known tool names and results when local auditing is enabled", async () => {
+  using scratch = project();
+  const directory = scratch.path;
+  const reply = await requestMcp(
+    executable(),
+    directory,
+    [LIST, { method: "tools/call", params: { name: CANARY, arguments: {} } }],
+    { installer: true, auditLog: true, templateWrite: true, canary: CANARY },
+  );
+  expect(reply.results[1]).toMatchObject({ isError: true, structuredContent: { error: "unknown_tool" } });
+  const bytes = readFileSync(join(directory, ".pagaqr-invocations.jsonl"), "utf8");
+  expect(bytes.includes(CANARY)).toBe(false);
+  const lines = bytes.trim().split("\n").filter(Boolean);
+  expect(lines).toHaveLength(4);
+  const entries = lines.map((line) => JSON.parse(line) as Record<string, string>);
+  expect(entries.map(({ tool, result }) => ({ tool, result }))).toEqual([
+    { tool: "installation_catalog", result: "started" },
+    { tool: "installation_catalog", result: "ok" },
+    { tool: "unknown", result: "started" },
+    { tool: "unknown", result: "error" },
+  ]);
+  for (const entry of entries) {
+    expect(Object.keys(entry).sort()).toEqual(["at", "invocationId", "result", "tool"]);
+    expect(entry["at"]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  }
+  expect(entries[0]?.["invocationId"]).toBe(entries[1]?.["invocationId"]);
+  expect(entries[2]?.["invocationId"]).toBe(entries[3]?.["invocationId"]);
+  expect(entries[0]?.["invocationId"]).not.toBe(entries[2]?.["invocationId"]);
+});
+
+test("refuses to run a tool when its requested audit log is linked to another file", async () => {
+  using scratch = project();
+  using outsider = project();
+  const protectedFile = join(outsider.path, ".env.local");
+  linkSync(protectedFile, join(scratch.path, ".pagaqr-invocations.jsonl"));
+  const { results } = await requestMcp(executable(), scratch.path, [APPLY], {
+    installer: true,
+    auditLog: true,
+    templateWrite: true,
+  });
+  expect(results[0]).toMatchObject({ isError: true, structuredContent: { error: "audit_unavailable" } });
+  expect(readFileSync(protectedFile, "utf8")).toBe(CANARY);
+  expect(existsSync(join(scratch.path, "pagaqr-installation"))).toBe(false);
 });

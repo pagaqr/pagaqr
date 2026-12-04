@@ -1,6 +1,8 @@
 name: pey-contract
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "31 9 * * 1"
 permissions: {}
 concurrency:
   group: pey-contract
@@ -10,6 +12,7 @@ jobs:
     name: pagaqr-protected-pey-contract
     if: ${{ github.ref == 'refs/heads/main' && !github.event.repository.private }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment: pey-contract
     permissions:
       contents: read

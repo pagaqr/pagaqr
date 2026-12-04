@@ -4,6 +4,7 @@ import type { OrderId } from "pagaqr";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import { ORDER_TERMS_VERSION } from "../../src/order-terms";
 import { createOrderAccess } from "../../src/pagaqr/access";
 import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
@@ -58,7 +59,10 @@ async function paidWithoutNotice() {
       clock: { now: () => new Date(nowMs) },
     },
   );
-  const created = await service.create([{ productId: "taza-barro", quantity: 1 }]);
+  const created = await service.create([{ productId: "taza-barro", quantity: 1 }], undefined, {
+    termsVersion: ORDER_TERMS_VERSION,
+    totalCentavos: 8500,
+  });
   if (!created.ok) throw new Error("expected an order");
   const order = created.value;
   expect(await payments.sdk.startCharge({ orderId: order.id, channel: "qr" })).toMatchObject({ kind: "qr" });
@@ -147,6 +151,7 @@ describe("the scheduled job", () => {
         throw new Error("canary-dependency-detail");
       },
       log: (line) => lines.push(line),
+      clock: { now: () => new Date(nowMs) },
     });
     // A handler must answer, never throw: an escaped error would reach the scheduler, and maybe a log, as it is.
     const response = await leaking(
@@ -155,7 +160,10 @@ describe("the scheduled job", () => {
     expect(response?.status).toBe(503);
     expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response?.text()).not.toContain("canary");
-    expect(lines).toEqual([JSON.stringify({ event: "cron_failed" })]);
+    expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+      { event: "cron_authorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
+      { event: "cron_failed", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
+    ]);
   });
 
   test("never starts the payments nor runs the job for a refused call or another method", async () => {
@@ -200,4 +208,30 @@ describe("the scheduled job", () => {
     };
     expect(config.crons).toEqual([{ path: "/api/pagaqr/cron", schedule: "* * * * *" }]);
   });
+});
+
+test("logs an unauthorized cron and a repeated delivery with fixed fields", async () => {
+  const { run, payments: ready, repository, order } = await paidWithoutNotice();
+  await repository.markFulfilled(order.id);
+  const logs: unknown[] = [];
+  const handler = createCronHandler({
+    loader: { get: () => Promise.resolve(ready) },
+    secret: () => SECRET,
+    fulfill: (id) => repository.markFulfilled(id),
+    clock: { now: () => new Date(nowMs) },
+    log: (line) => logs.push(JSON.parse(line) as unknown),
+  });
+  expect((await run(handler, "Bearer invalid-canary")).status).toBe(401);
+  const result = (await (await run(handler)).json()) as { fulfilled: number };
+  expect(result.fulfilled).toBe(0);
+  expect(logs).toEqual([
+    { event: "cron_unauthorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
+    { event: "cron_authorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
+    {
+      event: "fulfillment_duplicate",
+      component: "fulfillment",
+      occurredAt: new Date(nowMs).toISOString(),
+      fields: {},
+    },
+  ]);
 });

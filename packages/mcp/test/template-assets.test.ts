@@ -27,7 +27,9 @@ test("assembles tracked storefront sources without bundling local files or tests
   mkdirSync(join(template, "dist"));
   writeJson(join(template, "package.json"), { type: "module" });
   copyFileSync(join(PACKAGE, "scripts/build-template.mjs"), builder);
-  copyFileSync(join(PACKAGE, "scripts/next-postgres.md"), join(template, "scripts/next-postgres.md"));
+  for (const script of ["next-postgres.md", "next-postgres-privacy-notice.ts.txt"]) {
+    copyFileSync(join(PACKAGE, "scripts", script), join(template, "scripts", script));
+  }
   copyFileSync(join(PACKAGE, "dist/catalogue.js"), join(template, "dist/catalogue.js"));
 
   execFileSync("git", ["init", "--quiet"], { cwd: root });
@@ -37,5 +39,20 @@ test("assembles tracked storefront sources without bundling local files or tests
     string,
     string
   >;
-  expect(Object.keys(assets).filter((name) => name.startsWith("src/"))).toEqual([config]);
+  expect(Object.keys(assets).filter((name) => name.startsWith("src/"))).toEqual([
+    config,
+    "src/pagaqr/privacy-notice.ts",
+  ]);
+});
+
+test("requires the merchant to configure and version the generated privacy notice", () => {
+  build();
+  const assets = JSON.parse(readFileSync(join(PACKAGE, "dist/next-postgres.json"), "utf8")) as Record<
+    string,
+    string
+  >;
+  expect(assets[".env.example"]).toContain("PAGAQR_PRIVACY_NOTICE_VERSION=");
+  expect(assets[".env.example"]).toContain("PAGAQR_PRIVACY_CONTROLLER=");
+  expect(assets["src/pagaqr/privacy-notice.ts"]).toContain("PAGAQR_PRIVACY_NOTICE_VERSION");
+  expect(assets["src/pagaqr/privacy-notice.ts"]).not.toContain("pagarqr@gmail.com");
 });

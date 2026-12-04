@@ -12,15 +12,16 @@ function money(value) {
   return result.value;
 }
 
-export async function mountShop(persistence, mock, approvedClabe = APPROVED_CLABE) {
+export async function mountShop(persistence, mock, query, approvedClabe = APPROVED_CLABE) {
   const { baseUrl, apiKey, apiKeyId, bankAccountId, webhookSecret } = mock;
   const snapshot = {
     orderId: "ord_tarball_smoke_00000000",
     version: 1,
-    total: money(15_000),
+    total: money(15_001),
     cancelled: false,
   };
   const logger = createSafeLogger(() => undefined);
+  const gateway = createPeyGateway({ baseUrl, apiKey, bankAccountId });
   const pagaqr = await createPagaqr({
     config: {
       environment: "test",
@@ -42,9 +43,15 @@ export async function mountShop(persistence, mock, approvedClabe = APPROVED_CLAB
     },
     logger,
     verifyNotice: createNoticeVerifier([webhookSecret]),
-    gateway: createPeyGateway({ baseUrl, apiKey, bankAccountId }),
+    gateway,
     persistence,
-    orders: { getOrderSnapshot: (id) => Promise.resolve(id === snapshot.orderId ? snapshot : undefined) },
+    orders: {
+      async getOrderSnapshot(id) {
+        if (id !== snapshot.orderId) return undefined;
+        const { rows } = await query("SELECT $1::text AS order_id", [id]);
+        return rows[0]?.order_id === id ? snapshot : undefined;
+      },
+    },
     store: { bankAccountId, apiKeyId },
     clock: systemClock,
     phoneKeySecret: "synthetic-shop-phone-key-fixture-v1",

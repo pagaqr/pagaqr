@@ -90,3 +90,11 @@ npm stage view ID_STAGE
 npm stage approve ID_STAGE
 npm view NOMBRE@VERSION_0_X version dist.integrity
 ```
+
+## Verificar y completar una versión
+
+En un proyecto desechable, instala la versión exacta con `npm install --ignore-scripts pagaqr@<versión>` y ejecuta `npm audit signatures`. Consulta el paquete y versión con `npm view pagaqr@<versión> --json`. Comprueba que npm suministra atestación, que el origen es `pagaqr/pagaqr`, que el flujo es `.github/workflows/release.yml` y que el commit coincide con el que produjo el tarball. En GitHub, comprueba runner hospedado y el ambiente revisor `npm-staging`. Repite con el nombre exacto de cada paquete con scope. [Verificar procedencia en npm](https://docs.npmjs.com/viewing-package-provenance/).
+
+Después de la aprobación de la versión en npm, ejecuta `gh workflow run release.yml --ref main -f operation=finalize -f package=<paquete> -f version=<versión> -f source_run=<corrida-de-stage>`. El job coteja el tarball revisado con la versión pública y la atestación verificada. La etiqueta lleva el nombre y versión del paquete y apunta al SHA original. El GitHub Release incluye notas de Changesets, tarball, huellas, SBOM, evidencia de gates y procedencia. Si falta aprobación, la versión pública o su evidencia, el job termina antes de crear la etiqueta.
+
+El SBOM lista el grafo de dependencias de producción resuelto para ese paquete. El manifiesto conserva los rangos de peers que debe resolver la tienda. Para documentar una vulnerabilidad que no afecta en el despliegue, emite un VEX con identificador del componente y versión, estado `not_affected`, justificación comprobable, responsable y fecha de revisión. Acompaña el VEX con el SBOM del artefacto al que aplica.

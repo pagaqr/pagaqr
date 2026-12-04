@@ -214,6 +214,12 @@ export function createExpressHandler<Req extends IncomingMessage = IncomingMessa
           ...(body ? { body, duplex: "half" } : {}),
         });
         const response = await handler(request, req);
+        // A route may catch the failed read and answer on its own; the late body is still a 408.
+        if (state?.timedOut) {
+          await response.body?.cancel();
+          res.writeHead(408, { "Cache-Control": PRIVATE, Connection: "close" }).end();
+          return;
+        }
         // The tail is drained, not read into memory; a sender that keeps writing past the budget
         // loses the connection. Closing at once would reset it before the answer is read.
         if (state?.truncated) {

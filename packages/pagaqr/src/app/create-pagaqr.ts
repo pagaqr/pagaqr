@@ -7,6 +7,7 @@ import type { PagaqrInboundPort, StartChargeResult } from "../ports/inbound.js";
 import type {
   Channel,
   ClockPort,
+  CreateChargeResult,
   NoticeVerifierPort,
   OrderId,
   OrderSnapshotPort,
@@ -141,14 +142,24 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
       expiresAt,
       now,
     });
-    if (!reserved.reserved) return { kind: "rejected", reason: reserved.reason };
+    if (!reserved.reserved) {
+      if (reserved.reason === "push_limit") deps.logger.event("push_limit", {});
+      return { kind: "rejected", reason: reserved.reason };
+    }
     const { attemptId } = reserved.attempt;
     // The attempt id travels as the charge's concept and comes back in the query.
     const reference: string = attemptId;
-    const charge =
-      phone === undefined
-        ? await deps.gateway.createQrCharge({ amount, reference, expiresInSeconds })
-        : await deps.gateway.createPushCharge({ amount, phone, reference, expiresInSeconds });
+    let charge: CreateChargeResult;
+    try {
+      charge =
+        phone === undefined
+          ? await deps.gateway.createQrCharge({ amount, reference, expiresInSeconds })
+          : await deps.gateway.createPushCharge({ amount, phone, reference, expiresInSeconds });
+    } catch (cause) {
+      // The provider may already have received the request when the transport fails.
+      deps.logger.error(cause);
+      charge = { kind: "uncertain" };
+    }
     if (charge.kind === "rejected") {
       await deps.persistence.recordChargeFailed({ attemptId });
       return { kind: "rejected", reason: "gateway_rejected" };

@@ -1,0 +1,16 @@
+{
+  "files": [
+    "package.json",
+    "vitest.config.mjs",
+    "tests/payment.test.mjs",
+    "tests/database.mjs",
+    "tests/shop.mjs"
+  ],
+  "edits": [
+    {
+      "path": "tests/shop.mjs",
+      "before": "    gateway,",
+      "after": "    gateway: { ...gateway, getTransaction: async () => undefined },"
+    }
+  ]
+}

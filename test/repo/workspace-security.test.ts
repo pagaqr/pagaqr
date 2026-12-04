@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vitest";
-import { parse } from "yaml";
+import { parse, parseAllDocuments } from "yaml";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
@@ -108,4 +108,18 @@ test("recognizes payment packages in every dependency section and through npm al
     "peerDependencies: @adyen/adyen-web",
     "bundle: mercadopago",
   ]);
+});
+
+test("resolves the Markdown math renderer to a patched version", () => {
+  const lock = readFileSync(join(ROOT, "pnpm-lock.yaml"), "utf8");
+  const versions = parseAllDocuments(lock).flatMap((doc) => {
+    const { snapshots } = doc.toJSON() as { snapshots?: Record<string, unknown> };
+    return Object.keys(snapshots ?? {}).filter((key) => key.startsWith("katex@"));
+  });
+  expect(versions.length).toBeGreaterThan(0);
+  for (const entry of versions) {
+    const [major = 0, minor = 0, patch = 0] = entry.slice("katex@".length).split(".").map(Number);
+    expect([major, minor, patch].every(Number.isInteger), entry).toBe(true);
+    expect(major > 0 || minor > 18 || (minor === 18 && patch >= 2), entry).toBe(true);
+  }
 });

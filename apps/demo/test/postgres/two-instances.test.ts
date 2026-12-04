@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import type { PaymentConfig } from "../../src/pagaqr/config";
+import { ORDER_TERMS_VERSION } from "../../src/order-terms";
 import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { catalog } from "../../src/store/catalog";
 import { createOrderService } from "../../src/store/order-service";
@@ -57,7 +58,10 @@ async function instance() {
 // Acceptance: a store of several instances behaves as one.
 test("serves an order and its QR from another instance", async () => {
   const [a, b] = [await instance(), await instance()];
-  const created = await a.orders.create([{ productId: "taza-barro", quantity: 2 }]);
+  const created = await a.orders.create([{ productId: "taza-barro", quantity: 2 }], undefined, {
+    termsVersion: ORDER_TERMS_VERSION,
+    totalCentavos: 17000,
+  });
   if (!created.ok) throw new Error("expected an order");
   const order = created.value;
   const charge = await a.payments.charge(
@@ -77,7 +81,10 @@ test("serves an order and its QR from another instance", async () => {
 
 test("counts the phones of a session in the shared database", async () => {
   const a = await instance();
-  const created = await a.orders.create([{ productId: "taza-barro", quantity: 1 }]);
+  const created = await a.orders.create([{ productId: "taza-barro", quantity: 1 }], undefined, {
+    termsVersion: ORDER_TERMS_VERSION,
+    totalCentavos: 8500,
+  });
   if (!created.ok) throw new Error("expected an order");
   const push = await a.payments.charge(
     new Request(ORIGIN + "/api/pagaqr/charge", {

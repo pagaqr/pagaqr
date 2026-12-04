@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { Server } from "@modelcontextprotocol/server";
 import type { Tool } from "@modelcontextprotocol/server";
+import { bindInvocationLog } from "./invocation-log.js";
 import { catalogue } from "./catalogue.js";
 import { diagnoseInstallation, resolveProjectDirectory } from "./diagnose.js";
 import { bindTemplate, TEMPLATE_DIRECTORY } from "./template.js";
@@ -64,6 +66,15 @@ interface LaunchOptions {
   projectDirectory: string;
   webhookUrl?: string;
   install?: boolean;
+  auditLog?: boolean;
+}
+
+function packageVersion(): string {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+    version?: string;
+  };
+  if (!manifest.version) throw new Error("Missing MCP package version");
+  return manifest.version;
 }
 
 export function createDiagnosticServer(options: LaunchOptions): Server {
@@ -73,40 +84,61 @@ export function createDiagnosticServer(options: LaunchOptions): Server {
   const diagnose = diagnoseInstallation(root);
   const installerEnabled = options.install === true;
   const applyTemplate = installerEnabled ? bindTemplate(root) : undefined;
-  const server = new Server({ name: "pagaqr-mcp", version: "1.0.0" }, { capabilities: { tools: {} } });
+  const log = options.auditLog === true ? bindInvocationLog(root) : undefined;
+  const available = installerEnabled ? [...tools, captureTool, catalogueTool, templateTool] : tools;
+  const server = new Server(
+    { name: "pagaqr-mcp", version: packageVersion() },
+    { capabilities: { tools: {} } },
+  );
   server.setRequestHandler("tools/list", () => {
-    return { tools: installerEnabled ? [...tools, captureTool, catalogueTool, templateTool] : tools };
+    return { tools: available };
   });
   server.setRequestHandler("tools/call", ({ params }) => {
-    if (applyTemplate && params.name === "apply_installation_template") {
-      const args = params.arguments ?? {};
-      if (Object.keys(args).length !== 1 || args["profile"] !== catalogue.preview.profile) {
-        return { ...data({ error: "invalid_profile" }), isError: true };
+    const invoke = () => {
+      if (applyTemplate && params.name === "apply_installation_template") {
+        const args = params.arguments ?? {};
+        if (Object.keys(args).length !== 1 || args["profile"] !== catalogue.preview.profile) {
+          return { ...data({ error: "invalid_profile" }), isError: true };
+        }
+        const status = applyTemplate();
+        if (status !== "prepared") return { ...data({ error: status }), isError: true };
+        return data({
+          status,
+          directory: TEMPLATE_DIRECTORY,
+          checkout: catalogue.preview.checkout,
+          privacyNotice: catalogue.preview.privacyNotice,
+        });
       }
-      const status = applyTemplate();
-      if (status !== "prepared") return { ...data({ error: status }), isError: true };
-      return data({ status, directory: TEMPLATE_DIRECTORY, checkout: catalogue.preview.checkout });
-    }
-    if (Object.keys(params.arguments ?? {}).length > 0) {
-      return { ...data({ error: "arguments_not_allowed" }), isError: true };
-    }
-    if (installerEnabled && params.name === "installation_catalog") return data(catalogue);
-    if (installerEnabled && params.name === "local_key_capture") {
-      return data({
-        status: "terminal_required",
-        command: "pagaqr-capture",
-        instruction:
-          "Ejecuta el comando en la raíz de la tienda. Escribe el valor en la terminal local con entrada oculta.",
-      });
-    }
-    switch (params.name) {
-      case "diagnose_installation":
-        return data(diagnose());
-      case "canonical_webhook_url":
-        return data({ status: webhook ? "configured" : "not_configured", url: webhook ?? null });
-      default:
-        return { ...data({ error: "unknown_tool" }), isError: true };
-    }
+      if (Object.keys(params.arguments ?? {}).length > 0) {
+        return { ...data({ error: "arguments_not_allowed" }), isError: true };
+      }
+      if (installerEnabled && params.name === "installation_catalog") return data(catalogue);
+      if (installerEnabled && params.name === "local_key_capture") {
+        return data({
+          status: "terminal_required",
+          command: "pagaqr-capture",
+          instruction:
+            "Ejecuta el comando en la raíz de la tienda. Escribe el valor en la terminal local con entrada oculta.",
+        });
+      }
+      switch (params.name) {
+        case "diagnose_installation":
+          return data(diagnose());
+        case "canonical_webhook_url":
+          return data({ status: webhook ? "configured" : "not_configured", url: webhook ?? null });
+        default:
+          return { ...data({ error: "unknown_tool" }), isError: true };
+      }
+    };
+    if (!options.auditLog) return invoke();
+    const tool = available.some(({ name }) => name === params.name) ? params.name : "unknown";
+    const recorded = log?.(tool, invoke);
+    if (!recorded) return { ...data({ error: "audit_unavailable" }), isError: true };
+    if (recorded.complete) return recorded.result;
+    return {
+      ...data({ ...recorded.result.structuredContent, audit: "completion_unavailable" }),
+      ...("isError" in recorded.result && recorded.result.isError ? { isError: true } : {}),
+    };
   });
   return server;
 }

@@ -323,9 +323,11 @@ test("announces an incident the reconciler records", async () => {
   now += 11 * 60_000;
   await pagaqr.startCharge({ orderId: "ord-ai" as OrderId, channel: "qr" });
   await pagaqr.reconcile({ orderId: "ord-ai" as OrderId });
-  expect(events.filter((entry) => entry.event === "payment_incident")).toEqual([
-    { event: "payment_incident", fields: { reason: "late_payment" } },
-  ]);
+  expect(
+    events
+      .filter((entry) => entry.event === "payment_incident")
+      .map(({ event, fields }) => ({ event, fields })),
+  ).toEqual([{ event: "payment_incident", fields: { reason: "late_payment" } }]);
 });
 
 test("keeps an abandoned attempt when the older payment is within the clock margin", async () => {
@@ -399,4 +401,79 @@ test("stops reconciling an attempt whose money is already an incident", async ()
   expect(await pagaqr.reconcile({})).toEqual([]);
   expect(mock.requests().filter((r) => r.path === listingPath()).length).toBe(before);
   expect(await pagaqr.listIncidents({ limit: 10 })).toHaveLength(1);
+});
+
+test("checks already confirmed payments even without open attempts", async () => {
+  const { deps, pagaqr } = await arrange();
+  const id = "ord-audit-payment" as OrderId;
+  const chargeId = await charged(pagaqr, id);
+  const { transactionId } = mock.pay(chargeId);
+  expect((await pagaqr.reconcile({})).map((next) => next.kind)).toEqual(["confirm"]);
+  const firstTimeline = await pagaqr.getOrderTimeline(id);
+  let listings = 0;
+  const events: string[] = [];
+  const auditor = await createPagaqr({
+    ...deps,
+    gateway: {
+      ...deps.gateway,
+      listAccountTransactions: () => {
+        listings++;
+        return Promise.resolve({ items: [], nextCursor: null });
+      },
+    },
+    logger: createSafeLogger((entry) => events.push(entry.event)),
+  });
+  expect(await auditor.reconcile({})).toEqual([]);
+  expect(listings).toBe(1);
+  expect(events).toEqual(["reconcile_confirmation_discrepancy"]);
+  expect(await auditor.getOrderTimeline(id)).toEqual(firstTimeline);
+  expect(await auditor.takeOrdersToFulfill(10)).toEqual([
+    expect.objectContaining({ transactionId, orderId: id }),
+  ]);
+});
+
+test("preserves an unknown result after a failed account listing", async () => {
+  const { deps, pagaqr } = await arrange();
+  mock.pay(await charged(pagaqr, "ord-audit-unknown"));
+  await pagaqr.reconcile({});
+  const events: string[] = [];
+  const auditor = await createPagaqr({
+    ...deps,
+    gateway: { ...deps.gateway, listAccountTransactions: () => Promise.resolve(undefined) },
+    logger: createSafeLogger((entry) => events.push(entry.event)),
+  });
+  expect(await auditor.reconcile({})).toEqual([]);
+  expect(events).toEqual(["reconcile_listing_unavailable"]);
+});
+
+test("checks the full recorded payment evidence before accepting the same total", async () => {
+  const { deps, pagaqr } = await arrange();
+  const id = "ord-reconcile-breakdown" as OrderId;
+  mock.pay(await charged(pagaqr, id));
+  expect((await pagaqr.reconcile({})).map((value) => value.kind)).toEqual(["confirm"]);
+  const before = await pagaqr.getOrderTimeline(id);
+  const events: string[] = [];
+  const page = await deps.gateway.listAccountTransactions({ bankAccountId: mock.bankAccountId });
+  const auditor = await createPagaqr({
+    ...deps,
+    logger: createSafeLogger(({ event }) => events.push(event)),
+  });
+  expect(await auditor.reconcile({})).toEqual([]);
+  expect(events).toEqual([]);
+  if (!page || page.items.length === 0) throw new Error("Missing authenticated fixture");
+  const altered = await createPagaqr({
+    ...deps,
+    gateway: {
+      ...deps.gateway,
+      listAccountTransactions: () =>
+        Promise.resolve({
+          ...page,
+          items: page.items.map((transaction) => ({ ...transaction, base: "149.00", tip: "1.00" })),
+        }),
+    },
+    logger: createSafeLogger(({ event }) => events.push(event)),
+  });
+  expect(await altered.reconcile({})).toEqual([]);
+  expect(events).toEqual(["reconcile_confirmation_discrepancy"]);
+  expect(await altered.getOrderTimeline(id)).toEqual(before);
 });

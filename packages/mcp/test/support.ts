@@ -8,6 +8,7 @@ const WORKSPACE = join(PACKAGE, "..", "..");
 
 export interface Manifest {
   name?: string;
+  version?: string;
   bin?: Record<string, string>;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -88,6 +89,7 @@ export async function requestMcp(
     launchDirectory?: string;
     useCwd?: boolean;
     installer?: boolean;
+    auditLog?: boolean;
     templateWrite?: boolean;
     useProjectAlias?: boolean;
   } = {},
@@ -110,6 +112,7 @@ export async function requestMcp(
       realpathSync.native(entry),
       ...(options.useCwd ? [] : ["--project", projectArgument]),
       ...(options.installer ? ["--install"] : []),
+      ...(options.auditLog ? ["--audit-log"] : []),
       ...(options.webhookUrl ? ["--webhook-url", options.webhookUrl] : []),
     ],
     {

@@ -16,7 +16,11 @@ import {
 } from "pagaqr/fetch";
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
-import { PEY_OFFICIAL_BASE_URL, type PaymentConfig } from "./config";
+import { hasOrderAcceptance } from "../store/postgres-orders";
+import { assertApplicationDatabase } from "../store/database-role";
+import type { PaymentConfig } from "./config";
+import { createPhoneConsent } from "./phone-consent";
+import { operationalEntry, writeDemoTelemetry } from "./telemetry";
 
 /** What the store needs from its own side to take payments. */
 export interface StoreSide {
@@ -27,12 +31,8 @@ export interface StoreSide {
   readonly readOrderSnapshot?: ReadPostgresOrderSnapshot;
   /** The store's clock; the system's unless a test drives the time. */
   readonly clock?: ClockPort;
+  readonly requireConsent?: boolean;
 }
-
-/** Each diagnostic line goes to stdout as JSON; the safe logger only lets through its listed fields. */
-const writeEntry = (entry: unknown) => {
-  process.stdout.write(JSON.stringify(entry) + "\n");
-};
 
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
@@ -46,16 +46,22 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
     lock_timeout: 5_000,
   });
   // An idle connection the database closes (a restart, a failover) must not bring the store down.
-  pool.on("error", () => process.stderr.write(JSON.stringify({ event: "payments_database_error" }) + "\n"));
+  pool.on("error", () =>
+    writeDemoTelemetry(operationalEntry("payments_database_error", "payments", {}, clock)),
+  );
   try {
-    await migrate(pool);
-    await store.migrateStore?.(pool);
-    const logger = createSafeLogger(writeEntry);
+    if (config.databaseRoleRequired) await assertApplicationDatabase(pool);
+    else {
+      await migrate(pool);
+      await store.migrateStore?.(pool);
+    }
+    const logger = createSafeLogger(writeDemoTelemetry, clock);
     const sdk = await createPagaqr({
       config: {
         environment: config.environment,
         gatewayBaseUrl: config.peyBaseUrl,
         bankAccountId: config.bankAccountId,
+        clabe: config.approvedClabe,
         approvedClabe: config.approvedClabe,
         webhookSecrets: config.webhookSecrets,
         pushExpirationSeconds: 600,
@@ -63,13 +69,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       },
       startup: {
         apiKey: config.peyApiKey,
-        profile: {
-          ...PEY_PROFILE,
-          officialBaseUrl: PEY_OFFICIAL_BASE_URL,
-          // Outside production the approved account and notice secrets are the test ones.
-          testClabes: config.environment === "test" ? [config.approvedClabe] : [],
-          testWebhookSecrets: config.environment === "test" ? config.webhookSecrets : [],
-        },
+        profile: PEY_PROFILE,
       },
       logger,
       verifyNotice: createNoticeVerifier(config.webhookSecrets),
@@ -77,13 +77,16 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
         baseUrl: config.peyBaseUrl,
         apiKey: config.peyApiKey,
         bankAccountId: config.bankAccountId,
-        fetch: (input, init) =>
-          fetch(input, { ...init, redirect: "error", signal: AbortSignal.timeout(10_000) }),
       }),
-      persistence: createPostgresPersistence(
-        pool,
-        store.readOrderSnapshot ? { readOrderSnapshot: store.readOrderSnapshot } : undefined,
-      ),
+      persistence: createPostgresPersistence(pool, {
+        ...(store.readOrderSnapshot ? { readOrderSnapshot: store.readOrderSnapshot } : {}),
+        async authorizeReservation(client, snapshot) {
+          const accepted = await hasOrderAcceptance(client, snapshot);
+          if (!accepted)
+            writeDemoTelemetry(operationalEntry("order_acceptance_required", "payments", {}, clock));
+          return accepted;
+        },
+      }),
       orders: store.orders,
       store: { bankAccountId: config.bankAccountId, apiKeyId: config.peyApiKeyId },
       clock,
@@ -96,12 +99,14 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       clock,
       qrStore: createPostgresQrStore(pool, clock),
       phoneSessions: createPostgresPhoneCounter(pool, config.phoneKeySecret),
+      ...(store.requireConsent ? { authorizePhoneUse: createPhoneConsent(pool) } : {}),
     });
     return {
       sdk,
+      logger,
       ...routes,
       authorizeOrderAccess: store.authorizeOrderAccess,
-      notice: createNoticeRoute(sdk),
+      notice: createNoticeRoute(sdk, { clock, logger }),
       pool,
       merchantName: config.merchantName,
       cronSecret: config.cronSecret,

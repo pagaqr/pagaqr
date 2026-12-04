@@ -18,7 +18,8 @@
   "files": [
     "dist",
     "README.md",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {
@@ -35,7 +36,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "pnpm --filter pagaqr build && pnpm run build"
+    "prepack": "pnpm --filter pagaqr build && pnpm run build && node ../../tools/package-sbom.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "catalog:",

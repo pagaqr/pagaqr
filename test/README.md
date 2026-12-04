@@ -20,7 +20,7 @@ Las pruebas viven junto al dueño de cada comportamiento:
 
 | Ubicación | Batería (proyecto de Vitest) | Qué cubre |
 | --- | --- | --- |
-| `test/repo/` | `repo` | Workspace, catálogo, perfiles, CI y documentación |
+| `test/repo/` | `repo` | Workspace, catálogo, perfiles, CI y referencias de evidencia de cumplimiento |
 | `packages/pagaqr/test/unit/` | `pagaqr-unit` | Núcleo y adaptadores con pruebas unitarias |
 | `packages/pagaqr/test/types/` | `pagaqr-tipos` | Contratos de tipos del SDK |
 | `packages/pagaqr/test/integration/` | `pagaqr-integracion` | Build, procesos Node y recorridos HTTP |
