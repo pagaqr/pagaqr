@@ -35,6 +35,22 @@ test("versioned READMEs and package entry comments carry no ephemeral plan refer
   expect(offenders).toEqual([]);
 });
 
+const OSPS_ACCESS_CONTROL = /\bOSPS-AC-\d{2}\.\d{2}\b/g;
+const WORK_DOCUMENT = /\]\((?:\.{1,2}\/)*temp\/|\bAC-\d+\b|\bD-\d{2}\b|\bPQ-\d+\b/;
+
+function hasPrivateReference(text: string): boolean {
+  return WORK_DOCUMENT.test(text.replace(OSPS_ACCESS_CONTROL, ""));
+}
+
+test("preserves qualified standards identifiers and rejects draft ids", () => {
+  const qualified = ["OSPS", "AC", "01.01"].join("-");
+  expect(hasPrivateReference(qualified)).toBe(false);
+  const draft = ["AC", "1"].join("-");
+  expect(hasPrivateReference(qualified + " " + draft)).toBe(true);
+  expect(hasPrivateReference(["OSPS", "AC", "01"].join("-"))).toBe(true);
+  expect(hasPrivateReference("[draft](" + "temp/" + "archive.md)")).toBe(true);
+});
+
 // The list comes from git, so a file added anywhere is checked. Work documents live in an ignored
 // folder and never reach the repository: nothing versioned may link to it or carry its identifiers.
 // Breaks with: a versioned document with a Markdown link into that folder, e.g. one added to docs/README.md.
@@ -44,8 +60,7 @@ test("no versioned file links to temp/ or carries work-document ids", () => {
     .filter((file) => file !== "" && /\.(md|ts|mts|cts|js|mjs|cjs|json|jsonc|ya?ml|txt)$/.test(file))
     .filter((file) => existsSync(join(ROOT, file)));
   expect(files.length).toBeGreaterThan(50);
-  const pattern = /\]\((?:\.{1,2}\/)*temp\/|\bAC-\d+\b|\bD-\d{2}\b|\bPQ-\d+\b/;
-  const offenders = files.filter((file) => pattern.test(readFileSync(join(ROOT, file), "utf8")));
+  const offenders = files.filter((file) => hasPrivateReference(readFileSync(join(ROOT, file), "utf8")));
   expect(offenders).toEqual([]);
 });
 

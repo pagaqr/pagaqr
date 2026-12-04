@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdtempDisposableSync,
@@ -13,6 +14,7 @@ import { expect, test } from "vitest";
 
 const frameworks = new Set(["vitest", "node:test", "@playwright/test"]);
 const declarations = new Set(["test", "it"]);
+const projectFixtures = new Set(["apps/demo/e2e/support/fixture.js"]);
 const modifiers = new Set(["concurrent", "sequential", "each", "for"]);
 
 function declaredTests(file: string, source: string): ReadonlySet<string> {
@@ -20,13 +22,12 @@ function declaredTests(file: string, source: string): ReadonlySet<string> {
   const imported = new Set<string>();
   const namespaces = new Set<string>();
   for (const statement of tree.statements) {
-    if (
-      !ts.isImportDeclaration(statement) ||
-      !ts.isStringLiteral(statement.moduleSpecifier) ||
-      !frameworks.has(statement.moduleSpecifier.text)
-    )
-      continue;
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
 
+    const dependency = statement.moduleSpecifier.text;
+    const fixture =
+      dependency.startsWith(".") && projectFixtures.has(posix.join(posix.dirname(file), dependency));
+    if (!frameworks.has(dependency) && !fixture) continue;
     const clause = statement.importClause;
     if (!clause || clause.isTypeOnly) continue;
     if (statement.moduleSpecifier.text === "node:test" && clause.name) imported.add(clause.name.text);
@@ -66,7 +67,8 @@ function declaredTests(file: string, source: string): ReadonlySet<string> {
 }
 
 function listedEvidence(value: unknown): readonly unknown[] {
-  if (!Array.isArray(value)) throw new Error("Evidence must contain an array of references");
+  if (!Array.isArray(value) || value.length === 0)
+    throw new Error("Evidence must have at least one reference");
   return value;
 }
 
@@ -74,51 +76,57 @@ function checkEvidence(root: string, registry: string, tracked: ReadonlySet<stri
   const entries = listedEvidence(JSON.parse(readFileSync(join(root, registry), "utf8")) as unknown);
   const realRoot = realpathSync(root);
   const sources = new Map<string, { lines: number; names: ReadonlySet<string> }>();
+  const issues: string[] = [];
   for (const entry of entries) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      throw new Error("Invalid evidence reference");
-    }
-    const reference = entry as Record<string, unknown>;
-    const file = reference["archivo"];
-    const line = reference["línea"] ?? reference["linea"];
-    const name = reference["test_name"];
-    if (typeof file !== "string" || !file || file !== posix.normalize(file) || !tracked.has(file)) {
-      throw new Error(
-        "Evidence path is not tracked: " + (typeof file === "string" ? file : "[invalid path]"),
-      );
-    }
-    let source = sources.get(file);
-    if (!source) {
-      const path = join(realRoot, file);
-      if (!existsSync(path)) throw new Error("Evidence file does not exist: " + file);
-      const actual = realpathSync(path);
-      const inside = relative(realRoot, actual);
-      if (
-        !inside ||
-        inside === ".." ||
-        inside.startsWith(".." + sep) ||
-        isAbsolute(inside) ||
-        !statSync(actual).isFile()
-      ) {
-        throw new Error("Evidence path is outside the tracked files: " + file);
+    try {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        throw new Error("Invalid evidence reference");
       }
-      const text = readFileSync(actual, "utf8");
-      const lines = text ? text.replace(/\r?\n$/, "").split(/\r\n|\n/).length : 0;
-      source = { lines, names: declaredTests(file, text) };
-      sources.set(file, source);
-    }
+      const reference = entry as Record<string, unknown>;
+      const file = reference["archivo"];
+      const line = reference["línea"] ?? reference["linea"];
+      const name = reference["test_name"];
+      if (typeof file !== "string" || !file || file !== posix.normalize(file) || !tracked.has(file)) {
+        throw new Error(
+          "Evidence path is not tracked: " + (typeof file === "string" ? file : "[invalid path]"),
+        );
+      }
+      let source = sources.get(file);
+      if (!source) {
+        const path = join(realRoot, file);
+        if (!existsSync(path)) throw new Error("Evidence file does not exist: " + file);
+        const actual = realpathSync(path);
+        const inside = relative(realRoot, actual);
+        if (
+          !inside ||
+          inside === ".." ||
+          inside.startsWith(".." + sep) ||
+          isAbsolute(inside) ||
+          !statSync(actual).isFile()
+        ) {
+          throw new Error("Evidence path is outside the tracked files: " + file);
+        }
+        const text = readFileSync(actual, "utf8");
+        const lines = text ? text.replace(/\r?\n$/, "").split(/\r\n|\n/).length : 0;
+        source = { lines, names: declaredTests(file, text) };
+        sources.set(file, source);
+      }
 
-    if (
-      line !== undefined &&
-      (typeof line !== "number" || !Number.isSafeInteger(line) || line < 1 || line > source.lines)
-    ) {
-      throw new Error("Evidence line is outside the file: " + file);
+      if (
+        line !== undefined &&
+        (typeof line !== "number" || !Number.isSafeInteger(line) || line < 1 || line > source.lines)
+      ) {
+        throw new Error("Evidence line is outside the file: " + file);
+      }
+      if (name === null || name === undefined) continue;
+      if (typeof name !== "string" || name.trim() === "") throw new Error("Invalid test name in " + file);
+      const { names } = source;
+      if (!names.has(name)) throw new Error("Unknown test " + name + " in " + file);
+    } catch (cause) {
+      issues.push(cause instanceof Error ? cause.message : "Unrecognized evidence error");
     }
-    if (name === null || name === undefined) continue;
-    if (typeof name !== "string" || name.trim() === "") throw new Error("Invalid test name in " + file);
-    const { names } = source;
-    if (!names.has(name)) throw new Error("Unknown test " + name + " in " + file);
   }
+  if (issues.length > 0) throw new Error(issues.join("\n"));
 }
 
 function fixture(root: string) {
@@ -157,4 +165,23 @@ test("rejects evidence with a missing path, a removed path, or a line outside th
   expect(() => verify([{ archivo: file, linea: 4 }])).toThrow("Evidence line is outside the file");
   expect(() => verify([{ archivo: file }], [])).toThrow("Evidence path is not tracked");
   expect(() => verify([{ archivo: "missing.ts" }], ["missing.ts"])).toThrow("Evidence file does not exist");
+});
+
+test("recognizes a test declared through the demo Playwright fixture", () => {
+  const source = [
+    'import { test as run } from "./support/fixture.js";',
+    'run("shows the buyer the test account notice", () => {});',
+  ].join("\n");
+  expect(declaredTests("apps/demo/e2e/payout.spec.ts", source)).toEqual(
+    new Set(["shows the buyer the test account notice"]),
+  );
+  expect(declaredTests("tools/demo/payout.spec.ts", source).size).toBe(0);
+});
+
+test("validates every published compliance evidence reference against the repository", () => {
+  const root = join(import.meta.dirname, "..", "..");
+  const tracked = new Set(
+    execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0"),
+  );
+  checkEvidence(root, "docs/compliance/matriz/evidencia.json", tracked);
 });
