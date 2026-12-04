@@ -157,6 +157,7 @@ describe("the scheduled job", () => {
     expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response?.text()).not.toContain("canary");
     expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+      { event: "cron_authorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
       { event: "cron_failed", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
     ]);
   });
@@ -221,6 +222,7 @@ test("logs an unauthorized cron and a repeated delivery with fixed fields", asyn
   expect(result.fulfilled).toBe(0);
   expect(logs).toEqual([
     { event: "cron_unauthorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
+    { event: "cron_authorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
     {
       event: "fulfillment_duplicate",
       component: "fulfillment",

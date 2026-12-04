@@ -2,6 +2,7 @@ import "server-only";
 import { PagaqrStartupError } from "pagaqr/app";
 import { StoreDatabaseNotReady } from "../store/database-role";
 import { parsePaymentConfig, type PaymentConfig } from "./config";
+import { operationalEntry, writeDemoTelemetry } from "./telemetry";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -20,9 +21,11 @@ export interface PaymentsLoader<T> {
 /** A failed startup is retried at most this often, so a broken deploy does not hammer the database or pey. */
 const RETRY_AFTER_MS = 5_000;
 
-const writeLine = (line: string) => {
-  process.stderr.write(line + "\n");
-};
+function reportUnavailable(codes: readonly string[], log?: (line: string) => void) {
+  const entry = operationalEntry("payments_unavailable", "payments", { codes });
+  if (log) log(JSON.stringify(entry));
+  else writeDemoTelemetry(entry);
+}
 
 function codesOf(cause: unknown): readonly string[] {
   if (cause instanceof PaymentsUnavailable) return cause.codes;
@@ -38,14 +41,13 @@ export function createPaymentsLoader<T>(deps: {
   readonly log?: (line: string) => void;
 }): PaymentsLoader<T> {
   const now = deps.now ?? Date.now;
-  const log = deps.log ?? writeLine;
   let running: Promise<T> | undefined;
   let failure: { readonly at: number; readonly error: PaymentsUnavailable } | undefined;
 
   const fail = (codes: readonly string[]) => {
     const error = new PaymentsUnavailable(codes);
     failure = { at: now(), error };
-    log(JSON.stringify({ event: "payments_unavailable", codes }));
+    reportUnavailable(codes, deps.log);
     return error;
   };
 
@@ -67,9 +69,8 @@ export function createPaymentsLoader<T>(deps: {
 }
 
 /** What every payment route answers while the payments cannot start. */
-export function unavailableResponse(cause: unknown, log: (line: string) => void = writeLine): Response {
-  if (!(cause instanceof PaymentsUnavailable))
-    log(JSON.stringify({ event: "payments_unavailable", codes: codesOf(cause) }));
+export function unavailableResponse(cause: unknown, log?: (line: string) => void): Response {
+  if (!(cause instanceof PaymentsUnavailable)) reportUnavailable(codesOf(cause), log);
   return Response.json(
     { error: "unavailable" },
     { status: 503, headers: { "Cache-Control": "private, no-store" } },

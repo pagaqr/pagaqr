@@ -28,7 +28,14 @@ export function createPaymentHandlers(
     return handle(payments);
   };
   return {
-    charge: (request: Request) => withPayments((p) => p.charge(request)),
+    charge: (request: Request) =>
+      withPayments(async (payments) => {
+        if (request.method === "POST") payments.logger.event("charge_requested", {});
+        const response = await payments.charge(request);
+        if (response.status === 400) payments.logger.event("charge_input_refused", {});
+        if (response.status === 403) payments.logger.event("charge_origin_refused", {});
+        return response;
+      }),
     status: async (request: Request, context: OrderContext) => {
       const { orderId } = await context.params;
       return withPayments((p) => p.status(request, orderId));
@@ -46,7 +53,12 @@ export function createPaymentHandlers(
     notice: (request: Request) =>
       withinNoticeDeadline(
         request,
-        (context) => withPayments((p) => p.notice(request, context)),
+        (context) =>
+          withPayments(async (payments) => {
+            const response = await payments.notice(request, context);
+            if (response.ok) payments.logger.event("notice_authenticated", {});
+            return response;
+          }),
         noticeOptions,
       ),
   };

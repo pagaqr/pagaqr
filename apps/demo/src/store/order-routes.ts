@@ -16,11 +16,11 @@ export interface OrderRoutes {
 }
 
 /** The order HTTP handlers, bound to a service so tests can drive them with a fixture catalog. */
-export function createOrderRoutes(service: OrderService): OrderRoutes {
+export function createOrderRoutes(service: OrderService, readBody = readJson): OrderRoutes {
   return {
     async POST(request) {
       if (!fromStore(request)) return forbidden();
-      const items = parseCreateBody(await readJson(request));
+      const items = parseCreateBody(await readBody(request));
       if (!items) return badRequest();
       // The order belongs to the buyer's session; a buyer without one gets it with this order.
       const known = readBuyerSession(request.headers.get("cookie"), isHttps(request));
@@ -42,7 +42,7 @@ export function createOrderRoutes(service: OrderService): OrderRoutes {
         )
       )
         return notFound();
-      const input = parseChangeBody(await readJson(request));
+      const input = parseChangeBody(await readBody(request));
       if (!input) return badRequest();
       const result =
         input.kind === "cancel" ? await service.cancel(id) : await service.change(id, input.items);

@@ -1,5 +1,6 @@
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
-import type { OrderTimelineEntry } from "pagaqr";
+import { createSafeLogger } from "pagaqr";
+import type { OrderTimelineEntry, SafeLogEntry } from "pagaqr";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
@@ -375,4 +376,49 @@ test("answers unavailable while the payments cannot start", async () => {
   const response = await handlers.charge(request).catch(() => undefined);
   expect(response?.status).toBe(503);
   if (response) await expectContract(response, "charge-unavailable");
+});
+
+test("observes valid attempts, rejected input and authenticated notices at the mounted payment boundary", async () => {
+  const { buyer } = await store();
+  const shopper = await buyer();
+  if (!payments) throw new Error("Payment fixture not mounted");
+  const entries: SafeLogEntry[] = [];
+  const composed = {
+    ...payments,
+    logger: createSafeLogger((entry) => entries.push(entry), { now: () => new Date(storeNow) }),
+  };
+  const endpoints = createPaymentHandlers({ get: () => Promise.resolve(composed) });
+  const charge = (input: unknown, origin = ORIGIN) =>
+    endpoints.charge(
+      new Request(ORIGIN + "/api/pagaqr/charge", {
+        method: "POST",
+        headers: { "content-type": "application/json", Origin: origin, cookie: shopper.cookie },
+        body: JSON.stringify(input),
+      }),
+    );
+  const paymentInput = { orderId: shopper.order.id, orderVersion: shopper.order.version, channel: "qr" };
+  expect((await charge(paymentInput, "http://foreign.example.test")).status).toBe(403);
+  expect((await charge({ ...paymentInput, amount: 1 })).status).toBe(400);
+  expect((await charge(paymentInput)).status).toBe(201);
+  const [created] = pey.creations();
+  if (!created) throw new Error("No synthetic payment");
+  const notice = await pey.prepareWebhook(pey.pay(created.id).transactionId);
+  const request = new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
+    method: "POST",
+    headers: { ...notice.headers, "content-type": "application/json" },
+    body: notice.body,
+  });
+  expect((await endpoints.notice(request)).status).toBe(200);
+  expect(entries.map(({ event }) => event)).toEqual([
+    "charge_requested",
+    "charge_origin_refused",
+    "charge_requested",
+    "charge_input_refused",
+    "charge_requested",
+    "notice_authenticated",
+  ]);
+  expect(entries.every((entry) => entry.occurredAt === new Date(storeNow).toISOString())).toBe(true);
+  for (const trap of [notice.body, pey.apiKey, shopper.cookie, shopper.order.id]) {
+    expect(JSON.stringify(entries)).not.toContain(trap);
+  }
 });

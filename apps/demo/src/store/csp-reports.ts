@@ -1,4 +1,5 @@
 import { readJsonBody } from "pagaqr/fetch";
+import { operationalEntry, writeDemoTelemetry } from "../pagaqr/telemetry";
 
 const TYPES = new Set(["application/csp-report", "application/reports+json"]);
 const DIRECTIVES = new Set([
@@ -24,10 +25,8 @@ const record = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : undefined;
 
-const write = (line: string) => process.stderr.write(line + "\n");
-
 /** A report is untrusted telemetry. Limit bytes and emit only a known directive and report kind. */
-export async function receiveCspReport(request: Request, log: (line: string) => void = write) {
+export async function receiveCspReport(request: Request, log?: (line: string) => void) {
   const respond = (status: number) =>
     new Response(null, {
       status,
@@ -48,7 +47,10 @@ export async function receiveCspReport(request: Request, log: (line: string) => 
     const name = legacy?.["effective-directive"] ?? body?.["effectiveDirective"];
     if (typeof name === "string" && DIRECTIVES.has(name)) directives.add(name);
   }
-  if (directives.size > 0)
-    log(JSON.stringify({ event: "csp_violation", directives: [...directives].sort() }));
+  if (directives.size > 0) {
+    const entry = operationalEntry("csp_violation", "csp", { directives: [...directives].sort() });
+    if (log) log(JSON.stringify(entry));
+    else writeDemoTelemetry(entry);
+  }
   return respond(204);
 }

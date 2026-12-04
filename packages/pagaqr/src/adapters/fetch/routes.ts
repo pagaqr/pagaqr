@@ -59,7 +59,7 @@ const chargeBody = z.discriminatedUnion("channel", [
 ]);
 
 async function readCharge(request: Request): Promise<z.infer<typeof chargeBody> | undefined> {
-  const body = await readJsonBody(request, MAX_CHARGE_BODY_BYTES);
+  const body = await readJsonBody(request, MAX_CHARGE_BODY_BYTES, AbortSignal.timeout(5_000));
   if (!body.ok) return undefined;
   const parsed = chargeBody.safeParse(body.value);
   return parsed.success ? parsed.data : undefined;

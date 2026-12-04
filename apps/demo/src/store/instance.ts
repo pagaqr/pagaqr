@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { operationalEntry, writeDemoTelemetry } from "../pagaqr/telemetry";
 import { catalog } from "./catalog";
 import { databaseProfile } from "./database-profile";
 import { assertApplicationDatabase } from "./database-role";
@@ -26,7 +27,7 @@ export function chooseOrderRepository(env: Env): OrderRepository {
       lock_timeout: 5_000,
     });
     // An idle connection the database closes (a restart, a failover) must not bring the store down.
-    pool.on("error", () => process.stderr.write(JSON.stringify({ event: "orders_database_error" }) + "\n"));
+    pool.on("error", () => writeDemoTelemetry(operationalEntry("orders_database_error", "orders")));
     return createPostgresOrderRepository(
       pool,
       profile?.preparedRoleRequired ? assertApplicationDatabase : undefined,

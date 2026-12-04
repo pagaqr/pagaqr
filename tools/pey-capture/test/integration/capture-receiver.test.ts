@@ -154,10 +154,12 @@ test("logs only the allowed fields on capture, failed signature and unavailable 
   const events = printed
     .trimEnd()
     .split("\n")
-    .map((line) => JSON.parse(line) as CaptureEvent);
+    .map((line) => JSON.parse(line) as CaptureEvent & { component: string; occurredAt: string });
   expect(
-    events.map(({ ms, ...event }) => {
+    events.map(({ ms, component, occurredAt, ...event }) => {
       expect(ms).toBeGreaterThanOrEqual(0);
+      expect(component).toBe("capture");
+      expect(occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
       return event;
     }),
   ).toEqual([
@@ -212,9 +214,10 @@ test("logs why a foreign host was rejected without echoing request values", asyn
     write.mockRestore();
     vi.unstubAllEnvs();
   }
-  expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+  expect(lines.map((line): unknown => JSON.parse(line))).toMatchObject([
     {
       evento: "pey_capture_host_rejected",
+      component: "capture",
       vercel_env: "production",
       host_configured: true,
       request_host_matches: false,

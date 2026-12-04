@@ -5,6 +5,7 @@ import type { ClockPort, OrderId } from "pagaqr";
 import type { Payments } from "./compose";
 import { methodNotAllowed } from "./handlers";
 import { unavailableResponse, type PaymentsLoader } from "./loader";
+import { writeDemoTelemetry } from "./telemetry";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const BATCH = 50;
@@ -28,8 +29,11 @@ export function createCronHandler(deps: {
   readonly log?: (line: string) => void;
   readonly clock?: ClockPort;
 }) {
-  const log = deps.log ?? ((line: string) => process.stderr.write(line + "\n"));
-  const logger = createSafeLogger((entry) => log(JSON.stringify(entry)), deps.clock);
+  const { log } = deps;
+  const logger = createSafeLogger(
+    log ? (entry) => log(JSON.stringify(entry)) : writeDemoTelemetry,
+    deps.clock,
+  );
   return async (request: Request): Promise<Response> => {
     // Only GET runs the job: a HEAD or any other probe never reconciles nor delivers.
     if (request.method !== "GET") return methodNotAllowed("GET")();
@@ -40,6 +44,7 @@ export function createCronHandler(deps: {
       logger.event("cron_unauthorized", {});
       return Response.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
     }
+    logger.event("cron_authorized", {});
     let payments: Payments;
     try {
       payments = await deps.loader.get();

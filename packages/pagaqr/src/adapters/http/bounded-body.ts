@@ -52,8 +52,13 @@ type JsonResult =
   | { readonly ok: false; readonly reason: "too_large" | "interrupted" | "invalid_json" };
 
 /** Reads JSON only after enforcing the byte limit, independently of the Content-Length header. */
-export async function readJsonBody(request: Request, maximum: number): Promise<JsonResult> {
-  const result = await readBoundedBody(request.body, maximum, request.signal);
+export async function readJsonBody(
+  request: Request,
+  maximum: number,
+  deadline?: AbortSignal,
+): Promise<JsonResult> {
+  const signal = deadline ? AbortSignal.any([request.signal, deadline]) : request.signal;
+  const result = await readBoundedBody(request.body, maximum, signal);
   if (!result.ok) return result;
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(result.bytes);

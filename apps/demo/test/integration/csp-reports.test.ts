@@ -20,8 +20,8 @@ test("keeps browser policy reports bounded and logs only known directives", asyn
     }),
   );
   expect((await receiveCspReport(request, log)).status).toBe(204);
-  expect(out.map((line): unknown => JSON.parse(line))).toEqual([
-    { event: "csp_violation", directives: ["script-src"] },
+  expect(out.map((line): unknown => JSON.parse(line))).toMatchObject([
+    { event: "csp_violation", component: "csp", fields: { directives: ["script-src"] } },
   ]);
   expect((await receiveCspReport(create(" ".repeat(8_193)), log)).status).toBe(413);
   expect((await receiveCspReport(create("{}", "text/plain"), log)).status).toBe(415);

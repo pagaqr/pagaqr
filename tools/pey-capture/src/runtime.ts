@@ -21,7 +21,13 @@ export async function importCampaignPublicKey(pem: string): Promise<CryptoKey> {
 }
 
 export function writeCaptureEvent(event: CaptureEvent): void {
-  process.stdout.write(JSON.stringify(event) + "\n");
+  writeJournal(event);
+}
+
+function writeJournal(event: object): void {
+  process.stdout.write(
+    JSON.stringify({ ...event, component: "capture", occurredAt: new Date().toISOString() }) + "\n",
+  );
 }
 
 export function capturePool(env: NodeJS.ProcessEnv): Pool | undefined {
@@ -66,21 +72,19 @@ export function rejectForeignHost(request: Request, env: NodeJS.ProcessEnv): Res
   const requestHost = new URL(request.url).hostname;
   if (host && requestHost === host) return undefined;
   const deployment = env["VERCEL_ENV"];
-  process.stdout.write(
-    JSON.stringify({
-      evento: "pey_capture_host_rejected",
-      vercel_env:
-        deployment === "production" || deployment === "preview" || deployment === "development"
-          ? deployment
-          : deployment === undefined
-            ? "missing"
-            : "other",
-      host_configured: Boolean(host),
-      request_host_matches: Boolean(host) && requestHost === host,
-      request_host_is_deployment: env["VERCEL_URL"] !== undefined && requestHost === env["VERCEL_URL"],
-      forwarded_host_matches: Boolean(host) && request.headers.get("x-forwarded-host") === host,
-    }) + "\n",
-  );
+  writeJournal({
+    evento: "pey_capture_host_rejected",
+    vercel_env:
+      deployment === "production" || deployment === "preview" || deployment === "development"
+        ? deployment
+        : deployment === undefined
+          ? "missing"
+          : "other",
+    host_configured: Boolean(host),
+    request_host_matches: Boolean(host) && requestHost === host,
+    request_host_is_deployment: env["VERCEL_URL"] !== undefined && requestHost === env["VERCEL_URL"],
+    forwarded_host_matches: Boolean(host) && request.headers.get("x-forwarded-host") === host,
+  });
   return new Response(null, { status: 404 });
 }
 

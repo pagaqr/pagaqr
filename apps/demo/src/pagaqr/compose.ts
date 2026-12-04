@@ -18,6 +18,7 @@ import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
 import { assertApplicationDatabase } from "../store/database-role";
 import type { PaymentConfig } from "./config";
+import { operationalEntry, writeDemoTelemetry } from "./telemetry";
 
 /** What the store needs from its own side to take payments. */
 export interface StoreSide {
@@ -29,11 +30,6 @@ export interface StoreSide {
   /** The store's clock; the system's unless a test drives the time. */
   readonly clock?: ClockPort;
 }
-
-/** Each diagnostic line goes to stdout as JSON; the safe logger only lets through its listed fields. */
-const writeEntry = (entry: unknown) => {
-  process.stdout.write(JSON.stringify(entry) + "\n");
-};
 
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
@@ -47,14 +43,16 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
     lock_timeout: 5_000,
   });
   // An idle connection the database closes (a restart, a failover) must not bring the store down.
-  pool.on("error", () => process.stderr.write(JSON.stringify({ event: "payments_database_error" }) + "\n"));
+  pool.on("error", () =>
+    writeDemoTelemetry(operationalEntry("payments_database_error", "payments", {}, clock)),
+  );
   try {
     if (config.databaseRoleRequired) await assertApplicationDatabase(pool);
     else {
       await migrate(pool);
       await store.migrateStore?.(pool);
     }
-    const logger = createSafeLogger(writeEntry, clock);
+    const logger = createSafeLogger(writeDemoTelemetry, clock);
     const sdk = await createPagaqr({
       config: {
         environment: config.environment,

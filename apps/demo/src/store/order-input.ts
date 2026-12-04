@@ -37,8 +37,25 @@ export function parseChangeBody(body: unknown): ChangeInput | undefined {
 
 const MAX_ORDER_BODY_BYTES = 16_384;
 
-/** Orders carry only product identifiers and quantities. */
-export async function readJson(request: Request): Promise<unknown> {
-  const result = await readJsonBody(request, MAX_ORDER_BODY_BYTES);
-  return result.ok ? result.value : undefined;
+/** Limits the work on JSON bodies across POST and PATCH before sending anything downstream. */
+export function createOrderBodyReader({
+  capacity,
+  deadline,
+}: {
+  capacity: number;
+  deadline: () => AbortSignal;
+}) {
+  let active = 0;
+  return async (request: Request): Promise<unknown> => {
+    if (active >= capacity) return undefined;
+    active++;
+    try {
+      const result = await readJsonBody(request, MAX_ORDER_BODY_BYTES, deadline());
+      return result.ok ? result.value : undefined;
+    } finally {
+      active--;
+    }
+  };
 }
+
+export const readJson = createOrderBodyReader({ capacity: 16, deadline: () => AbortSignal.timeout(5_000) });
