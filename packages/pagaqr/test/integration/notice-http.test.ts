@@ -38,6 +38,38 @@ describe("the notice HTTP boundary", () => {
     expect(handle).not.toHaveBeenCalled();
   });
 
+  test("retains the notice capacity until timed-out payment work settles", async () => {
+    const deadline = new AbortController();
+    const held = Promise.withResolvers<{ status: 200 }>();
+    const started = Promise.withResolvers<void>();
+    let calls = 0;
+    const receive = createNoticeRoute(
+      {
+        handlePaymentNotice: () => {
+          calls++;
+          if (calls === 8) started.resolve();
+          return calls <= 8 ? held.promise : Promise.resolve({ status: 200 });
+        },
+      },
+      { deadline: () => deadline.signal },
+    );
+    const request = () => noticeRequest([Uint8Array.of(123, 125)]);
+    const live = { receivedAt: new Date(0), signal: new AbortController().signal };
+    const pending = Array.from({ length: 8 }, () => receive(request()));
+    try {
+      await started.promise;
+      deadline.abort();
+      expect((await Promise.all(pending)).map(({ status }) => status)).toEqual(Array(8).fill(503));
+      expect((await receive(request(), live)).status).toBe(503);
+      expect(calls).toBe(8);
+    } finally {
+      held.resolve({ status: 200 });
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+    expect((await receive(request(), live)).status).toBe(200);
+    expect(calls).toBe(9);
+  });
+
   test("returns an unavailable response at the deadline while the payment handler is pending", async () => {
     const deadline = new AbortController();
     const handler = Promise.withResolvers<{ status: 200 }>();

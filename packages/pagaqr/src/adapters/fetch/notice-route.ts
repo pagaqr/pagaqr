@@ -6,6 +6,7 @@ import { readBoundedBody } from "../http/bounded-body.js";
 const PRIVATE = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 const MAX_BODY_BYTES = 65_536;
 const DEADLINE_MS = 14_000;
+const MAX_IN_FLIGHT_NOTICES = 8;
 const empty = (status: number) => new Response(null, { status, headers: PRIVATE });
 
 export interface NoticeContext {
@@ -46,6 +47,8 @@ export function createNoticeRoute(
   pagaqr: Pick<PagaqrInboundPort, "handlePaymentNotice">,
   options: NoticeRouteOptions = {},
 ) {
+  let inFlight = 0;
+
   async function readAndHandle(request: Request, context: NoticeContext): Promise<Response> {
     const type = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     if (type !== "application/json") return empty(415);
@@ -67,11 +70,23 @@ export function createNoticeRoute(
     return empty(answer.status);
   }
 
+  async function admit(request: Request, context: NoticeContext): Promise<Response> {
+    if (context.signal.aborted) return empty(503);
+    if (inFlight >= MAX_IN_FLIGHT_NOTICES) return empty(503);
+    inFlight++;
+    try {
+      // An HTTP timeout does not end the payment work or release its slot.
+      return await readAndHandle(request, context);
+    } finally {
+      inFlight--;
+    }
+  }
+
   return async function notice(request: Request, context?: NoticeContext): Promise<Response> {
     if (request.method !== "POST")
       return new Response(null, { status: 405, headers: { ...PRIVATE, Allow: "POST" } });
     return context
-      ? readAndHandle(request, context)
-      : withinNoticeDeadline(request, (value) => readAndHandle(request, value), options);
+      ? admit(request, context)
+      : withinNoticeDeadline(request, (value) => admit(request, value), options);
   };
 }
