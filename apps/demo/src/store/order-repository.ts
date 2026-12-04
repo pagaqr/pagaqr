@@ -11,12 +11,15 @@ export interface OrderRepository {
   ownerOf(id: OrderId): Promise<string | undefined>;
   /** Records the order as delivered; true only the first time, so a retried delivery never repeats its effect. */
   markFulfilled(id: OrderId): Promise<boolean>;
+  /** Records first availability of a notice version to the owner of this order. */
+  recordPrivacyNotice(id: OrderId, version: string, availableAt: Date): Promise<boolean>;
 }
 
 export function createInMemoryOrderRepository(): OrderRepository {
   const orders = new Map<OrderId, Order>();
   const owners = new Map<OrderId, string>();
   const fulfilled = new Set<OrderId>();
+  const notices = new Map<OrderId, Map<string, Date>>();
   return {
     get: (id) => Promise.resolve(orders.get(id)),
     insert: (order, owner) => {
@@ -31,6 +34,14 @@ export function createInMemoryOrderRepository(): OrderRepository {
       return Promise.resolve(true);
     },
     ownerOf: (id) => Promise.resolve(owners.get(id)),
+    recordPrivacyNotice: (id, version, availableAt) => {
+      if (!orders.has(id)) return Promise.resolve(false);
+      const versions = notices.get(id) ?? new Map<string, Date>();
+      if (versions.has(version)) return Promise.resolve(false);
+      versions.set(version, availableAt);
+      notices.set(id, versions);
+      return Promise.resolve(true);
+    },
     markFulfilled: (id) => {
       if (!orders.has(id) || fulfilled.has(id)) return Promise.resolve(false);
       fulfilled.add(id);

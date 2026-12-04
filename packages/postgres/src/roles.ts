@@ -32,7 +32,7 @@ export async function grantApplicationRole(pool: Pool, role: string): Promise<vo
     );
     // A resolution is written once and never rewritten: the incident history stays as it was.
     await client.query(`GRANT SELECT, INSERT ON pagaqr_incident_resolutions TO ${to}`);
-    await client.query(`GRANT SELECT, INSERT ON pagaqr_order_timeline TO ${to}`);
+    await client.query(`GRANT SELECT, INSERT ON pagaqr_order_timeline, pagaqr_notice_receipts TO ${to}`);
     await client.query(`GRANT SELECT ON pagaqr_migrations TO ${to}`);
     await client.query(`GRANT USAGE, SELECT ON SEQUENCE pagaqr_incidents_incident_id_seq TO ${to}`);
     await client.query("COMMIT");

@@ -134,9 +134,10 @@ export function createFetchRoutes(pagaqr: PagaqrInboundPort, options: FetchRoute
 
   async function access(request: Request, orderId: OrderId) {
     const authorization = await authorizeOrderAccess(request, orderId);
-    return authorization && typeof authorization.sessionId === "string" && authorization.sessionId.trim()
-      ? authorization
-      : false;
+    if (authorization && typeof authorization.sessionId === "string" && authorization.sessionId.trim())
+      return authorization;
+    logger.event("order_access_denied", {});
+    return false;
   }
 
   async function charge(request: Request): Promise<Response> {

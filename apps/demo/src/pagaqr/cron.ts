@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { OrderId } from "pagaqr";
+import { createSafeLogger } from "pagaqr";
+import type { ClockPort, OrderId } from "pagaqr";
 import type { Payments } from "./compose";
 import { methodNotAllowed } from "./handlers";
 import { unavailableResponse, type PaymentsLoader } from "./loader";
@@ -25,16 +26,20 @@ export function createCronHandler(deps: {
   /** The store's own delivery: durable and idempotent, true only the first time for an order. */
   readonly fulfill: (orderId: OrderId) => Promise<boolean>;
   readonly log?: (line: string) => void;
+  readonly clock?: ClockPort;
 }) {
   const log = deps.log ?? ((line: string) => process.stderr.write(line + "\n"));
+  const logger = createSafeLogger((entry) => log(JSON.stringify(entry)), deps.clock);
   return async (request: Request): Promise<Response> => {
     // Only GET runs the job: a HEAD or any other probe never reconciles nor delivers.
     if (request.method !== "GET") return methodNotAllowed("GET")();
     const expected = deps.secret();
     if (!expected) return unavailableResponse(new Error("cron secret missing"));
     const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
-    if (!sameSecret(given, expected))
+    if (!sameSecret(given, expected)) {
+      logger.event("cron_unauthorized", {});
       return Response.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
+    }
     let payments: Payments;
     try {
       payments = await deps.loader.get();
@@ -50,6 +55,7 @@ export function createCronHandler(deps: {
         for (const order of batch) {
           // The effect first, the acknowledgement after: a crash in between redelivers, and the effect does not repeat.
           if (await deps.fulfill(order.orderId)) fulfilled++;
+          else logger.event("fulfillment_duplicate", {});
           await payments.sdk.acknowledgeFulfilled(order.orderId);
         }
         if (batch.length < BATCH) break;
@@ -57,7 +63,7 @@ export function createCronHandler(deps: {
     } catch {
       // A failure mid-run is reported by kind only: the error of a dependency may carry data. The leases bring the
       // unacknowledged orders back on the next run.
-      log(JSON.stringify({ event: "cron_failed" }));
+      logger.event("cron_failed", {});
       return Response.json({ error: "unavailable" }, { status: 503, headers: NO_STORE });
     }
     return Response.json(

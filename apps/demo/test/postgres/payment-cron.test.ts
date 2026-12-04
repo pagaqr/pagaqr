@@ -155,7 +155,9 @@ describe("the scheduled job", () => {
     expect(response?.status).toBe(503);
     expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response?.text()).not.toContain("canary");
-    expect(lines).toEqual([JSON.stringify({ event: "cron_failed" })]);
+    expect(lines.map((line) => JSON.parse(line))).toEqual([
+      { event: "cron_failed", component: "cron", occurredAt: expect.any(String), fields: {} },
+    ]);
   });
 
   test("never starts the payments nor runs the job for a refused call or another method", async () => {
@@ -200,4 +202,28 @@ describe("the scheduled job", () => {
     };
     expect(config.crons).toEqual([{ path: "/api/pagaqr/cron", schedule: "* * * * *" }]);
   });
+});
+
+test("logs an unauthorized cron and a repeated delivery with fixed fields", async () => {
+  const { run, payments: ready, repository, order } = await paidWithoutNotice();
+  await repository.markFulfilled(order.id);
+  const logs: unknown[] = [];
+  const handler = createCronHandler({
+    loader: { get: () => Promise.resolve(ready) },
+    secret: () => SECRET,
+    fulfill: (id) => repository.markFulfilled(id),
+    clock: { now: () => new Date(nowMs) },
+    log: (line) => logs.push(JSON.parse(line)),
+  });
+  expect((await run(handler, "Bearer invalid-canary")).status).toBe(401);
+  expect((await (await run(handler)).json()).fulfilled).toBe(0);
+  expect(logs).toEqual([
+    { event: "cron_unauthorized", component: "cron", occurredAt: new Date(nowMs).toISOString(), fields: {} },
+    {
+      event: "fulfillment_duplicate",
+      component: "fulfillment",
+      occurredAt: new Date(nowMs).toISOString(),
+      fields: {},
+    },
+  ]);
 });

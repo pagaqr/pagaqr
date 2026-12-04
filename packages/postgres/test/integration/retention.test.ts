@@ -40,10 +40,23 @@ test("purges only expired phone hashes without reopening a confirmed payment", a
       new Date(now.getTime() - 3_600_000),
       now,
     ]);
+    await db.pool.query(
+      "INSERT INTO pagaqr_qr_material (order_id, charge_id, payload, expires_at) VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)",
+      [
+        old,
+        "old-charge",
+        "expired fixture",
+        now,
+        fresh,
+        "fresh-charge",
+        "fresh fixture",
+        new Date(now.getTime() + 1),
+      ],
+    );
     const purge = Reflect.get(postgres, "purgeExpiredPhoneData") as
       ((pool: typeof db.pool, options: { now: Date; windowMs: number }) => Promise<unknown>) | undefined;
     expect(purge).toBeTypeOf("function");
-    expect(await purge?.(db.pool, { now, windowMs })).toEqual({ attempts: 1, sessions: 1 });
+    expect(await purge?.(db.pool, { now, windowMs })).toEqual({ attempts: 1, sessions: 1, qrMaterials: 1 });
     const attempts = await db.pool.query("SELECT order_id, phone_key FROM pagaqr_attempts ORDER BY order_id");
     expect(attempts.rows).toEqual([
       { order_id: fresh, phone_key: key },
@@ -51,6 +64,9 @@ test("purges only expired phone hashes without reopening a confirmed payment", a
     ]);
     const sessions = await db.pool.query("SELECT session_key FROM pagaqr_session_phones");
     expect(sessions.rows).toEqual([{ session_key: "fresh-session" }]);
+    expect((await db.pool.query("SELECT order_id FROM pagaqr_qr_material")).rows).toEqual([
+      { order_id: fresh },
+    ]);
     expect(await persistence.confirmedTransactionId(old)).toBe("synthetic-transaction");
     expect(await reserve(old, now)).toEqual({ reserved: false, reason: "order_already_paid" });
   } finally {

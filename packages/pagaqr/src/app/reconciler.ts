@@ -1,4 +1,5 @@
 import { decidePayment, type PaymentDecision, type StoreAccount } from "../core/decision.js";
+import { parseCentavosLiteral } from "../core/money.js";
 import type {
   ChargeAttempt,
   ClockPort,
@@ -8,6 +9,7 @@ import type {
   OrderSnapshotPort,
   PaymentGatewayPort,
   PersistencePort,
+  RecentPaymentConfirmation,
 } from "../ports/outbound.js";
 import { toEvidence } from "./evidence.js";
 import { announceIncident, decisionAfterSettlement } from "./settled-decision.js";
@@ -20,12 +22,15 @@ const PENDING_RECONCILE_DELAY_MS = 60_000;
 const CLOCK_MARGIN_MS = 5 * 60_000;
 /** The listing is walked at most this many pages; a cursor that does not advance stops it sooner. */
 const MAX_PAGES = 50;
+const CONFIRMATION_LOOKBACK_MS = 60 * 60_000;
+const MAX_RECENT_CONFIRMATIONS = 50;
 
 export interface ReconcilerDeps {
   readonly gateway: Pick<PaymentGatewayPort, "profile" | "listAccountTransactions">;
   readonly persistence: Pick<
     PersistencePort,
     | "listAttemptsToReconcile"
+    | "listRecentConfirmations"
     | "recordChargeIssued"
     | "recordChargeFailed"
     | "confirmedTransactionId"
@@ -102,6 +107,34 @@ export function createReconciler(deps: ReconcilerDeps) {
     );
   }
 
+  function checkConfirmations(confirmations: readonly RecentPaymentConfirmation[], walked: Listing) {
+    if (confirmations.length === 0) return;
+    const transactions = walked.pages.flatMap((page) => page.items);
+    const reportMismatch = (confirmation: RecentPaymentConfirmation) =>
+      deps.logger.event("reconcile_confirmation_discrepancy", { transactionId: confirmation.transactionId });
+    for (const confirmation of confirmations) {
+      const found = transactions.find(
+        (transaction) => transaction.transactionId === confirmation.transactionId,
+      );
+      if (!found) {
+        if (walked.complete) reportMismatch(confirmation);
+        continue;
+      }
+      const amount = parseCentavosLiteral(found.amount);
+      if (
+        found.status !== "PAID" ||
+        found.paymentMethod !== "CODI" ||
+        found.currency !== "MXN" ||
+        found.payableType !== deps.gateway.profile.payableTypeByChannel[confirmation.channel] ||
+        (found.bankAccountId !== undefined && found.bankAccountId !== deps.store.bankAccountId) ||
+        found.chargeId !== confirmation.chargeId ||
+        !amount.ok ||
+        amount.value !== confirmation.amount
+      )
+        reportMismatch(confirmation);
+    }
+  }
+
   return async function reconcile(input: {
     readonly orderId?: OrderId;
   }): Promise<readonly PaymentDecision[]> {
@@ -113,8 +146,15 @@ export function createReconciler(deps: ReconcilerDeps) {
         pendingBefore: new Date(now.getTime() - PENDING_RECONCILE_DELAY_MS),
       })
     ).filter((attempt) => input.orderId === undefined || attempt.orderId === input.orderId);
-    if (attempts.length === 0) return [];
+    const confirmations =
+      (await deps.persistence.listRecentConfirmations?.({
+        since: new Date(now.getTime() - CONFIRMATION_LOOKBACK_MS),
+        limit: MAX_RECENT_CONFIRMATIONS,
+        ...(input.orderId === undefined ? {} : { orderId: input.orderId }),
+      })) ?? [];
+    if (attempts.length === 0 && confirmations.length === 0) return [];
     const walked = await listing();
+    checkConfirmations(confirmations, walked);
     const { pages } = walked;
     const decisions: PaymentDecision[] = [];
     for (const attempt of attempts) {

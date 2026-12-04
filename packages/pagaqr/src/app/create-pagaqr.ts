@@ -141,7 +141,10 @@ export function createPagaqrPort(deps: PagaqrDeps): PagaqrInboundPort {
       expiresAt,
       now,
     });
-    if (!reserved.reserved) return { kind: "rejected", reason: reserved.reason };
+    if (!reserved.reserved) {
+      if (reserved.reason === "push_limit") deps.logger.event("push_limit", {});
+      return { kind: "rejected", reason: reserved.reason };
+    }
     const { attemptId } = reserved.attempt;
     // The attempt id travels as the charge's concept and comes back in the query.
     const reference: string = attemptId;

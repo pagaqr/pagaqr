@@ -21,7 +21,7 @@ test("enforces the diagnostic boundary and injects the clock", () => {
   logger.event("notice_signature_invalid", { headers: "fixture-header", eventId: "synthetic-sender-id" });
   logger.event("push_limit", { phone: "5556011234" });
   logger.error(new TypeError("a private detail"));
-  expect(writes).toEqual([
+  expect(writes.map(({ event, fields }) => ({ event, fields }))).toEqual([
     { event: "notice_signature_invalid", fields: {} },
     { event: "push_limit", fields: { phone: "******1234" } },
     { event: "sdk_error", fields: { errorName: "TypeError" } },
@@ -44,7 +44,7 @@ test("filters event names and allows only their own fields", () => {
   logger.event("private event payload", { eventId });
   const eventIdHash = "bfd20c7280d3b3310a3a54e129a9cec14b6f998f8b8545d285eb0887f44a92d3";
   const otherIdHash = "dece69ded0818eb0b2fb0fa2540b3196acf7d2ca88ddff4e27266ab64bf5fba0";
-  expect(writes).toEqual([
+  expect(writes.map(({ event, fields }) => ({ event, fields }))).toEqual([
     { event: "notice_unrecognized", fields: { eventIdHash } },
     { event: "notice_unmatched", fields: { eventIdHash } },
     { event: "notice_unrecognized", fields: { eventIdHash: otherIdHash } },
@@ -88,6 +88,7 @@ test("never writes a trap value", () => {
         const offset = writes.length;
         const fields = {
           eventId: value,
+          transactionId: value,
           phone: value,
           errorName: value,
           rawBody: value,
@@ -117,7 +118,7 @@ test("reports only an allowed error name and never error details", () => {
   logger.error(new TypeError("private message", { cause: new Error("private cause") }));
   logger.error(Object.assign(new Error("another message"), { name: "private-name" }));
   logger.error("private thrown value");
-  expect(writes).toEqual([
+  expect(writes.map(({ event, fields }) => ({ event, fields }))).toEqual([
     { event: "sdk_error", fields: { errorName: "TypeError" } },
     { event: "sdk_error", fields: {} },
     { event: "sdk_error", fields: { errorName: "Error" } },
@@ -132,7 +133,7 @@ test("masks only a ten digit phone on events that allow it", () => {
   logger.event("push_limit", { phone: "002180000118359710" });
   logger.event("push_limit", { phone: 5556011234 });
   logger.event("notice_unmatched", { phone: "5556011234" });
-  expect(writes).toEqual([
+  expect(writes.map(({ event, fields }) => ({ event, fields }))).toEqual([
     { event: "push_limit", fields: { phone: "******1234" } },
     { event: "multiple_phones_in_session", fields: { phone: "******6789" } },
     { event: "push_limit", fields: {} },
@@ -209,5 +210,15 @@ test("keeps wall-clock reads inside the clock adapter", () => {
     "ambient.ts:1: Date",
     "app/nested/ambient.ts:1: Date",
     "composition/nested/ambient.ts:1: Date",
+  ]);
+});
+
+test("uses the supplied clock and the fixed component of a security event", () => {
+  const at = new Date("2026-12-01T12:01:00Z");
+  const writes: sdk.SafeLogEntry[] = [];
+  const logger = sdk.createSafeLogger((entry) => writes.push(entry), { now: () => at });
+  logger.event("order_access_denied", { component: "sentinel-component", occurredAt: "sentinel-time" });
+  expect(writes).toEqual([
+    { event: "order_access_denied", component: "fetch", occurredAt: at.toISOString(), fields: {} },
   ]);
 });

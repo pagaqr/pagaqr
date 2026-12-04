@@ -14,14 +14,15 @@ export async function assertApplicationDatabase(pool: Pool) {
       VALUES ('store_orders'), ('pagaqr_migrations'), ('pagaqr_attempts'),
         ('pagaqr_confirmations'), ('pagaqr_events'), ('pagaqr_incidents'), ('pagaqr_fulfillments'),
         ('pagaqr_qr_material'), ('pagaqr_session_phones'), ('pagaqr_incident_resolutions'),
-        ('pagaqr_order_timeline')
+        ('pagaqr_order_timeline'), ('pagaqr_notice_receipts'), ('store_privacy_notices')
     ), relations AS (
       SELECT c.oid, c.relname, c.relowner
       FROM required AS r JOIN pg_class AS c ON c.oid = to_regclass(r.name)
     ), history AS (
       SELECT oid FROM relations WHERE relname IN (
         'pagaqr_confirmations', 'pagaqr_events', 'pagaqr_incidents',
-        'pagaqr_order_timeline', 'pagaqr_incident_resolutions', 'pagaqr_migrations'
+        'pagaqr_order_timeline', 'pagaqr_incident_resolutions', 'pagaqr_migrations',
+        'pagaqr_notice_receipts', 'store_privacy_notices'
       )
     )
     SELECT

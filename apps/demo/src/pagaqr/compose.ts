@@ -54,7 +54,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       await migrate(pool);
       await store.migrateStore?.(pool);
     }
-    const logger = createSafeLogger(writeEntry);
+    const logger = createSafeLogger(writeEntry, clock);
     const sdk = await createPagaqr({
       config: {
         environment: config.environment,
@@ -103,6 +103,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
     });
     return {
       sdk,
+      logger,
       ...routes,
       authorizeOrderAccess: store.authorizeOrderAccess,
       notice: createNoticeRoute(sdk, { clock, logger }),

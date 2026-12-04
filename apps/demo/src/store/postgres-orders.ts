@@ -108,6 +108,16 @@ export function createPostgresOrderRepository(
       );
       return rows[0]?.buyer_session_hash ?? undefined;
     },
+    async recordPrivacyNotice(id, version, availableAt) {
+      await migrated();
+      const result = await pool.query(
+        `INSERT INTO store_privacy_notices (order_id, notice_version, available_at)
+         SELECT order_id, $2, $3 FROM store_orders WHERE order_id = $1
+         ON CONFLICT (order_id, notice_version) DO NOTHING`,
+        [id, version, availableAt],
+      );
+      return result.rowCount === 1;
+    },
     async markFulfilled(id) {
       await migrated();
       const result = await pool.query(

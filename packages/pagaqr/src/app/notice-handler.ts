@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   decidePayment,
   type PaymentDecision,
@@ -23,7 +24,12 @@ export type NoticeGateway = Pick<PaymentGatewayPort, "profile" | "parseNotice" |
 /** The parts of the persistence port the notice handler uses. */
 export type NoticePersistence = Pick<
   PersistencePort,
-  "findAttempt" | "confirmedTransactionId" | "applyNotice" | "recordNotice" | "recordChargeIssued"
+  | "findAttempt"
+  | "confirmedTransactionId"
+  | "applyNotice"
+  | "recordNotice"
+  | "recordNoticeReceipt"
+  | "recordChargeIssued"
 >;
 
 export interface NoticeHandlerDeps {
@@ -39,6 +45,7 @@ export interface NoticeHandlerDeps {
 
 export interface NoticeRequest {
   readonly rawBody: Uint8Array;
+  readonly receivedAt?: Date;
   readonly headers: Readonly<Record<string, string>>;
 }
 
@@ -64,10 +71,15 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
    * An authentic payment for a charge this store does not know: money that arrived, kept as an
    * incident with the notice so it is never lost.
    */
-  async function unknownPayment(eventId: string, notice: VerifiedNotice): Promise<NoticeResponse> {
+  async function unknownPayment(
+    eventId: string,
+    notice: VerifiedNotice,
+    receivedAt: Date,
+  ): Promise<NoticeResponse> {
     const recorded = await deps.persistence.recordNotice({
       eventId,
-      receivedAt: deps.clock.now(),
+      receivedAt,
+      decidedAt: deps.clock.now(),
       incident: { reason: "unknown_attempt", transactionId: notice.transactionId },
     });
     log("notice_unmatched", { eventId });
@@ -91,13 +103,14 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
     return { ...attempt, chargeId, state: "charge_issued" };
   }
 
-  async function unsettled(eventId: string, event: string): Promise<NoticeResponse> {
-    await deps.persistence.recordNotice({ eventId, receivedAt: deps.clock.now() });
+  async function unsettled(eventId: string, event: string, receivedAt: Date): Promise<NoticeResponse> {
+    await deps.persistence.recordNotice({ eventId, receivedAt });
     log(event, { eventId });
     return { status: 200 };
   }
 
   return async (request: NoticeRequest): Promise<NoticeResponse> => {
+    const receivedAt = request.receivedAt ?? deps.clock.now();
     const verified = deps.verifyNotice(request);
     if (!verified.ok) {
       // Nothing from an unverified request is logged: its id is whatever the sender chose.
@@ -106,14 +119,21 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
     }
     try {
       const notice = deps.gateway.parseNotice(verified.body);
-      if (!notice) return await unsettled(verified.eventId, "notice_unrecognized");
+      await deps.persistence.recordNoticeReceipt?.({
+        eventId: verified.eventId,
+        receivedAt,
+        bodySha256: createHash("sha256").update(request.rawBody).digest("hex"),
+        transactionId: notice?.transactionId ?? null,
+        chargeId: notice?.chargeId ?? null,
+      });
+      if (!notice) return await unsettled(verified.eventId, "notice_unrecognized", receivedAt);
       const attempt =
         (await deps.persistence.findAttempt({ chargeId: notice.chargeId })) ??
         (await attemptByReference(notice));
-      if (!attempt) return await unknownPayment(verified.eventId, notice);
+      if (!attempt) return await unknownPayment(verified.eventId, notice, receivedAt);
       const { orderId } = attempt;
       const snapshot = await deps.orders.getOrderSnapshot(orderId);
-      if (!snapshot) return await unknownPayment(verified.eventId, notice);
+      if (!snapshot) return await unknownPayment(verified.eventId, notice, receivedAt);
       const transaction = await deps.gateway.getTransaction(notice.transactionId);
       const decision = decidePayment(
         {
@@ -136,13 +156,20 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
         },
         deps.gateway.profile,
       );
-      if (decision.kind === "pending") return { status: 200, decision };
+      if (decision.kind === "pending") {
+        log("notice_pending", { eventId: verified.eventId });
+        return { status: 200, decision };
+      }
       const applied = await deps.persistence.applyNotice({
         eventId: verified.eventId,
-        receivedAt: deps.clock.now(),
+        receivedAt,
+        decidedAt: deps.clock.now(),
         attemptId: attempt.attemptId,
         decision,
       });
+      if (applied === "duplicate" || applied === "already_confirmed") {
+        log("notice_duplicate", { eventId: verified.eventId });
+      }
       const recorded = decisionAfterSettlement(decision, applied);
       if (recorded?.kind === "incident") announceIncident(deps.logger, recorded.reason);
       return recorded === undefined ? { status: 200 } : { status: 200, decision: recorded };

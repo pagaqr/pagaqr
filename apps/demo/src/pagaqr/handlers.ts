@@ -39,7 +39,9 @@ export function createPaymentHandlers(
     },
     timeline: async (request: Request, context: OrderContext) => {
       const { orderId } = await context.params;
-      return withPayments((p) => serveOrderTimeline(request, orderId, p.sdk, p.authorizeOrderAccess));
+      return withPayments((p) =>
+        serveOrderTimeline(request, orderId, p.sdk, p.authorizeOrderAccess, p.logger),
+      );
     },
     notice: (request: Request) =>
       withinNoticeDeadline(

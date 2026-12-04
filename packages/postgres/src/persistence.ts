@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type {
   ApplyResult,
+  AuthenticatedNoticeReceipt,
   AttemptId,
   Centavos,
   Channel,
@@ -13,6 +14,7 @@ import type {
   PaymentIncident,
   PaymentState,
   PersistencePort,
+  RecentPaymentConfirmation,
   ReserveChargeResult,
   SettlingDecision,
 } from "pagaqr";
@@ -559,10 +561,43 @@ export function createPostgresPersistence(
       return result.rows[0]?.transaction_id ?? null;
     },
 
+    async recordNoticeReceipt(input: AuthenticatedNoticeReceipt): Promise<void> {
+      await pool.query(
+        `INSERT INTO pagaqr_notice_receipts (event_id, received_at, body_sha256, transaction_id, charge_id)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (event_id) DO NOTHING`,
+        [input.eventId, input.receivedAt, input.bodySha256, input.transactionId, input.chargeId],
+      );
+    },
+
+    async listRecentConfirmations(input): Promise<readonly RecentPaymentConfirmation[]> {
+      const { rows } = await pool.query<{
+        order_id: OrderId;
+        transaction_id: string;
+        charge_id: string | null;
+        amount: string;
+        channel: Channel;
+      }>(
+        `SELECT c.order_id, c.transaction_id, c.amount, a.charge_id, a.channel
+         FROM pagaqr_confirmations c JOIN pagaqr_attempts a ON a.attempt_id = c.attempt_id
+         WHERE c.confirmed_at >= $1 AND ($3::text IS NULL OR c.order_id = $3)
+         ORDER BY c.confirmed_at DESC, c.order_id
+         LIMIT $2`,
+        [input.since, input.limit, input.orderId ?? null],
+      );
+      return rows.map((row) => ({
+        orderId: row.order_id,
+        transactionId: row.transaction_id,
+        chargeId: row.charge_id,
+        amount: Number(row.amount) as Centavos,
+        channel: row.channel,
+      }));
+    },
+
     /** The notice id is recorded once; a replay changes nothing. */
     applyNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly decidedAt?: Date;
       readonly attemptId: AttemptId;
       readonly decision: SettlingDecision;
     }): Promise<ApplyResult> {
@@ -572,13 +607,20 @@ export function createPostgresPersistence(
           [input.eventId, input.receivedAt],
         );
         if (event.rowCount === 0) return "duplicate";
-        return settle(client, input.attemptId, input.decision, input.receivedAt, options.readOrderSnapshot);
+        return settle(
+          client,
+          input.attemptId,
+          input.decision,
+          input.decidedAt ?? input.receivedAt,
+          options.readOrderSnapshot,
+        );
       });
     },
 
     recordNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly decidedAt?: Date;
       readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
     }): Promise<"recorded" | "duplicate"> {
       return inTransaction(pool, async (client) => {
@@ -595,7 +637,7 @@ export function createPostgresPersistence(
             null,
             input.incident.transactionId,
             input.incident.reason,
-            input.receivedAt,
+            input.decidedAt ?? input.receivedAt,
             true,
           );
           if (!kept) return "duplicate";

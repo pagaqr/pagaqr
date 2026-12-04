@@ -1,6 +1,7 @@
 import { PagaqrCheckout } from "@pagaqr/checkout-react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { systemClock } from "pagaqr";
 import { checkoutPropsFor } from "../../../pagaqr/checkout-props";
 import { configuredStoreOrigin } from "../../../pagaqr/origin";
 import { orderRepository } from "../../../store/instance";
@@ -18,6 +19,13 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   // Another session's order answers exactly like one that does not exist.
   if (!order || !ownsOrder(await orderRepository.ownerOf(order.id), session)) notFound();
   const checkout = checkoutPropsFor(order);
+  if (checkout) {
+    await orderRepository.recordPrivacyNotice(
+      order.id,
+      checkout.phonePrivacyNotice.version,
+      systemClock.now(),
+    );
+  }
   return (
     <main className="container">
       <div className="page-title">

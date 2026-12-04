@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot } from "pagaqr";
 import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
@@ -6,6 +6,7 @@ import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import * as postgres from "../../src/index.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
 
@@ -225,10 +226,91 @@ test("announces every recorded incident through the store logger", async () => {
   await deliver(pagaqr, transactionId);
   // The redelivery records nothing new, so it announces nothing new.
   await deliver(pagaqr, transactionId);
-  expect(events.filter((entry) => entry.event === "payment_incident")).toEqual([
-    { event: "payment_incident", fields: { reason: "late_payment" } },
-  ]);
+  expect(
+    events
+      .filter((entry) => entry.event === "payment_incident")
+      .map(({ event, fields }) => ({ event, fields })),
+  ).toEqual([{ event: "payment_incident", fields: { reason: "late_payment" } }]);
   expect(await pagaqr.listIncidents({ limit: 10 })).toEqual([
     expect.objectContaining({ reason: "late_payment", orderId: "ord-notice", transactionId }),
   ]);
+});
+
+test("records authenticated pending and duplicate notices without logging the body", async () => {
+  const { deps } = await arrange();
+  const events: string[] = [];
+  const pagaqr = await createPagaqr({
+    ...deps,
+    logger: createSafeLogger((entry) => events.push(entry.event)),
+  });
+  const { transactionId } = await chargeAndPay(pagaqr);
+  mock.script("GET", `/transaction/${transactionId}`, [{ kind: "respond", status: 404 }]);
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ decision: { kind: "pending" } });
+  expect(await deliver(pagaqr, transactionId)).toMatchObject({ decision: { kind: "confirm" } });
+  expect(await deliver(pagaqr, transactionId)).toEqual({ status: 200 });
+  expect(events).toEqual(["notice_pending", "notice_duplicate"]);
+});
+
+test("exports the original receipt before settlement and preserves it through redelivery", async () => {
+  const { pagaqr } = await arrange();
+  const { transactionId, chargeId } = await chargeAndPay(pagaqr);
+  const orderId = "ord-notice" as OrderId;
+  const prepared = await mock.prepareWebhook(transactionId);
+  const encoded = new TextEncoder().encode(prepared.body + "\n");
+  const bodyHash = createHash("sha256").update(encoded).digest("hex");
+  const receivedAt = new Date("2026-12-01T15:13:14Z");
+  const raw = { rawBody: encoded, headers: sign("msg-first-receipt", prepared.body + "\n"), receivedAt };
+  const exporter = Reflect.get(postgres, "exportOrderEvidence") as
+    | ((
+        pool: typeof db.pool,
+        orderId: OrderId,
+        authorize: (id: OrderId) => boolean,
+      ) => Promise<
+        | {
+            evidence: Record<string, unknown>;
+            integrity: { sha256: string };
+          }
+        | undefined
+      >)
+    | undefined;
+  mock.script("GET", `/transaction/${transactionId}`, [{ kind: "respond", status: 404 }]);
+  expect(await pagaqr.handlePaymentNotice(raw)).toMatchObject({ decision: { kind: "pending" } });
+  expect(exporter).toBeTypeOf("function");
+  expect(await exporter?.(db.pool, orderId, () => false)).toBeUndefined();
+  const pending = await exporter?.(db.pool, orderId, () => true);
+  expect(pending?.evidence).toMatchObject({
+    formatVersion: 1,
+    orderId,
+    confirmation: null,
+    receipts: [
+      {
+        eventId: "msg-first-receipt",
+        transactionId,
+        chargeId,
+        bodySha256: bodyHash,
+        receivedAt,
+        processing: "received",
+      },
+    ],
+  });
+  const replay = {
+    rawBody: new TextEncoder().encode(prepared.body),
+    headers: sign("msg-first-receipt", prepared.body),
+  };
+  expect(await pagaqr.handlePaymentNotice(replay)).toMatchObject({ decision: { kind: "confirm" } });
+  expect(await pagaqr.handlePaymentNotice(replay)).toEqual({ status: 200 });
+  await pagaqr.takeOrdersToFulfill(10);
+  await pagaqr.acknowledgeFulfilled(orderId);
+  const exported = await exporter?.(db.pool, orderId, () => true);
+  expect(exported?.evidence).toMatchObject({
+    confirmation: { transactionId, amount: 15000 },
+    receipts: [{ bodySha256: bodyHash, receivedAt, processing: "recorded" }],
+    fulfillment: { acknowledgedAt: expect.any(Date) },
+  });
+  expect(exported?.integrity.sha256).toBe(
+    createHash("sha256").update(JSON.stringify(exported?.evidence)).digest("hex"),
+  );
+  expect(JSON.stringify(exported)).not.toContain(prepared.body);
+  expect(JSON.stringify(exported)).not.toContain("webhook-signature");
+  expect(JSON.stringify(exported)).not.toContain(mock.webhookSecret);
 });

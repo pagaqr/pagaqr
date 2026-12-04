@@ -26,7 +26,7 @@ test("starts with an authorized application role and refuses the schema owner", 
     await db.pool.query(`CREATE ROLE ${user} LOGIN PASSWORD ${pg.escapeLiteral(password)}`);
     created = true;
     await grantApplicationRole(db.pool, role);
-    await db.pool.query(`GRANT SELECT, INSERT ON store_orders TO ${user}`);
+    await db.pool.query(`GRANT SELECT, INSERT ON store_orders, store_privacy_notices TO ${user}`);
     const url = new URL(db.url);
     url.username = role;
     url.password = password;

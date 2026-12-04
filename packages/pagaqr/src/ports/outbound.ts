@@ -102,7 +102,33 @@ export interface OrderTimelineEntry {
   readonly reason: IncidentReason | "order_changed" | "order_cancelled" | null;
 }
 
+export interface AuthenticatedNoticeReceipt {
+  readonly eventId: string;
+  readonly receivedAt: Date;
+  readonly bodySha256: string;
+  readonly transactionId: string | null;
+  readonly chargeId: string | null;
+}
+
+export interface RecentPaymentConfirmation {
+  readonly orderId: OrderId;
+  readonly transactionId: string;
+  readonly chargeId: string | null;
+  readonly channel: Channel;
+  readonly amount: Centavos;
+}
+
 export interface PersistencePort {
+  /** Optional evidence store. Recording an authenticated receipt does not apply its settlement. */
+  recordNoticeReceipt?(input: AuthenticatedNoticeReceipt): Promise<void>;
+
+  /** Optional bounded sample for checking existing confirmations against authenticated provider evidence. */
+  listRecentConfirmations?(input: {
+    readonly since: Date;
+    readonly limit: number;
+    readonly orderId?: OrderId;
+  }): Promise<readonly RecentPaymentConfirmation[]>;
+
   /** Reads committed transitions in insertion order. An unknown order has no entries. */
   getOrderTimeline(orderId: OrderId): Promise<readonly OrderTimelineEntry[]>;
 
@@ -162,6 +188,7 @@ export interface PersistencePort {
   applyNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    readonly decidedAt?: Date;
     readonly attemptId: AttemptId;
     readonly decision: SettlingDecision;
   }): Promise<ApplyResult>;
@@ -173,6 +200,7 @@ export interface PersistencePort {
   recordNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    readonly decidedAt?: Date;
     /** A payment that matches no attempt is kept as an incident, written with the notice. */
     readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
   }): Promise<"recorded" | "duplicate">;

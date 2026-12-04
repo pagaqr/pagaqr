@@ -121,7 +121,9 @@ test("rejects a bad signature without touching the persistence and logs a securi
   calls.length = 0;
   expect(await send(`${paid.body} `, paid.headers)).toEqual({ status: 401 });
   expect(calls).toEqual([]);
-  expect(logged).toEqual([{ event: "notice_signature_invalid", fields: {} }]);
+  expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_signature_invalid", fields: {} },
+  ]);
 });
 
 test("refuses an oversized notice before touching anything", async () => {
@@ -130,7 +132,9 @@ test("refuses an oversized notice before touching anything", async () => {
   const big = "x".repeat(65_537);
   expect(await send(big, sign(mock.webhookSecret, "msg_big", big))).toEqual({ status: 413 });
   expect(calls).toEqual([]);
-  expect(logged).toEqual([{ event: "notice_too_large", fields: {} }]);
+  expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_too_large", fields: {} },
+  ]);
 });
 
 test("records an authentic notice it cannot settle and answers 200", async () => {
@@ -140,8 +144,8 @@ test("records an authentic notice it cannot settle and answers 200", async () =>
   expect(await send(UNKNOWN, headers)).toEqual({ status: 200 });
   expect(await send(UNKNOWN, headers)).toEqual({ status: 200 });
   expect(await recorded()).toEqual(["msg_unknown"]);
-  expect(calls).toEqual(["recordNotice", "recordNotice"]);
-  expect(logged).toEqual([
+  expect(calls).toEqual(["recordNoticeReceipt", "recordNotice", "recordNoticeReceipt", "recordNotice"]);
+  expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
     { event: "notice_unrecognized", fields: { eventIdHash: digest("msg_unknown") } },
     { event: "notice_unrecognized", fields: { eventIdHash: digest("msg_unknown") } },
   ]);
@@ -162,7 +166,7 @@ test("records a notice for a charge this store does not know and answers 200", a
   expect(await send(foreign, sign(mock.webhookSecret, "msg_foreign", foreign))).toEqual({ status: 200 });
   expect(await recorded()).toEqual(["msg_foreign"]);
   // The money that arrived is kept as an incident, and the store hears about it.
-  expect(logged).toEqual([
+  expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
     { event: "notice_unmatched", fields: { eventIdHash: digest("msg_foreign") } },
     { event: "payment_incident", fields: { reason: "unknown_attempt" } },
   ]);
@@ -175,5 +179,7 @@ test("keeps the validated logger when notice handler options change", async () =
   const id = "msg-bound-logger";
   expect(await send(UNKNOWN, sign(mock.webhookSecret, id, UNKNOWN))).toEqual({ status: 200 });
   expect(event).not.toHaveBeenCalled();
-  expect(logged).toEqual([{ event: "notice_unrecognized", fields: { eventIdHash: digest(id) } }]);
+  expect(logged.map(({ event, fields }) => ({ event, fields }))).toEqual([
+    { event: "notice_unrecognized", fields: { eventIdHash: digest(id) } },
+  ]);
 });
