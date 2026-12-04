@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import fc from "fast-check";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { productDetails } from "../../src/app/product-details.js";
 import { catalog, catalogFor, loadCatalog, TEST_CHARGE_PRODUCT } from "../../src/store/catalog.js";
 import { formatMXN } from "../../src/store/money.js";
@@ -54,6 +54,21 @@ describe("catalog", () => {
       expect(store.find(TEST_CHARGE_PRODUCT.id)).toBeUndefined();
       expect(store.products.every((p) => p.priceCentavos >= 100)).toBe(true);
       expect(testing.products.length).toBe(store.products.length + 1);
+    }
+  });
+
+  test("loads the one-cent product from the actual test catalog environment", async () => {
+    try {
+      for (const mode of ["test", "production", undefined]) {
+        vi.stubEnv("PAGAQR_ENVIRONMENT", mode);
+        vi.resetModules();
+        const { catalog: mounted } = await import("../../src/store/catalog.js");
+        const price = mounted.find("prueba-de-cobro")?.priceCentavos;
+        expect(price, mode).toBe(mode === "test" ? 1 : undefined);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
     }
   });
 
