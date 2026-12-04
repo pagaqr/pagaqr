@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { stack } from "../setup/compose-fixture.js";
-import { withLoadReport } from "../setup/load-report.js";
+import { noticeMeasurements, withLoadReport } from "../setup/load-report.js";
 
 const ORDERS = Array.from(
   { length: 12 },
@@ -44,7 +44,7 @@ test("measures bounded checkout and signed notice traffic on an isolated stack",
             });
             expect(response.status, "synthetic checkout").toBe(201);
             await response.arrayBuffer();
-            return [performance.now() - started];
+            return [{ durationMs: performance.now() - started, passed: true }];
           }),
         );
         const sql = (...fields: string[]) =>
@@ -70,10 +70,10 @@ test("measures bounded checkout and signed notice traffic on an isolated stack",
               headers: { authorization: "Bearer " + fixture.control },
             });
             expect(response.status).toBe(200);
-            expect(await response.json()).toEqual({ deliveries: [200, 200] });
-            const durations = response.headers.get("x-pagaqr-fixture-notice-ms");
-            expect(durations).toMatch(/^\d+(?:\.\d+)?,\d+(?:\.\d+)?$/);
-            return (durations ?? "").split(",").map(Number);
+            return noticeMeasurements(
+              await response.json(),
+              response.headers.get("x-pagaqr-fixture-notice-ms"),
+            );
           }),
         );
         expect(sql("SELECT count(*) FROM pagaqr_confirmations")).toBe(String(ORDERS.length));
@@ -86,7 +86,7 @@ test("measures bounded checkout and signed notice traffic on an isolated stack",
     );
     expect(summary.checkout.samples).toBe(ORDERS.length);
     expect(summary.notice.samples).toBe(ORDERS.length * 2);
-    expect(summary.errors).toEqual({ checkout: 0, notice: 0 });
+    expect(summary.errors).toEqual({ checkout: 0, notice: 0, noticeControl: 0 });
   } finally {
     fixture.stop();
   }

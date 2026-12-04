@@ -72,11 +72,17 @@ function listedEvidence(value: unknown): readonly unknown[] {
   return value;
 }
 
-function checkEvidence(root: string, registry: string, tracked: ReadonlySet<string>): void {
+function checkEvidence(
+  root: string,
+  registry: string,
+  tracked: ReadonlySet<string>,
+  published: readonly string[] = [],
+): void {
   const entries = listedEvidence(JSON.parse(readFileSync(join(root, registry), "utf8")) as unknown);
   const realRoot = realpathSync(root);
   const sources = new Map<string, { lines: number; names: ReadonlySet<string> }>();
   const issues: string[] = [];
+  const catalogue = new Set<string>();
   for (const entry of entries) {
     try {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
@@ -122,11 +128,24 @@ function checkEvidence(root: string, registry: string, tracked: ReadonlySet<stri
       if (typeof name !== "string" || name.trim() === "") throw new Error("Invalid test name in " + file);
       const { names } = source;
       if (!names.has(name)) throw new Error("Unknown test " + name + " in " + file);
+      catalogue.add(JSON.stringify([file, line, name]));
     } catch (cause) {
       issues.push(cause instanceof Error ? cause.message : "Unrecognized evidence error");
     }
   }
   if (issues.length > 0) throw new Error(issues.join("\n"));
+  const missing = new Set<string>();
+  const citation = /`([^`\r\n:]+):(\d+)` +«([^»\r\n]+)»/g;
+  for (const document of published) {
+    for (const [, file, line, name] of document.matchAll(citation)) {
+      if (!file || !line || !name) continue;
+      const key = JSON.stringify([file, Number(line), name.replaceAll("\\|", "|")]);
+      if (!catalogue.has(key)) missing.add(key);
+    }
+  }
+  if (missing.size > 0) {
+    throw new Error("Named citation missing in published evidence: " + [...missing].join(", "));
+  }
 }
 
 function fixture(root: string) {
@@ -141,10 +160,10 @@ function fixture(root: string) {
   );
   return {
     file,
-    verify: (refs: readonly unknown[], trackedNames = [file]) => {
+    verify: (refs: readonly unknown[], trackedNames = [file], published: readonly string[] = []) => {
       const inventory = "evidencia.json";
       writeFileSync(join(root, inventory), JSON.stringify(refs));
-      checkEvidence(root, inventory, new Set(trackedNames));
+      checkEvidence(root, inventory, new Set(trackedNames), published);
     },
   };
 }
@@ -178,10 +197,37 @@ test("recognizes a test declared through the demo Playwright fixture", () => {
   expect(declaredTests("tools/demo/payout.spec.ts", source).size).toBe(0);
 });
 
+test("requires named cases in the published rows to exist in the inventory", () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-evidence-"));
+  const { file, verify } = fixture(temp.path);
+  const testName = "keeps a declared payment";
+  const published = [
+    "| Evidence | " +
+      String.fromCharCode(96) +
+      file +
+      ":2" +
+      String.fromCharCode(96) +
+      " «" +
+      testName +
+      "» |",
+  ];
+  expect(() => verify([{ archivo: file, línea: 2, test_name: testName }], [file], published)).not.toThrow();
+  expect(() => verify([{ archivo: file, línea: 2 }], [file], published)).toThrow(
+    "Named citation missing in published evidence",
+  );
+  expect(() => verify([{ archivo: file, línea: 1 }], [file], published)).toThrow(
+    "Named citation missing in published evidence",
+  );
+});
+
 test("validates every published compliance evidence reference against the repository", () => {
   const root = join(import.meta.dirname, "..", "..");
   const tracked = new Set(
     execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0"),
   );
-  checkEvidence(root, "docs/compliance/matriz/evidencia.json", tracked);
+  const matrix = "docs/compliance/matriz/";
+  const published = [...tracked]
+    .filter((file) => file.startsWith(matrix) && file.endsWith(".md"))
+    .map((file) => readFileSync(join(root, file), "utf8"));
+  checkEvidence(root, matrix + "evidencia.json", tracked, published);
 });
