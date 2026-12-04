@@ -25,3 +25,14 @@ de la autorización. Repite la revisión cuando cambien los encargados o una
 medida quede obsoleta. [Reglamento, arts. 60, párr. 1, frs. III–IV y párr. 2,
 frs. I–II, 61, frs. III–VIII, y 62, frs. I–IV. CPF,
 art. 211 Bis 1, párrs. 1–2](responsabilidad-compartida.md#textos-de-referencia).
+
+## Práctica de manejo de datos
+
+Capacita por rol y registra el resultado en el campo de capacitación.
+Usa un pedido y una llave ficticios. Integración captura la llave por la
+terminal local, verifica que el archivo quede excluido de Git y coteja
+que la llave no salga al chat ni al diagnóstico. Soporte confirma que
+una sesión ajena no puede leer el pedido y prepara un expediente con los
+datos mínimos y sin información de otras personas. Operación ensaya
+revocación, control de acceso y restauración de una copia aislada.
+Conserva el resultado y los permisos o controles corregidos.

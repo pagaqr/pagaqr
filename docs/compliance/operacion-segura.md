@@ -32,3 +32,29 @@
 En un entorno aislado, rebasa el cupo autorizado en el borde. Espera
 `429` antes de llamar a pey. Comprueba además que una sesión ajena
 reciba el mismo `404` que un pedido inexistente.
+
+## Estación y asistente local
+
+- **Protecciones de la estación.** Integración activa las mitigaciones del
+  sistema para memoria y procesos según la política de su equipo. Ejecuta
+  el MCP con el [modelo de permisos de Node](../../packages/mcp/README.md),
+  limitado a las rutas reales que necesita. Empieza con diagnóstico de
+  solo lectura y comprueba con archivos sintéticos que un recurso fuera
+  del proyecto queda inaccesible. Registra la configuración efectiva del host.
+- **Identidad y autorización.** El operador inicia el cliente MCP desde
+  una cuenta de trabajo autenticada y con privilegios mínimos. Restringe
+  su configuración y la raíz del proyecto a las personas autorizadas.
+  Conserva el transporte por stdio local. Habilita escritura e instalación
+  solo durante una sesión aprobada y verifica que el modo de diagnóstico
+  no ofrezca esas operaciones.
+- **Consumo.** Configura en el cliente tiempo máximo, concurrencia, número
+  de invocaciones y presupuesto de contexto por sesión. Evita reintentos
+  ilimitados y detén la sesión si rebasa el presupuesto. El diagnóstico
+  devuelve nombres y estados de un conjunto fijo de dependencias y
+  rechaza entradas locales sobredimensionadas.
+- **Contexto.** Mantén llaves, archivos de entorno, avisos crudos y datos
+  del comprador fuera de prompts, instrucciones ocultas, descripciones
+  de herramientas y resultados adjuntos. Captura secretos por la
+  terminal local. Trata las salidas del MCP como datos y aplica permisos
+  en el cliente y el sistema. Comprueba con un centinela sintético que
+  su valor no aparece en el contexto ni en la bitácora.

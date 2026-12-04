@@ -62,3 +62,19 @@ En el acta conserva resultado de cada control, datos faltantes, decisión,
 responsables, fecha UTC y canal de comunicación. Cuando se reanuda la
 operación, verifica un recorrido acotado y deja constancia de cierre,
 pérdida residual y pendientes. Cada ensayo genera su propia acta.
+
+## Ensayo documentado del 4 de diciembre de 2026
+
+El ensayo en PostgreSQL local se cerró después de cotejar pedido, expediente,
+estado pagado y acuse en la copia restaurada. La solicitud sin aprobación
+falló antes de crear la base nueva. La contención rechazó cobros nuevos,
+el receptor dejó de aceptar el secreto retirado y la recuperación conservó
+una sola entrega. Se reabrió el cobro sintético después de verificar el
+expediente, el acuse y la ventana del límite de celular.
+
+La prueba exacta es `contains a synthetic payment incident and verifies
+recovery before reopening`, en
+`packages/postgres/test/integration/recovery-drill.test.ts:14`. La corrida
+del commit `579c178` pasó y acreditó tres mutaciones sobre el mismo clúster
+local. La restauración de una copia de Neon y la comunicación a las
+partes externas requieren evidencia del operador.
