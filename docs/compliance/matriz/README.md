@@ -6,7 +6,8 @@
 
 Cada resultado se refiere al requisito, versión y alcance indicados.
 El [índice de referencias](evidencia.json) reúne los archivos del repositorio
-y los nombres exactos de las pruebas citadas.
+y los nombres exactos de las pruebas citadas. El [vínculo por requisito](pruebas-por-fila.json) une
+los resultados publicados con sus pruebas.
 
 ## Índice
 
@@ -15,10 +16,10 @@ y los nombres exactos de las pruebas citadas.
 | [CWE Top 25 Most Dangerous Software Weaknesses (vista 1435) + 10 debilidades fuera de la lista Top 25 2025 sobre el catálogo CWE 5.0](cwe-top25-2025.md) | 35 | 26 | 1 | 0 | 0 | 8 | 1 |
 | [OpenSSF Scorecard v5.7.0 (2026-11-19)](openssf-scorecard-v5.md) | 20 | 11 | 1 | 7 | 1 | 0 | 8 |
 | [OWASP API Security Top 10 2023](owasp-api-top10-2023.md) | 10 | 10 | 0 | 0 | 0 | 0 | 0 |
-| [OWASP Application Security Verification Standard 5.0.0](asvs-5.0.0.md) | 263 | 125 | 6 | 0 | 9 | 123 | 6 |
+| [OWASP Application Security Verification Standard 5.0.0](asvs-5.0.0.md) | 263 | 123 | 8 | 0 | 9 | 123 | 8 |
 | [OWASP Cheat Sheet Series: Third Party Payment Gateway Integration y Webhook Security sin versión; CheatSheetSeries commit a35ce33e406f6e7fe9053ea95c9de56b2a7fbdbe (consulta 2026-12-03)](owasp-cheat-sheets.md) | 30 | 19 | 8 | 0 | 1 | 2 | 8 |
-| [OWASP Top 10 2025](owasp-top10-2025.md) | 10 | 6 | 4 | 0 | 0 | 0 | 4 |
-| [OWASP Web Security Testing Guide, Business Logic Testing v4.2 (BUSL-01 a 09) y latest (BUSL-10); checklist en wstg commit 9cf6efc6af4013ab2a82816c5a5582bae2f003c8](wstg-busl.md) | 10 | 7 | 1 | 0 | 0 | 2 | 1 |
+| [OWASP Top 10 2025](owasp-top10-2025.md) | 10 | 5 | 5 | 0 | 0 | 0 | 5 |
+| [OWASP Web Security Testing Guide, Business Logic Testing v4.2 (BUSL-01 a 09) y latest (BUSL-10); checklist en wstg commit 9cf6efc6af4013ab2a82816c5a5582bae2f003c8](wstg-busl.md) | 10 | 6 | 2 | 0 | 0 | 2 | 2 |
 | [SLSA (Supply-chain Levels for Software Artifacts) v1.2, rama releases/v1.2, commit ae7fc76215004e8fae250c877eff8919bf048e3b](slsa-1.2.md) | 23 | 8 | 6 | 8 | 1 | 0 | 14 |
 | [Standard Webhooks 1.0.0 (commit 3d65b1824b6697f05a5a4584e7062bd23512fc8e)](standard-webhooks-1.0.0.md) | 19 | 8 | 0 | 0 | 4 | 7 | 0 |
 | [CIS Critical Security Controls 8.1.2 (2025-03)](cis-controls-8.1.2.md) | 153 | — | — | — | — | — | — |
@@ -42,10 +43,10 @@ y los nombres exactos de las pruebas citadas.
 | [Ley Federal de Protección de Datos Personales en Posesión de los Particulares DOF 2025-03-20, última reforma 2025-11-14](lfpdppp.md) | 78 | 15 | 34 | 2 | 12 | 15 | 36 |
 | [Ley Federal para la Prevención e Identificación de Operaciones con Recursos de Procedencia Ilícita DOF 2012-10-17, última reforma 2025-07-16](lfpiorpi.md) | 52 | 1 | 8 | 0 | 2 | 41 | 8 |
 | [Ley para Regular las Instituciones de Tecnología Financiera DOF 2018-03-09, última reforma 2025-11-14](ley-fintech.md) | 27 | 1 | 0 | 0 | 13 | 13 | 0 |
-| [NIST CSF 2.0 (CSWP 29, 2024-02-26)](nist-csf.md) | 91 | 45 | 29 | 0 | 17 | 0 | 29 |
+| [NIST CSF 2.0 (CSWP 29, 2024-02-26)](nist-csf.md) | 91 | 44 | 30 | 0 | 17 | 0 | 30 |
 | [NOM-151-SCFI-2016 DOF 2017-03-30, entrada en vigor 2017-09-26](nom-151.md) | 32 | 10 | 2 | 0 | 19 | 1 | 2 |
 | [PCI DSS v4.0.1 (junio de 2024)](pci-dss.md) | 4 | — | — | — | — | — | — |
-| [Reglamento de la LFPDPPP DOF 2011-12-21, referencia compatible con la ley de 2025](reglamento-lfpdppp.md) | 102 | 16 | 31 | 0 | 31 | 24 | 31 |
+| [Reglamento de la LFPDPPP DOF 2011-12-21, referencia compatible con la ley de 2025](reglamento-lfpdppp.md) | 102 | 15 | 32 | 0 | 31 | 24 | 32 |
 
 Para CIS y PCI se publican el identificador y el título de cada requisito.
 «Cumple o habilita» suma los resultados con evidencia aplicable. Habilita

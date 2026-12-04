@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Habilita | 16 |
-| Habilita en parte | 31 |
+| Habilita | 15 |
+| Habilita en parte | 32 |
 | No verificable | 31 |
 | No aplica | 24 |
 
@@ -46,6 +46,7 @@ Total de requisitos: 102.
 | RLFPDPPP-2011:art.60.p.2.fr.I | Habilita en parte |
 | RLFPDPPP-2011:art.60.p.2.fr.II | Habilita en parte |
 | RLFPDPPP-2011:art.60.p.2.fr.IV | Habilita en parte |
+| RLFPDPPP-2011:art.61.fr.I | Habilita en parte |
 | RLFPDPPP-2011:art.61.fr.II | Habilita en parte |
 | RLFPDPPP-2011:art.61.fr.III | Habilita en parte |
 | RLFPDPPP-2011:art.61.fr.V | Habilita en parte |
@@ -139,7 +140,7 @@ Total de requisitos: 102.
 | RLFPDPPP-2011:art.60.p.2.fr.II | Factor adicional de vulnerabilidades previas | Indirecto (tienda) | Habilita en parte | `docs/residuos-de-auditoria.md:11`; `SECURITY.md:6`; `docs/compliance/medidas-de-seguridad.md:1` |
 | RLFPDPPP-2011:art.60.p.2.fr.III | Factor adicional de valor de datos para terceros | Indirecto (tienda) | Habilita | `packages/postgres/test/integration/timeline.test.ts:83` «stores and returns only the closed set of timeline fields»; `docs/architecture.md:274`; `docs/compliance/inventario-de-datos.md:3`; `docs/compliance/inventario-de-datos.md:30`; `packages/postgres/migrations/009_notice_receipts.sql:2`; `packages/postgres/migrations/008_order_timeline.sql:2`; `packages/pagaqr/src/app/create-pagaqr.ts:69`; `docs/compliance/inventario-de-datos.md:52` |
 | RLFPDPPP-2011:art.60.p.2.fr.IV | Factores adicionales sectoriales y aplicables | Indirecto (tienda) | Habilita en parte | `SECURITY.md:35`; `docs/compliance/medidas-de-seguridad.md:17`; `docs/compliance/responsabilidad-compartida.md:1`; `docs/compliance/responsabilidad-compartida.md:85` |
-| RLFPDPPP-2011:art.61.fr.I | Inventario de datos y sistemas de tratamiento | Indirecto (tienda) | Habilita | `packages/postgres/test/integration/timeline.test.ts:83` «stores and returns only the closed set of timeline fields»; `docs/architecture.md:274`; `docs/env-reference.md:25`; `docs/compliance/inventario-de-datos.md:3`; `docs/compliance/inventario-de-datos.md:30`; `packages/postgres/migrations/008_order_timeline.sql:2` |
+| RLFPDPPP-2011:art.61.fr.I | Inventario de datos y sistemas de tratamiento | Indirecto (tienda) | Habilita en parte | `packages/postgres/test/integration/timeline.test.ts:83` «stores and returns only the closed set of timeline fields»; `docs/architecture.md:274`; `docs/env-reference.md:25`; `docs/compliance/inventario-de-datos.md:3`; `docs/compliance/inventario-de-datos.md:30`; `packages/postgres/migrations/008_order_timeline.sql:2`; `docs/compliance/inventario-de-datos.md:16`; `packages/postgres/migrations/010_link_notice_evidence.sql:3`; `packages/postgres/src/order-evidence.ts:78` |
 | RLFPDPPP-2011:art.61.fr.II | Funciones y responsabilidades del personal | Indirecto (tienda) | Habilita en parte | `docs/runbooks/desplegar-la-demo.md:10`; `docs/runbooks/campana-captura-pey.md:24`; `docs/compliance/medidas-de-seguridad.md:1` |
 | RLFPDPPP-2011:art.61.fr.III | Análisis de riesgos de datos personales | Indirecto (tienda) | Habilita en parte | `docs/architecture.md:215`; `docs/residuos-de-auditoria.md:11`; `docs/compliance/medidas-de-seguridad.md:1` |
 | RLFPDPPP-2011:art.61.fr.IV | Medidas aplicables e identificación de las implementadas | Indirecto (tienda) | Habilita | `packages/postgres/test/integration/migrations.test.ts:128` «keeps the order timeline insert-only for the application role»; `apps/demo/e2e/payment.spec.ts:313` «shows no sentinel value on success or error»; `docs/runbooks/desplegar-la-demo.md:30`; `docs/compliance/medidas-de-seguridad.md:1`; `packages/postgres/src/roles.ts:14`; `packages/pagaqr/test/unit/logger.test.ts:75` «never writes a trap value»; `packages/pagaqr/src/app/create-pagaqr.ts:69` |

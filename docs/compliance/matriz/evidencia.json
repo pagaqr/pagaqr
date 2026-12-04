@@ -686,6 +686,10 @@
   },
   {
     "archivo": "apps/demo/test/integration/buyer-session.test.ts",
+    "línea": 160
+  },
+  {
+    "archivo": "apps/demo/test/integration/buyer-session.test.ts",
     "línea": 172,
     "test_name": "authorizes the payment routes for the owning session only"
   },
@@ -713,6 +717,10 @@
     "archivo": "apps/demo/test/integration/order-body.test.ts",
     "línea": 8,
     "test_name": "bounds concurrent order bodies and releases the slot at the read deadline"
+  },
+  {
+    "archivo": "apps/demo/test/integration/order-opacity.test.ts",
+    "línea": 11
   },
   {
     "archivo": "apps/demo/test/integration/order-opacity.test.ts",
@@ -1107,11 +1115,19 @@
   },
   {
     "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 81
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
     "línea": 86
   },
   {
     "archivo": "docs/compliance/inventario-de-datos.md",
     "línea": 3
+  },
+  {
+    "archivo": "docs/compliance/inventario-de-datos.md",
+    "línea": 16
   },
   {
     "archivo": "docs/compliance/inventario-de-datos.md",
@@ -2944,6 +2960,14 @@
     "línea": 137
   },
   {
+    "archivo": "packages/pagaqr/src/core/decision.ts",
+    "línea": 168
+  },
+  {
+    "archivo": "packages/pagaqr/src/core/decision.ts",
+    "línea": 205
+  },
+  {
     "archivo": "packages/pagaqr/src/core/money.ts",
     "línea": 9
   },
@@ -3062,17 +3086,17 @@
   },
   {
     "archivo": "packages/pagaqr/test/integration/pey-transport.test.ts",
-    "línea": 12,
+    "línea": 18,
     "test_name": "refuses redirect following for both queries and charge creation"
   },
   {
     "archivo": "packages/pagaqr/test/integration/pey-transport.test.ts",
-    "línea": 24,
+    "línea": 30,
     "test_name": "bounds successful replies before interpreting their JSON"
   },
   {
     "archivo": "packages/pagaqr/test/integration/pey-transport.test.ts",
-    "línea": 49,
+    "línea": 55,
     "test_name": "keeps malformed successful creation replies uncertain for QR and push"
   },
   {
@@ -3365,6 +3389,10 @@
     "línea": 2
   },
   {
+    "archivo": "packages/postgres/migrations/010_link_notice_evidence.sql",
+    "línea": 3
+  },
+  {
     "archivo": "packages/postgres/src/order-evidence.ts",
     "línea": 52
   },
@@ -3375,6 +3403,10 @@
   {
     "archivo": "packages/postgres/src/persistence.ts",
     "línea": 58
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 232
   },
   {
     "archivo": "packages/postgres/src/persistence.ts",
@@ -3391,6 +3423,10 @@
   {
     "archivo": "packages/postgres/src/persistence.ts",
     "línea": 576
+  },
+  {
+    "archivo": "packages/postgres/src/persistence.ts",
+    "línea": 698
   },
   {
     "archivo": "packages/postgres/src/retention.ts",
@@ -3638,22 +3674,22 @@
   },
   {
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
-    "línea": 218,
+    "línea": 300,
     "test_name": "announces every recorded incident through the store logger"
   },
   {
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
-    "línea": 239,
+    "línea": 321,
     "test_name": "records authenticated pending and duplicate notices without logging the body"
   },
   {
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
-    "línea": 260,
+    "línea": 342,
     "test_name": "exports the original receipt before settlement and preserves it through redelivery"
   },
   {
     "archivo": "packages/postgres/test/integration/payment-notice.test.ts",
-    "línea": 325,
+    "línea": 407,
     "test_name": "does not settle a revised body under the receipt of an earlier delivery"
   },
   {
@@ -3870,7 +3906,7 @@
   },
   {
     "archivo": "test/repo/docker-load.test.ts",
-    "línea": 25,
+    "línea": 21,
     "test_name": "measures bounded checkout and signed notice traffic on an isolated stack"
   },
   {
@@ -3890,7 +3926,7 @@
   },
   {
     "archivo": "test/repo/readmes.test.ts",
-    "línea": 41,
+    "línea": 57,
     "test_name": "no versioned file links to temp/ or carries work-document ids"
   },
   {

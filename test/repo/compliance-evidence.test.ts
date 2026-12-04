@@ -17,7 +17,7 @@ const declarations = new Set(["test", "it"]);
 const projectFixtures = new Set(["apps/demo/e2e/support/fixture.js"]);
 const modifiers = new Set(["concurrent", "sequential", "each", "for"]);
 
-function declaredTests(file: string, source: string): ReadonlySet<string> {
+function declaredTests(file: string, source: string): ReadonlyMap<string, ReadonlySet<number>> {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const imported = new Set<string>();
   const namespaces = new Set<string>();
@@ -54,11 +54,16 @@ function declaredTests(file: string, source: string): ReadonlySet<string> {
     return modifiers.has(expression.name.text) && isTest(target);
   }
 
-  const names = new Set<string>();
+  const names = new Map<string, Set<number>>();
   function visit(node: ts.Node): void {
     if (ts.isCallExpression(node) && node.arguments.length >= 2 && isTest(node.expression)) {
       const title = node.arguments[0];
-      if (title && ts.isStringLiteralLike(title)) names.add(title.text);
+      if (title && ts.isStringLiteralLike(title)) {
+        const line = tree.getLineAndCharacterOfPosition(title.getStart(tree)).line + 1;
+        const lines = names.get(title.text) ?? new Set<number>();
+        lines.add(line);
+        names.set(title.text, lines);
+      }
     }
     ts.forEachChild(node, visit);
   }
@@ -77,13 +82,14 @@ function checkEvidence(
   registry: string,
   tracked: ReadonlySet<string>,
   published: readonly string[] = [],
-): void {
+): ReadonlyMap<number, string> {
   const entries = listedEvidence(JSON.parse(readFileSync(join(root, registry), "utf8")) as unknown);
   const realRoot = realpathSync(root);
-  const sources = new Map<string, { lines: number; names: ReadonlySet<string> }>();
+  const sources = new Map<string, { lines: number; names: ReadonlyMap<string, ReadonlySet<number>> }>();
   const issues: string[] = [];
   const catalogue = new Set<string>();
-  for (const entry of entries) {
+  const positions = new Map<number, string>();
+  for (const [index, entry] of entries.entries()) {
     try {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
         throw new Error("Invalid evidence reference");
@@ -126,25 +132,75 @@ function checkEvidence(
       }
       if (name === null || name === undefined) continue;
       if (typeof name !== "string" || name.trim() === "") throw new Error("Invalid test name in " + file);
-      const { names } = source;
-      if (!names.has(name)) throw new Error("Unknown test " + name + " in " + file);
-      catalogue.add(JSON.stringify([file, line, name]));
+      const declarationsAt = source.names.get(name);
+      if (!declarationsAt) throw new Error("Unknown test " + name + " in " + file);
+      if (typeof line !== "number" || !declarationsAt.has(line)) {
+        throw new Error("Evidence line does not declare " + name + " in " + file);
+      }
+      const key = JSON.stringify([file, line, name]);
+      catalogue.add(key);
+      positions.set(index, key);
     } catch (cause) {
       issues.push(cause instanceof Error ? cause.message : "Unrecognized evidence error");
     }
   }
   if (issues.length > 0) throw new Error(issues.join("\n"));
   const missing = new Set<string>();
-  const citation = /`([^`\r\n:]+):(\d+)` +«([^»\r\n]+)»/g;
   for (const document of published) {
-    for (const [, file, line, name] of document.matchAll(citation)) {
-      if (!file || !line || !name) continue;
-      const key = JSON.stringify([file, Number(line), name.replaceAll("\\|", "|")]);
+    for (const key of namedCitations(document)) {
       if (!catalogue.has(key)) missing.add(key);
     }
   }
   if (missing.size > 0) {
     throw new Error("Named citation missing in published evidence: " + [...missing].join(", "));
+  }
+  return positions;
+}
+
+function namedCitations(document: string): readonly string[] {
+  const citation = /`([^`\r\n:]+):(\d+)` +«([^»\r\n]+)»/g;
+  return [...document.matchAll(citation)].flatMap(([, file, line, name]) =>
+    file && line && name ? [JSON.stringify([file, Number(line), name.replaceAll("\\|", "|")])] : [],
+  );
+}
+
+interface PublishedRow {
+  readonly resultado: string;
+  readonly pruebas: readonly number[];
+}
+
+type PublishedRows = Readonly<Record<string, Readonly<Record<string, PublishedRow>>>>;
+
+function checkPublishedRows(
+  documents: ReadonlyMap<string, string>,
+  requirements: PublishedRows,
+  citations: ReadonlyMap<number, string>,
+): void {
+  for (const [file, document] of documents) {
+    const expectedRows = new Map(Object.entries(requirements[file] ?? {}));
+    const section = document.split(/^## Matriz\r?$/m)[1] ?? "";
+    for (const line of section.split(/\r?\n/)) {
+      if (!line.startsWith("| ") || !line.endsWith(" |")) continue;
+      const [id, , , result, evidence] = line.slice(2, -2).split(" | ");
+      if (!id || id === "Requisito" || id === "---" || !result || evidence === undefined) continue;
+      const expected = expectedRows.get(id);
+      const actual = namedCitations(evidence);
+      if (expected === undefined && actual.length === 0) continue;
+      const expectedCitations = expected?.pruebas.map((index) => citations.get(index));
+      if (
+        !expectedCitations?.length ||
+        expectedCitations.includes(undefined) ||
+        result !== expected?.resultado ||
+        JSON.stringify(actual) !== JSON.stringify(expectedCitations)
+      ) {
+        throw new Error("Published row differs from its evidence: " + file + " / " + id);
+      }
+      expectedRows.delete(id);
+    }
+    if (expectedRows.size > 0) throw new Error("Missing published rows in " + file);
+  }
+  for (const file of Object.keys(requirements)) {
+    if (!documents.has(file)) throw new Error("Missing published matrix: " + file);
   }
 }
 
@@ -186,13 +242,21 @@ test("rejects evidence with a missing path, a removed path, or a line outside th
   expect(() => verify([{ archivo: "missing.ts" }], ["missing.ts"])).toThrow("Evidence file does not exist");
 });
 
+test("requires the exact declaration line even if the cited line exists", () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-evidence-"));
+  const { file, verify } = fixture(temp.path);
+  const test_name = "keeps a declared payment";
+  expect(() => verify([{ archivo: file, línea: 2, test_name }])).not.toThrow();
+  expect(() => verify([{ archivo: file, línea: 3, test_name }])).toThrow("Evidence line does not declare");
+});
+
 test("recognizes a test declared through the demo Playwright fixture", () => {
   const source = [
     'import { test as run } from "./support/fixture.js";',
     'run("shows the buyer the test account notice", () => {});',
   ].join("\n");
   expect(declaredTests("apps/demo/e2e/payout.spec.ts", source)).toEqual(
-    new Set(["shows the buyer the test account notice"]),
+    new Map([["shows the buyer the test account notice", new Set([2])]]),
   );
   expect(declaredTests("tools/demo/payout.spec.ts", source).size).toBe(0);
 });
@@ -226,8 +290,14 @@ test("validates every published compliance evidence reference against the reposi
     execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0"),
   );
   const matrix = "docs/compliance/matriz/";
-  const published = [...tracked]
-    .filter((file) => file.startsWith(matrix) && file.endsWith(".md"))
-    .map((file) => readFileSync(join(root, file), "utf8"));
-  checkEvidence(root, matrix + "evidencia.json", tracked, published);
+  const documents = new Map(
+    [...tracked]
+      .filter((file) => file.startsWith(matrix) && file.endsWith(".md"))
+      .map((file) => [file.slice(matrix.length), readFileSync(join(root, file), "utf8")]),
+  );
+  const rows = JSON.parse(readFileSync(join(root, matrix, "pruebas-por-fila.json"), "utf8")) as PublishedRows;
+  expect(() => {
+    const citations = checkEvidence(root, matrix + "evidencia.json", tracked, [...documents.values()]);
+    checkPublishedRows(documents, rows, citations);
+  }).not.toThrow();
 });
