@@ -1,6 +1,12 @@
+import { randomBytes, scryptSync } from "node:crypto";
 import { centavosSinValidar } from "../../src/index.js";
 import { expect, test, vi } from "vitest";
 import { createPeyGateway } from "../../src/adapters/pey/index.js";
+
+vi.mock("node:crypto", async (original) => {
+  const crypto = await original<typeof import("node:crypto")>();
+  return { ...crypto, scryptSync: vi.fn(crypto.scryptSync) };
+});
 
 const payment = { amount: centavosSinValidar(150), reference: "fixture-reference", expiresInSeconds: 600 };
 const options = {
@@ -59,4 +65,30 @@ test("keeps malformed successful creation replies uncertain for QR and push", as
       kind: "uncertain",
     });
   }
+});
+
+test("compares the startup credential using per-gateway scrypt derivation", () => {
+  const credential = randomBytes(24).toString("base64url");
+  const derive = vi.mocked(scryptSync);
+  derive.mockClear();
+  const first = createPeyGateway({ ...options, apiKey: credential });
+  const second = createPeyGateway({ ...options, apiKey: credential });
+
+  expect(first.isCredential(credential)).toBe(true);
+  expect(first.isCredential(credential + "x")).toBe(false);
+  expect(second.isCredential(credential)).toBe(true);
+  expect(second.isCredential("")).toBe(false);
+
+  const salts = derive.mock.calls.map(([, salt]) => salt);
+  expect(salts).toHaveLength(5);
+  const firstSalt = salts[0];
+  const secondSalt = salts[3];
+  expect(firstSalt).toBeInstanceOf(Buffer);
+  expect(secondSalt).toBeInstanceOf(Buffer);
+  expect(firstSalt).toHaveLength(16);
+  expect(secondSalt).toHaveLength(16);
+  expect(salts.slice(0, 3)).toEqual([firstSalt, firstSalt, firstSalt]);
+  expect(salts.slice(3)).toEqual([secondSalt, secondSalt]);
+  expect(firstSalt).not.toEqual(secondSalt);
+  expect(derive.mock.calls.map(([, , length]) => length)).toEqual([32, 32, 32, 32, 32]);
 });

@@ -1,5 +1,5 @@
 // CoDi payment gateway adapter for the pey API.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Centavos } from "../../core/money.js";
 import type { VerifiedNotice } from "../../core/decision.js";
 import type { GatewayProfile } from "../../core/config.js";
@@ -140,9 +140,10 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
   const doFetch = bindPeyTransport(options.fetch ?? fetch);
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const { bankAccountId, baseUrl, apiKey } = options;
-  // Equal-length digests let the comparison take the same time whatever the candidate is.
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  const apiKeyDigest = digest(apiKey);
+  // Derive equal-size values with a different salt in each gateway instance.
+  const comparisonSalt = randomBytes(16);
+  const digest = (value: string) => scryptSync(value, comparisonSalt, 32);
+  let apiKeyDigest: Buffer | undefined;
   const base = baseUrl.replace(/\/+$/, "");
   const headers = { authorization: `Bearer ${apiKey}`, "content-type": "application/json" };
 
@@ -224,8 +225,11 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
     profile: PEY_PROFILE,
     baseUrl,
     bankAccountId,
-    isCredential: (candidate: string) =>
-      candidate !== "" && apiKey !== "" && timingSafeEqual(digest(candidate), apiKeyDigest),
+    isCredential(candidate: string) {
+      if (!candidate || !apiKey) return false;
+      apiKeyDigest ??= digest(apiKey);
+      return timingSafeEqual(digest(candidate), apiKeyDigest);
+    },
     parseNotice: parsePeyNotice,
 
     createQrCharge(input: {

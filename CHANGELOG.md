@@ -190,7 +190,7 @@ La demo y la plantilla del MCP montan el checkout completo. La tienda puede cons
 
 ### 🔒 Security
 
-- **Transporte a pey.** El adaptador rechaza redirecciones y acota las respuestas. En producción rechaza identidades de prueba. Solo en `test` puede arrancar ante un `404` directo de la cuenta, con la CLABE aprobada configurada.
+- **Transporte a pey.** El adaptador rechaza redirecciones y acota las respuestas. En producción rechaza identidades de prueba. Solo en `test` puede arrancar ante un `404` directo de la cuenta, con la CLABE aprobada configurada. La llave del arranque se coteja con `scrypt` y sal por instancia.
 - **Cadena de suministro.** El CI comprueba DCO, dependencias de producción y desarrollo, CodeQL y evidencia de Check. Se corrige la versión transitiva de KaTeX. La publicación por etapas verifica la procedencia y los resultados del mismo SHA, con aprobación humana en npm.
 
 - **`pagaqr-check env` rechaza credenciales reales de pey fuera de producción.** El CI y la build de la demo la corren: en el CI, o en un preview de Vercel, una `PEY_API_KEY` que no apunta al simulador detiene la corrida y nombra la variable, nunca su valor.
