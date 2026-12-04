@@ -5,7 +5,7 @@ Servidor MCP local de diagnóstico e instalación asistida para una tienda PagaQ
 Configura tu cliente MCP para lanzar el binario instalado por stdio. Indica el directorio de la tienda y la URL pública exacta del webhook de producción.
 
 ```sh
-pagaqr-mcp --project /ruta/a/tienda --webhook-url https://tienda.example.com/api/pagaqr/webhook
+pagaqr-mcp --project /ruta/a/tienda --webhook-url https://tienda.example.com/api/pagaqr/webhooks/pey
 ```
 
 Si omites `--project`, usa el directorio de trabajo del proceso. Si omites `--webhook-url`, la herramienta reporta `not_configured`. La URL que entrega debe ser la que tú confirmaste para producción. Usa HTTPS, un nombre de host y la ruta pública, sin credenciales, consultas ni fragmentos.
@@ -15,7 +15,7 @@ Si omites `--project`, usa el directorio de trabajo del proceso. Si omites `--we
 
 Las herramientas de diagnóstico reciben cero argumentos. La lectura se limita a `package.json` y a los manifiestos de los paquetes oficiales bajo `node_modules`. La ejecución usa stdio y lectura local. El operador configura el webhook en el portal de pey.
 
-El servidor fija la ruta real del proyecto al iniciar, incluso si la ruta pasa por un enlace. Si el cliente arranca Node con `--permission`, resuelve las rutas reales antes de iniciar el proceso y usa esas rutas en sus concesiones y en `--project`. El modo de instalación también necesita permiso de escritura en la raíz real del proyecto.
+El servidor fija la ruta real del proyecto al iniciar, incluso si la ruta pasa por un enlace. Si el cliente arranca Node con `--permission`, resuelve las rutas reales antes de iniciar el proceso y usa esas rutas en sus concesiones y en `--project`. El modo de instalación también necesita permiso de escritura en la raíz real del proyecto y permiso de lectura para el árbol de instalación del MCP, que contiene la plantilla y sus dependencias. Incluye las rutas reales de las dependencias enlazadas.
 
 ## Captura humana en desarrollo
 
@@ -46,8 +46,10 @@ en las variables del despliegue.
 
 Con `--install`, `installation_catalog` muestra las versiones y el estado de cada combinación. El perfil `next-postgres` prepara Next App Router, React y PostgreSQL con las versiones exactas del workspace. Las combinaciones publicadas se listan cuando se validen. Las versiones internas de desarrollo del perfil aún no corresponden a una instalación desde npm.
 
-Llama a `apply_installation_template` con `{"profile":"next-postgres"}`. Crea `pagaqr-installation/` con el montaje para rutas Fetch, la referencia de variables y el punto de enlace para el componente de checkout. La carpeta debe estar libre. El servidor verifica las dependencias declaradas de PagaQR contra el catálogo, conserva el manifiesto y el archivo local de entorno, y solo escribe los archivos de ese directorio. El integrador instala las dependencias y termina el cableado.
+Llama a `apply_installation_template` con `{"profile":"next-postgres"}`. Crea `pagaqr-installation/` con una tienda Next y PostgreSQL, el checkout real `@pagaqr/checkout-react`, la CSP con nonce y las rutas de la demo. Incluye el catálogo de ejemplo, el carrito, la página del pedido y la cronología. La carpeta debe estar libre. Se conservan el manifiesto y el archivo local de entorno del proyecto original.
 
-Aplica la plantilla desde un proyecto local cuyos permisos de escritura controles. Las comprobaciones de identidad del directorio protegen contra sustituciones entre llamadas. Durante la aplicación, la raíz debe quedar bajo control del operador.
+Sigue el README de la tienda generada para instalar sus paquetes desde la misma revisión, preparar PostgreSQL y arrancar. Ejecuta la captura desde la carpeta generada para que Next lea su `.env.local`. En el entorno de prueba, la tienda usa `PEY_WEBHOOK_SECRET` de la captura cuando `PEY_WEBHOOK_SECRETS` está ausente. En producción, configura la lista plural en el desplegador y registra `/api/pagaqr/webhooks/pey` en pey.
+
+Aplica la plantilla desde un proyecto local cuyos permisos de escritura controles. Las comprobaciones de identidad del directorio protegen contra sustituciones entre llamadas. Durante la aplicación, mantén la raíz bajo control del operador. Si un fallo de disco impide comprobar la identidad de una entrada, el instalador detiene la operación y conserva esa entrada para que la revises antes de volver a aplicar el perfil.
 
 - **Responsable:** carril B.

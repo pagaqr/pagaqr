@@ -1,5 +1,6 @@
 [
   "catalog-order.spec.ts > creates an order from the production storefront",
+  "installed-template.spec.ts > pays from the storefront installed by the MCP",
   "payment.spec.ts > blocks an inline script without the nonce",
   "payment.spec.ts > charges again after the QR expires",
   "payment.spec.ts > enforces the production nonce before storefront scripts run",

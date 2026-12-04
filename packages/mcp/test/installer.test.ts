@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   globSync,
@@ -10,15 +10,14 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { parse } from "yaml";
-import { usesCatalogue } from "../src/catalogue.js";
+import { catalogue, usesCatalogue } from "../src/catalogue.js";
 import { resolveProjectDirectory } from "../src/diagnose.js";
 import { bindTemplate } from "../src/template.js";
-import { build, PACKAGE, requestMcp, writeJson } from "./support.js";
+import { build, manifest, PACKAGE, requestMcp, writeJson } from "./support.js";
 
 const ROOT = join(PACKAGE, "..", "..");
 const LIST = { method: "tools/call", params: { name: "installation_catalog" } };
@@ -31,7 +30,10 @@ const TOOL_LIST = { method: "tools/list" };
 const CANARY = "synthetic-template-data-89238";
 let entry: string | undefined;
 const executable = () => (entry ??= build());
-const templateFor = (directory: string) => bindTemplate(resolveProjectDirectory(directory));
+const templateFor = (directory: string) => {
+  executable();
+  return bindTemplate(resolveProjectDirectory(directory));
+};
 
 function project(data: Record<string, unknown> = {}) {
   const folder = mkdtempDisposableSync(join(tmpdir(), "pagaqr-installer-fixture-"));
@@ -56,7 +58,7 @@ test("lists the local preview without claiming published recipes", async () => {
   using scratch = project();
   const { results } = await call(scratch.path, [LIST]);
   expect(results[0]).toMatchObject({
-    structuredContent: { published: [], preview: { profile: "next-postgres", checkout: "pending" } },
+    structuredContent: { published: [], preview: { profile: "next-postgres", checkout: "ready" } },
   });
 });
 
@@ -84,9 +86,9 @@ test("diagnoses and prepares a project beneath a linked directory", async () => 
     structuredContent: { project: "found", packages: [{ name: "pagaqr", installed: "present" }] },
   });
   expect(results[1]).toMatchObject({ structuredContent: { status: "prepared" } });
-  expect(readFileSync(join(realProject, "pagaqr-installation", "payment-routes.ts"), "utf8")).toContain(
-    "createPagaqr",
-  );
+  expect(
+    readFileSync(join(realProject, "pagaqr-installation", "src", "pagaqr", "compose.ts"), "utf8"),
+  ).toContain("createPagaqr");
 });
 
 test("applies only the selected local preview in an isolated directory", async () => {
@@ -95,12 +97,12 @@ test("applies only the selected local preview in an isolated directory", async (
   const before = readFileSync(manifestPath);
   const { results, stdout, stderr } = await call(scratch.path, [LIST, APPLY, APPLY]);
   expect(results[1]).toMatchObject({
-    structuredContent: { status: "prepared", directory: "pagaqr-installation", checkout: "pending" },
+    structuredContent: { status: "prepared", directory: "pagaqr-installation", checkout: "ready" },
   });
   expect(results[2]).toMatchObject({ structuredContent: { error: "conflict" }, isError: true });
   const directory = join(scratch.path, "pagaqr-installation");
-  expect(readFileSync(join(directory, "payment-routes.ts"), "utf8")).toContain("createNoticeRoute");
-  expect(readFileSync(join(directory, ".env.example"), "utf8")).toBe("PEY_API_KEY=\nPEY_WEBHOOK_SECRET=\n");
+  expect(readFileSync(join(directory, "src", "pagaqr", "compose.ts"), "utf8")).toContain("createNoticeRoute");
+  expect(readFileSync(join(directory, ".env.example"), "utf8")).toContain("PEY_API_KEY=\n");
   const listed = results[0] as { structuredContent: { preview: unknown } };
   expect(JSON.parse(readFileSync(join(directory, "compatibility.json"), "utf8"))).toEqual(
     listed.structuredContent.preview,
@@ -109,6 +111,35 @@ test("applies only the selected local preview in an isolated directory", async (
   expect(readFileSync(join(scratch.path, ".env.local"), "utf8")).toBe(CANARY);
   expect(readFileSync(manifestPath)).toEqual(before);
   expect(stdout + stderr).not.toContain(CANARY);
+});
+
+test("prepares an independent Next storefront through the installer", async () => {
+  using scratch = project();
+  const { results } = await call(scratch.path, [LIST, APPLY]);
+  expect(results[1]).toMatchObject({ structuredContent: { checkout: "ready", status: "prepared" } });
+  const dir = join(scratch.path, "pagaqr-installation");
+  const app = manifest(dir);
+  const {
+    structuredContent: { preview },
+  } = results[0] as {
+    structuredContent: { preview: typeof catalogue.preview };
+  };
+  expect(app.dependencies).toEqual({ ...preview.dependencies, ...preview.workspace });
+  expect(app.devDependencies).toEqual(preview.devDependencies);
+  expect(readFileSync(join(dir, ".node-version"), "utf8").trim()).toBe(preview.node);
+  expect(existsSync(join(dir, "src", "app", "pedido", "[orderId]", "page.tsx")), "buyer order page").toBe(
+    true,
+  );
+  expect(existsSync(join(dir, "src", "app", "vista-de-pago"))).toBe(false);
+  expect(existsSync(join(dir, "node_modules"))).toBe(false);
+  execFileSync("git", ["init", "--quiet"], { cwd: scratch.path });
+  const ignored = "pagaqr-installation/.env.local";
+  const check = spawnSync("git", ["check-ignore", "--", ignored], {
+    cwd: scratch.path,
+    encoding: "utf8",
+  });
+  expect(check.status).toBe(0);
+  expect(check.stdout.trim()).toBe(ignored);
 });
 
 test("compares the catalogue pins to the workspace and installs no dependencies", async () => {
@@ -189,71 +220,13 @@ test("rejects extra arguments or absent write authority and preserves a linked d
   expect((await call(scratch.path, [APPLY])).results[0]).toMatchObject({
     structuredContent: { error: "conflict" },
   });
-  expect(existsSync(join(outside.path, "payment-routes.ts"))).toBe(false);
+  expect(existsSync(join(outside.path, "src"))).toBe(false);
 });
 
 test("captures the installer tool surface in its own snapshot", async () => {
   using scratch = project();
   const { results } = await call(scratch.path, [TOOL_LIST], false);
   expect(results[0]).toMatchSnapshot();
-});
-
-test("renders a synthetic checkout through the generated mount", async () => {
-  using scratch = project();
-  await call(scratch.path, [APPLY]);
-  const mount = readFileSync(join(scratch.path, "pagaqr-installation", "checkout-mount.tsx"), "utf8");
-  using compiled = mkdtempDisposableSync(join(PACKAGE, "node_modules", ".pagaqr-mount-"));
-  writeJson(join(compiled.path, "package.json"), { type: "module" });
-  writeJson(join(compiled.path, "tsconfig.json"), {
-    extends: join(ROOT, "tsconfig.base.json"),
-    compilerOptions: { jsx: "react-jsx", noEmit: false, outDir: "dist" },
-    include: ["checkout-mount.tsx"],
-  });
-  writeFileSync(join(compiled.path, "checkout-mount.tsx"), mount);
-  const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
-  const options = { cwd: compiled.path, encoding: "utf8" as const, windowsHide: true, timeout: 12_000 };
-  const buildResult = spawnSync(process.execPath, [tsc, "-p", "tsconfig.json"], options);
-  expect(buildResult.status, buildResult.stdout + buildResult.stderr).toBe(0);
-  const script = [
-    'import { createElement } from "react";',
-    'import { renderToStaticMarkup } from "react-dom/server";',
-    'import { createCheckoutMount } from "./dist/checkout-mount.js";',
-    'const Mount = createCheckoutMount(({ value }) => createElement("span", null, value));',
-    'process.stdout.write(renderToStaticMarkup(createElement(Mount, { value: "synthetic-checkout" })));',
-  ].join("\n");
-  const run = spawnSync(process.execPath, ["--input-type=module", "--eval", script], options);
-  expect(run.status, run.stderr).toBe(0);
-  expect(run.stdout).toBe("<span>synthetic-checkout</span>");
-});
-
-test("typechecks the generated Fetch bridge against the SDK entrypoints", () => {
-  using scratch = project();
-  expect(templateFor(scratch.path)()).toBe("prepared");
-  using assembly = mkdtempDisposableSync(join(PACKAGE, "node_modules", ".pagaqr-routes-"));
-  writeJson(join(assembly.path, "package.json"), { type: "module" });
-  writeFileSync(
-    join(assembly.path, "payment-routes.ts"),
-    readFileSync(join(scratch.path, "pagaqr-installation", "payment-routes.ts")),
-  );
-  writeJson(join(assembly.path, "tsconfig.json"), {
-    extends: join(ROOT, "tsconfig.base.json"),
-    compilerOptions: {
-      types: ["node"],
-      paths: {
-        "pagaqr/app": [join(ROOT, "packages/pagaqr/src/entry/app.ts")],
-        "pagaqr/fetch": [join(ROOT, "packages/pagaqr/src/adapters/fetch/index.ts")],
-      },
-    },
-    files: ["payment-routes.ts"],
-  });
-  const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
-  const result = spawnSync(process.execPath, [tsc, "-p", "tsconfig.json"], {
-    cwd: assembly.path,
-    encoding: "utf8",
-    windowsHide: true,
-    timeout: 12_000,
-  });
-  expect(result.status, result.stdout + result.stderr).toBe(0);
 });
 
 test("checks workspace manifests against the catalogue without treating internal links as registry pins", () => {

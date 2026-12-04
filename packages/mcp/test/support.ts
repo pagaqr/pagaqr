@@ -10,6 +10,7 @@ export interface Manifest {
   name?: string;
   bin?: Record<string, string>;
   dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
 }
@@ -113,7 +114,12 @@ export async function requestMcp(
     ],
     {
       cwd,
-      env: { SystemRoot: process.env.SystemRoot, PEY_API_KEY: options.canary, VERCEL_URL: options.canary },
+      env: {
+        NODE_ENV: "test",
+        SystemRoot: process.env.SystemRoot,
+        PEY_API_KEY: options.canary,
+        VERCEL_URL: options.canary,
+      },
       stdio: "pipe",
       windowsHide: true,
     },

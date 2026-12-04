@@ -6,13 +6,14 @@ import { expect, test, vi } from "vitest";
 import { captureRoot, saveLocalSecret } from "../src/capture-store.js";
 import { resolveProjectDirectory } from "../src/diagnose.js";
 import { bindTemplate } from "../src/template.js";
-import { writeJson } from "./support.js";
+import { build, writeJson } from "./support.js";
 
 const io = vi.hoisted(() => ({
   shortWrite: false,
   denyReadMetadata: false,
   denyTemplateRoot: undefined as string | undefined,
-  failScaffoldWrite: false,
+  failScaffoldWriteAt: 0,
+  scaffoldWrites: 0,
 }));
 
 vi.mock("node:fs", async (original) => {
@@ -28,7 +29,8 @@ vi.mock("node:fs", async (original) => {
     writeSync: (fd: number, bytes: Buffer, offset: number, length: number, position: number | null) =>
       fs.writeSync(fd, bytes, offset, io.shortWrite ? 1 : length, position),
     writeFileSync: (file: number | string, data: string) => {
-      if (io.failScaffoldWrite && typeof file === "number") throw new Error("Synthetic scaffold failure");
+      if (typeof file === "number" && ++io.scaffoldWrites === io.failScaffoldWriteAt)
+        throw new Error("Synthetic scaffold failure");
       return fs.writeFileSync(file, data);
     },
   };
@@ -59,6 +61,7 @@ test("rolls back an interrupted append and still blocks when local metadata is u
 });
 
 test("removes its partial generation on a write failure and permits a retry", () => {
+  build();
   using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-template-io-"));
   writeJson(join(scratch.path, "package.json"), { name: "synthetic-store" });
   const apply = bindTemplate(resolveProjectDirectory(scratch.path));
@@ -67,12 +70,13 @@ test("removes its partial generation on a write failure and permits a retry", ()
     expect(apply()).toBe("unavailable");
     expect(existsSync(join(scratch.path, "pagaqr-installation"))).toBe(false);
     io.denyTemplateRoot = undefined;
-    io.failScaffoldWrite = true;
+    io.failScaffoldWriteAt = 3;
     expect(apply()).toBe("unavailable");
+    expect(io.scaffoldWrites).toBe(3);
     expect(existsSync(join(scratch.path, "pagaqr-installation"))).toBe(false);
   } finally {
     io.denyTemplateRoot = undefined;
-    io.failScaffoldWrite = false;
+    io.failScaffoldWriteAt = 0;
   }
   expect(apply()).toBe("prepared");
 });
