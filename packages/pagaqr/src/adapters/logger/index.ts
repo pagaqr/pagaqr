@@ -4,7 +4,7 @@ import type { DiagnosticLoggerPort } from "../../ports/diagnostics.js";
 import type { ClockPort } from "../../ports/outbound.js";
 import { systemClock } from "../clock/index.js";
 
-type LogComponent = "notice" | "charge" | "fetch" | "reconciler" | "cron" | "fulfillment" | "sdk";
+type LogComponent = "notice" | "charge" | "fetch" | "reconciler" | "cron" | "fulfillment" | "startup" | "sdk";
 
 export interface SafeLogEntry {
   readonly event: string;
@@ -96,6 +96,7 @@ const fieldsByEvent = new Map<string, LogPolicy>([
   ["cron_failed", ["cron", []]],
   ["fulfillment_duplicate", ["fulfillment", []]],
   ["sdk_error", ["sdk", ["errorName"]]],
+  ["bank_account_unverified", ["startup", []]],
 ]);
 
 export function assertSafeLogger(logger: unknown): asserts logger is SafeLogger {
