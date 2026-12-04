@@ -21,6 +21,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "repo-docker": "repo-docker",
   "repo-ci-tarball": "repo-ci-tarball",
   "postgres-integracion": "postgres",
+  "express-integracion": "postgres",
   mcp: "mcp",
   "demo-unit": "unit",
   "demo-tipos": "types",
@@ -170,6 +171,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       name: "postgres-integracion",
       maxWorkers: workers("postgres"),
       include: ["packages/postgres/test/integration/**/*.test.ts"],
+      testTimeout: 60_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "express-integracion",
+      maxWorkers: workers("postgres"),
+      include: ["packages/express/test/integration/**/*.test.ts"],
       testTimeout: 60_000,
     },
   });

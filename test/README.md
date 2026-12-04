@@ -31,6 +31,7 @@ Las pruebas viven junto al dueño de cada comportamiento:
 | `packages/check/test/integration/` | `check-verification` | CLI, manifiesto y perfiles del verificador |
 | `packages/check/test/integration/` | `check-mutants` | Atribución y restauración de mutaciones |
 | `packages/postgres/test/integration/` | `postgres-integracion` | PostgreSQL real, contrato y recorridos del SDK |
+| `packages/express/test/integration/` | `express-integracion` | Puente de Express contra las rutas Fetch, con PostgreSQL real |
 | `tools/pey-capture/test/integration/` | `pey-capture` | Recepción y almacenamiento de avisos cifrados |
 | `tools/pey-capture/test/integration/` | `pey-capture-offline` | Campaña y redacción de avisos sin conexión |
 | `test/repo/` | `repo-docker` | Aislamiento de Compose y recorrido en contenedores |
