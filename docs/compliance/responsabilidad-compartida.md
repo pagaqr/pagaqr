@@ -133,3 +133,19 @@ aplicabilidad y vigencia antes de publicar su aviso y operar sus controles.
   DOF 2002-12-12. Última reforma de las tres, DOF 2025-11-14.
 - [NOM-151-SCFI-2016](https://dof.gob.mx/normasOficiales/6499/seeco11_C/seeco11_C.html),
   DOF 2017-03-30, en vigor desde 2017-09-26.
+
+## Registro de obligaciones y controles
+
+Antes de activar un tratamiento, un proveedor o un cambio de entorno,
+la tienda registra fuente y versión, obligación, alcance, responsable,
+control, comprobación y fecha de revisión. Conserva la comprobación ligada
+al despliegue evaluado. Si la evidencia de un control obligatorio falta,
+la persona responsable decide qué operación restringir y quién obtiene la
+evidencia antes de habilitarla. Revisa el registro al cambiar el aviso, el
+plan, el acuerdo o los servicios que reciben datos.
+
+| Obligación en la integración de referencia | Control y comprobación |
+| --- | --- |
+| Poner a disposición el aviso antes de tratar el celular. LFPDPPP, arts. 14–16, fr. II del art. 16. | La tienda registra la versión y el canal. La prueba de página coteja la constancia y el enlace antes del campo de celular (`apps/demo/test/integration/order-page.test.ts:80`). |
+| Proteger bases y evidencia de pago. LFPDPPP, arts. 18 y 58, fr. XI. | Operación separa la identidad de migración de la aplicación. La prueba de base coteja que la aplicación puede insertar en la cronología, pero no modificar su historial (`packages/postgres/test/integration/migrations.test.ts`). |
+| Acotar datos, permisos y avisos frente a cada encargado. | La tienda coteja la versión acordada, el alcance de permisos y el canal de incidentes con la [ficha de proveedores](proveedores-de-la-demo.md). Registra las cláusulas efectivamente aceptadas y el resultado del cotejo del servicio. |
