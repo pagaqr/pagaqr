@@ -170,7 +170,7 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
       .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`)
       .join(",");
     const body = `{"amount":${amountLiteral(input.amount)},${fields},"expiration":${String(input.expiresInSeconds)}}`;
-    let created: { id?: unknown; transactionId?: unknown; qrString?: unknown; qrImage?: unknown };
+    let created: Record<string, unknown>;
     try {
       const response = await doFetch(`${base}${path}`, {
         method: "POST",
@@ -183,20 +183,22 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
           ? { kind: "rejected", status: response.status }
           : { kind: "uncertain" };
       }
-      created = JSON.parse(await response.text()) as typeof created;
+      created = record(JSON.parse(await response.text()));
     } catch {
       return { kind: "uncertain" };
     }
     // A QR is identified by its id; a push, by the transaction pey opens for it.
-    const chargeId = path === "/codi/qr" ? created.id : created.transactionId;
-    if (typeof chargeId !== "string") return { kind: "uncertain" };
+    const chargeId = text(path === "/codi/qr" ? created["id"] : created["transactionId"]);
+    if (!chargeId?.trim()) return { kind: "uncertain" };
     if (path === "/codi/pn") return { kind: "created", chargeId };
-    if (typeof created.qrString !== "string") return { kind: "uncertain" };
+    const qrString = text(created["qrString"]);
+    if (!qrString?.trim()) return { kind: "uncertain" };
+    const qrImage = text(created["qrImage"]);
     return {
       kind: "created",
       chargeId,
-      qrString: created.qrString,
-      ...(typeof created.qrImage === "string" ? { qrImage: created.qrImage } : {}),
+      qrString,
+      ...(qrImage === undefined ? {} : { qrImage }),
     };
   }
 

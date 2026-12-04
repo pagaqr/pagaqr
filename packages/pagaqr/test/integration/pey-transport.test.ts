@@ -45,3 +45,17 @@ test("bounds successful replies before interpreting their JSON", async () => {
   expect(await gateway.getBankAccount(options.bankAccountId)).toBeUndefined();
   expect(await gateway.createQrCharge(payment)).toEqual({ kind: "uncertain" });
 });
+
+test("keeps malformed successful creation replies uncertain for QR and push", async () => {
+  for (const body of [null, false, 1, "fixture", [], { id: 123, qrString: "fixture" }]) {
+    const request: typeof fetch = (input) =>
+      Promise.resolve(
+        new Response(JSON.stringify(body), { status: String(input).endsWith("/codi/qr") ? 201 : 200 }),
+      );
+    const gateway = createPeyGateway({ ...options, fetch: request });
+    await expect(gateway.createQrCharge(payment)).resolves.toEqual({ kind: "uncertain" });
+    await expect(gateway.createPushCharge({ ...payment, phone: "5512345678" })).resolves.toEqual({
+      kind: "uncertain",
+    });
+  }
+});
