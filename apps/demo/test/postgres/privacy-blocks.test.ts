@@ -279,6 +279,7 @@ test("reapplies approved privacy blocks and suppression to an isolated restored 
 test("keeps only the restricted association under an active contract or legal hold", async () => {
   const db = await isolatedDatabase();
   try {
+    await migrate(db.pool);
     await migrateStore(db.pool);
     const repo = createPostgresOrderRepository(db.pool);
     const order = openOrder();
@@ -290,6 +291,38 @@ test("keeps only the restricted association under an active contract or legal ho
       const held = { ...order, id: openOrder().id };
       const caseId = randomUUID();
       await repo.insert(held, verifiedOwner);
+      const ledger = createPostgresPersistence(db.pool);
+      const reserved = await ledger.reserveCharge({
+        snapshot: {
+          orderId: held.id,
+          version: held.version,
+          total: centavosSinValidar(held.totalCentavos),
+          cancelled: false,
+        },
+        channel: "qr",
+        now: at,
+        expiresAt: new Date(at.getTime() + 60_000),
+      });
+      if (!reserved.reserved) throw new Error("Expected a fixture reservation");
+      const attemptId = reserved.attempt.attemptId;
+      await ledger.recordChargeIssued({ attemptId, chargeId: "qr-hold-" + basis });
+      await ledger.applyReconciliation({
+        attemptId,
+        decidedAt: at,
+        decision: {
+          kind: "confirm",
+          transactionId: "tx-hold-" + basis,
+          amount: centavosSinValidar(held.totalCentavos),
+          alerts: [],
+        },
+      });
+      const paidEvidence = () =>
+        db.pool.query(
+          "SELECT c.transaction_id, c.amount, c.confirmed_at, f.created_at, f.acknowledged_at FROM pagaqr_confirmations c JOIN pagaqr_fulfillments f USING (order_id) WHERE c.order_id = $1",
+          [held.id],
+        );
+      const before = (await paidEvidence()).rows;
+      expect(before).toHaveLength(1);
       const input = { orderId: held.id, verifiedOwner, caseId, at, until, basis };
       expect(await block(db.pool, input)).toBe(true);
       expect(await repo.ownerOf(held.id)).toBeUndefined();
@@ -302,13 +335,23 @@ test("keeps only the restricted association under an active contract or legal ho
       expect((await status()).rows).toEqual([
         { retention_basis: basis, buyer_session_hash: verifiedOwner, released_at: null },
       ]);
-      const decision = { orderId: held.id, caseId, releaseCaseId: randomUUID(), at: until };
+      const releasedAt = new Date(until.getTime() + 60_000);
+      const cut = new Date(until.getTime() + 30_000);
+      const decision = { orderId: held.id, caseId, releaseCaseId: randomUUID(), at: releasedAt };
       expect(await release(db.pool, { ...decision, at: new Date(until.getTime() - 1) })).toBe(false);
       expect(await release(db.pool, decision)).toBe(true);
-      expect(await purge(db.pool, until)).toBe(1);
+      await expect(purge(db.pool, cut)).resolves.toBe(0);
+      await expect(
+        db.pool.query(
+          "UPDATE store_privacy_blocks SET buyer_session_hash = NULL, purged_at = $2 WHERE order_id = $1",
+          [held.id, cut],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+      expect(await purge(db.pool, releasedAt)).toBe(1);
+      expect((await paidEvidence()).rows).toEqual(before);
       expect(await repo.ownerOf(held.id)).toBeUndefined();
       expect((await status()).rows).toEqual([
-        { retention_basis: basis, buyer_session_hash: null, released_at: until },
+        { retention_basis: basis, buyer_session_hash: null, released_at: releasedAt },
       ]);
     }
   } finally {

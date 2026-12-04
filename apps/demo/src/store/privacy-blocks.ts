@@ -49,7 +49,7 @@ export async function purgeBlockedBuyerLinks(pool: Pool, now: Date): Promise<num
     `WITH due AS (
        SELECT order_id FROM store_privacy_blocks
        WHERE blocked_until <= $1 AND buyer_session_hash IS NOT NULL
-         AND (retention_basis = 'liability' OR released_at IS NOT NULL)
+         AND (retention_basis = 'liability' OR released_at <= $1)
        ORDER BY blocked_until, order_id LIMIT 500 FOR UPDATE SKIP LOCKED
      )
      UPDATE store_privacy_blocks AS private_case

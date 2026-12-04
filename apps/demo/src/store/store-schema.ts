@@ -42,6 +42,19 @@ CREATE TABLE IF NOT EXISTS store_privacy_blocks (
   CHECK ((released_at IS NULL) = (release_case_id IS NULL) AND (released_at IS NULL) = (released_by IS NULL)),
   CHECK (released_at IS NULL OR (released_at >= blocked_until AND retention_basis <> 'liability'))
 );
+DO $privacy$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'store_privacy_blocks'::regclass
+      AND conname = 'store_privacy_blocks_purge_after_release'
+  ) THEN
+    ALTER TABLE store_privacy_blocks ADD CONSTRAINT store_privacy_blocks_purge_after_release
+      CHECK (purged_at IS NULL OR retention_basis = 'liability' OR
+        (released_at IS NOT NULL AND purged_at >= released_at));
+  END IF;
+END;
+$privacy$;
 CREATE INDEX IF NOT EXISTS store_privacy_blocks_due
 ON store_privacy_blocks (blocked_until, order_id) WHERE buyer_session_hash IS NOT NULL;
 REVOKE ALL ON store_privacy_blocks FROM PUBLIC;

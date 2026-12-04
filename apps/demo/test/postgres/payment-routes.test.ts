@@ -3,6 +3,7 @@ import type { OrderTimelineEntry } from "pagaqr";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import { ORDER_TERMS_VERSION } from "../../src/order-terms";
 import { createOrderAccess } from "../../src/pagaqr/access";
 import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
@@ -71,12 +72,22 @@ async function store(catalogue = catalog, requireConsent = false) {
   );
   const orders = createOrderRoutes(service);
   /** A buyer with their own session, creating orders through the store route. */
-  const buyer = async (productId = "taza-barro") => {
+  const buyer = async (productId = "taza-barro", accept = true) => {
     const created = await orders.POST(
       new Request(ORIGIN + "/api/store/orders", {
         method: "POST",
         headers: { "content-type": "application/json", Origin: ORIGIN },
-        body: JSON.stringify({ items: [{ productId, quantity: 1 }] }),
+        body: JSON.stringify({
+          items: [{ productId, quantity: 1 }],
+          ...(accept
+            ? {
+                acceptedOffer: {
+                  termsVersion: ORDER_TERMS_VERSION,
+                  totalCentavos: catalogue.find(productId)?.priceCentavos ?? 0,
+                },
+              }
+            : {}),
+        }),
       }),
     );
     const cookie = (created.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
@@ -290,10 +301,13 @@ test("traces an order edit before another payment is requested", async () => {
   const { buyer, handlers } = await store();
   const alice = await buyer();
   expect((await alice.charge({ channel: "qr" })).status).toBe(201);
-  const view = async () =>
+  const view = async (shopper = alice) =>
     eventLines(
       await (
-        await handlers.timeline(timelineRequest(alice.order.id, alice.cookie), orderContext(alice.order.id))
+        await handlers.timeline(
+          timelineRequest(shopper.order.id, shopper.cookie),
+          orderContext(shopper.order.id),
+        )
       ).text(),
     );
   expect((await alice.change({ items: [{ productId: "taza-barro", quantity: 1 }] })).status).toBe(200);
@@ -305,15 +319,19 @@ test("traces an order edit before another payment is requested", async () => {
     "Intento cancelado · order_changed",
   ]);
 
-  expect((await alice.charge({ channel: "qr", orderVersion: 2 })).status).toBe(201);
+  await expectContract(await alice.charge({ channel: "qr", orderVersion: 2 }), "charge-order-changed");
+  const replacement = await buyer();
+  expect((await replacement.charge({ channel: "qr" })).status).toBe(201);
   await db.pool.query(`
     ALTER TABLE pagaqr_order_timeline ADD CONSTRAINT reject_cancellation CHECK (reason <> 'order_cancelled')
   `);
-  await expect(alice.change({ cancel: true })).rejects.toMatchObject({ constraint: "reject_cancellation" });
-  expect(await (await alice.read("status")).json()).toEqual({ state: "charge_issued", channel: "qr" });
+  await expect(replacement.change({ cancel: true })).rejects.toMatchObject({
+    constraint: "reject_cancellation",
+  });
+  expect(await (await replacement.read("status")).json()).toEqual({ state: "charge_issued", channel: "qr" });
   await db.pool.query("ALTER TABLE pagaqr_order_timeline DROP CONSTRAINT reject_cancellation");
-  expect((await alice.change({ cancel: true })).status).toBe(200);
-  expect((await view()).at(-1)).toBe("Intento cancelado · order_cancelled");
+  expect((await replacement.change({ cancel: true })).status).toBe(200);
+  expect((await view(replacement)).at(-1)).toBe("Intento cancelado · order_cancelled");
 });
 
 test("shows a late payment as an incident without confirming or delivering", async () => {
@@ -556,7 +574,10 @@ test("uses the displayed catalog quantities and prices for the exact payment amo
     );
   expect((await post({ items, totalCentavos: 1 })).status).toBe(400);
   expect(pey.creations()).toEqual([]);
-  const response = await post({ items });
+  const response = await post({
+    items,
+    acceptedOffer: { termsVersion: ORDER_TERMS_VERSION, totalCentavos: 35500 },
+  });
   expect(response.status).toBe(201);
   const order = (await response.json()) as {
     id: string;
@@ -703,4 +724,31 @@ test("withdraws phone use prospectively without erasing prior consent", async ()
       )
     ).rows,
   ).toEqual([{ case_id: decision.caseId, reason: "revocation", stopped_at: at }]);
+});
+
+test("refuses a charge without acceptance of the current offer", async () => {
+  using write = vi.spyOn(telemetry, "writeDemoTelemetry").mockImplementation(() => undefined);
+  const { buyer } = await store();
+  const draft = await buyer("taza-barro", false);
+  expect((await draft.read("status")).status).toBe(200);
+  await expectContract(await draft.charge({ channel: "qr" }), "charge-order-changed");
+  const edited = await buyer();
+  expect((await edited.change({ items: [{ productId: "taza-barro", quantity: 2 }] })).status).toBe(200);
+  await expectContract(await edited.charge({ channel: "qr", orderVersion: 2 }), "charge-order-changed");
+  expect(pey.creations()).toEqual([]);
+  const rejected = write.mock.calls
+    .map(([entry]) => entry)
+    .filter(({ event }) => event === "order_acceptance_required");
+  expect(rejected.map(({ fields }) => fields)).toEqual([{}, {}]);
+  expect(JSON.stringify(rejected)).not.toContain(draft.order.id);
+  const accepted = await buyer();
+  const { rows } = await db.pool.query<{ acceptance: unknown }>(
+    "SELECT acceptance FROM store_orders WHERE order_id = $1",
+    [accepted.order.id],
+  );
+  expect(rows).toMatchObject([
+    { acceptance: { orderVersion: accepted.order.version, totalCentavos: accepted.order.totalCentavos } },
+  ]);
+  await expectContract(await accepted.charge({ channel: "qr" }), "charge-qr");
+  expect(pey.creations()).toHaveLength(1);
 });

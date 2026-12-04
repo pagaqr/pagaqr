@@ -4,6 +4,7 @@ import type { OrderId } from "pagaqr";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integration/support/startup.js";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
+import { ORDER_TERMS_VERSION } from "../../src/order-terms";
 import { createOrderAccess } from "../../src/pagaqr/access";
 import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
@@ -58,7 +59,10 @@ async function paidWithoutNotice() {
       clock: { now: () => new Date(nowMs) },
     },
   );
-  const created = await service.create([{ productId: "taza-barro", quantity: 1 }]);
+  const created = await service.create([{ productId: "taza-barro", quantity: 1 }], undefined, {
+    termsVersion: ORDER_TERMS_VERSION,
+    totalCentavos: 8500,
+  });
   if (!created.ok) throw new Error("expected an order");
   const order = created.value;
   expect(await payments.sdk.startCharge({ orderId: order.id, channel: "qr" })).toMatchObject({ kind: "qr" });

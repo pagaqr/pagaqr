@@ -1,8 +1,9 @@
 import { editUnpaidOrder } from "@pagaqr/postgres";
 import type { ReadPostgresOrderSnapshot } from "@pagaqr/postgres";
 import { centavos } from "pagaqr";
-import type { OrderId } from "pagaqr";
-import type { Pool } from "pg";
+import type { OrderId, OrderSnapshot } from "pagaqr";
+import { ORDER_TERMS_VERSION } from "../order-terms";
+import type { Pool, PoolClient } from "pg";
 import type { OrderRepository } from "./order-repository";
 import type { Order, OrderLine } from "./orders";
 
@@ -40,6 +41,25 @@ export const readPostgresOrderSnapshot: ReadPostgresOrderSnapshot = async (clien
   if (!total.ok) return undefined;
   return { orderId, version: row.version, total: total.value, cancelled: row.cancelled };
 };
+
+/** Checks the offer accepted by the buyer while the SDK holds the order lock. */
+export async function hasOrderAcceptance(
+  client: Pick<PoolClient, "query">,
+  snapshot: OrderSnapshot,
+): Promise<boolean> {
+  const { rows } = await client.query<Pick<Row, "acceptance">>(
+    "SELECT acceptance FROM store_orders WHERE order_id = $1 AND version = $2 AND total_centavos = $3",
+    [snapshot.orderId, snapshot.version, snapshot.total],
+  );
+  const receipt = rows[0]?.acceptance;
+  return (
+    receipt?.orderVersion === snapshot.version &&
+    receipt.totalCentavos === snapshot.total &&
+    receipt.termsVersion === ORDER_TERMS_VERSION &&
+    typeof receipt.acceptedAt === "string" &&
+    Number.isFinite(Date.parse(receipt.acceptedAt))
+  );
+}
 
 /** The order repository on Postgres: a change applies only over the version it was computed from. */
 export function createPostgresOrderRepository(
@@ -80,7 +100,7 @@ export function createPostgresOrderRepository(
       );
       return result.rowCount === 1;
     },
-    async replace(order, expectedVersion) {
+    async replace(order, expectedVersion, owner) {
       await migrated();
       return editUnpaidOrder(
         pool,
@@ -88,7 +108,7 @@ export function createPostgresOrderRepository(
         async (client) => {
           const result = await client.query(
             `UPDATE store_orders SET version = $2, lines = $3, total_centavos = $4, cancelled = $5
-             WHERE order_id = $1 AND version = $6`,
+             WHERE order_id = $1 AND version = $6 AND ($7::text IS NULL OR buyer_session_hash = $7)`,
             [
               order.id,
               order.version,
@@ -96,6 +116,7 @@ export function createPostgresOrderRepository(
               order.totalCentavos,
               order.cancelled,
               expectedVersion,
+              owner ?? null,
             ],
           );
           return result.rowCount === 1;

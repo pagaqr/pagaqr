@@ -14,6 +14,8 @@ test("starts with an authorized application role and refuses the schema owner", 
   const password = randomBytes(24).toString("hex");
   const user = pg.escapeIdentifier(role);
   let pool: pg.Pool | undefined;
+  const parent = pg.escapeIdentifier(role + "_parent");
+  let createdParent = false;
   let created = false;
   try {
     await expect(assertApplicationDatabase(db.pool)).rejects.toMatchObject({
@@ -78,6 +80,15 @@ test("starts with an authorized application role and refuses the schema owner", 
       code: "database_role_overprivileged",
     });
     await db.pool.query(`REVOKE UPDATE ON pagaqr_order_timeline FROM ${user}`);
+    await db.pool.query(`CREATE ROLE ${parent}`);
+    createdParent = true;
+    await db.pool.query(`GRANT SELECT (buyer_session_hash) ON store_privacy_blocks TO ${parent}`);
+    await db.pool.query(`GRANT ${parent} TO ${user}`);
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_role_overprivileged",
+    });
+    await db.pool.query(`REVOKE ${parent} FROM ${user}`);
+    await expect(assertApplicationDatabase(pool)).resolves.toBeUndefined();
     await db.pool.query("ALTER TABLE pagaqr_events DROP COLUMN receipt_sha256");
     await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
       code: "database_schema_unprepared",
@@ -86,8 +97,10 @@ test("starts with an authorized application role and refuses the schema owner", 
     try {
       await pool?.end();
       if (created) await db.pool.query(`DROP OWNED BY ${user}`);
+      if (createdParent) await db.pool.query(`DROP OWNED BY ${parent}`);
     } finally {
       if (created) await db.pool.query(`DROP ROLE ${user}`);
+      if (createdParent) await db.pool.query(`DROP ROLE ${parent}`);
       await db.dispose();
     }
   }

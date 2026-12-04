@@ -3,7 +3,11 @@ import { systemClock } from "pagaqr";
 import type { ClockPort, SafeLogEntry } from "pagaqr";
 
 type OperationalEvent =
-  "orders_database_error" | "payments_database_error" | "payments_unavailable" | "csp_violation";
+  | "orders_database_error"
+  | "payments_database_error"
+  | "payments_unavailable"
+  | "order_acceptance_required"
+  | "csp_violation";
 type Entry =
   | SafeLogEntry
   | {

@@ -115,7 +115,10 @@ async function main() {
     const created = await fetch(STORE + "/api/store/orders", {
       method: "POST",
       headers: { "content-type": "application/json", Origin: STORE },
-      body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 1 }] }),
+      body: JSON.stringify({
+        items: [{ productId: "taza-barro", quantity: 1 }],
+        acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: 8500 },
+      }),
     });
     const setCookie = created.headers.get("set-cookie") ?? "";
     const cookie = setCookie.split(";")[0];

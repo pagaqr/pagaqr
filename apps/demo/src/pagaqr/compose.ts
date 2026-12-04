@@ -16,6 +16,7 @@ import {
 } from "pagaqr/fetch";
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool } from "pg";
+import { hasOrderAcceptance } from "../store/postgres-orders";
 import { assertApplicationDatabase } from "../store/database-role";
 import type { PaymentConfig } from "./config";
 import { createPhoneConsent } from "./phone-consent";
@@ -77,10 +78,15 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
         apiKey: config.peyApiKey,
         bankAccountId: config.bankAccountId,
       }),
-      persistence: createPostgresPersistence(
-        pool,
-        store.readOrderSnapshot ? { readOrderSnapshot: store.readOrderSnapshot } : undefined,
-      ),
+      persistence: createPostgresPersistence(pool, {
+        ...(store.readOrderSnapshot ? { readOrderSnapshot: store.readOrderSnapshot } : {}),
+        async authorizeReservation(client, snapshot) {
+          const accepted = await hasOrderAcceptance(client, snapshot);
+          if (!accepted)
+            writeDemoTelemetry(operationalEntry("order_acceptance_required", "payments", {}, clock));
+          return accepted;
+        },
+      }),
       orders: store.orders,
       store: { bankAccountId: config.bankAccountId, apiKeyId: config.peyApiKeyId },
       clock,

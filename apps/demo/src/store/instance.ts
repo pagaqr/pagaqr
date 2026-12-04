@@ -45,7 +45,7 @@ function lazyRepository(choose: () => OrderRepository): OrderRepository {
   return {
     get: (id) => repository().get(id),
     insert: (order, owner) => repository().insert(order, owner),
-    replace: (order, expectedVersion) => repository().replace(order, expectedVersion),
+    replace: (order, expectedVersion, owner) => repository().replace(order, expectedVersion, owner),
     ownerOf: (id) => repository().ownerOf(id),
     markFulfilled: (id) => repository().markFulfilled(id),
     requestSupport: (id, owner, at) => repository().requestSupport(id, owner, at),

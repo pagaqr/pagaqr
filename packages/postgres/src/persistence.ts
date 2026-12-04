@@ -334,7 +334,14 @@ async function settle(
 /** The pagaqr persistence on the store's own Postgres pool. Every write is one atomic statement or transaction. */
 export function createPostgresPersistence(
   pool: Pool,
-  options: { readonly readOrderSnapshot?: ReadPostgresOrderSnapshot } = {},
+  options: {
+    readonly readOrderSnapshot?: ReadPostgresOrderSnapshot;
+    /** A store-specific check performed under the order lock before creating an attempt. */
+    readonly authorizeReservation?: (
+      client: Pick<PoolClient, "query">,
+      snapshot: OrderSnapshot,
+    ) => Promise<boolean>;
+  } = {},
 ): PersistencePort {
   return {
     async getOrderTimeline(orderId): Promise<readonly OrderTimelineEntry[]> {
@@ -400,6 +407,8 @@ export function createPostgresPersistence(
           snapshot.orderId,
         ]);
         if (paid.rowCount) return { reserved: false, reason: "order_already_paid" };
+        if (options.authorizeReservation && !(await options.authorizeReservation(client, current)))
+          return { reserved: false, reason: "order_changed" };
         await cancelAttempts(client, snapshot.orderId, snapshot.version, input.now);
         // An attempt past its expiry no longer blocks: the gateway no longer accepts its payment.
         await client.query(

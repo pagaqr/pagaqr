@@ -11,7 +11,10 @@ async function createOrder(origin: string) {
   const response = await fetch(origin + "/api/store/orders", {
     method: "POST",
     headers: { Origin: origin, "Content-Type": "application/json" },
-    body: JSON.stringify({ items: [{ productId: "cafe-chiapas", quantity: 1 }] }),
+    body: JSON.stringify({
+      items: [{ productId: "cafe-chiapas", quantity: 1 }],
+      acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: 18500 },
+    }),
   });
   expect(response.status).toBe(201);
   const session = response.headers.get("set-cookie")?.split(";")[0];

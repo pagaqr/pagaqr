@@ -143,7 +143,11 @@ custodiados por otros responsables.
 Al crear el pedido desde el carrito, la tienda coteja el total cotizado y
 la versión de términos. Si cambiaron, devuelve conflicto para que el
 comprador vuelva a revisar. La aceptación se guarda con la versión inicial
-del pedido. Crear el pedido no emite un cobro.
+del pedido. Crear el pedido no emite un cobro. Un pedido sin constancia
+válida permanece consultable. El cobro exige que la constancia coincida con
+los términos, la versión y el total vigentes. Si editas la oferta, vuelve
+a cotizar y aceptar desde el carrito para crear un pedido cobrable. La
+constancia original y el historial de pagos se conservan.
 
 Para el envío por CoDi al celular, la demo requiere la autorización
 expresa del comprador para esa finalidad. Registra el aviso puesto a

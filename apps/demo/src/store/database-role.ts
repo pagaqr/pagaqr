@@ -37,7 +37,8 @@ export async function assertApplicationDatabase(pool: Pool) {
         has_database_privilege(current_database(), 'CREATE') OR
         has_schema_privilege(current_schema(), 'CREATE') OR
         EXISTS (SELECT 1 FROM unnest(ARRAY['store_privacy_blocks', 'store_evidence_read_audit', 'store_privacy_use_stops', 'store_privacy_corrections', 'store_security_reviews', 'store_security_followups', 'store_privacy_requests']) AS private(name)
-          WHERE has_table_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')) OR
+          WHERE has_table_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+             OR has_any_column_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,REFERENCES')) OR
         EXISTS (
           SELECT 1 FROM pg_roles WHERE pg_has_role(oid, 'MEMBER') AND (
             rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls OR rolreplication OR

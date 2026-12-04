@@ -5,8 +5,8 @@ export interface OrderRepository {
   get(id: OrderId): Promise<Order | undefined>;
   /** Stores a new order, with the digest of the buyer session that owns it when there is one. */
   insert(order: Order, owner?: string): Promise<boolean>;
-  /** Replaces the order only if the stored version is still `expectedVersion`. */
-  replace(order: Order, expectedVersion: number): Promise<boolean>;
+  /** Replaces the expected version under the buyer association when a buyer acts. */
+  replace(order: Order, expectedVersion: number, owner?: string): Promise<boolean>;
   /** The digest of the buyer session that created the order; undefined if it has none. */
   ownerOf(id: OrderId): Promise<string | undefined>;
   /** Records the order as delivered; true only the first time, so a retried delivery never repeats its effect. */
@@ -29,8 +29,12 @@ export function createInMemoryOrderRepository(): OrderRepository {
       if (owner !== undefined) owners.set(order.id, owner);
       return Promise.resolve(true);
     },
-    replace: (order, expectedVersion) => {
-      if (orders.get(order.id)?.version !== expectedVersion) return Promise.resolve(false);
+    replace: (order, expectedVersion, owner) => {
+      if (
+        orders.get(order.id)?.version !== expectedVersion ||
+        (owner !== undefined && owners.get(order.id) !== owner)
+      )
+        return Promise.resolve(false);
       orders.set(order.id, order);
       return Promise.resolve(true);
     },
