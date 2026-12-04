@@ -9,7 +9,7 @@ import { startPayments, type Payments } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
 import { createPaymentHandlers } from "../../src/pagaqr/handlers";
 import { PaymentsUnavailable } from "../../src/pagaqr/loader";
-import { catalog } from "../../src/store/catalog";
+import { catalog, catalogFor, TEST_CHARGE_PRODUCT } from "../../src/store/catalog";
 import { createOrderRoutes } from "../../src/store/order-routes";
 import { createOrderService } from "../../src/store/order-service";
 import { createOrderSnapshotPort } from "../../src/store/order-snapshot";
@@ -38,9 +38,9 @@ afterEach(async () => {
 });
 
 /** The store as Next mounts it: its order routes and the payment handlers over one composition. */
-async function store() {
+async function store(catalogue = catalog) {
   const repository = createPostgresOrderRepository(db.pool);
-  const service = createOrderService(repository, catalog);
+  const service = createOrderService(repository, catalogue);
   payments = await startPayments(
     {
       databaseUrl: db.url,
@@ -67,16 +67,16 @@ async function store() {
   const handlers = createPaymentHandlers({ get: () => Promise.resolve(composed) });
   const orders = createOrderRoutes(service);
   /** A buyer with their own session, creating orders through the store route. */
-  const buyer = async () => {
+  const buyer = async (productId = "taza-barro") => {
     const created = await orders.POST(
       new Request(ORIGIN + "/api/store/orders", {
         method: "POST",
         headers: { "content-type": "application/json", Origin: ORIGIN },
-        body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 1 }] }),
+        body: JSON.stringify({ items: [{ productId, quantity: 1 }] }),
       }),
     );
     const cookie = (created.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
-    const order = (await created.json()) as { id: string; version: number };
+    const order = (await created.json()) as { id: string; version: number; totalCentavos: number };
     const charge = (body: object, origin = ORIGIN, as = cookie) =>
       handlers.charge(
         new Request(ORIGIN + "/api/pagaqr/charge", {
@@ -421,4 +421,36 @@ test("observes valid attempts, rejected input and authenticated notices at the m
   for (const trap of [notice.body, pey.apiKey, shopper.cookie, shopper.order.id]) {
     expect(JSON.stringify(entries)).not.toContain(trap);
   }
+});
+
+test("creates and confirms the one-cent catalog product in the test store", async () => {
+  const { buyer, handlers } = await store(catalogFor("test"));
+  const shopper = await buyer(TEST_CHARGE_PRODUCT.id);
+  expect(shopper.order.totalCentavos).toBe(1);
+  expect((await shopper.charge({ channel: "qr" })).status).toBe(201);
+  expect(
+    pey
+      .requests()
+      .filter((request) => request.method === "POST" && request.path === "/codi/qr")
+      .map((request) => request.amountLiteral),
+  ).toEqual(["0.01"]);
+  const [created] = pey.creations();
+  if (!created) throw new Error("The simulated gateway did not record the charge");
+  const payment = pey.pay(created.id);
+  const notice = await pey.prepareWebhook(payment.transactionId);
+  const notify = () =>
+    handlers.notice(
+      new Request(ORIGIN + "/api/pagaqr/webhooks/pey", {
+        method: "POST",
+        headers: { ...notice.headers, "content-type": "application/json" },
+        body: notice.body,
+      }),
+    );
+  expect((await notify()).status).toBe(200);
+  expect((await notify()).status).toBe(200);
+  expect(await (await shopper.read("status")).json()).toEqual({ state: "paid" });
+  expect(
+    (await db.pool.query("SELECT amount FROM pagaqr_confirmations WHERE order_id = $1", [shopper.order.id]))
+      .rows,
+  ).toEqual([{ amount: "1" }]);
 });
