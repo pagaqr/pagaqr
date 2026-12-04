@@ -226,4 +226,4 @@ Consulta las fronteras y el recorrido completo en la
 
 ## Procedencia de los paquetes
 
-Consulta la [guía de verificación de versiones](../../docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) para cotejar con npm las firmas, el flujo de release y el commit de una versión exacta.
+Consulta la [guía de verificación de versiones](https://github.com/pagaqr/pagaqr/blob/main/docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) para cotejar con npm las firmas, el flujo de release y el commit de una versión exacta.

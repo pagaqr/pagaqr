@@ -161,3 +161,17 @@ test("requires all four reference store controls and runs both installed Check c
   expect(commands).toContain("npm exec --offline -- pagaqr-check verify --root . --json");
   expect(commands).toContain("npm exec --offline -- pagaqr-check mutate --root . --json");
 });
+
+test("links installed SDK and MCP readmes to the public provenance guide", () => {
+  const root = join(WORKFLOWS, "..", "..");
+  const guide = "docs/runbooks/publicar-paquetes.md";
+  const fragment = "verificar-y-completar-una-versión";
+  for (const name of ["pagaqr", "mcp"]) {
+    const readme = readFileSync(join(root, "packages", name, "README.md"), "utf8");
+    const reference = readme.match(/\[guía de verificación de versiones\]\(([^)]+)\)/)?.[1];
+    expect(reference, name).toBe("https://github.com/pagaqr/pagaqr/blob/main/" + guide + "#" + fragment);
+  }
+  expect(readFileSync(join(root, ...guide.split("/")), "utf8")).toContain(
+    "## Verificar y completar una versión",
+  );
+});
