@@ -9,3 +9,7 @@ registros. La [plantilla de aviso integral](privacidad-del-checkout.md#plantilla
 y las [medidas de seguridad](medidas-de-seguridad.md) requieren datos y
 revisión de la tienda antes de publicarse o aplicarse. Revisa las guías
 cuando cambien el flujo, las finalidades o los servicios contratados.
+
+La [matriz pública por marco](matriz/README.md) reúne el alcance evaluado
+y las referencias del repositorio. El índice de evidencia que consume el
+CI está en [evidencia.json](matriz/evidencia.json).
