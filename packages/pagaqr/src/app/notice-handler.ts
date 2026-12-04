@@ -119,13 +119,17 @@ export function createNoticeHandler(input: NoticeHandlerDeps) {
     }
     try {
       const notice = deps.gateway.parseNotice(verified.body);
-      await deps.persistence.recordNoticeReceipt?.({
+      const receipt = await deps.persistence.recordNoticeReceipt?.({
         eventId: verified.eventId,
         receivedAt,
         bodySha256: createHash("sha256").update(request.rawBody).digest("hex"),
         transactionId: notice?.transactionId ?? null,
         chargeId: notice?.chargeId ?? null,
       });
+      if (receipt === "conflict") {
+        log("notice_receipt_conflict", { eventId: verified.eventId });
+        return { status: 503 };
+      }
       if (!notice) return await unsettled(verified.eventId, "notice_unrecognized", receivedAt);
       const attempt =
         (await deps.persistence.findAttempt({ chargeId: notice.chargeId })) ??

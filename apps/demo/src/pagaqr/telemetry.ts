@@ -16,6 +16,7 @@ type Entry =
 const prior = new Map<string, "review" | "critical">([
   ["notice_pending", "review"],
   ["notice_signature_invalid", "review"],
+  ["notice_receipt_conflict", "critical"],
   ["push_limit", "review"],
   ["cron_unauthorized", "review"],
   ["payment_incident", "critical"],

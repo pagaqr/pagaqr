@@ -121,8 +121,8 @@ export interface RecentPaymentConfirmation {
 }
 
 export interface PersistencePort {
-  /** Optional evidence store. Recording an authenticated receipt does not apply its settlement. */
-  recordNoticeReceipt?(input: AuthenticatedNoticeReceipt): Promise<void>;
+  /** Records an authenticated receipt without settling it. Rejects a different body for a known event id. */
+  recordNoticeReceipt?(input: AuthenticatedNoticeReceipt): Promise<"conflict" | void>;
 
   /** Optional bounded sample for checking existing confirmations against authenticated provider evidence. */
   listRecentConfirmations?(input: {

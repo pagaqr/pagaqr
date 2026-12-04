@@ -294,8 +294,8 @@ test("exports the original receipt before settlement and preserves it through re
     ],
   });
   const replay = {
-    rawBody: new TextEncoder().encode(prepared.body),
-    headers: sign("msg-first-receipt", prepared.body),
+    rawBody: encoded,
+    headers: sign("msg-first-receipt", prepared.body + "\n"),
   };
   expect(await pagaqr.handlePaymentNotice(replay)).toMatchObject({ decision: { kind: "confirm" } });
   expect(await pagaqr.handlePaymentNotice(replay)).toEqual({ status: 200 });
@@ -314,4 +314,25 @@ test("exports the original receipt before settlement and preserves it through re
   expect(JSON.stringify(exported)).not.toContain(prepared.body);
   expect(JSON.stringify(exported)).not.toContain("webhook-signature");
   expect(JSON.stringify(exported)).not.toContain(mock.webhookSecret);
+});
+
+test("does not settle a revised body under the receipt of an earlier delivery", async () => {
+  const { pagaqr } = await arrange();
+  const { transactionId } = await chargeAndPay(pagaqr);
+  const original = (await mock.prepareWebhook(transactionId)).body;
+  const changed = original.replace('"type"', '"fixtureRevision":2,"type"');
+  expect(changed).not.toBe(original);
+  const id = "fixture-revised-notice";
+  const send = (body: string) =>
+    pagaqr.handlePaymentNotice({ rawBody: new TextEncoder().encode(body), headers: sign(id, body) });
+  mock.script("GET", "/transaction/" + transactionId, [{ kind: "respond", status: 404 }]);
+  expect(await send(original)).toMatchObject({ status: 200, decision: { kind: "pending" } });
+  expect(await send(changed)).toEqual({ status: 503 });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_events")).toBe(0);
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(0);
+  expect((await db.pool.query("SELECT body_sha256 FROM pagaqr_notice_receipts")).rows).toEqual([
+    { body_sha256: createHash("sha256").update(original).digest("hex") },
+  ]);
+  expect(await send(original)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
 });

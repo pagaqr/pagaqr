@@ -561,12 +561,19 @@ export function createPostgresPersistence(
       return result.rows[0]?.transaction_id ?? null;
     },
 
-    async recordNoticeReceipt(input: AuthenticatedNoticeReceipt): Promise<void> {
-      await pool.query(
+    async recordNoticeReceipt(input: AuthenticatedNoticeReceipt): Promise<"conflict" | void> {
+      const inserted = await pool.query(
         `INSERT INTO pagaqr_notice_receipts (event_id, received_at, body_sha256, transaction_id, charge_id)
          VALUES ($1, $2, $3, $4, $5) ON CONFLICT (event_id) DO NOTHING`,
         [input.eventId, input.receivedAt, input.bodySha256, input.transactionId, input.chargeId],
       );
+      if (inserted.rowCount === 1) return;
+      // The insert waits for competing writers. A new statement sees the committed immutable receipt.
+      const original = await pool.query<{ body_sha256: string }>(
+        "SELECT body_sha256 FROM pagaqr_notice_receipts WHERE event_id = $1",
+        [input.eventId],
+      );
+      if (original.rows[0]?.body_sha256 !== input.bodySha256) return "conflict";
     },
 
     async listRecentConfirmations(input): Promise<readonly RecentPaymentConfirmation[]> {

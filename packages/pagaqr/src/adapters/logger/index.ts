@@ -87,6 +87,7 @@ const fieldsByEvent = new Map<string, LogPolicy>([
   ["notice_pending", ["notice", ["eventId"]]],
   ["notice_duplicate", ["notice", ["eventId"]]],
   ["notice_authenticated", ["notice", []]],
+  ["notice_receipt_conflict", ["notice", ["eventId"]]],
   ["charge_requested", ["charge", []]],
   ["charge_input_refused", ["charge", []]],
   ["charge_origin_refused", ["charge", []]],

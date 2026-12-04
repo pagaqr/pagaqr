@@ -154,7 +154,10 @@ indica retirar el destino. En pruebas, entrega un aviso sintético firmado
 directamente por HTTPS y coteja el acuse esperado y el registro de recepción.
 Reutiliza el manejador de avisos por instancia. Admite hasta ocho trabajos en
 curso y devuelve `503` si el cupo está ocupado. Un aviso que agota su plazo
-retiene el cupo hasta que termina su procesamiento.
+retiene el cupo hasta que termina su procesamiento. Con el registro de
+constancias de PostgreSQL, un aviso que reutiliza su identificador con otros
+bytes recibe `503` y emite `notice_receipt_conflict`. La constancia original
+se conserva y la conciliación puede comprobar el pago por separado.
 
 Mantén por entorno un inventario con URL, método, dueño, consumidor,
 autorización, versión y estado de cada ruta o trabajo. Al retirarlo, quita
