@@ -51,7 +51,9 @@ async function mount(options: { parserFirst?: boolean; bodyTimeoutMs?: number } 
       ...(options.bodyTimeoutMs === undefined ? {} : { bodyTimeoutMs: options.bodyTimeoutMs }),
     }),
   );
-  const onError: ErrorRequestHandler = (error, _req, res) => {
+  // Express tells an error handler apart by its four parameters, so `_next` must stay.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const onError: ErrorRequestHandler = (error, _req, res, _next) => {
     caught.push(error);
     res.status(500).end();
   };
