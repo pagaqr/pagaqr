@@ -1,8 +1,8 @@
 #!/bin/sh
 
 if ! command -v gitleaks >/dev/null 2>&1; then
-  printf '%s\n' 'Gitleaks no está instalado. El escaneo de secretos se ejecutará en CI.' >&2
-  exit 0
+  printf '%s\n' 'Gitleaks no está instalado. Instálalo antes de crear el commit.' >&2
+  exit 1
 fi
 
 exec gitleaks git --config=.gitleaks.toml --pre-commit --staged --redact=100 --ignore-gitleaks-allow --no-banner .

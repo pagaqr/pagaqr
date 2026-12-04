@@ -201,6 +201,7 @@ test("keeps capture code and migrations out of every public tarball", () => {
   expect(names).toContain("@pagaqr/check");
   for (const archive of archives) {
     expect(archive.files, archive.name).toBeGreaterThan(0);
+    expect(archive.sbomIncluded, archive.name + " publishes its production SBOM").toBe(true);
     expect(archive.contamination, archive.name).toEqual([]);
   }
 }, 120_000);

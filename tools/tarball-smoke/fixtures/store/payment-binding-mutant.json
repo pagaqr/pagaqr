@@ -1,0 +1,16 @@
+{
+  "files": [
+    "package.json",
+    "vitest.config.mjs",
+    "tests/payment.test.mjs",
+    "tests/database.mjs",
+    "tests/shop.mjs"
+  ],
+  "edits": [
+    {
+      "path": "tests/shop.mjs",
+      "before": "await query(\"SELECT $1::text AS order_id\", [id])",
+      "after": "await query('SELECT ' + \"'\" + id + \"'\" + '::text AS order_id')"
+    }
+  ]
+}

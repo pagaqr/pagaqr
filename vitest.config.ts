@@ -13,5 +13,11 @@ if (capped !== undefined) process.env["VITEST_MAX_WORKERS"] = capped;
 export default defineConfig({
   test: {
     projects: vitestProjects(process.env, cpus),
+    coverage: {
+      provider: "v8",
+      include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}", "tools/*/src/**/*.{ts,tsx}"],
+      exclude: ["**/*.d.ts"],
+      reporter: ["json-summary", "text-summary"],
+    },
   },
 });

@@ -69,7 +69,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
     "tools/tarball-smoke/test/integration/installed-shop.test.ts",
   ];
   const dockerTests = [
-    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
+    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image,docker-load}.test.ts",
   ];
   const projects: TestProjectInlineConfiguration[] = [
     {

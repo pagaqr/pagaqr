@@ -210,7 +210,7 @@ export function hstsSeconds(value: string): number {
   return 0;
 }
 
-function demoProbes(environment: string): Probe[] {
+function demoProbes(environment: string): [Probe, ...Probe[]] {
   return [
     {
       method: "GET",
@@ -265,6 +265,21 @@ function demoProbes(environment: string): Probe[] {
 // The probe answers only on its stable production host and a 404 anywhere else, before any credential is
 // read. A candidate is reached by its generated URL, so what it can prove there is that binding; the
 // answers on the stable host (405, 401, 401 and the cron's 204) are checked after promotion, by the runbook.
+export async function verifyProductionHeaders(base: URL, bypass: string | undefined, fetcher: typeof fetch) {
+  const probe = demoProbes("production")[0];
+  const response = await fetcher(new URL(probe.path, base), {
+    method: "GET",
+    headers: bypass ? { "x-vercel-protection-bypass": bypass } : {},
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+  });
+  try {
+    return await probe.expect(response);
+  } finally {
+    await response.body?.cancel();
+  }
+}
+
 const PROBE_PROBES: Probe[] = [
   { method: "GET", path: "/api/pey-capture", expect: status(404) },
   { method: "POST", path: "/api/pey-capture", expect: status(404) },

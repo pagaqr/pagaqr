@@ -190,3 +190,7 @@ la ruta de estado. Al implementar otro adaptador de persistencia, agrega
 
 Consulta las fronteras y el recorrido completo en la
 [arquitectura del SDK](../../docs/architecture.md).
+
+## Procedencia de los paquetes
+
+Consulta la [guía de verificación de versiones](../../docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) para cotejar con npm las firmas, el flujo de release y el commit de una versión exacta.

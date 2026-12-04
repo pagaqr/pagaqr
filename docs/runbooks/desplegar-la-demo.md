@@ -90,7 +90,7 @@ listo. El evento solo lo señala.
 
 - **El gate del CI del SHA desplegado:** la corrida más reciente de `ci.yml`
   para ese SHA, terminada y con su job `pagaqr-ci-required` en verde. Los
-  push llevan `[skip ci]`, así que antes de desplegar a Production se corre el
+  push llevan `el gate por SHA`, así que antes de desplegar a Production se corre el
   CI para ese SHA: `gh workflow run ci.yml --ref main`.
 - **La superficie del despliegue,** sin credenciales:
   - la CSP con *nonce* y sin `'unsafe-inline'`, `nosniff`, `Referrer-Policy` y HSTS;
@@ -176,3 +176,5 @@ La coordinación las corre al terminar.
 La tienda no depende de Vercel. En cualquier otro destino:
 - se configuran las mismas variables;
 - un programador llama `GET /api/pagaqr/cron` cada minuto con `Authorization: Bearer <CRON_SECRET>`.
+
+El workflow de verificación de despliegue habilita los eventos de la demo y la sonda desde la rama predeterminada. El operador solicita el ajuste con `gh api repos/pagaqr/pagaqr/dispatches -f event_type=pagaqr.vercel.configure` y revisa el job de configuración. La selección de Deployment Checks queda en Vercel. El monitor separado revisa por GET el documento de la producción activa cada seis horas y abre un issue si falla. Los dos flujos conservan permisos propios y el monitor no decide la promoción.

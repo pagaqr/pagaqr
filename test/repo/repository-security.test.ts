@@ -240,11 +240,11 @@ function hook(cwd: string) {
   });
 }
 
-test("warns and lets Git proceed when gitleaks is missing", () => {
+test("blocks preparing a commit when gitleaks is missing", () => {
   const scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-hook-missing-"));
   try {
     const result = hook(scratch.path);
-    expect(result.status, result.stderr).toBe(0);
+    expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain("Gitleaks no está instalado");
   } finally {
     scratch.remove();
@@ -285,15 +285,24 @@ test("uses least privileges at workflow and job level", () => {
       const preparesRelease = workflow.file === "release.yml" && id === "prepare";
       // Reads the CI runs of the deployed SHA and writes the commit status Vercel waits for.
       const verifiesDeployment = workflow.file === "deploy-verify.yml" && id === "verify";
-      const permissions = staging
-        ? { "id-token": "write" }
-        : preparesRelease
-          ? { contents: "read", checks: "read" }
-          : verifiesDeployment
-            ? { actions: "read", contents: "read", statuses: "write" }
-            : needsCheckout
-              ? { contents: "read" }
-              : {};
+      const finalizesRelease = workflow.file === "release.yml" && id === "finalize";
+      const scansCode = workflow.file === "codeql.yml" && id === "analyze";
+      const reportsProduction = workflow.file === "production-monitor.yml" && id === "report";
+      const permissions = reportsProduction
+        ? { issues: "write" }
+        : finalizesRelease
+          ? { actions: "read", contents: "write" }
+          : scansCode
+            ? { actions: "read", contents: "read", "security-events": "write" }
+            : staging
+              ? { "id-token": "write" }
+              : preparesRelease
+                ? { contents: "read", checks: "read", actions: "read" }
+                : verifiesDeployment
+                  ? { actions: "read", contents: "read", statuses: "write" }
+                  : needsCheckout
+                    ? { contents: "read" }
+                    : {};
       expect(job.permissions, workflow.file + "/" + id).toEqual(permissions);
     }
   }

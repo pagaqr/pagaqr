@@ -28,8 +28,8 @@ cambiar esta ruta.
 git config --local core.hooksPath .githooks
 ```
 
-El hook escanea los cambios preparados. Si Gitleaks falta, Git recibe un
-aviso y permite continuar. El job `secret-scan` escanea en CI todo el
+El hook escanea los cambios preparados. Instala Gitleaks antes de crear
+commits. El hook rechaza el commit si el ejecutable falta. El job `secret-scan` escanea en CI todo el
 historial accesible y queda incluido en `pagaqr-ci-required`.
 
 ## Alcance
@@ -43,3 +43,5 @@ repórtalos directamente a ellos.
 
 Mientras el proyecto esté en `0.x`, solo la última versión publicada recibe
 correcciones de seguridad.
+
+Antes de instalar un artefacto publicado, contrasta la [procedencia y firmas de su versión exacta](docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión).

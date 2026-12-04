@@ -1,9 +1,14 @@
 import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { packPublicPackage, publishablePackages } from "../../../../tools/public-pack.js";
+import { packPublicPackage, publishablePackages, verifyReleaseSbom } from "../../../../tools/public-pack.js";
 
-export function inspectPublicArchives(): { name: string; files: number; contamination: string[] }[] {
+export function inspectPublicArchives(): {
+  name: string;
+  files: number;
+  contamination: string[];
+  sbomIncluded: boolean;
+}[] {
   return publishablePackages().map((entry) => {
     using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-public-"));
     const archive = packPublicPackage(entry, scratch.path);
@@ -14,6 +19,8 @@ export function inspectPublicArchives(): { name: string; files: number; contamin
         ? [name + " (content)"]
         : [];
     });
-    return { name: archive.name, files: archive.files.length, contamination };
+    const sbomIncluded = archive.files.includes("dist/sbom.cdx.json");
+    if (sbomIncluded) verifyReleaseSbom(join(archive.unpacked, "dist/sbom.cdx.json"), entry.manifest);
+    return { name: archive.name, files: archive.files.length, contamination, sbomIncluded };
   });
 }

@@ -1,0 +1,48 @@
+name: production-monitor
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  repository_dispatch:
+    types: [pagaqr.production.monitor]
+permissions: {}
+concurrency:
+  group: production-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Read the headers of the active production demo
+        run: node tools/vercel-settings.ts monitor
+        env:
+          PAGAQR_DEMO_VERCEL_PROJECT: ${{ vars.PAGAQR_DEMO_VERCEL_PROJECT }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_DEMO_BYPASS_SECRET: ${{ secrets.VERCEL_DEMO_BYPASS_SECRET }}
+  report:
+    needs: [monitor]
+    if: ${{ failure() && needs.monitor.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open one incident for the failed monitor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='Verificación de cabeceras de producción fallida'
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search 'in:title "Verificación de cabeceras de producción fallida"' --json number,title --jq '[.[] | select(.title == "Verificación de cabeceras de producción fallida")] | length')
+          if [ "$open" = 0 ]; then
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "Revisa la corrida $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          fi

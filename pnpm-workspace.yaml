@@ -64,3 +64,8 @@ strictDepBuilds: true
 minimumReleaseAgeExclude:
   - globals@17.15.0
   - "@fast-check/vitest@0.6.1"
+
+# KaTeX before 0.18.2 is affected by GHSA-238p-pmpm-9mq7.
+# Remove this override once micromark-extension-math allows the patched line.
+overrides:
+  "micromark-extension-math>katex": 0.19.1

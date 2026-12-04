@@ -517,8 +517,10 @@ describe("the deploy-verify workflow", () => {
   const job = definition.jobs?.["verify"];
   const steps = job?.steps ?? [];
 
-  test("runs only when Vercel says a deployment is ready, before its checks", () => {
-    expect(definition.on).toEqual({ repository_dispatch: { types: ["vercel.deployment.ready"] } });
+  test("verifies only Vercel ready events and reserves manual dispatch for configuration", () => {
+    expect(definition.on).toEqual({
+      repository_dispatch: { types: ["vercel.deployment.ready", "pagaqr.vercel.configure"] },
+    });
     expect(job?.name).toBe("pagaqr-deploy-verify");
   });
 

@@ -53,3 +53,11 @@ Sigue el README de la tienda generada para instalar sus paquetes desde la misma 
 Aplica la plantilla desde un proyecto local cuyos permisos de escritura controles. Las comprobaciones de identidad del directorio protegen contra sustituciones entre llamadas. Durante la aplicación, mantén la raíz bajo control del operador. Si un fallo de disco impide comprobar la identidad de una entrada, el instalador detiene la operación y conserva esa entrada para que la revises antes de volver a aplicar el perfil.
 
 - **Responsable:** carril B.
+
+## Procedencia de los paquetes
+
+Consulta la [guía de verificación de versiones](../../docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) para cotejar con npm las firmas, el flujo de release y el commit de una versión exacta.
+
+## Bitácora local de invocaciones
+
+Agrega `--audit-log` cuando autorices escribir en la raíz del proyecto. Esto registra fecha, herramienta conocida y resultado en `.pagaqr-invocations.jsonl`. Configura el archivo como ignorado y rota o archiva la bitácora antes de que llegue a 1 MiB. El modo de diagnóstico por defecto conserva su permiso de solo lectura.

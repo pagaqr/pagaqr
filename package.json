@@ -16,7 +16,7 @@
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "format": "prettier --check .",
     "check:catalog": "node tools/check-catalog.mjs",
-    "verify": "pnpm lint && pnpm format && pnpm lint:md && pnpm typecheck && pnpm lint:arch && pnpm check:catalog && pnpm test && pnpm -C apps/demo e2e"
+    "verify": "pnpm lint && pnpm format && pnpm lint:md && pnpm typecheck && pnpm lint:arch && pnpm check:catalog && pnpm test --coverage && node tools/branch-coverage.ts coverage/coverage-summary.json && pnpm -C apps/demo e2e"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "catalog:",
