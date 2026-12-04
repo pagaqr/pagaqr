@@ -19,6 +19,16 @@
 !packages/*/migrations/**
 !packages/*/fixtures/
 !packages/*/fixtures/**
+!apps/demo/next.config.ts
+!apps/demo/next-env.d.ts
+!apps/demo/tsconfig*.json
+!apps/demo/src/
+!apps/demo/src/**
+!apps/demo/public/
+!apps/demo/public/**
+!apps/demo/dev/
+!apps/demo/dev/prepare-database.mjs
+!apps/demo/dev/compose-pey.mjs
 !tools
 !tools/*/
 !tools/*/package.json

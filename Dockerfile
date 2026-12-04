@@ -13,7 +13,8 @@ RUN --mount=type=cache,id=pagaqr-pnpm,target=/pnpm/store \
 
 FROM workspace AS mock
 RUN pnpm --filter @pagaqr/check build \
-    && cp tools/compose-shop/dev/pey.mjs packages/check/dist/compose-pey.mjs
+    && cp tools/compose-shop/dev/pey.mjs packages/check/dist/compose-pey.mjs \
+    && cp apps/demo/dev/compose-pey.mjs packages/check/dist/compose-demo-pey.mjs
 WORKDIR /workspace/packages/check
 USER node
 EXPOSE 3001 3002
@@ -33,3 +34,37 @@ COPY --from=production-deps --chown=node:node /runtime ./
 USER node
 EXPOSE 3000
 CMD ["node", "dist/server.js"]
+
+# The demo store: the whole workspace builds it, and only Next's self-contained server ships.
+FROM base AS demo-build
+ENV PNPM_HOME=/pnpm
+ENV PATH=/pnpm:$PATH
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm install --global --ignore-scripts pnpm@12.25.1
+WORKDIR /workspace
+COPY . .
+RUN --mount=type=cache,id=pagaqr-pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --child-concurrency=1 --network-concurrency=4 \
+      --store-dir=/pnpm/store --filter pagaqr-monorepo --filter @pagaqr/demo...
+RUN PAGAQR_DEMO_STANDALONE=1 pnpm --filter @pagaqr/demo build
+
+# Runs once per deployment with the database owner: migrations, the store's table and the application role.
+FROM demo-build AS demo-prepare
+USER node
+WORKDIR /workspace/apps/demo
+CMD ["node", "dev/prepare-database.mjs"]
+
+FROM base AS demo
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+# Every interface, on the port the platform names (Cloud Run sets PORT); 3000 otherwise.
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+WORKDIR /app
+# Owned by root and only readable by the store's user: the running server cannot rewrite its own code.
+COPY --from=demo-build /workspace/apps/demo/.next/standalone ./
+COPY --from=demo-build /workspace/apps/demo/.next/static ./apps/demo/.next/static
+COPY --from=demo-build /workspace/apps/demo/public ./apps/demo/public
+USER node
+EXPOSE 3000
+CMD ["node", "apps/demo/server.js"]
