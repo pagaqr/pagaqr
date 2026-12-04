@@ -130,6 +130,12 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+### Added
+
+- La demo conserva la aceptación del pedido y la autorización para usar el celular con sus versiones. El operador puede rectificar o bloquear una asociación, registrar el trámite y contrastar las decisiones en el expediente privado.
+- El SDK ofrece una entrada autenticada para integraciones con cola durable. El trabajador conserva la deduplicación, registra casos pendientes y confirma con el mismo cotejo de pago.
+- La demo clasifica resultados del aviso y detecta reentregas o consultas pendientes repetidas mediante referencias opacas.
+
 ---
 
 ## [0.5.0] - 2026-12-04 - 📌 Checkout integrado, evidencia del pago y operación segura

@@ -120,7 +120,8 @@ describe("order page", () => {
           "El proyecto PagaQR es responsable de estos datos. " +
           "Esta tienda de demostración no tiene operación comercial. " +
           "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo. " +
-          "Para ejercer tus derechos, escribe a pagarqr@gmail.com.",
+          "Para ejercer tus derechos, escribe a pagarqr@gmail.com. " +
+          "Aviso actualizado: ahora te pedimos autorización al elegir celular.",
         version: "2026-12-04.1",
         requireConsent: true,
       },
@@ -176,7 +177,17 @@ test("shows the demonstration terms and order support before requesting payment"
   expect(shown).toContain("Esta tienda es una demostración. Los productos no se envían.");
   expect(shown).toContain("El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.");
   expect(shown).toContain('href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido"');
+  expect(shown).toContain("Registrar una aclaración");
   expect(shown).not.toContain(id);
   expect(html.slice(0, checkout)).toContain("$355.00");
   expect(html).not.toMatch(/<input[^>]+type="checkbox"[^>]+checked/);
+});
+
+test("announces the revised notice and describes the previous version before phone authorization", async () => {
+  const html = await render(await newOrder());
+  const notice = renderToStaticMarkup(createElement(PrivacyPage));
+  expect(html).toContain('data-privacy-notice-version="2026-12-04.1"');
+  expect(html).toContain("Aviso actualizado: ahora te pedimos autorización al elegir celular.");
+  expect(notice).toContain("La versión anterior informaba el uso del celular para el cobro.");
+  expect(notice).toContain("La versión vigente pide una autorización separada para ese uso.");
 });

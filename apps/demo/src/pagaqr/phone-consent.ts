@@ -15,6 +15,7 @@ export function createPhoneConsent(pool: Pool): NonNullable<FetchRoutesOptions["
          JOIN store_privacy_notices AS available ON available.order_id = orders.order_id
          WHERE orders.order_id = $1 AND orders.version = $2 AND orders.buyer_session_hash = $3
            AND available.notice_version = $4 AND available.available_at <= $6 AND NOT orders.cancelled
+           AND orders.phone_use_ended_at IS NULL
          FOR UPDATE OF orders
        ), recorded AS (
          INSERT INTO store_privacy_consents (order_id, order_version, notice_version, purpose, consented_at)

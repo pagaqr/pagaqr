@@ -111,13 +111,19 @@
 .pagaqr-push label {
   font-weight: 600;
 }
-.pagaqr-push input {
+.pagaqr-push input[type="tel"] {
   min-height: 48px;
   padding: 0.5rem 0.75rem;
   border: 2px solid var(--pagaqr-ink);
   font: inherit;
   font-size: 1.125rem;
   letter-spacing: 0.08em;
+}
+.pagaqr-push .pagaqr-phone-consent {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
 }
 .pagaqr-push input[aria-invalid="true"] {
   border-color: var(--pagaqr-danger);

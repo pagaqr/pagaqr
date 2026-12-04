@@ -28,7 +28,7 @@ test("starts with an authorized application role and refuses the schema owner", 
     created = true;
     await db.pool.query(`GRANT USAGE ON SCHEMA public TO ${user}`);
     await db.pool.query(
-      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${user}; REVOKE ALL ON store_privacy_blocks FROM ${user}`,
+      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${user}; REVOKE ALL ON store_privacy_blocks, store_evidence_read_audit, store_privacy_use_stops, store_privacy_corrections, store_security_reviews, store_security_followups, store_privacy_requests FROM ${user}`,
     );
     const url = new URL(db.url);
     url.username = role;
@@ -39,7 +39,7 @@ test("starts with an authorized application role and refuses the schema owner", 
     });
     await grantApplicationRole(db.pool, role);
     await db.pool.query(
-      `GRANT INSERT ON store_orders, store_privacy_notices, store_privacy_consents TO ${user}`,
+      `GRANT INSERT ON store_orders, store_privacy_notices, store_privacy_consents, store_order_support TO ${user}`,
     );
     await db.pool.query(
       `GRANT UPDATE (version, lines, total_centavos, cancelled, fulfilled_at) ON store_orders TO ${user}`,

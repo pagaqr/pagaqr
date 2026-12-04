@@ -11,6 +11,7 @@ export interface OrderRepository {
   ownerOf(id: OrderId): Promise<string | undefined>;
   /** Records the order as delivered; true only the first time, so a retried delivery never repeats its effect. */
   markFulfilled(id: OrderId): Promise<boolean>;
+  requestSupport(id: OrderId, owner: string, requestedAt: Date): Promise<boolean | "unavailable">;
   /** Records first availability of a notice version to the owner of this order. */
   recordPrivacyNotice(id: OrderId, version: string, availableAt: Date): Promise<boolean>;
 }
@@ -42,6 +43,7 @@ export function createInMemoryOrderRepository(): OrderRepository {
       notices.set(id, versions);
       return Promise.resolve(true);
     },
+    requestSupport: (id, owner) => Promise.resolve(owners.get(id) === owner ? "unavailable" : false),
     markFulfilled: (id) => {
       if (!orders.has(id) || fulfilled.has(id)) return Promise.resolve(false);
       fulfilled.add(id);

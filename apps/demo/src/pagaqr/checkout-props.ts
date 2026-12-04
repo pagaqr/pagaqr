@@ -27,6 +27,7 @@ const PHONE_NOTICE = Object.freeze({
     PRIVACY_CONTEXT,
     "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
     "Para ejercer tus derechos, escribe a " + PRIVACY_CONTACT + ".",
+    "Aviso actualizado: ahora te pedimos autorización al elegir celular.",
   ].join(" "),
   href: "/privacidad",
   version: PRIVACY_NOTICE_VERSION,

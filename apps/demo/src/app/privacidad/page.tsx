@@ -21,6 +21,9 @@ export default function PrivacyPage() {
         rastro del pedido omite el celular. Para conocer el tratamiento de tus datos o ejercer tus derechos,
         escribe a <a href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a>.
       </p>
+      <h2>Cambio del aviso</h2>
+      <p>La versión anterior informaba el uso del celular para el cobro.</p>
+      <p>La versión vigente pide una autorización separada para ese uso.</p>
       <p>Versión del aviso de la demo: {PRIVACY_NOTICE_VERSION}.</p>
     </main>
   );

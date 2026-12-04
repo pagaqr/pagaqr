@@ -1,4 +1,5 @@
 import { readJsonBody } from "pagaqr/fetch";
+import type { AcceptedOffer } from "../order-terms";
 import type { ItemInput } from "./orders";
 
 export type ChangeInput = { kind: "items"; items: readonly ItemInput[] } | { kind: "cancel" };
@@ -22,9 +23,23 @@ function parseItems(value: unknown): readonly ItemInput[] | undefined {
   return items;
 }
 
-export function parseCreateBody(body: unknown): readonly ItemInput[] | undefined {
-  if (!isRecord(body) || !hasOnlyKeys(body, ["items"])) return undefined;
-  return parseItems(body["items"]);
+export function parseCreateBody(
+  body: unknown,
+): { items: readonly ItemInput[]; acceptedOffer?: AcceptedOffer } | undefined {
+  if (!isRecord(body) || !hasOnlyKeys(body, ["items", "acceptedOffer"])) return undefined;
+  const items = parseItems(body["items"]);
+  if (!items) return undefined;
+  const offer = body["acceptedOffer"];
+  if (offer === undefined) return { items };
+  if (!isRecord(offer) || !hasOnlyKeys(offer, ["termsVersion", "totalCentavos"])) return undefined;
+  const { termsVersion, totalCentavos } = offer;
+  if (
+    typeof termsVersion !== "string" ||
+    typeof totalCentavos !== "number" ||
+    !Number.isSafeInteger(totalCentavos)
+  )
+    return undefined;
+  return { items, acceptedOffer: { termsVersion, totalCentavos } };
 }
 
 export function parseChangeBody(body: unknown): ChangeInput | undefined {

@@ -16,6 +16,7 @@ interface Row {
   lines: OrderLine[];
   total_centavos: string;
   cancelled: boolean;
+  acceptance: Order["acceptance"] | null;
 }
 
 const toOrder = (row: Row): Order => ({
@@ -24,6 +25,7 @@ const toOrder = (row: Row): Order => ({
   lines: row.lines,
   totalCentavos: Number(row.total_centavos),
   cancelled: row.cancelled,
+  ...(row.acceptance ? { acceptance: row.acceptance } : {}),
 });
 
 /** Reads the live order using the SDK transaction that holds its order lock. */
@@ -56,7 +58,7 @@ export function createPostgresOrderRepository(
     async get(id) {
       await migrated();
       const { rows } = await pool.query<Row>(
-        "SELECT order_id, version, lines, total_centavos, cancelled FROM store_orders WHERE order_id = $1",
+        "SELECT order_id, version, lines, total_centavos, cancelled, acceptance FROM store_orders WHERE order_id = $1",
         [id],
       );
       return rows[0] ? toOrder(rows[0]) : undefined;
@@ -64,8 +66,8 @@ export function createPostgresOrderRepository(
     async insert(order, owner) {
       await migrated();
       const result = await pool.query(
-        `INSERT INTO store_orders (order_id, version, lines, total_centavos, cancelled, buyer_session_hash)
-         VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (order_id) DO NOTHING`,
+        `INSERT INTO store_orders (order_id, version, lines, total_centavos, cancelled, buyer_session_hash, acceptance)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (order_id) DO NOTHING`,
         [
           order.id,
           order.version,
@@ -73,6 +75,7 @@ export function createPostgresOrderRepository(
           order.totalCentavos,
           order.cancelled,
           owner ?? null,
+          order.acceptance ? JSON.stringify(order.acceptance) : null,
         ],
       );
       return result.rowCount === 1;
@@ -117,6 +120,20 @@ export function createPostgresOrderRepository(
         [id, version, availableAt],
       );
       return result.rowCount === 1;
+    },
+    async requestSupport(id, owner, requestedAt) {
+      await migrated();
+      const { rows } = await pool.query<{ accepted: boolean }>(
+        `WITH allowed AS (
+           SELECT order_id FROM store_orders WHERE order_id = $1 AND buyer_session_hash = $2 FOR UPDATE
+         ), saved AS (
+           INSERT INTO store_order_support (order_id, requested_at)
+           SELECT order_id, $3 FROM allowed ON CONFLICT (order_id) DO NOTHING
+         )
+         SELECT EXISTS (SELECT 1 FROM allowed) AS accepted`,
+        [id, owner, requestedAt],
+      );
+      return rows[0]?.accepted === true;
     },
     async markFulfilled(id) {
       await migrated();

@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS store_orders (
 ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS buyer_session_hash text;
 -- When the store delivered the paid order; written once.
 ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS fulfilled_at timestamptz;
+-- The immutable terms acceptance of the order at its initial version.
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS acceptance jsonb;
 -- When the store first made each privacy notice available for the order.
 CREATE TABLE IF NOT EXISTS store_privacy_notices (
   order_id text NOT NULL REFERENCES store_orders(order_id),
@@ -29,10 +31,16 @@ CREATE TABLE IF NOT EXISTS store_privacy_blocks (
   case_id uuid NOT NULL UNIQUE,
   blocked_at timestamptz NOT NULL,
   blocked_until timestamptz NOT NULL CHECK (blocked_until > blocked_at),
+  retention_basis text NOT NULL DEFAULT 'liability' CHECK (retention_basis IN ('liability', 'legal', 'contract')),
+  release_case_id uuid UNIQUE,
+  released_at timestamptz,
+  released_by name,
   operator_role name NOT NULL DEFAULT current_user,
   purged_at timestamptz,
   CHECK ((purged_at IS NULL) = (buyer_session_hash IS NOT NULL)),
-  CHECK (purged_at IS NULL OR purged_at >= blocked_until)
+  CHECK (purged_at IS NULL OR purged_at >= blocked_until),
+  CHECK ((released_at IS NULL) = (release_case_id IS NULL) AND (released_at IS NULL) = (released_by IS NULL)),
+  CHECK (released_at IS NULL OR (released_at >= blocked_until AND retention_basis <> 'liability'))
 );
 CREATE INDEX IF NOT EXISTS store_privacy_blocks_due
 ON store_privacy_blocks (blocked_until, order_id) WHERE buyer_session_hash IS NOT NULL;
@@ -47,7 +55,73 @@ CREATE TABLE IF NOT EXISTS store_privacy_consents (
   PRIMARY KEY (order_id, order_version, notice_version, purpose),
   FOREIGN KEY (order_id, notice_version) REFERENCES store_privacy_notices(order_id, notice_version)
 );
-REVOKE UPDATE, DELETE, TRUNCATE ON store_privacy_consents FROM PUBLIC`;
+REVOKE UPDATE, DELETE, TRUNCATE ON store_privacy_consents FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_evidence_read_audit (
+  operator_role name NOT NULL DEFAULT current_user,
+  occurred_at timestamptz NOT NULL DEFAULT now(),
+  operation text NOT NULL DEFAULT 'export_order_evidence' CHECK (operation = 'export_order_evidence')
+);
+REVOKE ALL ON store_evidence_read_audit FROM PUBLIC;
+-- The timestamp is checked by the phone route while holding the order row.
+ALTER TABLE store_orders ADD COLUMN IF NOT EXISTS phone_use_ended_at timestamptz;
+CREATE TABLE IF NOT EXISTS store_privacy_use_stops (
+  order_id text PRIMARY KEY REFERENCES store_orders(order_id),
+  case_id uuid NOT NULL UNIQUE,
+  stopped_at timestamptz NOT NULL,
+  reason text NOT NULL CHECK (reason IN ('revocation', 'opposition')),
+  operator_role name NOT NULL DEFAULT current_user
+);
+REVOKE ALL ON store_privacy_use_stops FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_privacy_corrections (
+  case_id uuid PRIMARY KEY,
+  order_id text NOT NULL REFERENCES store_orders(order_id),
+  corrected_at timestamptz NOT NULL,
+  operator_role name NOT NULL DEFAULT current_user
+);
+REVOKE ALL ON store_privacy_corrections FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_security_reviews (
+  case_id uuid PRIMARY KEY,
+  signal text NOT NULL,
+  status text NOT NULL CHECK (status IN ('open', 'review')),
+  reason text NOT NULL,
+  assigned_queue text,
+  reviewed_at timestamptz NOT NULL,
+  impact_scope text,
+  buyer_advice text,
+  operator_role name NOT NULL DEFAULT current_user,
+  CHECK ((status = 'open') = (assigned_queue IS NOT NULL))
+);
+REVOKE ALL ON store_security_reviews FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_security_followups (
+  case_id uuid PRIMARY KEY REFERENCES store_security_reviews(case_id),
+  corrective_action text NOT NULL,
+  verification text NOT NULL,
+  verified_at timestamptz NOT NULL,
+  operator_role name NOT NULL DEFAULT current_user
+);
+REVOKE ALL ON store_security_followups FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_privacy_requests (
+  case_id uuid PRIMARY KEY,
+  order_id text NOT NULL REFERENCES store_orders(order_id),
+  right_kind text NOT NULL CHECK (right_kind IN ('access', 'rectification', 'cancellation', 'opposition', 'revocation')),
+  received_at timestamptz NOT NULL,
+  respond_by timestamptz NOT NULL CHECK (respond_by > received_at),
+  decision text,
+  reason text,
+  decided_at timestamptz,
+  communicated_at timestamptz,
+  communication_ref uuid,
+  operator_role name NOT NULL DEFAULT current_user,
+  CHECK ((decision IS NULL) = (reason IS NULL) AND (decision IS NULL) = (decided_at IS NULL)
+    AND (decision IS NULL) = (communicated_at IS NULL) AND (decision IS NULL) = (communication_ref IS NULL)),
+  CHECK (decided_at IS NULL OR (decided_at >= received_at AND communicated_at >= decided_at))
+);
+REVOKE ALL ON store_privacy_requests FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_order_support (
+  order_id text PRIMARY KEY REFERENCES store_orders(order_id),
+  requested_at timestamptz NOT NULL
+);
+REVOKE UPDATE, DELETE, TRUNCATE ON store_order_support FROM PUBLIC`;
 
 // One lock space per schema owner, so two instances never create the table at the same time.
 const STORE_SCHEMA_LOCK = 4_718_301;

@@ -23,7 +23,7 @@ async function prepare() {
     const to = pg.escapeIdentifier(role);
     await pool.query(`GRANT USAGE ON SCHEMA public TO ${to}`);
     await pool.query(
-      `GRANT SELECT, INSERT ON store_orders, store_privacy_notices, store_privacy_consents TO ${to}`,
+      `GRANT SELECT, INSERT ON store_orders, store_privacy_notices, store_privacy_consents, store_order_support TO ${to}`,
     );
     await pool.query(
       `GRANT UPDATE (version, lines, total_centavos, cancelled, fulfilled_at) ON store_orders TO ${to}`,

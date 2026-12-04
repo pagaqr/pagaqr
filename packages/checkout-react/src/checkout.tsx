@@ -142,7 +142,8 @@ function ChannelChoice({
   const [pushOpen, setPushOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [agreedVersion, setAgreedVersion] = useState<string>();
+  const consent = consentVersion !== undefined && agreedVersion === consentVersion;
   const fieldId = useId();
   const errorId = useId();
   const purposeId = useId();
@@ -167,7 +168,7 @@ function ChannelChoice({
     setPhone("");
     setInvalid(false);
     onAction();
-    setConsent(false);
+    setAgreedVersion(undefined);
     actions.pay({ channel: "push", phone: normalized }, consentVersion);
   };
 
@@ -198,7 +199,7 @@ function ChannelChoice({
             onClick={() => {
               setPhone("");
               setInvalid(false);
-              setConsent(false);
+              setAgreedVersion(undefined);
               setPushOpen(true);
             }}
           >
@@ -230,11 +231,11 @@ function ChannelChoice({
             </p>
           ) : null}
           {consentVersion ? (
-            <label>
+            <label className="pagaqr-phone-consent">
               <input
                 type="checkbox"
                 checked={consent}
-                onChange={(event) => setConsent(event.target.checked)}
+                onChange={(event) => setAgreedVersion(event.target.checked ? consentVersion : undefined)}
               />
               Autorizo usar mi celular para enviar este cobro
             </label>

@@ -14,7 +14,7 @@ export async function assertApplicationDatabase(pool: Pool) {
       VALUES ('store_orders'), ('pagaqr_migrations'), ('pagaqr_attempts'),
         ('pagaqr_confirmations'), ('pagaqr_events'), ('pagaqr_incidents'), ('pagaqr_fulfillments'),
         ('pagaqr_qr_material'), ('pagaqr_session_phones'), ('pagaqr_incident_resolutions'),
-        ('pagaqr_order_timeline'), ('pagaqr_notice_receipts'), ('store_privacy_notices'), ('store_privacy_consents')
+        ('pagaqr_order_timeline'), ('pagaqr_notice_receipts'), ('store_privacy_notices'), ('store_privacy_consents'), ('store_order_support')
     ), relations AS (
       SELECT c.oid, c.relname, c.relowner,
         CASE c.relname
@@ -36,7 +36,8 @@ export async function assertApplicationDatabase(pool: Pool) {
       NOT (
         has_database_privilege(current_database(), 'CREATE') OR
         has_schema_privilege(current_schema(), 'CREATE') OR
-        COALESCE(has_table_privilege(to_regclass('store_privacy_blocks'), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'), false) OR
+        EXISTS (SELECT 1 FROM unnest(ARRAY['store_privacy_blocks', 'store_evidence_read_audit', 'store_privacy_use_stops', 'store_privacy_corrections', 'store_security_reviews', 'store_security_followups', 'store_privacy_requests']) AS private(name)
+          WHERE has_table_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')) OR
         EXISTS (
           SELECT 1 FROM pg_roles WHERE pg_has_role(oid, 'MEMBER') AND (
             rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls OR rolreplication OR

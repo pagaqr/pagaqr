@@ -8,6 +8,7 @@ import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
 import { buyerCookieName, isBuyerSession, ownsOrder } from "../../../store/buyer-session";
 import { toOrderId } from "../../../store/order-id";
+import { OrderSupport } from "./order-support";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           <h2 id="condiciones-del-pedido">Condiciones del pedido</h2>
           <p>Esta tienda es una demostración. Los productos no se envían.</p>
           <p>El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.</p>
+          <OrderSupport orderId={order.id} />
           <p>
             <a href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido">
               Solicitar una aclaración sobre el pedido

@@ -20,12 +20,15 @@ export function createOrderRoutes(service: OrderService, readBody = readJson): O
   return {
     async POST(request) {
       if (!fromStore(request)) return forbidden();
-      const items = parseCreateBody(await readBody(request));
-      if (!items) return badRequest();
+      const input = parseCreateBody(await readBody(request));
+      if (!input) return badRequest();
       // The order belongs to the buyer's session; a buyer without one gets it with this order.
       const known = readBuyerSession(request.headers.get("cookie"), isHttps(request));
       const session = known ?? newBuyerSession();
-      const response = toResponse(await service.create(items, buyerSessionHash(session)), 201);
+      const response = toResponse(
+        await service.create(input.items, buyerSessionHash(session), input.acceptedOffer),
+        201,
+      );
       if (!known && response.status === 201)
         response.headers.append("Set-Cookie", buyerSessionCookie(session, isHttps(request)));
       return response;

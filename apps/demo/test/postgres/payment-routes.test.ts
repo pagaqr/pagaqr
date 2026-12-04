@@ -649,3 +649,58 @@ test("checks the available current phone notice before recording consent or send
   ).toEqual([{ notice_version: version }, { notice_version: "previous-version" }]);
   expect((await other.charge({ channel: "qr" })).status).toBe(201);
 });
+
+test("withdraws phone use prospectively without erasing prior consent", async () => {
+  const { createHash, randomUUID } = await import("node:crypto");
+  const { toOrderId } = await import("../../src/store/order-id");
+  const { readBuyerSession } = await import("../../src/store/buyer-session");
+  const { PRIVACY_NOTICE_VERSION: version } = await import("../../src/pagaqr/privacy-notice");
+  const operations = await import("../../src/store/privacy-blocks");
+  const { buyer, handlers } = await store(catalog, true);
+  const shopper = await buyer();
+  const orderId = toOrderId(shopper.order.id);
+  const session = readBuyerSession(shopper.cookie);
+  if (!orderId || !session) throw new Error("No fixture buyer");
+  const at = new Date(storeNow);
+  await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [orderId, version, at]);
+  const send = () =>
+    handlers.charge(
+      new Request(ORIGIN + "/api/pagaqr/charge", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          cookie: shopper.cookie,
+          "content-type": "application/json",
+          "x-pagaqr-privacy-notice": version,
+        },
+        body: JSON.stringify({ orderId, orderVersion: 1, channel: "push", phone: "5510100101" }),
+      }),
+    );
+  expect((await send()).status).toBe(202);
+  const endUse = Reflect.get(operations, "stopPhoneUse") as (
+    pool: typeof db.pool,
+    input: { orderId: typeof orderId; caseId: string; verifiedOwner: string; reason: "revocation"; at: Date },
+  ) => Promise<boolean>;
+  expect(endUse).toBeTypeOf("function");
+  const decision = { orderId, caseId: randomUUID(), reason: "revocation" as const, at };
+  expect(await endUse(db.pool, { ...decision, verifiedOwner: "0".repeat(64) })).toBe(false);
+  expect(
+    await endUse(db.pool, { ...decision, verifiedOwner: createHash("sha256").update(session).digest("hex") }),
+  ).toBe(true);
+  expect((await send()).status).toBe(400);
+  expect(pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn")).toHaveLength(
+    1,
+  );
+  expect(
+    (await db.pool.query("SELECT consented_at FROM store_privacy_consents WHERE order_id=$1", [orderId]))
+      .rows,
+  ).toEqual([{ consented_at: at }]);
+  expect(
+    (
+      await db.pool.query(
+        "SELECT case_id, reason, stopped_at FROM store_privacy_use_stops WHERE order_id=$1",
+        [orderId],
+      )
+    ).rows,
+  ).toEqual([{ case_id: decision.caseId, reason: "revocation", stopped_at: at }]);
+});
