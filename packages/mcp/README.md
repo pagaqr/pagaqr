@@ -61,3 +61,7 @@ Consulta la [guía de verificación de versiones](https://github.com/pagaqr/paga
 ## Bitácora local de invocaciones
 
 Agrega `--audit-log` cuando autorices escribir en la raíz del proyecto. Esto registra fecha, herramienta conocida y resultado en `.pagaqr-invocations.jsonl`. Configura el archivo como ignorado y rota o archiva la bitácora antes de que llegue a 1 MiB. El modo de diagnóstico por defecto conserva su permiso de solo lectura.
+
+## Aviso de la tienda instalada
+
+El catálogo marca `privacyNotice: merchant_configuration_required`. Completa las cinco variables `PAGAQR_PRIVACY_*` de la tienda generada y revisa el aviso con la [guía del checkout](https://github.com/pagaqr/pagaqr/blob/main/docs/compliance/privacidad-del-checkout.md). La tienda publica su propio aviso y exige su versión para el push.

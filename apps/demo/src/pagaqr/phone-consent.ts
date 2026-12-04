@@ -1,13 +1,14 @@
 import "server-only";
 import type { FetchRoutesOptions } from "pagaqr/fetch";
 import type { Pool } from "pg";
-import { PRIVACY_NOTICE_VERSION } from "./privacy-notice";
+import { getPrivacyNotice } from "./privacy-notice";
 
 /** The reference store keeps the current notice and the affirmative action separate. */
 export function createPhoneConsent(pool: Pool): NonNullable<FetchRoutesOptions["authorizePhoneUse"]> {
+  const currentVersion = getPrivacyNotice()?.version;
   return async ({ headers, orderId, orderVersion, sessionId, now }) => {
     const notice = headers.get("x-pagaqr-privacy-notice");
-    if (notice !== PRIVACY_NOTICE_VERSION) return false;
+    if (!currentVersion || notice !== currentVersion) return false;
     const result = await pool.query<{ allowed: boolean }>(
       `WITH eligible AS (
          SELECT orders.order_id, orders.version

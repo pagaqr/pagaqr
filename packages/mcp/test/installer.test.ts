@@ -58,7 +58,14 @@ test("lists the local preview without claiming published recipes", async () => {
   using scratch = project();
   const { results } = await call(scratch.path, [LIST]);
   expect(results[0]).toMatchObject({
-    structuredContent: { published: [], preview: { profile: "next-postgres", checkout: "ready" } },
+    structuredContent: {
+      published: [],
+      preview: {
+        profile: "next-postgres",
+        checkout: "ready",
+        privacyNotice: "merchant_configuration_required",
+      },
+    },
   });
 });
 

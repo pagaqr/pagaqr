@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { startPeyMock } from "../../check/src/pey-mock/index.js";
 import { sentinels } from "../../../apps/demo/e2e/support/environment.js";
 import { documentScriptNonces } from "../../../test/setup/document-scripts.js";
-import { withGeneratedStore } from "./generated-store-fixture.js";
+import { FIXTURE_PRIVACY_NOTICE, withGeneratedStore } from "./generated-store-fixture.js";
 
 const CACHE = "private, no-store";
 
@@ -46,6 +46,8 @@ async function expectCheckout(
   const html = await page.text();
   expect(html, "generated order mounts the buyer checkout").toContain("Pagarás a:");
   expect(html).toContain("Origen Café S.A. de C.V.");
+  expect(html).toContain(FIXTURE_PRIVACY_NOTICE.controller);
+  expect(html).toContain('data-privacy-notice-version="' + FIXTURE_PRIVACY_NOTICE.version + '"');
   expect(html).toContain(
     Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(totalCentavos / 100),
   );
@@ -89,10 +91,22 @@ async function exerciseRoutes(origin: string, pey: Awaited<ReturnType<typeof sta
   expect(invalidMethod.status).toBe(405);
   expect(invalidMethod.headers.get("allow")).toBe("GET");
   await invalidMethod.body?.cancel();
-  const charge = async (id: string, version: number, cookie: string, input: object, expected = 201) => {
+  const charge = async (
+    id: string,
+    version: number,
+    cookie: string,
+    input: object,
+    expected = 201,
+    noticeVersion?: string,
+  ) => {
     const response = await fetch(origin + "/api/pagaqr/charge", {
       method: "POST",
-      headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json" },
+      headers: {
+        Origin: origin,
+        Cookie: cookie,
+        "Content-Type": "application/json",
+        ...(noticeVersion ? { "X-PagaQR-Privacy-Notice": noticeVersion } : {}),
+      },
       body: JSON.stringify({ orderId: id, orderVersion: version, ...input }),
     });
     expect(response.status, await response.text()).toBe(expected);
@@ -118,13 +132,23 @@ async function exerciseRoutes(origin: string, pey: Awaited<ReturnType<typeof sta
   const timeline = await fetch(path + "/timeline", { headers });
   expect(timeline.status).toBe(200);
   expect(await timeline.text()).toContain("Entrega acusada");
-  await charge(
-    second.order.id,
-    second.order.version,
-    second.session,
-    { channel: "push", phone: values.phone },
-    202,
-  );
+  const phonePage = await fetch(origin + "/pedido/" + second.order.id, {
+    headers: { Cookie: second.session },
+  });
+  expect(phonePage.status).toBe(200);
+  const noticeVersion = /data-privacy-notice-version="([^"]+)"/.exec(await phonePage.text())?.[1];
+  expect(noticeVersion).toBe(FIXTURE_PRIVACY_NOTICE.version);
+  const privacy = await fetch(origin + "/privacidad");
+  expect(privacy.status).toBe(200);
+  const fullNotice = await privacy.text();
+  expect(fullNotice).toContain(FIXTURE_PRIVACY_NOTICE.address);
+  expect(fullNotice).toContain(FIXTURE_PRIVACY_NOTICE.contact);
+  expect(fullNotice).toContain(FIXTURE_PRIVACY_NOTICE.text);
+  expect(fullNotice).not.toContain("pagarqr@gmail.com");
+  const phoneCharge = { channel: "push", phone: values.phone };
+  await charge(second.order.id, second.order.version, second.session, phoneCharge, 400);
+  await charge(second.order.id, second.order.version, second.session, phoneCharge, 400, "older-notice");
+  await charge(second.order.id, second.order.version, second.session, phoneCharge, 202, noticeVersion);
   const pushStatus = await fetch(origin + "/api/pagaqr/orders/" + second.order.id + "/status", {
     headers: { Cookie: second.session },
   });

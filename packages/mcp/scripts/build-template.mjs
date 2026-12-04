@@ -6,6 +6,7 @@ import { catalogue } from "../dist/catalogue.js";
 
 const demo = new URL("../../../apps/demo/", import.meta.url);
 const root = new URL("../../../", import.meta.url);
+const scripts = new URL("./", import.meta.url);
 const output = new URL("../dist/next-postgres.json", import.meta.url);
 const profile = catalogue.preview;
 const read = (path, from) => readFileSync(new URL(path, from), "utf8");
@@ -46,6 +47,7 @@ function storeAssets() {
 }
 
 const assets = storeAssets();
+assets["src/pagaqr/privacy-notice.ts"] = read("next-postgres-privacy-notice.ts.txt", scripts);
 const paymentConfig = "src/pagaqr/config.ts";
 const readWebhookSecrets = '  const webhookSecrets = read("PEY_WEBHOOK_SECRETS", (v) => {';
 const config = assets[paymentConfig];
@@ -102,6 +104,11 @@ writeFileSync(
       "PAGAQR_ENVIRONMENT",
       "PAGAQR_STORE_ORIGIN",
       "PAGAQR_MERCHANT_NAME",
+      "PAGAQR_PRIVACY_CONTROLLER",
+      "PAGAQR_PRIVACY_ADDRESS",
+      "PAGAQR_PRIVACY_CONTACT",
+      "PAGAQR_PRIVACY_NOTICE_VERSION",
+      "PAGAQR_PRIVACY_NOTICE_TEXT",
       "PEY_BASE_URL",
       "PEY_API_KEY",
       "PEY_API_KEY_ID",
@@ -117,7 +124,7 @@ writeFileSync(
     ".node-version": profile.node + "\n",
     LICENSE: read("LICENSE", root),
     NOTICE: read("NOTICE", root),
-    "README.md": read("next-postgres.md", new URL("./", import.meta.url)),
+    "README.md": read("next-postgres.md", scripts),
     "compatibility.json": json(profile),
   }),
 );

@@ -102,7 +102,12 @@ export function createDiagnosticServer(options: LaunchOptions): Server {
         }
         const status = applyTemplate();
         if (status !== "prepared") return { ...data({ error: status }), isError: true };
-        return data({ status, directory: TEMPLATE_DIRECTORY, checkout: catalogue.preview.checkout });
+        return data({
+          status,
+          directory: TEMPLATE_DIRECTORY,
+          checkout: catalogue.preview.checkout,
+          privacyNotice: catalogue.preview.privacyNotice,
+        });
       }
       if (Object.keys(params.arguments ?? {}).length > 0) {
         return { ...data({ error: "arguments_not_allowed" }), isError: true };
