@@ -115,6 +115,12 @@ test("pays an order by QR and sees it paid without reloading", async ({ page, sh
   const order = await createBuyerOrder(page);
   const total = order.checkout.locator(".pagaqr-amount");
   await expect(order.checkout.getByText("Pagarás a:", { exact: true })).toBeVisible();
+  await expect(
+    order.checkout.getByText(
+      "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.",
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expect(total).toHaveText(order.total);
   await payByQr(page, order.id);
   const [created] = shop.pey.creations();

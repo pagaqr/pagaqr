@@ -63,6 +63,19 @@ describe("order page", () => {
     expect(html).toContain("Pagarás a:");
   });
 
+  test("displays the test account notice only in the test environment", async () => {
+    const id = await newOrder();
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "test");
+    const notice = "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
+    const html = await render(id);
+    const recipient = html.match(/<dt>Pagarás a:<\/dt>(.*?)<\/div>/)?.[1];
+    expect(recipient).toContain(notice);
+    for (const environment of ["production", undefined]) {
+      vi.stubEnv("PAGAQR_ENVIRONMENT", environment);
+      expect(await render(id)).not.toContain(notice);
+    }
+  });
+
   test("passes the checkout the order as the server read it", async () => {
     const id = await newOrder();
     const changed = await orderService.change(id, [{ productId: "cafe-oaxaca", quantity: 3 }]);

@@ -48,6 +48,12 @@
   text-align: right;
   font-weight: 600;
 }
+.pagaqr-summary .pagaqr-merchant-notice {
+  flex-basis: 100%;
+  color: var(--pagaqr-muted);
+  text-align: left;
+  font-weight: normal;
+}
 .pagaqr-amount {
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;

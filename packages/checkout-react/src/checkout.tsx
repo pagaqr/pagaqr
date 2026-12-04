@@ -18,6 +18,8 @@ export interface PagaqrCheckoutProps {
   readonly orderVersion: number;
   /** Who the buyer pays, as the store reads it on the server. */
   readonly merchantName: string;
+  /** Optional plain-text context about the payee, supplied by the store. */
+  readonly merchantNotice?: string;
   /** The order total in whole centavos, from the same read as `orderVersion`. */
   readonly totalCentavos: number;
   /** The store's short notice and its local privacy page, shown before entering a phone. */
@@ -421,6 +423,7 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
         <div>
           <dt>Pagarás a:</dt>
           <dd>{props.merchantName}</dd>
+          {props.merchantNotice ? <dd className="pagaqr-merchant-notice">{props.merchantNotice}</dd> : null}
         </div>
         <div>
           <dt>Total</dt>

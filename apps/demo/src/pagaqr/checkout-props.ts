@@ -8,8 +8,12 @@ export interface CheckoutProps {
   readonly orderVersion: number;
   readonly totalCentavos: number;
   readonly merchantName: string;
+  readonly merchantNotice?: string;
   readonly phonePrivacyNotice: CheckoutPhonePrivacyNotice;
 }
+
+const TEST_MERCHANT_NOTICE =
+  "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
 
 const PHONE_NOTICE = Object.freeze({
   summary: "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
@@ -29,6 +33,7 @@ export function checkoutPropsFor(order: Order, env: Env = process.env): Checkout
     orderVersion: order.version,
     totalCentavos: order.totalCentavos,
     merchantName,
+    ...(env["PAGAQR_ENVIRONMENT"] === "test" ? { merchantNotice: TEST_MERCHANT_NOTICE } : {}),
     phonePrivacyNotice: PHONE_NOTICE,
   };
 }
