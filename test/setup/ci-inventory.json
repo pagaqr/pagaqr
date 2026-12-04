@@ -13,6 +13,7 @@
   "express-integracion": 2,
   "mysql-integracion": 1,
   "mongodb-integracion": 1,
+  "dynamodb-integracion": 1,
   "pey-capture": 1,
   "pey-capture-offline": 1,
   "repo-docker": 1,

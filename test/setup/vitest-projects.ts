@@ -24,6 +24,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "express-integracion": "postgres",
   "mysql-integracion": "mysql",
   "mongodb-integracion": "mongodb",
+  "dynamodb-integracion": "dynamodb",
   mcp: "mcp",
   "demo-unit": "unit",
   "demo-tipos": "types",
@@ -72,6 +73,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
     "tools/tarball-smoke/test/integration/installed-shop.test.ts",
     "tools/tarball-smoke/test/integration/mysql-package.test.ts",
     "tools/tarball-smoke/test/integration/mongodb-package.test.ts",
+    "tools/tarball-smoke/test/integration/dynamodb-package.test.ts",
   ];
   const dockerTests = [
     "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
@@ -199,6 +201,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       name: "mongodb-integracion",
       maxWorkers: workers("mongodb"),
       include: ["packages/mongodb/test/integration/**/*.test.ts"],
+      testTimeout: 60_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "dynamodb-integracion",
+      maxWorkers: workers("dynamodb"),
+      include: ["packages/dynamodb/test/integration/**/*.test.ts"],
       testTimeout: 60_000,
     },
   });
