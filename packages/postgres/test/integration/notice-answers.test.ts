@@ -241,3 +241,79 @@ test("deduplicates a signed notice across two tolerance windows while keeping it
     { transaction_id: transaction.transactionId },
   ]);
 });
+
+test("waits for durable queue admission and retries pending settlement without duplicating it", async () => {
+  const { handlerOptions, chargeId } = await arrange();
+  const queued = Reflect.get(await import("pagaqr/app"), "createQueuedNoticeHandler") as (
+    options: NoticeHandlerDeps,
+    queue: { enqueue(work: unknown): Promise<"durable" | "full"> },
+  ) => {
+    receive(input: Parameters<ReturnType<typeof createNoticeHandler>>[0]): Promise<unknown>;
+    process(input: unknown): Promise<"complete" | "retry">;
+  };
+  expect(queued).toBeTypeOf("function");
+  const paid = mock.pay(chargeId);
+  const notice = await mock.prepareWebhook(paid.transactionId);
+  const admitted = Promise.withResolvers<unknown>();
+  const resume = Promise.withResolvers<void>();
+  let full = true;
+  await db.pool.query("CREATE TABLE fixture_queue (work jsonb NOT NULL)");
+  const marker = "fixture-unnecessary-private-value";
+  const original = handlerOptions.gateway;
+  const { receive, process } = queued(
+    {
+      ...handlerOptions,
+      gateway: {
+        ...original,
+        parseNotice(body) {
+          const parsed = original.parseNotice(body);
+          return parsed ? { ...parsed, fixture: marker } : parsed;
+        },
+      },
+    },
+    {
+      async enqueue(work) {
+        if (full) return "full";
+        admitted.resolve(work);
+        await resume.promise;
+        await db.pool.query("INSERT INTO fixture_queue (work) VALUES ($1)", [JSON.stringify(work)]);
+        return "durable";
+      },
+    },
+  );
+  const request = { rawBody: new TextEncoder().encode(notice.body), headers: notice.headers };
+  expect(await receive(request)).toEqual({ status: 503 });
+  expect(await recorded()).toEqual([]);
+
+  full = false;
+  let returned = false;
+  const receipt = receive(request).then((response) => {
+    returned = true;
+    return response;
+  });
+  try {
+    const payload = await Promise.race([receipt.then(() => undefined), admitted.promise]);
+    expect(payload).toBeDefined();
+    expect(returned).toBe(false);
+    expect(JSON.stringify(payload)).not.toContain(notice.body);
+    expect(JSON.stringify(payload)).not.toContain(mock.webhookSecret);
+    expect(JSON.stringify(payload)).not.toContain(marker);
+  } finally {
+    resume.resolve();
+  }
+  expect(await receipt).toEqual({ status: 200 });
+  expect(await recorded()).toEqual([]);
+
+  const { rows } = await db.pool.query("SELECT work FROM fixture_queue");
+  expect(rows).toHaveLength(1);
+  const work = rows[0]?.work;
+  mock.script("GET", "/transaction/" + paid.transactionId, [{ kind: "respond", status: 404 }]);
+  expect(await process(work)).toBe("retry");
+  expect(await recorded()).toEqual([]);
+  expect(await process(work)).toBe("complete");
+  expect(await process(work)).toBe("complete");
+  expect(await recorded()).toEqual([notice.headers["webhook-id"]]);
+  expect((await db.pool.query("SELECT transaction_id FROM pagaqr_confirmations")).rows).toEqual([
+    { transaction_id: paid.transactionId },
+  ]);
+});

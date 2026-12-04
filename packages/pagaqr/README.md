@@ -227,3 +227,32 @@ Consulta las fronteras y el recorrido completo en la
 ## Procedencia de los paquetes
 
 Consulta la [guía de verificación de versiones](https://github.com/pagaqr/pagaqr/blob/main/docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) para cotejar con npm las firmas, el flujo de release y el commit de una versión exacta.
+
+## Recepción con una cola durable
+
+`createQueuedNoticeHandler(deps, queue)`, en `pagaqr/app`, permite
+desacoplar el ingreso del aviso de su conciliación con pey. Monta
+`receive` con `createNoticeRoute` como `handlePaymentNotice`. Provee
+una persistencia con `recordNoticeReceipt` y una cola privada con
+`enqueue(work)`.
+
+- Devuelve `durable` después de guardar el trabajo. Usa el identificador
+  y la huella para reconocer reentregas. Devuelve `full` ante saturación
+  para que el ingreso responda 503. Conserva capacidad y plazo de escritura
+  acotados.
+- Conserva el objeto serializable `AuthenticatedNoticeWork` íntegro.
+  Tiene la hora en milisegundos, la constancia y los campos necesarios
+  para cotejar el pago. Limita la escritura al receptor autenticado y la
+  lectura a la tarea de procesamiento. Aplica el plazo y los permisos del
+  expediente a la cola. Evita publicar `process` como ruta HTTP.
+- Desde el trabajador, llama a `process(work)`. Acusa la entrega a la
+  cola cuando devuelva `complete`. Con `retry`, programa otra entrega
+  con espera creciente. Conserva una cola de incidencias y avisa al
+  operador si se agota el presupuesto de reintentos. La deduplicación y
+  la confirmación usan las mismas transacciones que `createNoticeHandler`.
+
+Si el comercio requiere aprobar el celular de manera expresa, puede
+implementar `authorizePhoneUse` en `createFetchRoutes`. El SDK llama al
+control después de comprobar origen, cuerpo y sesión, antes de observar el
+celular o emitir el cobro. El control recibe las cabeceras, el
+identificador y la versión del pedido, la sesión autorizada y el instante.
