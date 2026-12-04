@@ -38,7 +38,7 @@ afterEach(async () => {
 
 /** Signs the bytes of the fixture with Standard Webhooks. */
 function sign(secret: string, id: string, body: string) {
-  const now = new Date();
+  const now = new Date(Date.now());
   const timestamp = String(Math.floor(now.getTime() / 1000));
   const signature = new Webhook(secret).sign(id, now, Buffer.from(body));
   return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": signature };
