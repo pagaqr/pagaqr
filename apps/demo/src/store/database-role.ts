@@ -28,7 +28,11 @@ export async function assertApplicationDatabase(pool: Pool) {
     )
     SELECT
       (SELECT count(*) FROM relations WHERE has_table_privilege(oid, 'SELECT'))
-      = (SELECT count(*) FROM required) AS prepared,
+      = (SELECT count(*) FROM required) AND EXISTS (
+        SELECT 1 FROM relations r JOIN pg_attribute col ON col.attrelid = r.oid
+        WHERE r.relname = 'pagaqr_events' AND col.attname = 'receipt_sha256'
+          AND col.attnum > 0 AND NOT col.attisdropped
+      ) AS prepared,
       NOT (
         has_database_privilege(current_database(), 'CREATE') OR
         has_schema_privilege(current_schema(), 'CREATE') OR

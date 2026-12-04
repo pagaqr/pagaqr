@@ -44,6 +44,16 @@ test("starts with an authorized application role and refuses the schema owner", 
     const order = openOrder();
     await expect(repository.insert(order)).resolves.toBe(true);
     await expect(repository.get(order.id)).resolves.toEqual(order);
+    await db.pool.query(`REVOKE INSERT ON store_orders FROM ${user}`);
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_schema_unprepared",
+    });
+    await db.pool.query(`GRANT INSERT ON store_orders TO ${user}`);
+    await db.pool.query(`REVOKE UPDATE (state) ON pagaqr_attempts FROM ${user}`);
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_schema_unprepared",
+    });
+    await db.pool.query(`GRANT UPDATE (state) ON pagaqr_attempts TO ${user}`);
     await db.pool.query(`REVOKE USAGE ON SEQUENCE pagaqr_incidents_incident_id_seq FROM ${user}`);
     await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
       code: "database_schema_unprepared",
@@ -62,6 +72,11 @@ test("starts with an authorized application role and refuses the schema owner", 
     await db.pool.query(`GRANT UPDATE ON pagaqr_order_timeline TO ${user}`);
     await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
       code: "database_role_overprivileged",
+    });
+    await db.pool.query(`REVOKE UPDATE ON pagaqr_order_timeline FROM ${user}`);
+    await db.pool.query("ALTER TABLE pagaqr_events DROP COLUMN receipt_sha256");
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_schema_unprepared",
     });
   } finally {
     try {

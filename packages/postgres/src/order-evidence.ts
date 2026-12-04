@@ -75,7 +75,7 @@ export async function exportOrderEvidence(
          'eventRecordedAt', e.received_at
        ) ORDER BY r.received_at, r.event_id)
        FROM pagaqr_notice_receipts r
-       LEFT JOIN pagaqr_events e ON e.event_id = r.event_id
+       LEFT JOIN pagaqr_events e ON e.event_id = r.event_id AND e.receipt_sha256 = r.body_sha256
        WHERE r.charge_id IN (SELECT charge_id FROM attempts)
           OR r.transaction_id IN (SELECT transaction_id FROM confirmation)), '[]') AS receipts,
        (SELECT json_build_object(

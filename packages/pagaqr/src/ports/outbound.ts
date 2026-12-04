@@ -190,6 +190,7 @@ export interface PersistencePort {
   applyNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    readonly receiptSha256?: string;
     readonly decidedAt?: Date;
     readonly attemptId: AttemptId;
     readonly decision: SettlingDecision;
@@ -202,6 +203,7 @@ export interface PersistencePort {
   recordNotice(input: {
     readonly eventId: string;
     readonly receivedAt: Date;
+    readonly receiptSha256?: string;
     readonly decidedAt?: Date;
     /** A payment that matches no attempt is kept as an incident, written with the notice. */
     readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };

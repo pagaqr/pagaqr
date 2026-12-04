@@ -43,4 +43,8 @@ export const MIGRATIONS: readonly Migration[] = [
     name: "009_notice_receipts.sql",
     sql: "-- Keep the original authenticated receipt independently of the record that applies its settlement.\nCREATE TABLE pagaqr_notice_receipts (\n  event_id       text        PRIMARY KEY,\n  received_at    timestamptz NOT NULL,\n  body_sha256    text        NOT NULL CHECK (body_sha256 ~ '^[0-9a-f]{64}$'),\n  transaction_id text,\n  charge_id      text\n);\n\nCREATE INDEX pagaqr_notice_receipts_by_charge ON pagaqr_notice_receipts (charge_id);\nCREATE INDEX pagaqr_notice_receipts_by_transaction ON pagaqr_notice_receipts (transaction_id);\nCREATE INDEX pagaqr_confirmations_recent ON pagaqr_confirmations (confirmed_at DESC, order_id);\n\nREVOKE UPDATE, DELETE, TRUNCATE ON pagaqr_notice_receipts FROM PUBLIC;\n",
   },
+  {
+    name: "010_link_notice_evidence.sql",
+    sql: "-- A historic event can exist without evidence of the bytes it applied.\nALTER TABLE pagaqr_events\n  ADD COLUMN receipt_sha256 text CHECK (receipt_sha256 ~ '^[0-9a-f]{64}$');\n",
+  },
 ];

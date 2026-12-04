@@ -66,6 +66,18 @@ const PHONE_LOCK_SPACE = 4_718_203;
 const STORE_LOCK_SPACE = 4_718_204;
 // One transaction's money: confirming it and keeping it aside as an unknown charge never interleave.
 const TRANSACTION_LOCK_SPACE = 4_718_206;
+function insertNoticeEvent(
+  client: PoolClient,
+  input: { readonly eventId: string; readonly receivedAt: Date; readonly receiptSha256?: string },
+) {
+  return client.query(
+    "INSERT INTO pagaqr_events (event_id, received_at, receipt_sha256) VALUES ($1, $2, " +
+      "(SELECT body_sha256 FROM pagaqr_notice_receipts WHERE event_id = $1 AND body_sha256 = $3)) " +
+      "ON CONFLICT (event_id) DO NOTHING",
+    [input.eventId, input.receivedAt, input.receiptSha256 ?? null],
+  );
+}
+
 async function lockTransaction(client: PoolClient, transactionId: string): Promise<void> {
   await client.query("SELECT pg_advisory_xact_lock($1, hashtext($2))", [
     TRANSACTION_LOCK_SPACE,
@@ -608,15 +620,13 @@ export function createPostgresPersistence(
     applyNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly receiptSha256?: string;
       readonly decidedAt?: Date;
       readonly attemptId: AttemptId;
       readonly decision: SettlingDecision;
     }): Promise<ApplyResult> {
       return inTransaction(pool, async (client) => {
-        const event = await client.query(
-          "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
-          [input.eventId, input.receivedAt],
-        );
+        const event = await insertNoticeEvent(client, input);
         if (event.rowCount === 0) return "duplicate";
         return settle(
           client,
@@ -631,14 +641,12 @@ export function createPostgresPersistence(
     recordNotice(input: {
       readonly eventId: string;
       readonly receivedAt: Date;
+      readonly receiptSha256?: string;
       readonly decidedAt?: Date;
       readonly incident?: { readonly reason: IncidentReason; readonly transactionId: string };
     }): Promise<"recorded" | "duplicate"> {
       return inTransaction(pool, async (client) => {
-        const event = await client.query(
-          "INSERT INTO pagaqr_events (event_id, received_at) VALUES ($1, $2) ON CONFLICT (event_id) DO NOTHING",
-          [input.eventId, input.receivedAt],
-        );
+        const event = await insertNoticeEvent(client, input);
         if (event.rowCount === 0) return "duplicate";
         if (input.incident !== undefined) {
           // Money already confirmed is not the store's to refund, even if the notice found no attempt.

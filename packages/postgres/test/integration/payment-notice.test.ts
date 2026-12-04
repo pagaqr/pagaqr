@@ -342,3 +342,40 @@ test("does not settle a revised body under the receipt of an earlier delivery", 
   expect(await send(original)).toMatchObject({ status: 200, decision: { kind: "confirm" } });
   expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
 });
+
+test("does not attribute a later receipt to an existing event without a content link", async () => {
+  const { pagaqr } = await arrange();
+  const { chargeId, transactionId } = await chargeAndPay(pagaqr);
+  const orderId = "ord-notice" as OrderId;
+  const legacy = createPostgresPersistence(db.pool);
+  const attempt = await legacy.findAttempt({ chargeId });
+  if (!attempt) throw new Error("Missing historical attempt fixture");
+  const eventId = "fixture-already-settled";
+  await legacy.applyNotice({
+    eventId,
+    receivedAt: new Date("2026-12-01T15:00:00Z"),
+    attemptId: attempt.attemptId,
+    decision: { kind: "confirm", amount: centavosSinValidar(15000), transactionId, alerts: [] },
+  });
+  const original = (await mock.prepareWebhook(transactionId)).body;
+  const redelivery = original.replace('"type"', '"fixtureRevision":2,"type"');
+  expect(redelivery).not.toBe(original);
+  expect(
+    await pagaqr.handlePaymentNotice({
+      rawBody: new TextEncoder().encode(redelivery),
+      headers: sign(eventId, redelivery),
+    }),
+  ).toEqual({ status: 200 });
+  const normal = await postgres.exportOrderEvidence(db.pool, orderId, () => true);
+  expect(normal?.evidence.receipts).toHaveLength(1);
+  expect(normal?.evidence.receipts[0]?.receivedAt).toBeInstanceOf(Date);
+  expect(normal?.evidence.receipts[0]).toMatchObject({
+    eventId,
+    transactionId,
+    chargeId,
+    bodySha256: createHash("sha256").update(redelivery).digest("hex"),
+    processing: "received",
+    eventRecordedAt: null,
+  });
+  expect(await count("SELECT count(*)::int AS n FROM pagaqr_confirmations")).toBe(1);
+});
