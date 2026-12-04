@@ -166,9 +166,11 @@ it("shows the store privacy notice before accepting a phone number", async () =>
     },
   });
   await settle();
+  const initialLink = screen.getByRole("link", { name: "Aviso de privacidad integral" });
   await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
   const field = screen.getByRole("textbox", { name: /tu celular/i });
   const link = screen.getByRole("link", { name: "Aviso de privacidad integral" });
+  expect(link).toBe(initialLink);
   const notice = link.closest("p");
   expect(link.getAttribute("href")).toBe("/privacidad");
   expect(notice?.getAttribute("data-privacy-notice-version")).toBe("checkout-2026-12");

@@ -122,6 +122,7 @@ test("pays an order by QR and sees it paid without reloading", async ({ page, sh
     ),
   ).toBeVisible();
   await expect(total).toHaveText(order.total);
+  await expect(order.checkout.getByRole("link", { name: "Aviso de privacidad integral" })).toBeVisible();
   await payByQr(page, order.id);
   const [created] = shop.pey.creations();
   expect(shop.pey.creations()).toHaveLength(1);

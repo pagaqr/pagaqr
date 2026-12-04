@@ -127,6 +127,9 @@
   margin: 0;
   color: var(--pagaqr-muted);
 }
+.pagaqr-privacy-notice {
+  margin-bottom: 0.75rem;
+}
 .pagaqr-error,
 .pagaqr-notice {
   margin: 0 0 0.75rem;

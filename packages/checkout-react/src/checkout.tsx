@@ -125,10 +125,10 @@ interface ViewProps {
   readonly secondsLeft: number | undefined;
   readonly heading: (text: string) => ReactNode;
   readonly onAction: () => void;
-  readonly phonePrivacyNotice: CheckoutPhonePrivacyNotice | undefined;
+  readonly phonePrivacyNoticeId: string | undefined;
 }
 
-function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNotice }: ViewProps) {
+function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNoticeId }: ViewProps) {
   const [pushOpen, setPushOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -136,8 +136,6 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNotice }
   const errorId = useId();
   const purposeId = useId();
   const allowPush = state.notice !== "push_limit";
-  const notice =
-    phonePrivacyNotice && isLocalBasePath(phonePrivacyNotice.href) ? phonePrivacyNotice : undefined;
 
   const payByQr = () => {
     setPhone("");
@@ -160,7 +158,9 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNotice }
     actions.pay({ channel: "push", phone: normalized });
   };
 
-  const describedBy = [purposeId, invalid ? errorId : undefined].filter(Boolean).join(" ");
+  const describedBy = [phonePrivacyNoticeId ?? purposeId, invalid ? errorId : undefined]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
       {heading("¿Cómo quieres pagar?")}
@@ -194,15 +194,11 @@ function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNotice }
       </div>
       {allowPush && pushOpen ? (
         <form className="pagaqr-push" onSubmit={sendPush} noValidate>
-          <p id={purposeId} className="pagaqr-hint" data-privacy-notice-version={notice?.version}>
-            {notice?.summary ?? "Usamos tu celular solo para enviarte este cobro por CoDi"}
-            {notice ? (
-              <>
-                {" "}
-                <a href={notice.href}>Aviso de privacidad integral</a>
-              </>
-            ) : null}
-          </p>
+          {phonePrivacyNoticeId ? null : (
+            <p id={purposeId} className="pagaqr-hint">
+              Usamos tu celular solo para enviarte este cobro por CoDi
+            </p>
+          )}
           <label htmlFor={fieldId}>Tu celular</label>
           <input
             id={fieldId}
@@ -391,6 +387,11 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
   const userAction = useRef(false);
   const focusInside = useRef(false);
   const titleId = useId();
+  const privacyNoticeId = useId();
+  const phoneNotice =
+    props.phonePrivacyNotice && isLocalBasePath(props.phonePrivacyNotice.href)
+      ? props.phonePrivacyNotice
+      : undefined;
 
   const viewKey = valid ? `${state.view.kind}:${secondsLeft === 0 ? "late" : "on"}` : "unavailable";
   useEffect(() => {
@@ -430,13 +431,22 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
           <dd className="pagaqr-amount">{valid ? formatCentavos(props.totalCentavos) : "—"}</dd>
         </div>
       </dl>
+      {valid && phoneNotice ? (
+        <p
+          id={privacyNoticeId}
+          className="pagaqr-hint pagaqr-privacy-notice"
+          data-privacy-notice-version={phoneNotice.version}
+        >
+          {phoneNotice.summary} <a href={phoneNotice.href}>Aviso de privacidad integral</a>
+        </p>
+      ) : null}
       {valid ? (
         <Body
           state={state}
           actions={actions}
           basePath={basePath}
           orderId={props.orderId}
-          phonePrivacyNotice={props.phonePrivacyNotice}
+          phonePrivacyNoticeId={phoneNotice ? privacyNoticeId : undefined}
           secondsLeft={secondsLeft}
           heading={heading}
           onAction={() => {

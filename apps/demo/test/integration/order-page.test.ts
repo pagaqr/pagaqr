@@ -76,6 +76,16 @@ describe("order page", () => {
     }
   });
 
+  test("makes the recorded privacy notice available before choosing a payment channel", async () => {
+    const id = await newOrder();
+    using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
+    const html = await render(id);
+    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12", expect.any(Date));
+    expect(html).toContain('data-privacy-notice-version="2026-12"');
+    expect(html).toContain('<a href="/privacidad">Aviso de privacidad integral</a>');
+    expect(html).not.toContain('type="tel"');
+  });
+
   test("passes the checkout the order as the server read it", async () => {
     const id = await newOrder();
     const changed = await orderService.change(id, [{ productId: "cafe-oaxaca", quantity: 3 }]);
