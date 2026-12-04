@@ -45,6 +45,7 @@
     "@types/pg": "catalog:",
     "pagaqr": "workspace:*",
     "pg": "catalog:",
+    "standardwebhooks": "catalog:",
     "typescript": "catalog:"
   },
   "publishConfig": {

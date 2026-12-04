@@ -52,3 +52,11 @@ Un control de seguridad no está probado hasta que su mutación lo demuestra:
 - Ajustar una expectativa para que coincida con lo que el código hace sin
   decidir si es un defecto.
 - Correr la suite completa a mitad de trabajo, o dos corridas a la vez.
+
+## Firmas de aviso sintéticas
+
+Las pruebas de integración de Postgres usan `standardwebhooks` para firmar sus
+avisos sintéticos. La firma autentica bytes de un mensaje y se genera con una
+llave de prueba. La derivación para almacenar contraseñas corresponde a otro
+propósito. El vector independiente del receptor sigue verificando la
+interoperabilidad de la firma.
