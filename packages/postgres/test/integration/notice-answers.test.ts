@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import {
   centavosSinValidar,
@@ -15,10 +15,10 @@ import {
 } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
+import { Webhook } from "standardwebhooks";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
-
 // How the notice handler answers so that pey never retries without end: what reaches the
 // persistence, what is recorded and which events come out.
 
@@ -36,12 +36,12 @@ afterEach(async () => {
   await db.dispose();
 });
 
-/** A Standard Webhooks signature, written here from the specification rather than with the library. */
+/** Signs the bytes of the fixture with Standard Webhooks. */
 function sign(secret: string, id: string, body: string) {
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
-  const signature = createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64");
-  return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` };
+  const now = new Date();
+  const timestamp = String(Math.floor(now.getTime() / 1000));
+  const signature = new Webhook(secret).sign(id, now, Buffer.from(body));
+  return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": signature };
 }
 
 const digest = (id: string) => createHash("sha256").update(id).digest("hex");

@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import {
   centavosSinValidar,
@@ -11,13 +11,13 @@ import {
 import { createPagaqr } from "pagaqr/app";
 import * as fetchSdk from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
+import { Webhook } from "standardwebhooks";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { createInstanceQrStore } from "../../../pagaqr/src/adapters/fetch/qr-store.js";
 import { createInstancePhoneCounter } from "../../../pagaqr/src/adapters/fetch/session-phones.js";
 import { createPostgresPersistence, createPostgresQrStore, migrate } from "../../src/index.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
-
 const ORIGIN = "https://shop.example.test";
 const ORDER = "order-1";
 const OTHER = "order-2";
@@ -649,15 +649,15 @@ test("emits route, notice and reconciliation diagnostics through the store logge
     orders,
     { sdkLogger: logger },
   );
-  const key = Buffer.from(mock.webhookSecret.slice("whsec_".length), "base64");
+  const signer = new Webhook(mock.webhookSecret);
   const send = (id: string, body: string, signed = body) => {
     const timestamp = String(Math.floor(nowMs / 1000));
-    const signature = createHmac("sha256", key).update(`${id}.${timestamp}.${signed}`).digest("base64");
+    const signature = signer.sign(id, new Date(nowMs), Buffer.from(signed));
     return routes.pagaqr.handlePaymentNotice({
       rawBody: new TextEncoder().encode(body),
       headers: {
         "webhook-id": id,
-        "webhook-signature": "v1," + signature,
+        "webhook-signature": signature,
         "webhook-timestamp": timestamp,
         authorization: `Bearer ${mock.apiKey}`,
       },

@@ -1,15 +1,15 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import { startPeyMock, type PeyMock } from "@pagaqr/check/pey-mock";
 import { centavosSinValidar, createSafeLogger, type OrderId, type OrderSnapshot } from "pagaqr";
 import { createPagaqr, type CreatePagaqrDeps } from "pagaqr/app";
 import { createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway } from "pagaqr/pey";
+import { Webhook } from "standardwebhooks";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import * as postgres from "../../src/index.js";
 import { createPostgresPersistence, migrate } from "../../src/index.js";
 import { fixtureStartup, MOCK_APPROVED_CLABE } from "./support/startup.js";
-
 // A payment notice through the composition root: the authenticated query, the core's decision,
 // one transaction and one delivery.
 
@@ -96,10 +96,10 @@ async function rawTransaction(transactionId: string): Promise<Record<string, unk
 }
 
 function sign(id: string, body: string) {
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const key = Buffer.from(mock.webhookSecret.replace(/^whsec_/, ""), "base64");
-  const signature = createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64");
-  return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` };
+  const now = new Date();
+  const timestamp = String(Math.floor(now.getTime() / 1000));
+  const signature = new Webhook(mock.webhookSecret).sign(id, now, Buffer.from(body));
+  return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": signature };
 }
 
 test("confirms only with the authenticated query", async () => {
