@@ -4,9 +4,22 @@
 > tiene un ID estable, un responsable y la condición que lo sostiene. Un
 > residuo cuya condición deja de cumplirse se reclasifica con el mismo ID.
 >
-> **Última actualización:** 2026-12-02
+> **Última actualización:** 2026-12-03
 
 ---
+
+## Contenido
+
+- [Registro de cierre](#abiertos)
+- [Dependencias de terceros](#dependencias-de-terceros)
+- [Decisiones de descarte](#decisiones-de-descarte)
+- [Defectos del aparato de pruebas](#defectos-del-aparato-de-pruebas)
+- [Línea base dinámica](#línea-base-dinámica)
+
+La revisión usa la [escala de impacto y probabilidad](security/gestion-de-riesgos.md#evaluación-y-aceptación)
+del modelo de amenazas. Evalúa en conjunto continuidad, autenticidad,
+integridad y acceso. Las dependencias externas se revisan si cambia el
+mecanismo del proveedor o se recibe evidencia nueva.
 
 ## Abiertos
 
@@ -17,8 +30,8 @@
 | R-03 | La dirección catálogo → tabla de `tools/check-catalog.mjs` no tiene prueba propia | Carril B | `check-catalog.mjs` no cambia |
 | R-04 | `test/repo/readmes.test.ts` enumera a mano las herramientas y carpetas que exigen README | Carril A | No se añade una herramienta sin `package.json` |
 | R-05 | La prueba de la selección de Vitest vacía acepta cualquier fallo, no el de «no hay ficheros» | Carril A | — |
-| R-06 | Prettier (`pnpm format`) y `pnpm lint:md` no forman parte de `verify` ni del CI | Carril B | Se corren en cada validación de cierre |
-| R-07 | Los tarballs no llevan `LICENSE` ni `NOTICE` (Apache-2.0 §4.a pide entregar la licencia) | Carril B (`tools/tarball-smoke`) | No se publica ninguna versión real |
+| R-06 | Prettier (`pnpm format`) y `pnpm lint:md` no forman parte de `verify` ni del CI | Carril B | **Resuelto (2026-12-03).** `pnpm lint:md` corre en `verify` (`package.json:19`) y en CI (`.github/workflows/ci.yml:41`) |
+| R-07 | Los tarballs no llevan `LICENSE` ni `NOTICE` (Apache-2.0 §4.a pide entregar la licencia) | Carril B (`tools/tarball-smoke`) | **Resuelto en el flujo de empaquetado (2026-12-03).** `tools/public-pack.ts:93` exige ambos archivos. Se conserva la verificación del artefacto publicado por versión |
 | R-08 | `docs/architecture.md` describe los *peers* de los drivers que los manifiestos aún no declaran | Carril de cada adaptador | Los adaptadores siguen siendo esqueletos |
 | R-09 | `.github/CODEOWNERS` no cubre `package.json`, `test/repo/`, `tsconfig*.json` ni `pnpm-workspace.yaml` | Jorge (protección de rama) | **Resuelto (2026-12-02).** `CODEOWNERS` cubre todo el repositorio con los dos dueños (`*`). Lo exige la protección de `main` (SG-03) |
 | R-10 | Los jobs `typecheck` y `arquitectura` del CI corren sin `dist/` | Carril B | Ningún paquete importa a otro fuera de `import type` resuelto por nombre |
@@ -26,7 +39,7 @@
 | R-12 | El typecheck de `pagaqr-tipos` podría ver un mutante transitorio de `arch-mutants` | Carril A | No aparece un rojo intermitente; cada proyecto corre en su propio grupo de Vitest |
 | R-13 | `const g = globalThis; g.Date.now()` evade las reglas del núcleo en ESLint | Carril A | — |
 | R-14 | Una subida de Dependabot cambia el catálogo sin `versiones.md`, y `check:catalog` la pone en rojo | Carril B | Por diseño: cada subida se registra en la tabla |
-| R-15 | Sin `publishConfig.access`, `prepack` ni *provenance* en los paquetes | Carril B (publicación) | No se publica |
+| R-15 | Sin `publishConfig.access`, `prepack` ni *provenance* en los paquetes | Carril B (publicación) | **Resuelto en el flujo de publicación (2026-12-03).** `packages/pagaqr/package.json:57` y `packages/pagaqr/package.json:73` declaran `prepack` y acceso. `.github/workflows/release.yml:100` genera procedencia al preparar el stage |
 | R-16 | Rutas de máquina en `carriles.md`, `Template version` en `docs/README.md` y `minimumReleaseAge` implícito | Carril A | — |
 | R-17 | La primera receta de rotura del criterio del núcleo («quitar `type-only` del alcance») no aplica: la regla no filtra por tipo de dependencia | — | La otra receta (`tsPreCompilationDeps: false`) sí aplica y se midió |
 | R-18 | El puerto entrega `paidAt?: Date`, pero el núcleo exige `paidAtMs: number`. Un relleno `?? 0` en la orquestación reabriría el pago tardío; lo seguro es `paidAt?.getTime()`, porque el núcleo trata lo ausente como pendiente | Carril A (orquestación) | **Resuelto (2026-12-02):** `toEvidence` devuelve evidencia incompleta sin `chargeId` o sin `paidAt`, y la decisión queda pendiente; nunca rellena con `0` |
@@ -100,6 +113,46 @@
 | R-84 | La versión de un pedido se guarda como `integer` de 32 bits (`pagaqr_attempts.order_version`). La ruta de cobro admite versiones hasta `Number.MAX_SAFE_INTEGER`, pero una foto con versión mayor a 2,147,483,647 falla en la persistencia y el cobro responde `503` | Coordinación | Un pedido que cambia una vez por segundo tardaría 68 años en llegar al límite |
 | R-83 | Una base de la 0.3.0 que ya registró dos veces la misma transacción como incidencia impide crear el índice único de la migración 007 | Coordinación | No hay ninguna base en producción anterior a la 007 |
 | R-82 | Dos guardias de cierre de Codex no corrieron sobre el árbol commiteado (el import de `startup.test.ts` y el alias de `tsconfig`) | Carril B | **Resuelto (2026-12-02).** El cierre ejecuta `pnpm verify` sobre el índice congelado. `git write-tree` antes y después de las pruebas y `git rev-parse HEAD^{tree}` después del commit comprueban que se trata del mismo árbol |
+
+## Dependencias de terceros
+
+La [matriz](compliance/responsabilidad-compartida.md#codi-y-evidencia-de-terceros)
+identifica el apoyo del SDK y el responsable de acreditar cada obligación.
+Consulta las [versiones de los textos](compliance/responsabilidad-compartida.md#textos-de-referencia).
+
+| ID | Qué | Responsable | Se sostiene mientras |
+| --- | --- | --- | --- |
+| R-88 | Circular 14/2017, regla 9.ª Bis, fr. IV, inc. c, num. 1. Importe del mensaje | pey y banco participante | Falta cotejar el importe incluido en el mensaje real. |
+| R-89 | Circular 14/2017, regla 9.ª Bis, fr. IV, inc. c, num. 4. Vigencia | pey y banco participante | Falta evidencia de la vigencia efectiva en el mensaje real. |
+| R-90 | Circular 14/2017, regla 9.ª Bis, fr. IV, inc. e. Vencimiento | Banco participante | Falta acreditar el estado del mensaje original al vencer. |
+| R-91 | Circular 14/2017, regla 9.ª Bis, fr. V, inc. c, num. 4. Importe bancario | Banco u operador | Falta acreditar lo que presenta y envía la aplicación bancaria. |
+| R-92 | Código de Comercio, art. 90, fr. I. Procedencia | pey | Falta evidencia del emisor para acreditar la procedencia en una disputa. |
+| R-93 | Código de Comercio, art. 93, párr. 2. Atribución de firma | pey | El mecanismo de la integración usa un secreto compartido. La atribución cuando se exige firma requiere evidencia adicional del emisor. |
+| R-94 | Código de Comercio, art. 97, fr. I. Exclusividad de datos de creación | pey | El secreto compartido impide acreditar datos de creación exclusivos con el mecanismo actual. |
+| R-95 | Código de Comercio, art. 97, fr. II. Control exclusivo | pey | Emisor y receptor pueden calcular el HMAC. El control exclusivo exige evidencia de otro mecanismo. |
+| R-96 | Código de Comercio, art. 90 Bis, párr. 3. Fiabilidad | pey | La presunción depende de la fiabilidad del método acreditada por el proveedor. |
+| R-97 | CPF, art. 211 Bis 4, párr. 2. Consulta o copia no autorizada | Operador de la pasarela | Falta acreditar alcance de la credencial real y controles de consulta y copia. |
+| R-98 | CPF, art. 211 Bis 5, párr. 1. Alteración o destrucción por usuario autorizado | Banco o entidad financiera aplicable | Falta evidencia de autorización, segregación y registro de modificaciones y destrucciones. Aplica según el alcance de la institución y del sistema. |
+| R-99 | CPF, art. 211 Bis 5, párr. 2. Copia por usuario autorizado | Banco o entidad financiera aplicable | Falta evidencia de autorización, segregación y registro de copias. Aplica según el alcance de la institución y del sistema. |
+| R-100 | LRITF, art. 56, párr. 1. Autenticación y canal contractual | ITF aplicable | Falta evidencia de la autenticación efectiva y del contrato de la API de la ITF que corresponda. |
+
+## Decisiones de descarte
+
+La coordinación registró valor bajo y esfuerzo alto para estas decisiones
+con la capacidad y los servicios disponibles. Revisa la condición de cada
+renglón con la escala de riesgo cuando cambie su premisa.
+
+| ID | Qué | Responsable | Se sostiene mientras |
+| --- | --- | --- | --- |
+| R-101 | CIS Critical Security Controls · 18.1 | Coordinación | Descartado. Programa de pruebas de penetración periódicas: dos personas antes de la entrega; la prueba puntual queda en su propio tema. |
+| R-102 | CIS Critical Security Controls · 18.2 | Coordinación | Descartado. Pruebas de penetración externas periódicas: requieren un tercero contratado y recurrencia. |
+| R-103 | CIS Critical Security Controls · 18.3 | Coordinación | Descartado. Procedimiento de remediación de pentest: sin programa de pentest no hay hallazgos que remediar. |
+| R-104 | CIS Critical Security Controls · 18.5 | Coordinación | Descartado. Pruebas de penetración internas periódicas: la capacidad del equipo no permite sostener la recurrencia antes de la entrega. |
+| R-105 | OpenSSF Scorecard · Contributors | Coordinación | Descartado. Contributors de Scorecard: con dos personas solo sube sumando colaboradores de otras organizaciones. |
+| R-106 | OpenSSF Scorecard · Maintained | Coordinación | Descartado. Maintained de Scorecard: el repo tiene menos de 90 días; además solo lo resuelve el tiempo. |
+| R-107 | SLSA (Supply-chain Levels for Software Artifacts) · Build: Provenance is Unforgeable | Coordinación | Descartado. Procedencia infalsificable (SLSA L3): exige un constructor de confianza aislado fuera del job. |
+| R-108 | SLSA (Supply-chain Levels for Software Artifacts) · Source: Source Verification Summary Attestations | Coordinación | Descartado. Atestación de verificación de fuente: GitHub no la emite y haría falta una herramienta propia. |
+| R-109 | SLSA (Supply-chain Levels for Software Artifacts) · Source: Source Provenance | Coordinación | Descartado. Procedencia de fuente por revisión: GitHub no la emite y haría falta una herramienta propia. |
 
 ## Defectos del aparato de pruebas
 
