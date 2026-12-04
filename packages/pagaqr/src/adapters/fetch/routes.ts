@@ -32,6 +32,7 @@ function respond(
 ): Response {
   const headers = new Headers(init);
   headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
   return new Response(body, { status, headers });
 }
 

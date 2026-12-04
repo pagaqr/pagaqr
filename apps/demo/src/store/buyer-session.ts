@@ -43,8 +43,11 @@ export const buyerSessionCookie = (session: string, secure: boolean): string =>
 
 /** Whether the session is the one that created the order, compared in constant time. */
 export function ownsOrder(owner: string | undefined, session: string | undefined): boolean {
-  if (owner === undefined || session === undefined || !isBuyerSession(session)) return false;
-  const expected = Buffer.from(owner, "hex");
+  if (!isBuyerSession(session)) return false;
+  const hasOwner = owner !== undefined && /^[0-9a-f]{64}$/.test(owner);
+  // Compare the same digest lengths even when the lookup found no owner.
+  const expected = Buffer.from(hasOwner ? owner : "0".repeat(64), "hex");
   const actual = Buffer.from(buyerSessionHash(session), "hex");
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  const matches = timingSafeEqual(expected, actual);
+  return hasOwner && matches;
 }

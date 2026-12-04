@@ -140,7 +140,7 @@ describe("the buyer session", () => {
 describe("the order page and the payment routes follow the same session", () => {
   test("shows the order only to its session, with the same not found as an unknown order", async () => {
     vi.resetModules();
-    const { orderService } = await import("../../src/store/instance");
+    const { orderService, orderRepository } = await import("../../src/store/instance");
     const { default: OrderPage } = await import("../../src/app/pedido/[orderId]/page");
     const { newBuyerSession, buyerSessionHash } = await import("../../src/store/buyer-session");
     const session = newBuyerSession();
@@ -158,12 +158,15 @@ describe("the order page and the payment routes follow the same session", () => 
     };
     pageCookie = session;
     expect(await outcome(created.value.id)).toContain("Taza de barro");
+    const detailedRead = vi.spyOn(orderRepository, "get");
     const unknown = await outcome("AAAAAAAAAAAAAAAAAAAAAA");
     expect(unknown).toMatch(/404/);
     pageCookie = undefined;
     expect(await outcome(created.value.id)).toBe(unknown);
     pageCookie = newBuyerSession();
     expect(await outcome(created.value.id)).toBe(unknown);
+    expect(detailedRead).not.toHaveBeenCalled();
+    detailedRead.mockRestore();
   });
 
   test("authorizes the payment routes for the owning session only", async () => {

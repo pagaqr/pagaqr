@@ -1130,3 +1130,14 @@ test("reports the actual push limit and an opaque access denial", async () => {
     { name: "order_access_denied", fields: {} },
   ]);
 });
+
+test("sets nosniff on successful and hidden orders", async () => {
+  const routes = await setup();
+  const known = await routes.status(query(), ORDER);
+  const absent = await routes.status(query(), "missing-order");
+  expect([known.status, absent.status]).toEqual([200, 404]);
+  for (const response of [known, absent]) {
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  }
+});
