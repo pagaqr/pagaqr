@@ -58,6 +58,7 @@ jobs:
     env:
       TEST_PROFILE: eficiente
       PAGAQR_TEST_DATABASE_URL: postgres://pagaqr:pagaqr-test@localhost:55432/pagaqr_test
+      PAGAQR_TEST_MYSQL_URL: mysql://pagaqr:pagaqr-test@127.0.0.1:53306/pagaqr_test
     outputs:
       evidence: ${{ steps.evidence.outputs.evidence }}
     services:
@@ -74,6 +75,20 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      mysql:
+        image: mysql:9.7.4
+        env:
+          MYSQL_ROOT_PASSWORD: pagaqr-test
+          MYSQL_DATABASE: pagaqr_test
+          MYSQL_USER: pagaqr
+          MYSQL_PASSWORD: pagaqr-test
+        ports:
+          - 53306:3306
+        options: >-
+          --health-cmd "MYSQL_PWD=pagaqr-test mysql -h 127.0.0.1 -u pagaqr pagaqr_test -NB -e 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:

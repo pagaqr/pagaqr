@@ -15,7 +15,7 @@
       "port": 3306,
       "battery": "mysql",
       "workers": 1,
-      "contract": null
+      "contract": ["mysql-integracion", "packages/mysql/test/integration/contract.test.ts"]
     },
     "mongodb": {
       "image": "mongo:9.0.8",

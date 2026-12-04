@@ -22,6 +22,7 @@ export const PROJECT_BATTERIES: Readonly<Record<string, Battery>> = {
   "repo-ci-tarball": "repo-ci-tarball",
   "postgres-integracion": "postgres",
   "express-integracion": "postgres",
+  "mysql-integracion": "mysql",
   mcp: "mcp",
   "demo-unit": "unit",
   "demo-tipos": "types",
@@ -68,6 +69,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
     "test/repo/ci-gate-acceptance.test.ts",
     "tools/tarball-smoke/test/integration/package-entrypoints.test.ts",
     "tools/tarball-smoke/test/integration/installed-shop.test.ts",
+    "tools/tarball-smoke/test/integration/mysql-package.test.ts",
   ];
   const dockerTests = [
     "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image}.test.ts",
@@ -179,6 +181,14 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
       name: "express-integracion",
       maxWorkers: workers("postgres"),
       include: ["packages/express/test/integration/**/*.test.ts"],
+      testTimeout: 60_000,
+    },
+  });
+  projects.push({
+    test: {
+      name: "mysql-integracion",
+      maxWorkers: workers("mysql"),
+      include: ["packages/mysql/test/integration/**/*.test.ts"],
       testTimeout: 60_000,
     },
   });

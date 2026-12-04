@@ -11,6 +11,7 @@
   "check-mutants": 1,
   "postgres-integracion": 2,
   "express-integracion": 2,
+  "mysql-integracion": 1,
   "pey-capture": 1,
   "pey-capture-offline": 1,
   "repo-docker": 1,
