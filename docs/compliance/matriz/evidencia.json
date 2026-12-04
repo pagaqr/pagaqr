@@ -645,6 +645,14 @@
   },
   {
     "archivo": "apps/demo/src/store/database-role.ts",
+    "línea": 39
+  },
+  {
+    "archivo": "apps/demo/src/store/database-role.ts",
+    "línea": 51
+  },
+  {
+    "archivo": "apps/demo/src/store/database-role.ts",
     "línea": 71
   },
   {
@@ -653,11 +661,55 @@
   },
   {
     "archivo": "apps/demo/src/store/order-input.ts",
+    "línea": 26
+  },
+  {
+    "archivo": "apps/demo/src/store/order-input.ts",
     "línea": 38
+  },
+  {
+    "archivo": "apps/demo/src/store/order-routes.ts",
+    "línea": 21
+  },
+  {
+    "archivo": "apps/demo/src/store/order-routes.ts",
+    "línea": 36
+  },
+  {
+    "archivo": "apps/demo/src/store/order-service.ts",
+    "línea": 36
   },
   {
     "archivo": "apps/demo/src/store/postgres-orders.ts",
     "línea": 43
+  },
+  {
+    "archivo": "apps/demo/src/store/postgres-orders.ts",
+    "línea": 83
+  },
+  {
+    "archivo": "apps/demo/src/store/privacy-blocks.ts",
+    "línea": 33
+  },
+  {
+    "archivo": "apps/demo/src/store/privacy-blocks.ts",
+    "línea": 46
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 28
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 39
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 49
+  },
+  {
+    "archivo": "apps/demo/src/store/store-schema.ts",
+    "línea": 103
   },
   {
     "archivo": "apps/demo/test/integration/boundaries.test.ts",
@@ -898,57 +950,57 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
-    "línea": 95,
+    "línea": 99,
     "test_name": "answers 401 without the secret and never reaches the SDK"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
-    "línea": 139,
+    "línea": 143,
     "test_name": "answers a failure mid-run with a private 503 and logs no data of it"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
-    "línea": 165,
+    "línea": 169,
     "test_name": "never starts the payments nor runs the job for a refused call or another method"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
-    "línea": 194,
+    "línea": 198,
     "test_name": "compares the cron secret in constant time"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-cron.test.ts",
-    "línea": 209,
+    "línea": 213,
     "test_name": "logs an unauthorized cron and a repeated delivery with fixed fields"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 164,
+    "línea": 175,
     "test_name": "hands the notice to the SDK with its exact bytes"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 240,
+    "línea": 251,
     "test_name": "shows one payment and delivery in the buyer timeline"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 271,
+    "línea": 282,
     "test_name": "hides the timeline from another buyer just like an unknown order"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 319,
+    "línea": 337,
     "test_name": "shows a late payment as an incident without confirming or delivering"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 346,
+    "línea": 364,
     "test_name": "serves a marked reason as literal text"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 385,
+    "línea": 403,
     "test_name": "observes valid attempts, rejected input and authenticated notices at the mounted payment boundary"
   },
   {
@@ -961,22 +1013,22 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 484,
+    "línea": 502,
     "test_name": "measures indistinguishable order responses with mixed local samples"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 535,
+    "línea": 553,
     "test_name": "uses the displayed catalog quantities and prices for the exact payment amount"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 586,
+    "línea": 607,
     "test_name": "checks the available current phone notice before recording consent or sending a push"
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 653,
+    "línea": 674,
     "test_name": "withdraws phone use prospectively without erasing prior consent"
   },
   {
@@ -1041,7 +1093,7 @@
   },
   {
     "archivo": "apps/demo/test/postgres/two-instances.test.ts",
-    "línea": 78,
+    "línea": 82,
     "test_name": "counts the phones of a session in the shared database"
   },
   {
@@ -2695,7 +2747,7 @@
   },
   {
     "archivo": "packages/mcp/test/generated-store.test.ts",
-    "línea": 192,
+    "línea": 195,
     "test_name": "builds the installed template and pays through the generated routes"
   },
   {
