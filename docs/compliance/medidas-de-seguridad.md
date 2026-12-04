@@ -36,3 +36,22 @@ una sesión ajena no puede leer el pedido y prepara un expediente con los
 datos mínimos y sin información de otras personas. Operación ensaya
 revocación, control de acceso y restauración de una copia aislada.
 Conserva el resultado y los permisos o controles corregidos.
+
+## Inspección de locales y equipos
+
+En el inventario, marca dónde se almacenan, consultan o exportan datos de
+la tienda. Por sitio identifica dueño, equipos, soportes y personas con
+acceso físico. Usa el volumen y la sensibilidad de los datos para decidir
+qué inspeccionar. Registra sitio, riesgo, medida, resultado, evidencia,
+responsable y fecha de corrección.
+
+En estaciones propias, coteja el cifrado del disco, el bloqueo de pantalla
+y el retiro de soportes. Comprueba con un archivo sintético que una sesión
+bloqueada impide la consulta y que las copias autorizadas quedan en un medio
+inventariado. En un local compartido, coteja acceso a los equipos y a las
+copias con el responsable del sitio. En el centro de datos contratado,
+registra sede o región, alcance y vigencia de la evidencia del proveedor.
+Si un sitio queda sin evidencia o falla el cotejo, evita guardar datos ahí
+hasta corregirlo o aprobar y comprobar una medida compensatoria. Repite el
+cotejo al cambiar de sitio, equipo, encargado o tipo de datos.
+[LFPDPPP, arts. 18 y 58, fr. XI, y Reglamento, arts. 57, 60 y 61](responsabilidad-compartida.md#textos-de-referencia).

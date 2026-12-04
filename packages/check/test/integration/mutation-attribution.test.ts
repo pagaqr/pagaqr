@@ -51,30 +51,6 @@ test("does not credit failures without an assertion", async () => {
   expect(classifyReport(report, path, "expected", 1).status).toBe("unrelated");
 });
 
-test("attributes Vitest promise assertions without crediting ordinary errors", async () => {
-  const { classifyReport } = await import("../../src/manifest/runner.js");
-  const path = "tests/subject.test.ts";
-  const line = "Error: expected a promise result to equal the approved result";
-  const runnerFrame =
-    "    at Assertion.__VITEST_RESOLVES__ (file:///node_modules/vitest/dist/chunks/index.js:1:2)";
-  const classify = (message: string) =>
-    classifyReport(
-      {
-        testResults: [
-          {
-            name: path,
-            assertionResults: [{ fullName: "expected", status: "failed", failureMessages: [message] }],
-          },
-        ],
-      },
-      path,
-      "expected",
-      1,
-    );
-  expect(classify(line + "\n" + runnerFrame)).toMatchObject({ status: "assertion", assertion: line });
-  expect(classify(line + "\n    at fixture (file:///tests/subject.test.ts:3:5)").status).toBe("unrelated");
-});
-
 test("does not credit a timed-out or unmatched mutation", async () => {
   const { loadManifest } = await import("../../src/manifest/index.js");
   const { mutateControl } = await import("../../src/mutants/index.js");
@@ -125,4 +101,28 @@ test("rejects an unrelated failure as mutation evidence", async () => {
   );
   expect(result.status).toBe("unrelated");
   expect(result.restored).toBe(true);
+});
+
+test("attributes Vitest promise assertions without crediting ordinary errors", async () => {
+  const { classifyReport } = await import("../../src/manifest/runner.js");
+  const path = "tests/subject.test.ts";
+  const line = "Error: expected a promise result to equal the approved result";
+  const runnerFrame =
+    "    at Assertion.__VITEST_RESOLVES__ (file:///node_modules/vitest/dist/chunks/index.js:1:2)";
+  const classify = (message: string) =>
+    classifyReport(
+      {
+        testResults: [
+          {
+            name: path,
+            assertionResults: [{ fullName: "expected", status: "failed", failureMessages: [message] }],
+          },
+        ],
+      },
+      path,
+      "expected",
+      1,
+    );
+  expect(classify(line + "\n" + runnerFrame)).toMatchObject({ status: "assertion", assertion: line });
+  expect(classify(line + "\n    at fixture (file:///tests/subject.test.ts:3:5)").status).toBe("unrelated");
 });
