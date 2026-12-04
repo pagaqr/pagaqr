@@ -74,7 +74,11 @@ LFPC, arts. 1, fr. VIII, y 76 Bis, frs. I–II](responsabilidad-compartida.md#te
    `transaction_id` para incidencias, `incident_id` para resoluciones y el
    id autenticado del aviso para consultar su constancia. Busca las huellas
    solo cuando dispongas de un vínculo acreditado con la persona y acceso
-   autorizado. Revisa archivos, logs, copias y encargados pertinentes.
+   autorizado. En la demo, busca `store_privacy_notices` por `order_id`
+   para ubicar la primera fecha de disponibilidad de cada `notice_version`.
+   El registro acredita puesta a disposición y la manifestación se registra
+   aparte (`apps/demo/src/store/postgres-orders.ts:114`). Revisa archivos,
+   logs, copias y encargados pertinentes.
    [Inventario y campos](inventario-de-datos.md).
 3. **Acceso.** Entrega por canal seguro los datos de la persona y condiciones
    de tratamiento, filtrando datos ajenos. **Rectificación.** Corrige el
