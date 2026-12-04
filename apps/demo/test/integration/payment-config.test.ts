@@ -184,3 +184,31 @@ test("requires certificate-verifying Postgres for a deployed demo even with a te
   expect(parsePaymentConfig(verified)).toMatchObject({ ok: true });
   expect(problemsOf({ ...verified, NODE_TLS_REJECT_UNAUTHORIZED: "0" })).toContain("DATABASE_URL: invalid");
 });
+
+test("bounds the notice even before payment composition finishes", async () => {
+  const { createPaymentHandlers } = await import("../../src/pagaqr/handlers");
+  const controller = new AbortController();
+  const loading = Promise.withResolvers<never>();
+  const handlers = createPaymentHandlers(
+    { get: () => loading.promise },
+    { deadline: () => controller.signal },
+  );
+  const response = handlers.notice(
+    new Request("https://store.example.test/api/pagaqr/webhooks/pey", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }),
+  );
+  controller.abort();
+  try {
+    const status = await Promise.race([
+      response.then((value) => value.status),
+      new Promise((done) => setTimeout(done, 20, "still waiting")),
+    ]);
+    expect(status).toBe(503);
+  } finally {
+    loading.reject(new Error("test completion"));
+    await response;
+  }
+});

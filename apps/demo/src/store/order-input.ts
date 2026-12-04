@@ -1,3 +1,4 @@
+import { readJsonBody } from "pagaqr/fetch";
 import type { ItemInput } from "./orders";
 
 export type ChangeInput = { kind: "items"; items: readonly ItemInput[] } | { kind: "cancel" };
@@ -34,11 +35,10 @@ export function parseChangeBody(body: unknown): ChangeInput | undefined {
   return items ? { kind: "items", items } : undefined;
 }
 
-/** Reads a JSON body without throwing; malformed JSON is undefined. */
+const MAX_ORDER_BODY_BYTES = 16_384;
+
+/** Orders carry only product identifiers and quantities. */
 export async function readJson(request: Request): Promise<unknown> {
-  try {
-    return (await request.json()) as unknown;
-  } catch {
-    return undefined;
-  }
+  const result = await readJsonBody(request, MAX_ORDER_BODY_BYTES);
+  return result.ok ? result.value : undefined;
 }

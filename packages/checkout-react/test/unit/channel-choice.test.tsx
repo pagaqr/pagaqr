@@ -156,3 +156,35 @@ describe("channel choice", () => {
     expect(posts(double)).toHaveLength(1);
   });
 });
+
+it("shows the store privacy notice before accepting a phone number", async () => {
+  const { user } = renderCheckout(["status-pending"], {
+    phonePrivacyNotice: {
+      summary: "Usamos el celular para notificar el cobro por CoDi",
+      href: "/privacidad",
+      version: "checkout-2026-12",
+    },
+  });
+  await settle();
+  await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+  const field = screen.getByRole("textbox", { name: /tu celular/i });
+  const link = screen.getByRole("link", { name: "Aviso de privacidad integral" });
+  const notice = link.closest("p");
+  expect(link.getAttribute("href")).toBe("/privacidad");
+  expect(notice?.getAttribute("data-privacy-notice-version")).toBe("checkout-2026-12");
+  expect(notice?.textContent).toContain("Usamos el celular para notificar el cobro por CoDi");
+  expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(notice?.id);
+  expect(notice && Boolean(notice.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+    true,
+  );
+});
+
+it("keeps the QR option and never links a foreign privacy URL", async () => {
+  const { user } = renderCheckout(["status-pending"], {
+    phonePrivacyNotice: { summary: "Aviso", href: "//foreign.example.test", version: "v1" },
+  });
+  await settle();
+  await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+  expect(screen.queryByRole("link", { name: "Aviso de privacidad integral" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Pagar con QR" })).toBeTruthy();
+});

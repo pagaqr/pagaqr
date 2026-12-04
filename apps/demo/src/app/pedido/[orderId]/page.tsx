@@ -1,7 +1,8 @@
 import { PagaqrCheckout } from "@pagaqr/checkout-react";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { checkoutPropsFor } from "../../../pagaqr/checkout-props";
+import { configuredStoreOrigin } from "../../../pagaqr/origin";
 import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
 import { buyerCookieName, ownsOrder } from "../../../store/buyer-session";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const id = toOrderId((await params).orderId);
   const order = id ? await orderRepository.get(id) : undefined;
-  const secure = (await headers()).get("x-forwarded-proto") === "https";
+  const secure = configuredStoreOrigin()?.startsWith("https:") === true;
   const session = (await cookies()).get(buyerCookieName(secure))?.value;
   // Another session's order answers exactly like one that does not exist.
   if (!order || !ownsOrder(await orderRepository.ownerOf(order.id), session)) notFound();

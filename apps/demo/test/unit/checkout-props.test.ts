@@ -12,6 +12,11 @@ describe("the checkout props of the order page", () => {
       orderVersion: 4,
       totalCentavos: order.totalCentavos,
       merchantName: "Café Origen S.A. de C.V.",
+      phonePrivacyNotice: {
+        summary: expect.stringContaining("Puedes pagar con QR"),
+        href: "/privacidad",
+        version: "2026-12",
+      },
     });
   });
 

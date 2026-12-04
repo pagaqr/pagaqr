@@ -1,4 +1,5 @@
 import "server-only";
+import type { CheckoutPhonePrivacyNotice } from "@pagaqr/checkout-react";
 import type { Order } from "../store/orders";
 
 /** What the order page hands the buyer checkout: one read of the order, and the merchant's registered name. */
@@ -7,7 +8,14 @@ export interface CheckoutProps {
   readonly orderVersion: number;
   readonly totalCentavos: number;
   readonly merchantName: string;
+  readonly phonePrivacyNotice: CheckoutPhonePrivacyNotice;
 }
+
+const PHONE_NOTICE = Object.freeze({
+  summary: "Usamos el celular para enviarte este cobro por CoDi. Puedes pagar con QR sin proporcionarlo.",
+  href: "/privacidad",
+  version: "2026-12",
+});
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -16,5 +24,11 @@ export function checkoutPropsFor(order: Order, env: Env = process.env): Checkout
   const merchantName = env["PAGAQR_MERCHANT_NAME"]?.trim();
   if (!merchantName || order.cancelled) return undefined;
   // Version and total come from the same read, so the checkout charges exactly what the buyer sees.
-  return { orderId: order.id, orderVersion: order.version, totalCentavos: order.totalCentavos, merchantName };
+  return {
+    orderId: order.id,
+    orderVersion: order.version,
+    totalCentavos: order.totalCentavos,
+    merchantName,
+    phonePrivacyNotice: PHONE_NOTICE,
+  };
 }

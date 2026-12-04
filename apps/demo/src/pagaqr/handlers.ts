@@ -1,4 +1,5 @@
 import "server-only";
+import { withinNoticeDeadline } from "pagaqr/fetch";
 import type { Payments } from "./compose";
 import { unavailableResponse, type PaymentsLoader } from "./loader";
 import { serveOrderTimeline } from "./timeline";
@@ -13,7 +14,10 @@ export const methodNotAllowed = (allow: string) => () =>
   );
 
 /** The payment route handlers Next mounts: each one waits for the composition, or answers 503 without it. */
-export function createPaymentHandlers(loader: PaymentsLoader<Payments>) {
+export function createPaymentHandlers(
+  loader: PaymentsLoader<Payments>,
+  noticeOptions?: Parameters<typeof withinNoticeDeadline>[2],
+) {
   const withPayments = async (handle: (payments: Payments) => Promise<Response>): Promise<Response> => {
     let payments: Payments;
     try {
@@ -37,6 +41,11 @@ export function createPaymentHandlers(loader: PaymentsLoader<Payments>) {
       const { orderId } = await context.params;
       return withPayments((p) => serveOrderTimeline(request, orderId, p.sdk, p.authorizeOrderAccess));
     },
-    notice: (request: Request) => withPayments((p) => p.notice(request)),
+    notice: (request: Request) =>
+      withinNoticeDeadline(
+        request,
+        (context) => withPayments((p) => p.notice(request, context)),
+        noticeOptions,
+      ),
   };
 }

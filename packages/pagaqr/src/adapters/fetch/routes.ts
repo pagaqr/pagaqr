@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { PagaqrInboundPort, StartChargeResult } from "../../ports/inbound.js";
 import type { ClockPort, OrderId } from "../../ports/outbound.js";
 import { systemClock } from "../clock/index.js";
+import { readJsonBody } from "../http/bounded-body.js";
 import { assertSafeLogger, type SafeLogger } from "../logger/index.js";
 import { createInstanceQrStore } from "./qr-store.js";
 import type { FetchQrStore } from "./qr-store.js";
@@ -57,32 +58,10 @@ const chargeBody = z.discriminatedUnion("channel", [
 ]);
 
 async function readCharge(request: Request): Promise<z.infer<typeof chargeBody> | undefined> {
-  const reader = request.body?.getReader();
-  if (!reader) return undefined;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let text = "";
-  let bytes = 0;
-  try {
-    for (;;) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      const value: unknown = chunk.value;
-      if (!(value instanceof Uint8Array)) return undefined;
-      bytes += value.byteLength;
-      if (bytes > MAX_CHARGE_BODY_BYTES) {
-        // Cancelling one tee branch can wait for a cloned request that middleware still owns.
-        void reader.cancel().catch(() => undefined);
-        return undefined;
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-    const parsed = chargeBody.safeParse(JSON.parse(text + decoder.decode()));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  } finally {
-    reader.releaseLock();
-  }
+  const body = await readJsonBody(request, MAX_CHARGE_BODY_BYTES);
+  if (!body.ok) return undefined;
+  const parsed = chargeBody.safeParse(body.value);
+  return parsed.success ? parsed.data : undefined;
 }
 
 const { toBuffer } = QRCode;

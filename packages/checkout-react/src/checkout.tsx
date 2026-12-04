@@ -5,6 +5,12 @@ import { formatCentavos, isPositiveSafeInteger } from "./money.js";
 import { normalizePhone } from "./phone.js";
 import { type PaymentActions, usePayment } from "./use-payment.js";
 
+export interface CheckoutPhonePrivacyNotice {
+  readonly summary: string;
+  readonly href: string;
+  readonly version: string;
+}
+
 export interface PagaqrCheckoutProps {
   /** The store order to pay. */
   readonly orderId: string;
@@ -14,6 +20,8 @@ export interface PagaqrCheckoutProps {
   readonly merchantName: string;
   /** The order total in whole centavos, from the same read as `orderVersion`. */
   readonly totalCentavos: number;
+  /** The store's short notice and its local privacy page, shown before entering a phone. */
+  readonly phonePrivacyNotice?: CheckoutPhonePrivacyNotice;
   /** Where the store mounts the payment routes; a local path. Defaults to `/api/pagaqr`. */
   readonly basePath?: string;
   /** Wait between status reads while the payment is open. Defaults to 3000 ms. */
@@ -115,9 +123,10 @@ interface ViewProps {
   readonly secondsLeft: number | undefined;
   readonly heading: (text: string) => ReactNode;
   readonly onAction: () => void;
+  readonly phonePrivacyNotice: CheckoutPhonePrivacyNotice | undefined;
 }
 
-function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
+function ChannelChoice({ state, actions, heading, onAction, phonePrivacyNotice }: ViewProps) {
   const [pushOpen, setPushOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [invalid, setInvalid] = useState(false);
@@ -125,6 +134,8 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
   const errorId = useId();
   const purposeId = useId();
   const allowPush = state.notice !== "push_limit";
+  const notice =
+    phonePrivacyNotice && isLocalBasePath(phonePrivacyNotice.href) ? phonePrivacyNotice : undefined;
 
   const payByQr = () => {
     setPhone("");
@@ -181,6 +192,15 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
       </div>
       {allowPush && pushOpen ? (
         <form className="pagaqr-push" onSubmit={sendPush} noValidate>
+          <p id={purposeId} className="pagaqr-hint" data-privacy-notice-version={notice?.version}>
+            {notice?.summary ?? "Usamos tu celular solo para enviarte este cobro por CoDi"}
+            {notice ? (
+              <>
+                {" "}
+                <a href={notice.href}>Aviso de privacidad integral</a>
+              </>
+            ) : null}
+          </p>
           <label htmlFor={fieldId}>Tu celular</label>
           <input
             id={fieldId}
@@ -192,9 +212,6 @@ function ChannelChoice({ state, actions, heading, onAction }: ViewProps) {
             aria-describedby={describedBy}
             onChange={(event) => setPhone(event.target.value)}
           />
-          <p id={purposeId} className="pagaqr-hint">
-            Usamos tu celular solo para enviarte este cobro por CoDi
-          </p>
           {invalid ? (
             <p id={errorId} className="pagaqr-error">
               Escribe los 10 dígitos de tu celular, sin +52.
@@ -416,6 +433,7 @@ export function PagaqrCheckout(props: PagaqrCheckoutProps) {
           actions={actions}
           basePath={basePath}
           orderId={props.orderId}
+          phonePrivacyNotice={props.phonePrivacyNotice}
           secondsLeft={secondsLeft}
           heading={heading}
           onAction={() => {

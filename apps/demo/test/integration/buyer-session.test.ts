@@ -1,16 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createInMemoryOrderRepository } from "../../src/store/order-repository.js";
 import { createOrderRoutes } from "../../src/store/order-routes.js";
 import { createOrderService } from "../../src/store/order-service.js";
 import { fixtureCatalog } from "../fixtures/catalog.js";
 
-// The request the page reads through next/headers: its cookies by name and its forwarded scheme.
+// The cookie the page reads from Next's request context.
 let pageCookie: string | undefined;
 let pageCookieName = "pagaqr_buyer";
-let pageProto = "http";
 vi.mock("next/headers", () => ({
-  headers: () => Promise.resolve(new Headers({ "x-forwarded-proto": pageProto })),
   cookies: () =>
     Promise.resolve({
       get: (name: string) =>
@@ -51,8 +49,9 @@ const idOf = async (response: Response) => ((await response.json()) as { id: str
 beforeEach(() => {
   pageCookie = undefined;
   pageCookieName = "pagaqr_buyer";
-  pageProto = "http";
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 // Acceptance: an order belongs to the session that created it.
 test("hides an order from any other session", async () => {
@@ -74,11 +73,13 @@ describe("the buyer session", () => {
   });
 
   test("is marked Secure on an HTTPS store", async () => {
+    vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
     const cookie = (await store().post(undefined, "https://demo.example.mx")).headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/; Secure$/);
   });
 
   test("carries the __Host- prefix over HTTPS and reads only that name there", async () => {
+    vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
     const { service, post } = store();
     const created = await post(undefined, "https://demo.example.mx");
     const cookie = created.headers.get("set-cookie") ?? "";
@@ -229,7 +230,7 @@ test("loads the buyer page using the HTTPS host cookie, and never the plain one 
       return (error as { digest?: string }).digest ?? "error";
     }
   };
-  pageProto = "https";
+  vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
   pageCookie = session;
   pageCookieName = "__Host-pagaqr_buyer";
   expect(await outcome()).toContain("Taza de barro");
@@ -249,7 +250,8 @@ describe("the store's public origin, as the browser sees it", () => {
           body: JSON.stringify(ITEMS),
         }),
       );
-    expect((await create({ host: "127.0.0.1:3110", Origin: "http://127.0.0.1:3110" })).status).toBe(201);
+    expect((await create({ host: "127.0.0.1:3110", Origin: "http://127.0.0.1:3110" })).status).toBe(403);
+    vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
     const proxied = await create({
       host: "internal:3000",
       "x-forwarded-host": "demo.example.mx",
@@ -261,4 +263,47 @@ describe("the store's public origin, as the browser sees it", () => {
     expect(proxied.headers.get("set-cookie")).toMatch(/^__Host-pagaqr_buyer=.*; Secure$/);
     expect((await create({ host: "127.0.0.1:3110", Origin: "http://localhost:3000" })).status).toBe(403);
   });
+});
+
+test("uses the configured HTTPS origin even when a proxy header disagrees", async () => {
+  vi.stubEnv("PAGAQR_STORE_ORIGIN", "https://demo.example.mx");
+  try {
+    const routes = createOrderRoutes(createOrderService(createInMemoryOrderRepository(), fixtureCatalog()));
+    const send = (origin: string) =>
+      routes.POST(
+        new Request("http://internal:3000/api/store/orders", {
+          method: "POST",
+          headers: {
+            Origin: origin,
+            "content-type": "application/json",
+            "x-forwarded-host": "other.example.test",
+            "x-forwarded-proto": "https",
+          },
+          body: JSON.stringify(ITEMS),
+        }),
+      );
+    expect((await send("https://other.example.test")).status).toBe(403);
+    const own = await send("https://demo.example.mx");
+    expect(own.status).toBe(201);
+    expect(own.headers.get("set-cookie")).toMatch(/^__Host-/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("never creates an order from a JSON stream beyond the byte limit", async () => {
+  const routes = createOrderRoutes(createOrderService(createInMemoryOrderRepository(), fixtureCatalog()));
+  const request = new Request(ORIGIN + "/api/store/orders", {
+    method: "POST",
+    headers: { Origin: ORIGIN, "content-type": "application/json" },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(" ".repeat(16_384)));
+        controller.enqueue(new TextEncoder().encode(JSON.stringify(ITEMS)));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  } as RequestInit);
+  expect((await routes.POST(request)).status).toBe(400);
 });
