@@ -510,3 +510,46 @@ test("blocks alternate encodings of the same synthetic signing key", async () =>
     ),
   ).rejects.toMatchObject({ codes: expect.arrayContaining(["test_secret_in_production"]) });
 });
+
+test("starts in test with the documented pey test CLABE", async () => {
+  const testClabe = "012180015826225713";
+  const officialBaseUrl = "https://api.pey.mx";
+  const getBankAccount = vi.fn(() => Promise.resolve({ active: true, clabe: testClabe }));
+  await expect(
+    construct(
+      input({
+        profile: { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] },
+        getBankAccount,
+        config: {
+          ...production,
+          environment: "test",
+          gatewayBaseUrl: officialBaseUrl,
+          clabe: testClabe,
+          approvedClabe: testClabe,
+        },
+      }),
+    ),
+  ).resolves.toBeDefined();
+  expect(getBankAccount).toHaveBeenCalledOnce();
+});
+
+test("refuses the documented pey test CLABE before calling the account in production", async () => {
+  const testClabe = "012180015826225713";
+  const officialBaseUrl = "https://api.pey.mx";
+  const getBankAccount = vi.fn(() => Promise.resolve({ active: true, clabe: testClabe }));
+  await expect(
+    construct(
+      input({
+        profile: { ...profile, officialBaseUrl, testClabes: [], testWebhookSecrets: [] },
+        getBankAccount,
+        config: {
+          ...production,
+          gatewayBaseUrl: officialBaseUrl,
+          clabe: testClabe,
+          approvedClabe: testClabe,
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({ codes: ["test_clabe_in_production"] });
+  expect(getBankAccount).not.toHaveBeenCalled();
+});
