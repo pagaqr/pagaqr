@@ -12,6 +12,7 @@
 
 - [Antes de cualquier receta](#antes-de-cualquier-receta)
 - [Qué queda protegido](#qué-queda-protegido)
+- [Docker Compose en local](#docker-compose-en-local)
 - [Cloud Run](#cloud-run)
 - [Netlify](#netlify)
 - [Escenarios sin receta todavía](#escenarios-sin-receta-todavía)
@@ -61,6 +62,68 @@ extraño desde internet. Las protecciones que solo se ven al pagar están
 probadas en el CI sobre el mismo código. Para verlas con dinero real, el
 [runbook del cobro real](runbooks/cobro-real-demo.md) hace un cobro de un
 centavo de punta a punta.
+
+## Docker Compose en local
+
+Detalle del destino en su [ficha](adapters/docker-compose.md). Cobra contra el
+simulador de pey que trae la pila, sin llave real ni dinero: sirve para ver la
+protección completa antes de desplegar.
+
+**Qué necesitas antes:**
+
+- Docker con Compose v2 y unos 5 GB libres para las tres imágenes.
+- Node 26.14.0, pnpm 12.25.1, git y `openssl`.
+- El puerto 3000 libre en `127.0.0.1`.
+
+Los secretos de la pila son sintéticos: el paso 3 los genera en la terminal y
+no salen de ella.
+
+**Comandos:**
+
+1. Clonar e instalar:
+
+   ```bash
+   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile
+   ```
+
+2. Construir las tres imágenes:
+
+   ```bash
+   docker build --target demo-prepare --tag pagaqr-demo-prepare:local . && docker build --target demo --tag pagaqr-demo:local . && docker build --target mock --tag pagaqr-compose-pey:local .
+   ```
+
+3. Generar los secretos sintéticos de la pila:
+
+   ```bash
+   for v in DB_PASSWORD APP_PASSWORD PEY_API_KEY PHONE_KEY CRON_SECRET CONTROL_TOKEN; do export PAGAQR_STACK_$v=$(openssl rand -hex 24); done; export PAGAQR_STACK_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32) PAGAQR_STACK_DEMO_PORT=3000 PAGAQR_STACK_PROJECT=pagaqr-local
+   ```
+
+4. Levantar la base, la preparación, la tienda y el simulador:
+
+   ```bash
+   docker compose --profile demo --profile demo-sandbox up -d --no-build --wait
+   ```
+
+5. Verificar la tienda:
+
+   ```bash
+   node apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000 --evidencia evidencia.json
+   ```
+
+Para apagarla y borrar sus datos:
+`docker compose --profile demo --profile demo-sandbox down --volumes`.
+
+**Lo que comprueba el paso 5:** termina con
+
+```text
+17 de 17 comprobaciones en verde
+```
+
+En `http` el verificador no exige HSTS ni la cookie `Secure`; las demás
+comprobaciones son las mismas que en un despliegue.
+
+**Corrida desde un clon limpio:** 2026-12-05, de 20:47 a 20:48 UTC, con las
+imágenes ya en la caché de Docker (`9cdbfbd`): 17 de 17.
 
 ## Cloud Run
 
@@ -223,5 +286,4 @@ Estas recetas no se publican hasta correrlas desde un clon limpio:
 | Escenario | Qué falta |
 | --- | --- |
 | Next.js con PostgreSQL en Vercel | Correr el instalador MCP desde cero hasta un proyecto de Vercel nuevo. Hoy la plantilla instala los paquetes desde el repositorio, no desde npm |
-| Docker Compose en local | Correr la construcción de las tres imágenes desde un clon limpio. La pila ya corre en el CI (`pagaqr-ci-compose-browser`) |
 | Express con MySQL, MongoDB o DynamoDB | Una tienda Express de ejemplo. Los adaptadores están acreditados en el CI, pero no hay una app que una receta pueda levantar |
