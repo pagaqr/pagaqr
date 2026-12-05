@@ -16,6 +16,7 @@
 - [Docker Compose en local](#docker-compose-en-local)
 - [Cloud Run](#cloud-run)
 - [Netlify](#netlify)
+- [Express con MySQL](#express-con-mysql)
 - [Escenarios sin receta todavía](#escenarios-sin-receta-todavía)
 
 ## Antes de cualquier receta
@@ -353,6 +354,79 @@ de `/carrito`, por el script de la insignia «Powered by Netlify», que Netlify
 inyecta en el plan gratuito sin *nonce*. La CSP lo bloquea en el navegador; en
 un plan de pago se oculta y el verificador da 17 de 17.
 
+## Express con MySQL
+
+Levanta en local la [tienda Express de ejemplo](../examples/express-mysql/README.md):
+las rutas de `pagaqr` montadas con `@pagaqr/express`, MySQL y el simulador de
+pey. Sirve para ver la protección completa sin llave real ni dinero; en un
+servidor propio se usan la llave de pey y el MySQL con TLS del despliegue.
+
+**Qué necesitas antes:**
+
+- Node 26.14.0, pnpm 12.25.1, git, `openssl` y Docker.
+- Los puertos 3000, 3001 y 3306 libres en `127.0.0.1`.
+
+Los secretos son sintéticos: el paso 2 los genera en la terminal. Las
+variables son las de la [referencia de entorno](env-reference.md), con
+`DATABASE_URL` en forma `mysql://`.
+
+**Comandos:**
+
+1. Clonar, instalar y construir:
+
+   ```bash
+   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile && pnpm -C examples/express-mysql build
+   ```
+
+2. Generar los secretos sintéticos y la configuración de prueba:
+
+   ```bash
+   for v in DB_ROOT APP_PASSWORD; do export TIENDA_$v=$(openssl rand -hex 24); done; export PAGAQR_ENVIRONMENT=test PEY_BASE_URL=http://127.0.0.1:3001 PEY_API_KEY=$(openssl rand -hex 24) PEY_API_KEY_ID=01ARZ3NDEKTSV4RRFFQ69G5FAW PEY_BANK_ACCOUNT_ID=01ARZ3NDEKTSV4RRFFQ69G5FAX PEY_APPROVED_CLABE=646180157000000004 PEY_WEBHOOK_SECRETS=whsec_$(openssl rand -base64 32) PAGAQR_PHONE_KEY_SECRET=$(openssl rand -hex 24) CRON_SECRET=$(openssl rand -hex 24) PAGAQR_STORE_ORIGIN=http://127.0.0.1:3000
+   ```
+
+3. Levantar MySQL:
+
+   ```bash
+   docker run -d --name tienda-mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=$TIENDA_DB_ROOT -e MYSQL_DATABASE=tienda mysql:9.7.4
+   ```
+
+4. Preparar el esquema y la cuenta de aplicación con la cuenta dueña. Reintenta
+   mientras MySQL termina de arrancar:
+
+   ```bash
+   PAGAQR_MIGRATOR_DATABASE_URL=mysql://root:$TIENDA_DB_ROOT@127.0.0.1:3306/tienda PAGAQR_APPLICATION_ACCOUNT=tienda_app PAGAQR_APP_PASSWORD=$TIENDA_APP_PASSWORD sh -c 'for i in $(seq 30); do pnpm -s -C examples/express-mysql db:prepare 2>/dev/null && exit 0; sleep 3; done; exit 1'
+   ```
+
+5. Arrancar el simulador de pey y la tienda:
+
+   ```bash
+   pnpm -C examples/express-mysql pey:simulador & DATABASE_URL=mysql://tienda_app:$TIENDA_APP_PASSWORD@127.0.0.1:3306/tienda pnpm -C examples/express-mysql start &
+   ```
+
+6. Verificar la tienda:
+
+   ```bash
+   node apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000 --api --evidencia evidencia.json
+   ```
+
+Para apagarla: `kill %1 %2 && docker rm -f tienda-mysql`.
+
+**Lo que comprueba el paso 4:** termina con
+`Store and payment schema prepared for the application account`.
+
+**Lo que comprueba el paso 6:** termina con
+
+```text
+13 de 13 comprobaciones en verde
+```
+
+Son las comprobaciones de las otras recetas menos las de páginas, porque la
+tienda solo expone su API: `--api` revisa sus cabeceras y lee el pedido en
+`/api/store/orders/:id`.
+
+**Corrida desde un clon limpio:** 2026-12-05, de 22:46 a 22:47 UTC
+(`093a114`): 13 de 13.
+
 ## Escenarios sin receta todavía
 
 Estas recetas no se publican hasta correrlas desde un clon limpio:
@@ -360,4 +434,4 @@ Estas recetas no se publican hasta correrlas desde un clon limpio:
 | Escenario | Qué falta |
 | --- | --- |
 | Tienda nueva con el instalador MCP | La receta de Vercel despliega la demo del repositorio. El instalador genera la misma tienda, pero instala los paquetes desde *tarballs* de una revisión; su receta llega cuando estén en npm |
-| Express con MySQL, MongoDB o DynamoDB | Una tienda Express de ejemplo. Los adaptadores están acreditados en el CI, pero no hay una app que una receta pueda levantar |
+| Express con MongoDB o DynamoDB | La [tienda Express](../examples/express-mysql/README.md) cambia de motor con su adaptador, pero esas variantes no se han corrido desde un clon limpio |
