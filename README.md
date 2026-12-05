@@ -33,6 +33,12 @@ código no quite un control sin que nadie lo note.
 | `@pagaqr/check` | Solo desarrollo: pruebas por riesgo, pey simulado, mutantes e informe |
 | `@pagaqr/mcp` | Instalador para asistentes de IA |
 
+## Instalación
+
+Para dejar una tienda cobrando y comprobar que quedó protegida, sigue el
+[inicio rápido](docs/inicio-rapido.md): una receta por escenario, cada una
+corrida desde un clon limpio.
+
 La instalación instala solo lo que la tienda usa. Por ejemplo, con Next.js y
 PostgreSQL:
 
