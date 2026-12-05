@@ -49,6 +49,7 @@
 | [development/](development/carriles.md)       | Cómo se trabaja en el repositorio: carriles y versiones |
 | [troubleshooting/](troubleshooting/README.md) | Base de conocimiento de problemas (TSBs)      |
 | [modules/](modules/README.md)                 | Documentación de módulos complejos            |
+| [adapters/](adapters/README.md)               | Estado, evidencia y pendientes de cada adaptador |
 
 ---
 

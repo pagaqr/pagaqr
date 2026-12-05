@@ -40,7 +40,7 @@ script con perfil `ligero` y levanta un proyecto Compose efímero por celda.
 | --- | --- | --- | --- | --- |
 | `postgres` | `postgres:19.0` | SELECT autenticado e identidad | Suite común como dueño y rol de aplicación | 2 |
 | `mysql` | `mysql:9.7.4` | Usuario de pruebas, inserción y lectura en InnoDB | Pendiente del adaptador | 1 |
-| `mongodb` | `mongo:9.0.8` | SCRAM, primario escribible de `rs0`, inserción y lectura | Pendiente del adaptador | 1 |
+| `mongodb` | `mongo:9.0.8` | SCRAM, primario escribible de `rs0`, inserción y lectura | Suite común como usuario dueño y usuario de aplicación | 1 |
 | `dynamodb` | `amazon/dynamodb-local:3.3.2` | `ListTables` firmado con credenciales ficticias, tabla ACTIVE, Put y Get | Pendiente del adaptador | 1 |
 
 Con Node en una de las dos versiones fijadas, ejecuta una orden por reserva.

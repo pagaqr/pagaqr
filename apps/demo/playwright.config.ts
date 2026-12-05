@@ -10,6 +10,8 @@ if (!assertTestTarget(process.env["DATABASE_URL"]).pathname.startsWith("/pagaqr_
 
 export default {
   testDir: "./e2e",
+  // The Compose journey runs against containers, with its own runner and configuration.
+  testIgnore: "compose/**",
   forbidOnly: true,
   workers: workersFor("e2e", process.env, availableParallelism()),
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],

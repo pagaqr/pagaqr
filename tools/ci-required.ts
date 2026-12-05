@@ -11,6 +11,7 @@ import matrix from "./ci-contract-inventory.json" with { type: "json" };
 export const REQUIRED_JOBS = [
   "arquitectura",
   "browser",
+  "compose-browser",
   "contract",
   "lint",
   "secret-scan",
@@ -19,6 +20,26 @@ export const REQUIRED_JOBS = [
 ];
 const NODE = readFileSync(new URL("../.node-version", import.meta.url), "utf8").trim();
 export const BROWSER_WORKERS = 2;
+
+// The cases a contract cell must run: every case the shared persistence suite registers, once per
+// factory its contract file registers. A skipped, filtered or missing case leaves the cell short.
+const SUITE = new URL("../packages/check/src/contracts/persistence/index.ts", import.meta.url);
+
+export function expectedContractCases(file: string): number {
+  const shared = readFileSync(SUITE, "utf8").match(/^\s*test\b/gm)?.length ?? 0;
+  const source = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+  const factories = source.match(/describePersistenceContract\(/g)?.length ?? 0;
+  return shared * factories;
+}
+
+export function requireContractCases(count: number, file: string): void {
+  const expected = expectedContractCases(file);
+  if (expected < 1 || count !== expected) {
+    throw new Error(
+      `The cell ran ${String(count)} cases; the registered persistence contract has ${String(expected)}`,
+    );
+  }
+}
 
 interface BatteryReport {
   name: string;
@@ -115,7 +136,7 @@ export function verifyContractEvidence(value: unknown, sha: string): void {
     if (
       typeof contract !== "number" ||
       !Number.isSafeInteger(contract) ||
-      (service.contract === null ? contract !== 0 : contract < 1)
+      contract !== (service.contract === null ? 0 : expectedContractCases(service.contract[1] ?? ""))
     ) {
       throw new Error("Unexpected executed matrix contract cases: " + key);
     }

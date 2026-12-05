@@ -7,6 +7,7 @@ import { parse } from "yaml";
 import {
   requireGreenJobs,
   BROWSER_WORKERS,
+  expectedContractCases,
   expectedCiWorkers,
   REQUIRED_JOBS,
   verifyContractEvidence,
@@ -72,7 +73,7 @@ function matrixEvidence() {
           probe: 1,
           workers: service.workers,
           processors: 4,
-          contract: service.contract ? 2 : 0,
+          contract: service.contract ? expectedContractCases(service.contract[1] ?? "") : 0,
         }),
       ]),
     ),
@@ -99,6 +100,7 @@ function needs(report: unknown = evidence(), browser: unknown = browserEvidence(
   return {
     arquitectura: { result: "success" },
     browser: { result: "success", outputs: { evidence: JSON.stringify(browser) } },
+    "compose-browser": { result: "success" },
     contract: { result: "success", outputs: matrixEvidence() },
     lint: { result: "success" },
     "secret-scan": { result: "success" },
@@ -303,6 +305,7 @@ test("rejects missing cells, empty probes, missing contracts and invalid workers
     { probe: 0 },
     { serviceVersion: "18.9" },
     { contract: 0 },
+    { contract: Number(report["contract"]) - 1 },
     { workers: 3 },
     { profile: "ligero" },
     { status: "failure" },

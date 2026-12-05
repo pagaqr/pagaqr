@@ -156,11 +156,161 @@ services:
       retries: 25
     networks: [laboratory]
 
+  # The demo store as it would deploy: the owner prepares the database once, and the store connects with its own
+  # narrow role. Every secret is synthetic and has no default: a missing one fails the step that needs it
+  # (the database, the preparation or the store's health).
+  # The stack's own certificate authority: the database speaks TLS and is verified by name, as in a deployment.
+  demo-tls:
+    profiles: [demo]
+    image: postgres:19.0
+    entrypoint: ["sh", "/issue.sh"]
+    user: root
+    volumes:
+      - ./apps/demo/dev/compose-db-tls.sh:/issue.sh:ro
+      - demo-tls:/tls
+    network_mode: none
+    restart: "no"
+
+  demo-db:
+    profiles: [demo]
+    image: postgres:19.0
+    command:
+      [
+        "postgres",
+        "-c",
+        "ssl=on",
+        "-c",
+        "ssl_cert_file=/tls/server.crt",
+        "-c",
+        "ssl_key_file=/tls/server.key",
+        "-c",
+        "ssl_min_protocol_version=TLSv1.2",
+      ]
+    environment:
+      POSTGRES_USER: pagaqr_owner
+      POSTGRES_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
+      POSTGRES_DB: pagaqr_demo
+    volumes:
+      - demo-data:/var/lib/postgresql
+      - demo-tls:/tls:ro
+    depends_on:
+      demo-tls:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc "SELECT 1"',
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [demo-data]
+
+  demo-prepare:
+    profiles: [demo]
+    image: ${PAGAQR_STACK_DEMO_PREPARE_IMAGE:-pagaqr-demo-prepare:local}
+    pull_policy: never
+    environment:
+      PAGAQR_MIGRATOR_DATABASE_URL: postgres://pagaqr_owner:${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}@demo-db:5432/pagaqr_demo?sslmode=verify-full
+      PAGAQR_APPLICATION_ROLE: pagaqr_demo_app
+      PAGAQR_APP_ROLE_PASSWORD: ${PAGAQR_STACK_APP_PASSWORD-}
+      NODE_EXTRA_CA_CERTS: /tls/ca.crt
+    volumes:
+      - demo-tls:/tls:ro
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    restart: "no"
+    networks: [demo-data]
+
+  demo:
+    profiles: [demo]
+    image: ${PAGAQR_STACK_DEMO_IMAGE:-pagaqr-demo:local}
+    pull_policy: never
+    environment:
+      DATABASE_URL: postgres://pagaqr_demo_app:${PAGAQR_STACK_APP_PASSWORD-}@demo-db:5432/pagaqr_demo?sslmode=verify-full
+      NODE_EXTRA_CA_CERTS: /tls/ca.crt
+      PAGAQR_ENVIRONMENT: test
+      PAGAQR_STORE_ORIGIN: http://127.0.0.1:${PAGAQR_STACK_DEMO_PORT-}
+      PAGAQR_MERCHANT_NAME: ${PAGAQR_STACK_MERCHANT:-Origen Café S.A. de C.V. (Compose)}
+      PEY_BASE_URL: http://demo-pey:3001
+      PEY_API_KEY: ${PAGAQR_STACK_PEY_API_KEY-}
+      PEY_API_KEY_ID: ${PAGAQR_STACK_PEY_KEY_ID:-01ARZ3NDEKTSV4RRFFQ69G5FAW}
+      PEY_BANK_ACCOUNT_ID: ${PAGAQR_STACK_PEY_ACCOUNT:-01ARZ3NDEKTSV4RRFFQ69G5FAX}
+      PEY_APPROVED_CLABE: ${PAGAQR_STACK_CLABE:-646180157000000004}
+      PEY_WEBHOOK_SECRETS: ${PAGAQR_STACK_WEBHOOK_SECRET-}
+      PAGAQR_PHONE_KEY_SECRET: ${PAGAQR_STACK_PHONE_KEY-}
+      CRON_SECRET: ${PAGAQR_STACK_CRON_SECRET-}
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_DEMO_PORT:-0}:3000"
+    depends_on:
+      demo-prepare:
+        condition: service_completed_successfully
+      demo-pey:
+        condition: service_healthy
+        required: false
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - demo-tls:/tls:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    networks: [demo-data, demo-sandbox]
+
+  # The pey simulator and its test controls exist only under this profile, on a network without the database.
+  demo-pey:
+    profiles: [demo-sandbox]
+    image: ${PAGAQR_STACK_MOCK_IMAGE:-pagaqr-compose-pey:local}
+    pull_policy: never
+    command: ["node", "dist/compose-demo-pey.mjs"]
+    environment:
+      PEY_TEST_RECEIVER: http://demo:3000/api/pagaqr/webhooks/pey
+      PEY_TEST_CONTROL_TOKEN: ${PAGAQR_STACK_CONTROL_TOKEN-}
+      PEY_TEST_API_KEY: ${PAGAQR_STACK_PEY_API_KEY-}
+      PEY_TEST_KEY_ID: ${PAGAQR_STACK_PEY_KEY_ID:-01ARZ3NDEKTSV4RRFFQ69G5FAW}
+      PEY_TEST_BANK_ACCOUNT_ID: ${PAGAQR_STACK_PEY_ACCOUNT:-01ARZ3NDEKTSV4RRFFQ69G5FAX}
+      PEY_TEST_CLABE: ${PAGAQR_STACK_CLABE:-646180157000000004}
+      PEY_TEST_WEBHOOK_SECRET: ${PAGAQR_STACK_WEBHOOK_SECRET-}
+    ports:
+      - "127.0.0.1:${PAGAQR_STACK_CONTROL_PORT:-0}:3002"
+    init: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+    networks: [demo-sandbox]
+
 networks:
   laboratory:
+    driver: bridge
+  demo-data:
+    driver: bridge
+    internal: true
+  demo-sandbox:
     driver: bridge
 
 volumes:
   postgres-data: {}
   mysql-data: {}
   mongo-data: {}
+  demo-data: {}
+  demo-tls: {}

@@ -21935,7 +21935,7 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 110,
+    "línea": 112,
     "test_name": "rejects results from a different commit",
     "requisitos": [
       {
@@ -21950,7 +21950,7 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 203,
+    "línea": 205,
     "test_name": "rejects missing, failed, cancelled or skipped jobs before any green result",
     "requisitos": [
       {
@@ -21969,7 +21969,7 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 217,
+    "línea": 219,
     "test_name": "rejects a missing or repeated battery, no executed case and a displaced worker budget",
     "requisitos": [
       {
@@ -21999,7 +21999,7 @@
   },
   {
     "archivo": "test/repo/ci.test.ts",
-    "línea": 58,
+    "línea": 59,
     "test_name": "the CI runs on every push and on every pull request",
     "requisitos": [
       {
@@ -22014,7 +22014,7 @@
   },
   {
     "archivo": "test/repo/ci.test.ts",
-    "línea": 112,
+    "línea": 113,
     "test_name": "pnpm verify runs the same checks as the CI",
     "requisitos": [
       {

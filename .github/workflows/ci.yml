@@ -66,6 +66,9 @@ jobs:
     env:
       TEST_PROFILE: eficiente
       PAGAQR_TEST_DATABASE_URL: postgres://pagaqr:pagaqr-test@localhost:55432/pagaqr_test
+      PAGAQR_TEST_MYSQL_URL: mysql://pagaqr:pagaqr-test@127.0.0.1:53306/pagaqr_test
+      PAGAQR_TEST_MONGODB_URL: mongodb://pagaqr:pagaqr-test@127.0.0.1:57017/pagaqr_test?authSource=admin&directConnection=true&replicaSet=rs0
+      PAGAQR_TEST_DYNAMODB_ENDPOINT: http://127.0.0.1:58000
     outputs:
       evidence: ${{ steps.evidence.outputs.evidence }}
     services:
@@ -82,6 +85,24 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      mysql:
+        image: mysql:9.7.4
+        env:
+          MYSQL_ROOT_PASSWORD: pagaqr-test
+          MYSQL_DATABASE: pagaqr_test
+          MYSQL_USER: pagaqr
+          MYSQL_PASSWORD: pagaqr-test
+        ports:
+          - 53306:3306
+        options: >-
+          --health-cmd "MYSQL_PWD=pagaqr-test mysql -h 127.0.0.1 -u pagaqr pagaqr_test -NB -e 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2
+        ports:
+          - 58000:8000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,6 +114,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # A service container cannot start mongod as a replica set: the Compose service does, and its
+      # health check waits for the elected primary.
+      - run: docker compose --profile mongodb up -d --wait --wait-timeout 120 mongo
+        env:
+          PAGAQR_STACK_PROJECT: pagaqr-ci-test
+          PAGAQR_STACK_DB_PASSWORD: pagaqr-test
+          PAGAQR_STACK_MONGO_PORT: "57017"
       # The CI reaches only the pey simulator: real pey credentials here fail the run.
       - run: pnpm exec jiti packages/check/src/cli/bin.ts env
       - run: pnpm test --coverage --reporter=default --reporter=./test/setup/ci-evidence.ts
@@ -210,6 +238,41 @@ jobs:
         env:
           PAGAQR_CI_E2E_EVIDENCE_FILE: ${{ runner.temp }}/pagaqr-ci-browser.json
 
+  compose-browser:
+    name: pagaqr-ci-compose-browser
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    env:
+      TEST_PROFILE: eficiente
+      PAGAQR_COMPOSE_DEMO_IMAGE: pagaqr-demo:ci
+      PAGAQR_COMPOSE_PREPARE_IMAGE: pagaqr-demo-prepare:ci
+      PAGAQR_COMPOSE_PEY_IMAGE: pagaqr-compose-pey:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: docker build --target demo-prepare --tag "$PAGAQR_COMPOSE_PREPARE_IMAGE" .
+      - run: docker build --target demo --tag "$PAGAQR_COMPOSE_DEMO_IMAGE" .
+      - run: docker build --target mock --tag "$PAGAQR_COMPOSE_PEY_IMAGE" .
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/pagaqr-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm -C apps/demo exec playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pagaqr-playwright
+      # The common journey against the containers; a case missing from its inventory fails the run.
+      - run: pnpm -C apps/demo e2e:compose
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pagaqr-playwright
+
   arquitectura:
     name: arquitectura
     permissions:
@@ -255,7 +318,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     if: ${{ always() }}
-    needs: [arquitectura, browser, contract, lint, secret-scan, test, typecheck]
+    needs: [arquitectura, browser, compose-browser, contract, lint, secret-scan, test, typecheck]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

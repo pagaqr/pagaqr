@@ -1,6 +1,7 @@
 import { execFileSync, execSync, spawnSync } from "node:child_process";
 import { mkdtempDisposableSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join, sep } from "node:path";
 import { rolldown } from "rolldown";
 import { afterAll, beforeAll, expect, test } from "vitest";
@@ -9,6 +10,7 @@ import { parse } from "yaml";
 const ROOT = join(import.meta.dirname, "..", "..", "..", "..");
 const NODE_24 =
   "node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f";
+const NOTICE = '{ "nota": "Pagó en café ☕" }';
 const GUARD = "pagaqr: este módulo solo corre en el servidor";
 const canaries = {
   FIXTURE_API_KEY: "fixture-server-api-private-canary",
@@ -100,6 +102,7 @@ beforeAll(() => {
   writeFileSync(
     join(fixture.path, "server.cjs"),
     [
+      "const NOTICE=" + JSON.stringify(NOTICE) + ";",
       "const express=require('express');",
       "const sdk=require('pagaqr');",
       "if(sdk.PAGAQR_ENTRY!=='server'||!process.env.FIXTURE_API_KEY||!process.env.FIXTURE_WHSEC) process.exit(1);",
@@ -109,11 +112,17 @@ beforeAll(() => {
       "const app=express();",
       "app.get('/status',(_req,res)=>res.json({sdk:sdk.PAGAQR_ENTRY,modules}));",
       "app.get('/',(_req,res)=>res.type('html').send('<main>synthetic store</main>'));",
+      "const {createExpressHandler}=require('@pagaqr/express');",
+      "const {createNoticeRoute}=require('pagaqr/fetch');",
+      "const seen=[];",
+      "const receiver=createNoticeRoute({handlePaymentNotice:async({rawBody})=>{seen.push(Buffer.from(rawBody).toString('hex'));return {status:200};}});",
+      "app.post('/notice',createExpressHandler(request=>receiver(request),{storeOrigin:'https://shop.example.test'}));",
       "const server=app.listen(0,'127.0.0.1',async()=>{",
       "try{const base='http://127.0.0.1:'+server.address().port;",
       "const state=await (await fetch(base+'/status')).json();",
       "const html=await (await fetch(base)).text();",
-      "process.stdout.write(JSON.stringify({node:process.versions.node,state,html}));",
+      "const notice=(await fetch(base+'/notice',{method:'POST',headers:{'content-type':'application/json'},body:NOTICE})).status;",
+      "process.stdout.write(JSON.stringify({node:process.versions.node,state,html,notice,seen}));",
       "}catch{process.exitCode=1;}finally{server.close();}});",
     ].join("\n"),
   );
@@ -253,10 +262,58 @@ test("serves an installed CommonJS Express consumer on Node 24 and Node 26", () 
   ] as const) {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stderr).not.toContain("ERR_REQUIRE_ASYNC_MODULE");
-    const output = JSON.parse(result.stdout) as { node: string; state: unknown; html: string };
+    const output = JSON.parse(result.stdout) as {
+      node: string;
+      state: unknown;
+      html: string;
+      notice: number;
+      seen: string[];
+    };
     expect(output.node).toMatch(new RegExp("^" + major + "\\."));
     expect(output.state).toEqual({ sdk: "server", modules: true });
     expect(output.html).toBe("<main>synthetic store</main>");
+    expect([output.notice, output.seen]).toEqual([200, [Buffer.from(NOTICE).toString("hex")]]);
     for (const canary of Object.values(canaries)) expect(result.stdout + result.stderr).not.toContain(canary);
   }
+});
+
+test("type-checks the installed Express bridge from a CommonJS consumer", () => {
+  writeFileSync(
+    join(directory(), "bridge-types.cts"),
+    [
+      'import bridge = require("@pagaqr/express");',
+      'import type { IncomingMessage, ServerResponse } from "node:http";',
+      "type Middleware = (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) => void;",
+      'const mounted: Middleware = bridge.createExpressHandler(() => new Response(null), { storeOrigin: "https://shop.example.test" });',
+      "// @ts-expect-error the store origin is required",
+      "bridge.createExpressHandler(() => new Response(null), {});",
+      "export = mounted;",
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(directory(), "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        target: "es2024",
+        lib: ["es2024"],
+        module: "nodenext",
+        moduleResolution: "nodenext",
+        types: ["node"],
+        typeRoots: [join(ROOT, "node_modules", "@types")],
+      },
+      files: ["bridge-types.cts"],
+    }),
+  );
+  const tsc = createRequire(join(ROOT, "packages", "express", "package.json")).resolve("typescript/bin/tsc");
+  const checked = spawnSync(process.execPath, [tsc, "-p", "tsconfig.json"], {
+    cwd: directory(),
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 60_000,
+  });
+  expect(checked.stdout + checked.stderr).toBe("");
+  expect(checked.status).toBe(0);
 });
