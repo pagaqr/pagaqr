@@ -197,6 +197,16 @@
   },
   {
     "archivo": ".github/dependabot.yml",
+    "línea": 2,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "7.7"
+      }
+    ]
+  },
+  {
+    "archivo": ".github/dependabot.yml",
     "línea": 3,
     "requisitos": [
       {
@@ -483,6 +493,16 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
+    "línea": 107,
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PO.4.2"
+      }
+    ]
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
     "línea": 132,
     "requisitos": [
       {
@@ -626,6 +646,16 @@
       {
         "marco": "pci-dss",
         "id": "6"
+      }
+    ]
+  },
+  {
+    "archivo": ".github/workflows/codeql.yml",
+    "línea": 22,
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.7.2"
       }
     ]
   },
@@ -1999,6 +2029,10 @@
     "archivo": "SECURITY.md",
     "línea": 21,
     "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.2.1"
+      },
       {
         "marco": "iso-iec-27002",
         "id": "8.8"
@@ -4420,6 +4454,33 @@
     ]
   },
   {
+    "archivo": "apps/demo/test/postgres/merchant-evidence.test.ts",
+    "línea": 12,
+    "test_name": "scopes merchant payment signals to authorized dossiers and the observed period",
+    "requisitos": [
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.I"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.II"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.III"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.VI"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.X"
+      }
+    ]
+  },
+  {
     "archivo": "apps/demo/test/postgres/order-acceptance.test.ts",
     "línea": 9,
     "test_name": "records only the exact accepted quote and retains it when the order changes",
@@ -5082,7 +5143,15 @@
       },
       {
         "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.11"
+      },
+      {
+        "marco": "lfpdppp",
         "id": "LFPDPPP-2025:art.15.fr.VI"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.58.fr.IX"
       },
       {
         "marco": "lfpdppp",
@@ -5124,6 +5193,17 @@
       {
         "marco": "owasp-api-top10-2023",
         "id": "API10:2023"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
+    "línea": 776,
+    "test_name": "rejects reservation when the merchant risk review holds the order",
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "PG-L5"
       }
     ]
   },
@@ -5303,6 +5383,21 @@
     ]
   },
   {
+    "archivo": "apps/demo/test/postgres/privacy-consents.test.ts",
+    "línea": 6,
+    "test_name": "keeps the phone manifestation scoped to its approved purpose and notice",
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.11"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.58.fr.IX"
+      }
+    ]
+  },
+  {
     "archivo": "apps/demo/test/postgres/privacy-evidence.test.ts",
     "línea": 16,
     "test_name": "audits authorized evidence reads without storing an order identifier or receipt",
@@ -5314,6 +5409,39 @@
       {
         "marco": "owasp-cheat-sheets",
         "id": "PG-L3"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/refund-review.test.ts",
+    "línea": 10,
+    "test_name": "prevents a refund requester from authorizing the same review",
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "2.3.5"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/refund-review.test.ts",
+    "línea": 86,
+    "test_name": "links a sale and its reversal to the same payment and their separate proof",
+    "requisitos": [
+      {
+        "marco": "codigo-comercio",
+        "id": "CCOM:art.33.inc.c"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/refund-review.test.ts",
+    "línea": 132,
+    "test_name": "retains the original account and receipt on later ledger exports",
+    "requisitos": [
+      {
+        "marco": "codigo-comercio",
+        "id": "CCOM:art.33.inc.c"
       }
     ]
   },
@@ -6570,6 +6698,50 @@
     ]
   },
   {
+    "archivo": "docs/compliance/alcance-pld-y-pci.md",
+    "línea": 44,
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "6"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "6.4.3"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/alcance-pld-y-pci.md",
+    "línea": 65,
+    "requisitos": [
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.I"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.II"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.III"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.VI"
+      },
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.X"
+      }
+    ]
+  },
+  {
     "archivo": "docs/compliance/conservacion-y-expediente.md",
     "línea": 3,
     "requisitos": [
@@ -7252,6 +7424,36 @@
       {
         "marco": "lfpc",
         "id": "LFPC:art.12"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 105,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "2.3.5"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 123,
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "PG-L5"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 133,
+    "requisitos": [
+      {
+        "marco": "codigo-comercio",
+        "id": "CCOM:art.33.inc.c"
       }
     ]
   },
@@ -8146,6 +8348,128 @@
       {
         "marco": "reglamento-lfpdppp",
         "id": "RLFPDPPP-2011:art.61.fr.I"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md",
+    "línea": 6,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "12.1.1"
+      },
+      {
+        "marco": "asvs-5.0.0",
+        "id": "12.2.2"
+      },
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "WH-01"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md",
+    "línea": 11,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "16.7"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "PR.AA-05"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md",
+    "línea": 16,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "11.2"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md",
+    "línea": 21,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "PR.PS-05"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md",
+    "línea": 7,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.2.1"
+      },
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "7.7"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "SBOM"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Vulnerabilities"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md",
+    "línea": 20,
+    "requisitos": [
+      {
+        "marco": "slsa-1.2",
+        "id": "Source: History"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md",
+    "línea": 27,
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.7.2"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-VM-04.01"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md",
+    "línea": 37,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "12.1.1"
+      },
+      {
+        "marco": "asvs-5.0.0",
+        "id": "12.1.2"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md",
+    "línea": 49,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "4.1.2"
       }
     ]
   },
@@ -12524,20 +12848,12 @@
     "línea": 73,
     "requisitos": [
       {
-        "marco": "asvs-5.0.0",
-        "id": "4.1.2"
-      },
-      {
         "marco": "owasp-cheat-sheets",
         "id": "WH-01"
       },
       {
         "marco": "standard-webhooks-1.0.0",
         "id": "Delivery success and failure"
-      },
-      {
-        "marco": "standard-webhooks-1.0.0",
-        "id": "Enforcing HTTPS"
       }
     ]
   },
@@ -12552,6 +12868,20 @@
       {
         "marco": "pci-dss",
         "id": "11.6.1"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/runbooks/desplegar-la-demo.md",
+    "línea": 94,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "4.1.2"
+      },
+      {
+        "marco": "standard-webhooks-1.0.0",
+        "id": "Enforcing HTTPS"
       }
     ]
   },
@@ -12938,6 +13268,26 @@
       {
         "marco": "openssf-osps-baseline",
         "id": "OSPS-DO-03.02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 102,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.1.2"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 109,
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PO.4.2"
       }
     ]
   },
@@ -13920,6 +14270,10 @@
       {
         "marco": "nist-ssdf-1.1",
         "id": "RV.3.2"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-VM-04.01"
       }
     ]
   },
@@ -14173,7 +14527,7 @@
   },
   {
     "archivo": "packages/check/README.md",
-    "línea": 55,
+    "línea": 52,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
@@ -14191,7 +14545,7 @@
   },
   {
     "archivo": "packages/check/README.md",
-    "línea": 63,
+    "línea": 60,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -14201,11 +14555,33 @@
   },
   {
     "archivo": "packages/check/src/cli/index.ts",
-    "línea": 144,
+    "línea": 138,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
         "id": "8.31"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/check/src/contracts/persistence/index.ts",
+    "línea": 546,
+    "test_name": "retains a later discrepancy without offering the confirmed payment for refund",
+    "requisitos": [
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A06:2025"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/check/src/contracts/persistence/index.ts",
+    "línea": 585,
+    "test_name": "stops offering a disputed payment for refund once the interleaved confirmation commits",
+    "requisitos": [
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A06:2025"
       }
     ]
   },
@@ -14959,6 +15335,16 @@
       {
         "marco": "owasp-mcp-top10",
         "id": "MCP07:2025"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 61,
+    "requisitos": [
+      {
+        "marco": "owasp-llm-2026",
+        "id": "LLM03:2026"
       }
     ]
   },
@@ -15739,6 +16125,17 @@
     ]
   },
   {
+    "archivo": "packages/mcp/test/installer.test.ts",
+    "línea": 347,
+    "test_name": "records template outcomes without recording request arguments or project data",
+    "requisitos": [
+      {
+        "marco": "owasp-llm-2026",
+        "id": "LLM03:2026"
+      }
+    ]
+  },
+  {
     "archivo": "packages/mcp/test/invocation-log.test.ts",
     "línea": 12,
     "test_name": "does not invoke an operation when it cannot write the audit start",
@@ -15940,10 +16337,6 @@
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
-        "id": "4.1.2"
-      },
-      {
-        "marco": "asvs-5.0.0",
         "id": "7.2.1"
       },
       {
@@ -15973,10 +16366,6 @@
       {
         "marco": "standard-webhooks-1.0.0",
         "id": "Delivery success and failure"
-      },
-      {
-        "marco": "standard-webhooks-1.0.0",
-        "id": "Enforcing HTTPS"
       }
     ]
   },
@@ -15999,10 +16388,6 @@
     "línea": 129,
     "requisitos": [
       {
-        "marco": "asvs-5.0.0",
-        "id": "4.1.2"
-      },
-      {
         "marco": "owasp-cheat-sheets",
         "id": "WH-01"
       },
@@ -16023,6 +16408,16 @@
       {
         "marco": "standard-webhooks-1.0.0",
         "id": "Delivery success and failure"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
+    "línea": 148,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "4.1.2"
       },
       {
         "marco": "standard-webhooks-1.0.0",
@@ -21595,6 +21990,16 @@
     ]
   },
   {
+    "archivo": "pagaqr.check.json",
+    "línea": 3,
+    "requisitos": [
+      {
+        "marco": "cisa-secure-by-design",
+        "id": "CISA-SbD-3"
+      }
+    ]
+  },
+  {
     "archivo": "pnpm-lock.yaml",
     "línea": 1,
     "requisitos": [
@@ -21934,6 +22339,54 @@
     ]
   },
   {
+    "archivo": "test/repo/checkout-asset-inventory.test.ts",
+    "línea": 44,
+    "test_name": "requires every executable checkout script to be authorized for that page",
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "6"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "6.4.3"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/checkout-asset-inventory.test.ts",
+    "línea": 63,
+    "test_name": "flags a benign modification of an approved checkout response",
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/checkout-asset-inventory.test.ts",
+    "línea": 75,
+    "test_name": "rejects a checkout response with a different base for script resolution",
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/checkout-asset-inventory.test.ts",
+    "línea": 84,
+    "test_name": "rejects a matching script inventory if its integrity values are not digests",
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "6.4.3"
+      }
+    ]
+  },
+  {
     "archivo": "test/repo/ci-required-gate.test.ts",
     "línea": 110,
     "test_name": "rejects results from a different commit",
@@ -22119,6 +22572,17 @@
     ]
   },
   {
+    "archivo": "test/repo/public-sbom.test.ts",
+    "línea": 7,
+    "test_name": "rejects missing or divergent transitive release components",
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.1.2"
+      }
+    ]
+  },
+  {
     "archivo": "test/repo/readmes.test.ts",
     "línea": 57,
     "test_name": "no versioned file links to temp/ or carries work-document ids",
@@ -22152,6 +22616,17 @@
       {
         "marco": "openssf-osps-baseline",
         "id": "OSPS-DO-03.02"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/release-proof.test.ts",
+    "línea": 74,
+    "test_name": "rejects archived approval gates from another source revision",
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PO.4.2"
       }
     ]
   },
@@ -22301,6 +22776,54 @@
       {
         "marco": "openssf-osps-baseline",
         "id": "OSPS-VM-02.01"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/risk-check-report.test.ts",
+    "línea": 13,
+    "test_name": "runs the repository risk checks before the required test evidence and archives both formats",
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.8.2"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/risk-check-report.test.ts",
+    "línea": 44,
+    "test_name": "keeps the external part of a tested risk in the report",
+    "requisitos": [
+      {
+        "marco": "cisa-secure-by-design",
+        "id": "CISA-SbD-3"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/risk-check-report.test.ts",
+    "línea": 78,
+    "test_name": "selects the risk report artifact by the inspected commit even when the PR head differs",
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PO.4.2"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/risk-matrix.test.ts",
+    "línea": 127,
+    "test_name": "maps all published risks to their coverage decision and executable proof",
+    "requisitos": [
+      {
+        "marco": "cisa-secure-by-design",
+        "id": "CISA-SbD-3"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.8.2"
       }
     ]
   },
@@ -22748,6 +23271,17 @@
       {
         "marco": "asvs-5.0.0",
         "id": "16.2.1"
+      }
+    ]
+  },
+  {
+    "archivo": "tools/pey-capture/test/integration/capture-receiver.test.ts",
+    "línea": 231,
+    "test_name": "keeps capture code and migrations out of every public tarball",
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.1.2"
       }
     ]
   },

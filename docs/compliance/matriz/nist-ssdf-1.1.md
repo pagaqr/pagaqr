@@ -2,7 +2,7 @@
 
 > Registro de requisitos para NIST SSDF (SP 800-218).
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 32 |
-| Parcial | 9 |
+| Cumple | 33 |
+| Parcial | 8 |
 | Habilita en parte | 1 |
 
 Total de requisitos: 42.
@@ -43,7 +43,6 @@ Total de requisitos: 42.
 | PS.3.1 | Parcial |
 | PS.3.2 | Parcial |
 | PW.2.1 | Parcial |
-| PW.7.2 | Parcial |
 
 ## Matriz
 
@@ -59,7 +58,7 @@ Total de requisitos: 42.
 | PO.3.2 | Follow recommended security practices to deploy, operate, and maintain tools and toolchains. | Aplica | Cumple | `.github/workflows/release.yml:26`; `.github/workflows/ci.yml:22`; `docs/residuos-de-auditoria.md:77`; `test/repo/operational-workflows.test.ts:101` «pins actions by commit in workflows with secrets or OIDC»; `docs/security/gestion-de-riesgos.md:80`; `test/repo/supply-chain-gates.test.ts:27` «pins every external action in the repository workflows»; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication»; evidencia adicional en el registro de auditoría |
 | PO.3.3 | Configure tools to generate artifacts of their support of secure software development practices as defined by the organization. | Aplica | Cumple | `.github/workflows/ci.yml:89`; `.github/workflows/ci.yml:222`; `tools/public-pack.ts:130`; `test/repo/ci-required-gate.test.ts:110` «rejects results from a different commit»; `test/repo/ci-required-gate.test.ts:203` «rejects missing, failed, cancelled or skipped jobs before any green result» |
 | PO.4.1 | Define criteria for software security checks and track throughout the SDLC. | Aplica | Cumple | `packages/check/README.md:18`; `test/README.md:79`; `.github/workflows/ci.yml:222`; `test/repo/ci-required-gate.test.ts:203` «rejects missing, failed, cancelled or skipped jobs before any green result» |
-| PO.4.2 | Implement processes, mechanisms, etc. to gather and safeguard the necessary information in support of the criteria. | Aplica | Parcial | `.github/workflows/ci.yml:89`; `docs/residuos-de-auditoria.md:3`; `test/repo/ci-required-gate.test.ts:110` «rejects results from a different commit» |
+| PO.4.2 | Implement processes, mechanisms, etc. to gather and safeguard the necessary information in support of the criteria. | Aplica | Parcial | `.github/workflows/ci.yml:89`; `docs/residuos-de-auditoria.md:3`; `test/repo/ci-required-gate.test.ts:110` «rejects results from a different commit»; `.github/workflows/ci.yml:107`; `test/repo/risk-check-report.test.ts:78` «selects the risk report artifact by the inspected commit even when the PR head differs»; `test/repo/release-proof.test.ts:74` «rejects archived approval gates from another source revision»; `docs/runbooks/publicar-paquetes.md:109`; evidencia adicional en el registro de auditoría |
 | PO.5.1 | Separate and protect each environment involved in software development. | Aplica | Parcial | `docs/runbooks/contrato-pey-real.md:8`; `docs/runbooks/publicar-paquetes.md:48`; `.github/workflows/ci.yml:87`; evidencia adicional en el registro de auditoría |
 | PO.5.2 | Secure and harden development endpoints (i.e., endpoints for software designers, developers, testers, builders, etc.) to perform development-related tasks using a risk-based approach. | Aplica | Parcial | `.githooks/pre-commit:1`; `SECURITY.md:21`; `packages/mcp/README.md:38`; evidencia adicional en el registro de auditoría |
 | PS.1.1 | Store all forms of code – including source code, executable code, and configuration-as-code – based on the principle of least privilege so that only authorized personnel, tools, services, etc. have access. | Aplica | Cumple | `.github/CODEOWNERS:4`; evidencia adicional en el registro de auditoría |
@@ -77,9 +76,9 @@ Total de requisitos: 42.
 | PW.6.1 | Use compiler, interpreter, and build tools that offer features to improve executable security. | Aplica | Cumple | `tsconfig.base.json:8`; `packages/pagaqr/tsconfig.core.json:1`; `docs/architecture.md:322`; `tools/arch-mutants/test/apis-prohibidas.test.ts:52` «the isolated core type-check does not know fetch» |
 | PW.6.2 | Determine which compiler, interpreter, and build tool features should be used and how each should be configured, then implement and use the approved configurations. | Aplica | Cumple | `package.json:13`; `.github/workflows/ci.yml:36`; `.github/workflows/ci.yml:183`; `test/repo/ci.test.ts:44` «the CI runs lint, typecheck, tests and architecture as separate jobs»; `test/repo/ci.test.ts:112` «pnpm verify runs the same checks as the CI» |
 | PW.7.1 | Determine whether code review (a person looks directly at the code to find issues) and/or code analysis (tools are used to find issues in code, either in a fully automated way or in conjunction with a person) should be used, as defined by the organization. | Aplica | Cumple | `.github/CODEOWNERS:1`; `CONTRIBUTING.md:18`; `.github/workflows/ci.yml:31`; `.github/workflows/ci.yml:198`; evidencia adicional en el registro de auditoría |
-| PW.7.2 | Perform the code review and/or code analysis based on the organization’s secure coding standards, and record and triage all discovered issues and recommended remediations in the development team’s workflow or issue tracking system. | Aplica | Parcial | `docs/residuos-de-auditoria.md:11`; evidencia adicional en el registro de auditoría |
+| PW.7.2 | Perform the code review and/or code analysis based on the organization’s secure coding standards, and record and triage all discovered issues and recommended remediations in the development team’s workflow or issue tracking system. | Aplica | Cumple | `docs/residuos-de-auditoria.md:11`; `docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md:27`; `.github/workflows/codeql.yml:22`; evidencia adicional en el registro de auditoría |
 | PW.8.1 | Determine whether executable code testing should be performed to find vulnerabilities not identified by previous reviews, analysis, or testing and, if so, which types of testing should be used. | Aplica | Cumple | `test/README.md:10`; `test/README.md:21`; `packages/check/README.md:13`; `.github/workflows/ci.yml:97`; `.github/workflows/ci.yml:132` |
-| PW.8.2 | Scope the testing, design the tests, perform the testing, and document the results, including recording and triaging all discovered issues and recommended remediations in the development team’s workflow or issue tracking system. | Aplica | Cumple | `.github/workflows/ci.yml:89`; `test/repo/ci-required-gate.test.ts:203` «rejects missing, failed, cancelled or skipped jobs before any green result»; `test/repo/ci-required-gate.test.ts:217` «rejects a missing or repeated battery, no executed case and a displaced worker budget»; `docs/residuos-de-auditoria.md:59`; evidencia adicional en el registro de auditoría |
+| PW.8.2 | Scope the testing, design the tests, perform the testing, and document the results, including recording and triaging all discovered issues and recommended remediations in the development team’s workflow or issue tracking system. | Aplica | Cumple | `.github/workflows/ci.yml:89`; `test/repo/ci-required-gate.test.ts:203` «rejects missing, failed, cancelled or skipped jobs before any green result»; `test/repo/ci-required-gate.test.ts:217` «rejects a missing or repeated battery, no executed case and a displaced worker budget»; `docs/residuos-de-auditoria.md:59`; `test/repo/risk-matrix.test.ts:127` «maps all published risks to their coverage decision and executable proof»; `test/repo/risk-check-report.test.ts:13` «runs the repository risk checks before the required test evidence and archives both formats»; evidencia adicional en el registro de auditoría |
 | PW.9.1 | Define a secure baseline by determining how to configure each setting that has an effect on security or a security-related setting so that the default settings are secure and do not weaken the security functions provided by the platform, network infrastructure, or services. | Aplica | Cumple | `packages/pagaqr/src/core/config.ts:47`; `packages/pagaqr/src/core/config.ts:86`; `packages/pagaqr/test/unit/config.test.ts:156` «refuses any key it does not know, so a skip flag cannot exist»; `packages/pagaqr/test/unit/config.test.ts:71` «production only talks to the gateway's official URL» |
 | PW.9.2 | Implement the default settings (or groups of default settings, if applicable), and document each setting for software administrators. | Aplica | Cumple | `docs/env-reference.md:23`; `packages/pagaqr/src/core/config.ts:47`; `packages/pagaqr/test/unit/config.test.ts:129` «reports every violation at once» |
 | RV.1.1 | Gather information from software acquirers, users, and public sources on potential vulnerabilities in the software and third-party components that the software uses, and investigate all credible reports. | Aplica | Cumple | `SECURITY.md:6`; evidencia adicional en el registro de auditoría |

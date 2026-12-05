@@ -2,7 +2,7 @@
 
 > Registro de requisitos para CIS Critical Security Controls.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 

@@ -2,7 +2,7 @@
 
 > Registro de requisitos para OWASP Cheat Sheet Series: Third Party Payment Gateway Integration y Webhook Security.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,19 +24,15 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 22 |
-| Habilita | 4 |
-| Habilita en parte | 1 |
-| No verificable | 1 |
+| Cumple | 23 |
+| Habilita | 5 |
 | No aplica | 2 |
 
 Total de requisitos: 30.
 
 ## Hallazgos
 
-| Requisito | Resultado |
-| --- | --- |
-| PG-L5 | Habilita en parte |
+Sin hallazgos abiertos.
 
 ## Matriz
 
@@ -57,8 +53,8 @@ Total de requisitos: 30.
 | PG-L2c | Alert on payment failures followed by repeated attempts with identical data | Aplica | Cumple | `packages/postgres/test/integration/start-charge.test.ts:162` «limits pushes to a phone and charges per store, and honours the switch»; `packages/pagaqr/src/adapters/fetch/routes.ts:180`; `packages/pagaqr/src/adapters/logger/index.ts:78`; `apps/demo/test/integration/security-telemetry.test.ts:46` «signals repeated failures by payment and repeated notices by attempt at their threshold»; `docs/security/inventario-de-registros.md:3`; `docs/compliance/operacion-segura.md:90` |
 | PG-L3 | Log callback identifiers, validation outcomes and order correlation instead of raw headers and bodies; exclude credentials and personal data | Aplica | Cumple | `packages/pagaqr/test/unit/logger.test.ts:33` «filters event names and allows only their own fields»; `packages/pagaqr/test/unit/logger.test.ts:75` «never writes a trap value»; `packages/pagaqr/test/unit/logger.test.ts:116` «reports only an allowed error name and never error details»; `apps/demo/test/postgres/privacy-evidence.test.ts:16` «audits authorized evidence reads without storing an order identifier or receipt»; `docs/security/inventario-de-registros.md:3`; `docs/compliance/conservacion-y-expediente.md:32`; `apps/demo/README.md:154` |
 | PG-L4 | Do not retain sensitive authentication data (card verification codes, PIN) after authorization | No aplica | No aplica | Fuera del alcance evaluado. |
-| PG-L5 | Incorporate fraud and risk scoring to detect carding and other suspicious activity during payment execution | Indirecto (tienda) | Habilita en parte | `packages/postgres/test/integration/fetch-routes.test.ts:367` «reports the fourth distinct phone and keeps sessions separate»; `packages/pagaqr/README.md:100`; `docs/compliance/operacion-segura.md:1` |
-| WH-01 | TLS 1.2 or higher with a trusted CA certificate (subscriber) | Aplica | No verificable | `apps/demo/src/pagaqr/config.ts:74`; `docs/runbooks/desplegar-la-demo.md:73`; `packages/pagaqr/README.md:129`; `packages/pagaqr/README.md:120`; `packages/pagaqr/README.md:145`; `docs/residuos-de-auditoria.md:209` |
+| PG-L5 | Incorporate fraud and risk scoring to detect carding and other suspicious activity during payment execution | Indirecto (tienda) | Habilita | `packages/postgres/test/integration/fetch-routes.test.ts:367` «reports the fourth distinct phone and keeps sessions separate»; `packages/pagaqr/README.md:100`; `docs/compliance/operacion-segura.md:1`; `apps/demo/test/postgres/payment-routes.test.ts:776` «rejects reservation when the merchant risk review holds the order»; `docs/compliance/consumo-pagos-y-contabilidad.md:123` |
+| WH-01 | TLS 1.2 or higher with a trusted CA certificate (subscriber) | Aplica | Cumple | `apps/demo/src/pagaqr/config.ts:74`; `docs/runbooks/desplegar-la-demo.md:73`; `packages/pagaqr/README.md:129`; `packages/pagaqr/README.md:120`; `packages/pagaqr/README.md:145`; `docs/residuos-de-auditoria.md:209`; `docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md:6` |
 | WH-02 | HMAC-SHA256 signature verified on every delivery with a constant-time comparison | Aplica | Cumple | `packages/pagaqr/test/integration/notice-receiver.test.ts:24` «verifies the signature over the raw bytes»; `packages/pagaqr/test/integration/notice-receiver.test.ts:45` «rejects a body with one byte changed»; evidencia adicional en el registro de auditoría |
 | WH-03 | One secret per webhook, stored in a secrets manager | Indirecto (tienda) | Habilita | `packages/pagaqr/test/integration/startup.test.ts:397` «rejects secrets exposed by the actual process environment»; `apps/demo/test/integration/boundaries.test.ts:88` «never reads payment secrets from the store code»; `docs/runbooks/desplegar-la-demo.md:43` |
 | WH-04 | Planned rotation with an overlap window: accept any matching signature | Aplica | Cumple | `packages/pagaqr/test/integration/notice-receiver.test.ts:29` «accepts a signature from any secret of the rotation list»; `docs/env-reference.md:52` |

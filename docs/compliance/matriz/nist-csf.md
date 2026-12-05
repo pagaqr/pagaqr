@@ -2,7 +2,7 @@
 
 > Registro de requisitos para NIST CSF.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,11 +24,11 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 52 |
+| Cumple | 54 |
 | Habilita | 8 |
-| Parcial | 15 |
+| Parcial | 14 |
 | Habilita en parte | 3 |
-| No verificable | 13 |
+| No verificable | 12 |
 
 Total de requisitos: 91.
 
@@ -53,7 +53,6 @@ Total de requisitos: 91.
 | PR.AT-02 | Habilita en parte |
 | PR.DS-10 | Parcial |
 | PR.IR-01 | Parcial |
-| PR.PS-05 | Parcial |
 
 ## Matriz
 
@@ -113,11 +112,11 @@ Total de requisitos: 91.
 | ID.RA-07 | Changes and exceptions are managed, assessed for risk impact, recorded, and tracked | Aplica | Parcial | `pnpm-workspace.yaml:61`; `.github/dependabot.yml:1`; `docs/development/carriles.md:12`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
 | ID.RA-08 | Processes for receiving, analyzing, and responding to vulnerability disclosures are established | Aplica | Cumple | `SECURITY.md:6`; `SECURITY.md:42` |
 | ID.RA-09 | The authenticity and integrity of hardware and software are assessed prior to acquisition and use | Aplica | Parcial | `pnpm-lock.yaml:1`; `.github/workflows/release.yml:65`; `docs/runbooks/publicar-paquetes.md:22` |
-| ID.RA-10 | Critical suppliers are assessed prior to acquisition | Indirecto (tienda) | Habilita en parte | `packages/check/README.md:55`; `packages/check/README.md:18`; `docs/runbooks/publicar-paquetes.md:22`; `docs/compliance/responsabilidad-compartida.md:1`; `docs/compliance/responsabilidad-compartida.md:85` |
+| ID.RA-10 | Critical suppliers are assessed prior to acquisition | Indirecto (tienda) | Habilita en parte | `packages/check/README.md:52`; `packages/check/README.md:18`; `docs/runbooks/publicar-paquetes.md:22`; `docs/compliance/responsabilidad-compartida.md:1`; `docs/compliance/responsabilidad-compartida.md:85` |
 | PR.AA-01 | Identities and credentials for authorized users, services, and hardware are managed by the organization | Aplica | Parcial | `packages/pagaqr/src/adapters/config/index.ts:69`; `packages/mcp/README.md:20`; `packages/mcp/test/local-terminal.test.ts:130` «requires Git to exclude the secret path and rejects a tracked file»; `.github/workflows/pey-contract.yml:10`; `docs/runbooks/campana-captura-pey.md:138`; `docs/development/accesos-y-cuentas.md:1` |
 | PR.AA-03 | Users, services, and hardware are authenticated | Aplica | No verificable | `apps/demo/test/postgres/payment-routes.test.ts:175` «hands the notice to the SDK with its exact bytes»; `docs/architecture.md:164`; `docs/runbooks/contrato-pey-real.md:3`; `docs/development/accesos-y-cuentas.md:1`; `docs/residuos-de-auditoria.md:184` |
 | PR.AA-04 | Identity assertions are protected, conveyed, and verified | Aplica | Parcial | `packages/pagaqr/src/adapters/fetch/index.ts:22`; `apps/demo/test/postgres/payment-routes.test.ts:175` «hands the notice to the SDK with its exact bytes»; `.github/workflows/release.yml:54` |
-| PR.AA-05 | Access permissions, entitlements, and authorizations are defined in a policy, managed, enforced, and reviewed, and incorporate the principles of least privilege and separation of duties | Aplica | No verificable | `packages/postgres/src/roles.ts:21`; `packages/postgres/test/integration/migrations.test.ts:128` «keeps the order timeline insert-only for the application role»; `.github/workflows/ci.yml:9`; `docs/runbooks/publicar-paquetes.md:44`; `apps/demo/dev/prepare-database.mjs:27`; `docs/residuos-de-auditoria.md:192`; `docs/runbooks/desplegar-la-demo.md:70`; `apps/demo/src/store/database-role.ts:71`; `apps/demo/test/postgres/database-role.test.ts:30`; `apps/demo/test/postgres/database-role.test.ts:11` «starts with an authorized application role and refuses the schema owner»; `apps/demo/src/store/database-role.ts:41` |
+| PR.AA-05 | Access permissions, entitlements, and authorizations are defined in a policy, managed, enforced, and reviewed, and incorporate the principles of least privilege and separation of duties | Aplica | Cumple | `packages/postgres/src/roles.ts:21`; `packages/postgres/test/integration/migrations.test.ts:128` «keeps the order timeline insert-only for the application role»; `.github/workflows/ci.yml:9`; `docs/runbooks/publicar-paquetes.md:44`; `apps/demo/dev/prepare-database.mjs:27`; `docs/residuos-de-auditoria.md:192`; `docs/runbooks/desplegar-la-demo.md:70`; `apps/demo/src/store/database-role.ts:71`; `apps/demo/test/postgres/database-role.test.ts:30`; `apps/demo/test/postgres/database-role.test.ts:11` «starts with an authorized application role and refuses the schema owner»; `apps/demo/src/store/database-role.ts:41`; `docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md:11` |
 | PR.AT-02 | Individuals in specialized roles are provided with awareness and training so that they possess the knowledge and skills to perform relevant tasks with cybersecurity risks in mind | Indirecto (tienda) | Habilita en parte | `packages/mcp/README.md:20`; `docs/runbooks/desplegar-la-demo.md:30`; `docs/runbooks/contrato-pey-real.md:3`; `docs/compliance/medidas-de-seguridad.md:1` |
 | PR.DS-01 | The confidentiality, integrity, and availability of data-at-rest are protected | Aplica | No verificable | `packages/pagaqr/src/app/create-pagaqr.ts:69`; `packages/postgres/src/route-stores.ts:112`; `packages/postgres/README.md:102`; `docs/runbooks/desplegar-la-demo.md:30`; `packages/mcp/README.md:20`; `docs/runbooks/campana-captura-pey.md:24`; `docs/compliance/inventario-de-datos.md:3`; `docs/compliance/inventario-de-datos.md:30`; `docs/residuos-de-auditoria.md:180` |
 | PR.DS-02 | The confidentiality, integrity, and availability of data-in-transit are protected | Aplica | No verificable | `packages/pagaqr/src/adapters/config/index.ts:69`; `docs/architecture.md:164`; `docs/runbooks/desplegar-la-demo.md:30`; `SECURITY.md:35`; `apps/demo/test/integration/payment-config.test.ts:172` «requires certificate-verifying Postgres for a deployed demo even with a test pey account»; `apps/demo/test/postgres/order-repository.test.ts:83` «does not create an orders pool from an unverified deployed database URL»; `docs/residuos-de-auditoria.md:179` |
@@ -128,7 +127,7 @@ Total de requisitos: 91.
 | PR.PS-01 | Configuration management practices are established and applied | Aplica | Cumple | `docs/env-reference.md:25`; `pnpm-workspace.yaml:61`; `docs/development/versiones.md:8` |
 | PR.PS-02 | Software is maintained, replaced, and removed commensurate with risk | Aplica | Cumple | `.github/dependabot.yml:1`; `SECURITY.md:42`; `docs/development/versiones.md:8`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/security/gestion-de-riesgos.md:58`; `docs/security/revision-de-controles.md:17`; `docs/security/revision-de-controles.md:26` |
 | PR.PS-04 | Log records are generated and made available for continuous monitoring | Aplica | Cumple | `docs/architecture.md:164`; `docs/architecture.md:274`; `docs/runbooks/cobro-real-demo.md:33`; `docs/compliance/controles-de-la-demo.md:52`; `docs/security/inventario-de-registros.md:20`; `apps/demo/test/postgres/payment-routes.test.ts:403` «observes valid attempts, rejected input and authenticated notices at the mounted payment boundary»; `apps/demo/test/integration/security-telemetry.test.ts:5` «routes an ambiguous payment and a critical incident to distinct alert priorities» |
-| PR.PS-05 | Installation and execution of unauthorized software are prevented | Aplica | Parcial | `pnpm-workspace.yaml:61`; `.github/workflows/ci.yml:200`; `.github/workflows/ci.yml:222`; `packages/mcp/README.md:20`; evidencia adicional en el registro de auditoría |
+| PR.PS-05 | Installation and execution of unauthorized software are prevented | Aplica | Cumple | `pnpm-workspace.yaml:61`; `.github/workflows/ci.yml:200`; `.github/workflows/ci.yml:222`; `packages/mcp/README.md:20`; `docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md:21`; evidencia adicional en el registro de auditoría |
 | PR.PS-06 | Secure software development practices are integrated, and their performance is monitored throughout the software development life cycle | Aplica | Cumple | `docs/architecture.md:318`; `.github/workflows/ci.yml:222`; `packages/check/test/integration/mutation-attribution.test.ts:89` «rejects an unrelated failure as mutation evidence» |
 | RC.CO-03 | Recovery activities and progress in restoring operational capabilities are communicated to designated internal and external stakeholders | Aplica | Cumple | `SECURITY.md:6`; `docs/runbooks/desplegar-la-demo.md:158`; `docs/runbooks/recuperar-pagos.md:1`; `docs/runbooks/recuperar-pagos.md:29`; `docs/residuos-de-auditoria.md:185`; `docs/compliance/controles-de-la-demo.md:162`; `packages/postgres/test/integration/recovery-drill.test.ts:14` «contains a synthetic payment incident and verifies recovery before reopening»; `docs/runbooks/respuesta-a-incidentes.md:46`; `SECURITY.md:38` |
 | RC.CO-04 | Public updates on incident recovery are shared using approved methods and messaging | Aplica | Cumple | `SECURITY.md:6`; `SECURITY.md:35`; `docs/runbooks/recuperar-pagos.md:1`; `docs/runbooks/recuperar-pagos.md:29`; `docs/residuos-de-auditoria.md:186`; `docs/compliance/controles-de-la-demo.md:162`; `packages/postgres/test/integration/recovery-drill.test.ts:14` «contains a synthetic payment incident and verifies recovery before reopening»; `docs/runbooks/respuesta-a-incidentes.md:46`; `SECURITY.md:38` |

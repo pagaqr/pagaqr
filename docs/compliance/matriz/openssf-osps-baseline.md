@@ -2,7 +2,7 @@
 
 > Registro de requisitos para OpenSSF OSPS Baseline.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 49 |
-| Parcial | 8 |
+| Cumple | 50 |
+| Parcial | 7 |
 | No cumple | 3 |
 | No verificable | 2 |
 | No aplica | 2 |
@@ -45,7 +45,6 @@ Total de requisitos: 64.
 | OSPS-QA-02.02 | Parcial |
 | OSPS-QA-06.01 | Parcial |
 | OSPS-QA-07.01 | Parcial |
-| OSPS-VM-04.01 | Parcial |
 | OSPS-VM-04.02 | No cumple |
 
 ## Matriz
@@ -109,7 +108,7 @@ Total de requisitos: 64.
 | OSPS-VM-01.01 | Publish Coordinated Vulnerability Disclosure Policy. The project documentation MUST include a policy for coordinated vulnerability disclosure (CVD), with a clear timeframe for response. | Aplica | Cumple | `SECURITY.md:6`; `SECURITY.md:3`; `SECURITY.md:38` |
 | OSPS-VM-02.01 | Publish Contacts and Process for Reporting Vulnerabilities.. The project documentation MUST contain security contacts. | Aplica | Cumple | `SECURITY.md:8`; `test/repo/repository-security.test.ts:322` «directs vulnerability reports to the private repository advisory» |
 | OSPS-VM-03.01 | Maintain Private Vulnerability Reporting Process. The project documentation MUST provide a means for private vulnerability reporting directly to the security contacts within the project. | Aplica | Cumple | `SECURITY.md:8`; evidencia adicional en el registro de auditoría |
-| OSPS-VM-04.01 | Publish Discovered Vulnerabilities. The project documentation MUST publicly publish data about discovered vulnerabilities. | Aplica | Parcial | `SECURITY.md:1`; `SECURITY.md:3`; `SECURITY.md:38`; evidencia adicional en el registro de auditoría |
+| OSPS-VM-04.01 | Publish Discovered Vulnerabilities. The project documentation MUST publicly publish data about discovered vulnerabilities. | Aplica | Cumple | `SECURITY.md:1`; `SECURITY.md:3`; `SECURITY.md:38`; `docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md:27`; `docs/security/revision-de-controles.md:17`; evidencia adicional en el registro de auditoría |
 | OSPS-VM-04.02 | Publish Discovered Vulnerabilities. Any vulnerabilities in the software components not affecting the project MUST be accounted for in a VEX document, augmenting the vulnerability report with non-exploitability details. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | OSPS-VM-05.01 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy that defines a threshold for remediation of SCA findings related to vulnerabilities and licenses. | Aplica | Cumple | `docs/development/versiones.md:8`; `docs/development/versiones.md:111`; `docs/security/gestion-de-riesgos.md:80`; `docs/security/gestion-de-riesgos.md:91`; `docs/security/gestion-de-riesgos.md:100`; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication» |
 | OSPS-VM-05.02 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy to address SCA violations prior to any release. | Aplica | Cumple | `.github/workflows/release.yml:29`; `docs/security/gestion-de-riesgos.md:80`; `docs/security/gestion-de-riesgos.md:91`; `docs/security/gestion-de-riesgos.md:100`; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication» |

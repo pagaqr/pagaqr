@@ -2,7 +2,7 @@
 
 > Registro de requisitos para Ley Federal para la Prevención e Identificación de Operaciones con Recursos de Procedencia Ilícita.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Habilita | 1 |
-| Habilita en parte | 8 |
+| Habilita | 6 |
+| Habilita en parte | 3 |
 | No verificable | 2 |
 | No aplica | 41 |
 
@@ -35,14 +35,9 @@ Total de requisitos: 52.
 
 | Requisito | Resultado |
 | --- | --- |
-| LFPIORPI:art.18.fr.I | Habilita en parte |
-| LFPIORPI:art.18.fr.II | Habilita en parte |
-| LFPIORPI:art.18.fr.III | Habilita en parte |
 | LFPIORPI:art.18.fr.IX | Habilita en parte |
-| LFPIORPI:art.18.fr.VI | Habilita en parte |
 | LFPIORPI:art.18.fr.VII | Habilita en parte |
 | LFPIORPI:art.18.fr.VIII | Habilita en parte |
-| LFPIORPI:art.18.fr.X | Habilita en parte |
 
 ## Matriz
 
@@ -81,16 +76,16 @@ Total de requisitos: 52.
 | LFPIORPI:art.17.fr.XV | Constitución de derechos de uso y goce sobre inmuebles | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
 | LFPIORPI:art.17.fr.XVI.inc.a | Intercambio o custodia de activos virtuales según monto | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
 | LFPIORPI:art.17.fr.XVI.inc.b | Avisos por contraprestación de servicios con activos virtuales | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
-| LFPIORPI:art.18.fr.I | Identificar cliente y verificar identidad en actividad vulnerable | Indirecto (tienda) | Habilita en parte | `apps/demo/src/pagaqr/access.ts:10`; `docs/architecture.md:215`; `docs/compliance/alcance-pld-y-pci.md:3` |
-| LFPIORPI:art.18.fr.II | Recabar actividad u ocupación en relación de negocios | Indirecto (tienda) | Habilita en parte | `apps/demo/src/pagaqr/access.ts:10`; `docs/runbooks/desplegar-la-demo.md:30`; `docs/compliance/alcance-pld-y-pci.md:3` |
-| LFPIORPI:art.18.fr.III | Recabar información de la persona beneficiaria controladora | Indirecto (tienda) | Habilita en parte | `SECURITY.md:35`; `docs/runbooks/desplegar-la-demo.md:30`; `docs/compliance/alcance-pld-y-pci.md:3` |
+| LFPIORPI:art.18.fr.I | Identificar cliente y verificar identidad en actividad vulnerable | Indirecto (tienda) | Habilita | `apps/demo/src/pagaqr/access.ts:10`; `docs/architecture.md:215`; `docs/compliance/alcance-pld-y-pci.md:3`; `apps/demo/test/postgres/merchant-evidence.test.ts:12` «scopes merchant payment signals to authorized dossiers and the observed period»; `docs/compliance/alcance-pld-y-pci.md:65` |
+| LFPIORPI:art.18.fr.II | Recabar actividad u ocupación en relación de negocios | Indirecto (tienda) | Habilita | `apps/demo/src/pagaqr/access.ts:10`; `docs/runbooks/desplegar-la-demo.md:30`; `docs/compliance/alcance-pld-y-pci.md:3`; `apps/demo/test/postgres/merchant-evidence.test.ts:12` «scopes merchant payment signals to authorized dossiers and the observed period»; `docs/compliance/alcance-pld-y-pci.md:65` |
+| LFPIORPI:art.18.fr.III | Recabar información de la persona beneficiaria controladora | Indirecto (tienda) | Habilita | `SECURITY.md:35`; `docs/runbooks/desplegar-la-demo.md:30`; `docs/compliance/alcance-pld-y-pci.md:3`; `apps/demo/test/postgres/merchant-evidence.test.ts:12` «scopes merchant payment signals to authorized dossiers and the observed period»; `docs/compliance/alcance-pld-y-pci.md:65` |
 | LFPIORPI:art.18.fr.IV | Custodiar evidencia de la actividad y conservarla en plazo | Indirecto (tienda) | Habilita | `packages/postgres/test/integration/migrations.test.ts:128` «keeps the order timeline insert-only for the application role»; `packages/postgres/README.md:102`; `docs/runbooks/cobro-real-demo.md:33`; `docs/compliance/alcance-pld-y-pci.md:3`; `packages/postgres/src/order-evidence.ts:52` |
 | LFPIORPI:art.18.fr.IX | Selección y capacitación de personal para PLD | Indirecto (tienda) | Habilita en parte | `docs/runbooks/desplegar-la-demo.md:10`; `docs/compliance/alcance-pld-y-pci.md:3` |
 | LFPIORPI:art.18.fr.V | Facilitar visitas de verificación | Indirecto (tienda) | No verificable | `packages/postgres/README.md:102` |
-| LFPIORPI:art.18.fr.VI | Avisos e informes ante la Secretaría | Indirecto (tienda) | Habilita en parte | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/alcance-pld-y-pci.md:3` |
+| LFPIORPI:art.18.fr.VI | Avisos e informes ante la Secretaría | Indirecto (tienda) | Habilita | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/alcance-pld-y-pci.md:3`; `apps/demo/test/postgres/merchant-evidence.test.ts:12` «scopes merchant payment signals to authorized dossiers and the observed period»; `docs/compliance/alcance-pld-y-pci.md:65` |
 | LFPIORPI:art.18.fr.VII | Evaluación con enfoque basado en riesgos | Indirecto (tienda) | Habilita en parte | `docs/residuos-de-auditoria.md:11`; `docs/compliance/alcance-pld-y-pci.md:3` |
 | LFPIORPI:art.18.fr.VIII | Manual de políticas internas de PLD | Indirecto (tienda) | Habilita en parte | `SECURITY.md:35`; `docs/compliance/alcance-pld-y-pci.md:3` |
-| LFPIORPI:art.18.fr.X | Monitoreo automatizado de operaciones de cliente | Indirecto (tienda) | Habilita en parte | `docs/architecture.md:151`; `docs/architecture.md:274`; `docs/compliance/alcance-pld-y-pci.md:3` |
+| LFPIORPI:art.18.fr.X | Monitoreo automatizado de operaciones de cliente | Indirecto (tienda) | Habilita | `docs/architecture.md:151`; `docs/architecture.md:274`; `docs/compliance/alcance-pld-y-pci.md:3`; `apps/demo/test/postgres/merchant-evidence.test.ts:12` «scopes merchant payment signals to authorized dossiers and the observed period»; `docs/compliance/alcance-pld-y-pci.md:65` |
 | LFPIORPI:art.18.fr.XI | Revisión por auditoría interna o persona auditora | Indirecto (tienda) | No verificable | `docs/development/carriles.md:12`; `docs/compliance/alcance-pld-y-pci.md:3` |
 | LFPIORPI:art.32.fr.I | Restricción de pago en efectivo en inmuebles | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
 | LFPIORPI:art.32.fr.II | Restricción de pago en efectivo en vehículos | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
