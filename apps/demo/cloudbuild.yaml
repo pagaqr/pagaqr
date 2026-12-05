@@ -1,0 +1,16 @@
+# Builds the two images Cloud Run runs, from the repository root:
+#   gcloud builds submit --config apps/demo/cloudbuild.yaml \
+#     --substitutions=_REGISTRY=us-central1-docker.pkg.dev/PROYECTO/pagaqr,_TAG=$(git rev-parse --short HEAD) .
+# BuildKit is on because the Dockerfile mounts its caches with `RUN --mount`.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --target, demo, --tag, "${_REGISTRY}/demo:${_TAG}", .]
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --target, demo-prepare, --tag, "${_REGISTRY}/demo-prepare:${_TAG}", .]
+images:
+  - "${_REGISTRY}/demo:${_TAG}"
+  - "${_REGISTRY}/demo-prepare:${_TAG}"
+options:
+  env: [DOCKER_BUILDKIT=1]
+  machineType: E2_HIGHCPU_8
+timeout: 3600s

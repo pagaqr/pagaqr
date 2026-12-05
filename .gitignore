@@ -33,3 +33,6 @@ blob-report/
 .DS_Store
 Thumbs.db
 *.log
+
+# Cloud Run variables of a real deployment
+apps/demo/cloud-run.env.yaml
