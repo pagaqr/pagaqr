@@ -125,8 +125,13 @@ test("keeps the store unhealthy while nobody prepared its database", async () =>
 test("keeps the store unhealthy without the pey simulator", async () => {
   const stack = demoStack();
   try {
-    const started = stack.attempt(...PROFILES, "up", "-d", "--no-build", "--wait", "--wait-timeout", "60");
-    expect(started.status, "the store never turns healthy").not.toBe(0);
+    // Compose's own exit code races the healthcheck's retries against the wait timeout, so the container decides.
+    stack.attempt(...PROFILES, "up", "-d", "--no-build", "--wait", "--wait-timeout", "60");
+    const container = stack.run("ps", "-a", "-q", "demo");
+    expect(
+      docker(["inspect", "--format", "{{.State.Health.Status}}", container]),
+      "the store never turns healthy",
+    ).not.toBe("healthy");
     expect(stack.run("ps", "-a", "--format", "{{.Service}} {{.ExitCode}}", "demo-prepare")).toBe(
       "demo-prepare 0",
     );
