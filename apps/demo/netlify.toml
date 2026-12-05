@@ -1,7 +1,8 @@
-# Netlify builds the demo from its own folder; the workspace packages are built first by `pnpm run build`.
+# Netlify builds the demo from the workspace root (`--filter @pagaqr/demo`): the paths are relative to that root, and
+# the demo's build compiles the workspace packages first.
 [build]
   command = "pnpm --filter @pagaqr/demo run build"
-  publish = ".next"
+  publish = "apps/demo/.next"
 
 [build.environment]
   NODE_VERSION = "26.14.0"
