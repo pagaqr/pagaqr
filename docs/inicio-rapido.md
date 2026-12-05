@@ -160,8 +160,7 @@ Detalle del destino en su [ficha](adapters/netlify.md).
   `PEY_BANK_ACCOUNT_ID`, `PEY_APPROVED_CLABE`, `PEY_WEBHOOK_SECRETS`,
   `PAGAQR_PHONE_KEY_SECRET`, `PAGAQR_STORE_ORIGIN`, `PAGAQR_MERCHANT_NAME` y
   `CRON_SECRET`. Las secretas, marcadas como secretas.
-- La protección de Netlify solo en los *previews*, y la barra de herramientas
-  de Netlify apagada en producción.
+- La protección de Netlify solo en los *previews*.
 
 **Comandos:**
 
@@ -213,8 +212,9 @@ El paso 4 sube dos funciones: `___netlify-server-handler` y `pagaqr-cron`.
 
 **Corrida desde un clon limpio:** 2026-12-05. El paso 4 subió las dos
 funciones y el verificador dio 15 de 17: las dos que fallan son la CSP de `/` y
-de `/carrito`, por el script de la barra de Netlify, que no lleva *nonce*.
-Con la barra apagada, como pide «Qué necesitas antes», no se inyecta.
+de `/carrito`, por el script de la insignia «Powered by Netlify», que Netlify
+inyecta en el plan gratuito sin *nonce*. La CSP lo bloquea en el navegador; en
+un plan de pago se oculta y el verificador da 17 de 17.
 
 ## Escenarios sin receta todavía
 

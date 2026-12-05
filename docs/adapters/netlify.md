@@ -99,16 +99,16 @@ netlify api restoreSiteDeploy --data '{"site_id":"SITIO","deploy_id":"DESPLIEGUE
 El regreso se probó sobre el despliegue vigente del sitio y lo dejó publicado
 sin cambios.
 
-La barra de herramientas de Netlify agrega a cada página un script propio
-(`/.netlify/scripts/hud`) sin el *nonce*. La CSP lo bloquea, pero el
-verificador lo reporta en rojo: se apaga en la configuración del sitio, en
-**Site configuration → Build & deploy → Netlify toolbar**.
+En el plan gratuito, Netlify agrega a cada página el script de su insignia
+«Powered by Netlify» (`/.netlify/scripts/hud?variant=public`) sin el *nonce*.
+La CSP lo bloquea en el navegador, así que no corre, pero el verificador lo
+reporta en rojo. Solo se oculta con un plan de pago.
 
 ## Evidencia
 
 | Entorno | Estado |
 | --- | --- |
-| Verificación (2026-12-05) | `verificar-despliegue.mjs`: 15 de 17 en verde. Las dos en rojo son el script de la barra de Netlify sin *nonce* |
+| Verificación (2026-12-05) | `verificar-despliegue.mjs`: 15 de 17 en verde. Las dos en rojo son el script de la insignia del plan gratuito sin *nonce* |
 | Netlify, producción (`pagaqr-demo-cloud.netlify.app`) | La salud respondió 200, la página principal también, y se creó un pedido (201) contra pey con la cuenta registrada por la API (`ACTIVE`) |
 | Archivos del servidor | No se publican: una ruta de `.next/server` responde 404 |
 | Conciliación | `pagaqr-cron` corrió en su minuto programado y terminó sin error (546 ms) |
