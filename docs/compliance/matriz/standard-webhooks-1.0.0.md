@@ -2,7 +2,7 @@
 
 > Registro de requisitos para Standard Webhooks.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -44,7 +44,7 @@ Sin hallazgos abiertos.
 | Deliverability and reliability | Deliverability and reliability (retries until success; the consumer must tolerate redelivery) | Aplica | Cumple | `packages/pagaqr/src/app/notice-handler.ts:149`; `packages/postgres/test/integration/payment-notice.test.ts:137` «answers 503 when the database fails, and the retry confirms»; `packages/postgres/test/integration/reconcile.test.ts:78` «matches the lost payment by its charge» |
 | Delivery success and failure | Delivery success and failure (2xx success; 3xx failure; 410 disables the endpoint) | Aplica | No verificable | `packages/pagaqr/src/app/notice-handler.ts:45`; `packages/pagaqr/src/adapters/fetch/notice-route.ts:12`; `docs/runbooks/desplegar-la-demo.md:73`; `packages/pagaqr/README.md:129`; `packages/pagaqr/README.md:120`; `packages/pagaqr/README.md:145`; `docs/residuos-de-auditoria.md:210` |
 | Endpoint management API | Endpoint management API | No aplica | No aplica | Fuera del alcance evaluado. |
-| Enforcing HTTPS | Enforcing HTTPS (webhook endpoints served only over HTTPS) | Aplica | No verificable | `apps/demo/src/pagaqr/config.ts:74`; `apps/demo/src/proxy.ts:19`; `docs/runbooks/desplegar-la-demo.md:73`; `packages/pagaqr/src/adapters/fetch/routes.ts:149`; `packages/pagaqr/README.md:120`; `packages/pagaqr/README.md:145`; `docs/residuos-de-auditoria.md:211` |
+| Enforcing HTTPS | Enforcing HTTPS (webhook endpoints served only over HTTPS) | Aplica | No verificable | `apps/demo/src/pagaqr/config.ts:74`; `apps/demo/src/proxy.ts:19`; `packages/pagaqr/src/adapters/fetch/routes.ts:149`; `docs/residuos-de-auditoria.md:211`; `packages/pagaqr/README.md:148`; `docs/runbooks/desplegar-la-demo.md:94`; evidencia adicional en el registro de auditoría |
 | Event types | Event types (one schema per event type; consumers handle the types they expect) | Aplica | Cumple | `packages/pagaqr/src/adapters/pey/index.ts:101`; `packages/pagaqr/test/integration/notice-receiver.test.ts:133` «gives no notice for a type pey does not document»; `packages/postgres/test/integration/notice-answers.test.ts:145` «records an authentic notice it cannot settle and answers 200» |
 | Multiple endpoints (fanout) | Multiple endpoints (fanout) | No aplica | No aplica | Fuera del alcance evaluado. |
 | Payload size | Payload size (keep payloads small, usually under 20 KB) | Aplica | Cumple | `packages/pagaqr/test/integration/notice-receiver.test.ts:82` «refuses a body over 64 KiB before verifying»; `packages/pagaqr/test/integration/notice-http.test.ts:22` «reads the original bytes up to the limit and stops beyond it»; `packages/pagaqr/src/adapters/fetch/notice-route.ts:7`; `packages/pagaqr/src/adapters/fetch/notice-route.ts:52` |
