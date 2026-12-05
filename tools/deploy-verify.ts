@@ -23,8 +23,9 @@ const SHA = /^[0-9a-f]{40}$/;
 const DEPLOYMENT_ID = /^dpl_[A-Za-z0-9]+$/;
 /** HSTS for at least a year, as the store sends it; `max-age=0` would switch it off. */
 const MIN_HSTS_SECONDS = 31_536_000;
-const GATE_WAIT_MS = 10 * 60_000;
+export const GATE_WAIT_MS = 25 * 60_000;
 const GATE_POLL_MS = 15_000;
+const MAX_CI_RUN_PAGES = 10;
 const MAX_PREVIEW_BODY_BYTES = 1024 * 1024;
 
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -33,6 +34,7 @@ export interface WorkflowRun {
   readonly id: number;
   readonly path: string;
   readonly head_sha: string;
+  readonly head_branch: string | null;
   readonly created_at: string;
   readonly status: string;
   readonly conclusion: string | null;
@@ -45,9 +47,15 @@ export interface Job {
 }
 
 /** The latest `ci.yml` run of exactly this SHA: by creation, and by id when two share a second. */
-export function latestCiRun(runs: readonly WorkflowRun[], sha: string): WorkflowRun | undefined {
+export function latestCiRun(
+  runs: readonly WorkflowRun[],
+  sha: string,
+  branch?: string,
+): WorkflowRun | undefined {
   return runs
-    .filter((run) => run.path === CI_WORKFLOW && run.head_sha === sha)
+    .filter(
+      (run) => run.path === CI_WORKFLOW && run.head_sha === sha && (!branch || run.head_branch === branch),
+    )
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id)[0];
 }
 
@@ -418,7 +426,12 @@ export function readPayload(event: unknown): Payload {
   };
 }
 
-async function getJson(fetcher: typeof fetch, url: string, token: string, what: string): Promise<unknown> {
+async function getResponse(
+  fetcher: typeof fetch,
+  url: string,
+  token: string,
+  what: string,
+): Promise<Response> {
   const response = await fetcher(url, {
     headers: {
       authorization: `Bearer ${token}`,
@@ -429,7 +442,34 @@ async function getJson(fetcher: typeof fetch, url: string, token: string, what: 
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`${what} respondió ${String(response.status)}`);
-  return response.json();
+  return response;
+}
+
+async function getJson(fetcher: typeof fetch, url: string, token: string, what: string): Promise<unknown> {
+  return (await getResponse(fetcher, url, token, what)).json();
+}
+
+async function findCiRun(
+  api: string,
+  token: string,
+  fetcher: typeof fetch,
+  sha: string,
+  branch: string | undefined,
+): Promise<WorkflowRun | undefined> {
+  const url = new URL(api + "/actions/workflows/ci.yml/runs");
+  url.searchParams.set("head_sha", sha);
+  url.searchParams.set("per_page", "100");
+  if (branch) url.searchParams.set("branch", branch);
+  const runs: WorkflowRun[] = [];
+  for (let page = 1; page <= MAX_CI_RUN_PAGES; page++) {
+    if (page > 1) url.searchParams.set("page", String(page));
+    const response = await getResponse(fetcher, url.href, token, "GitHub");
+    const { workflow_runs } = (await response.json()) as { workflow_runs: WorkflowRun[] };
+    runs.push(...workflow_runs);
+    // Build each request from the scoped endpoint and filters. Use Link only to detect another page.
+    if (!response.headers.get("link")?.includes('rel="next"')) return latestCiRun(runs, sha, branch);
+  }
+  throw new Error("GitHub devolvió más páginas de CI de las que se pueden verificar.");
 }
 
 async function requireCiGate(
@@ -441,14 +481,9 @@ async function requireCiGate(
   const repository = env["GITHUB_REPOSITORY"] ?? "";
   const github = env["GH_TOKEN"] ?? "";
   const api = `https://api.github.com/repos/${repository}`;
+  const branch = payload.environment === "production" ? "main" : undefined;
   for (;;) {
-    const runs = (await getJson(
-      fetcher,
-      `${api}/actions/workflows/ci.yml/runs?head_sha=${payload.sha}&per_page=100`,
-      github,
-      "GitHub",
-    )) as { workflow_runs: WorkflowRun[] };
-    const run = latestCiRun(runs.workflow_runs, payload.sha);
+    const run = await findCiRun(api, github, fetcher, payload.sha, branch);
     if (run?.status === "completed") {
       const { jobs } = (await getJson(
         fetcher,
@@ -462,7 +497,10 @@ async function requireCiGate(
     }
     const verdict = gateVerdict(run, []);
     if (verdict.ok) throw new Error("El estado del CI no coincide con su ejecución.");
-    if (!retry || !(await retry())) throw new Error(verdict.reason);
+    if (!retry || !(await retry())) {
+      const runReference = run ? ` Corrida ${String(run.id)}.` : "";
+      throw new Error(`${verdict.reason} SHA del despliegue: ${payload.sha}.${runReference}`);
+    }
   }
 }
 
@@ -539,6 +577,7 @@ async function main(command: string | undefined): Promise<void> {
   if (command === "pending")
     return setStatus(payload, process.env, "pending", "Verificando el gate y el despliegue");
   if (command === "verify") {
+    console.info(`SHA del despliegue: ${payload.sha}`);
     const deadline = performance.now() + GATE_WAIT_MS;
     await verifyCandidate(payload, process.env, fetch, async () => {
       const remaining = deadline - performance.now();
