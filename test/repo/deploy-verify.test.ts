@@ -46,6 +46,7 @@ const ciRun = (over: Partial<WorkflowRun> = {}): WorkflowRun => ({
   id: 1,
   path: ".github/workflows/ci.yml",
   head_sha: SHA,
+  head_branch: "main",
   created_at: "2026-12-03T08:00:00Z",
   status: "completed",
   conclusion: "success",
@@ -57,7 +58,6 @@ const gateJob = (over: Partial<Job> = {}): Job => ({
   conclusion: "success",
   ...over,
 });
-
 describe("the gate of the deployed SHA", () => {
   test("lets a deployment through when the latest CI run of its SHA has a green gate", () => {
     expect(gateVerdict(ciRun(), [gateJob({ name: "test" }), gateJob()])).toEqual({ ok: true });
@@ -477,7 +477,7 @@ describe("verifying a candidate end to end", () => {
     const { fetcher, calls } = world();
     await expect(verifyCandidate(PAYLOAD, ENV, fetcher)).resolves.toBeUndefined();
     expect(calls[0]?.url).toBe(
-      `https://api.github.com/repos/pagaqr/pagaqr/actions/workflows/ci.yml/runs?head_sha=${SHA}&per_page=100`,
+      `https://api.github.com/repos/pagaqr/pagaqr/actions/workflows/ci.yml/runs?head_sha=${SHA}&per_page=100&branch=main`,
     );
     expect(calls[1]?.url).toBe(
       "https://api.github.com/repos/pagaqr/pagaqr/actions/runs/42/jobs?filter=latest&per_page=100",
@@ -679,4 +679,89 @@ test("authorizes only the latest verifiable gate for the deployed commit", () =>
     ok: false,
   });
   expect(gateVerdict(selected, [gateJob({ conclusion: "failure" })])).toMatchObject({ ok: false });
+});
+
+const recordedCi = JSON.parse(
+  readFileSync(new URL("./support/deploy-verify-runs.json", import.meta.url), "utf8"),
+) as {
+  production: { workflow_runs: (WorkflowRun & { updated_at: string })[] };
+  feature: { workflow_runs: WorkflowRun[] };
+  featureMain: { workflow_runs: WorkflowRun[] };
+  featurePage1: { workflow_runs: WorkflowRun[] };
+  featurePage2: { workflow_runs: WorkflowRun[] };
+};
+
+test("uses only main CI for a production deployment", async () => {
+  const [feature] = recordedCi.feature.workflow_runs;
+  const [main] = recordedCi.production.workflow_runs;
+  if (!feature || !main) throw new Error("Incomplete CI fixture");
+  expect(latestCiRun(recordedCi.feature.workflow_runs, feature.head_sha, "main")).toBeUndefined();
+  const queriedBranches: (string | null)[] = [];
+  const jobRuns: number[] = [];
+  const api: typeof fetch = (input) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) {
+      const branch = url.searchParams.get("branch");
+      queriedBranches.push(branch);
+      const page =
+        url.searchParams.get("head_sha") === main.head_sha
+          ? recordedCi.production
+          : branch === "main"
+            ? recordedCi.featureMain
+            : recordedCi.feature;
+      return Promise.resolve(Response.json(page));
+    }
+    jobRuns.push(Number(url.pathname.split("/").at(-2)));
+    return Promise.resolve(Response.json({ jobs: [gateJob()] }));
+  };
+  const withoutVercel = { ...ENV, VERCEL_TOKEN: undefined };
+  await expect(verifyCandidate({ ...PAYLOAD, sha: feature.head_sha }, withoutVercel, api)).rejects.toThrow(
+    /El CI no corrió para este SHA/,
+  );
+  await expect(verifyCandidate({ ...PAYLOAD, sha: main.head_sha }, withoutVercel, api)).rejects.toThrow(
+    /Falta VERCEL_TOKEN/,
+  );
+  expect(queriedBranches).toEqual(["main", "main"]);
+  expect(jobRuns).toEqual([main.id]);
+});
+
+test("selects the newest CI across API pages for an exact preview SHA", async () => {
+  const [newer] = recordedCi.featurePage1.workflow_runs;
+  if (!newer) throw new Error("Incomplete CI fixture");
+  const pages: number[] = [];
+  const jobRuns: number[] = [];
+  const api: typeof fetch = (input) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) {
+      const page = Number(url.searchParams.get("page") ?? "1");
+      expect(url.searchParams.get("branch")).toBeNull();
+      expect(url.searchParams.get("head_sha")).toBe(newer.head_sha);
+      pages.push(page);
+      if (page === 2) return Promise.resolve(Response.json(recordedCi.featurePage1));
+      url.searchParams.set("page", "2");
+      return Promise.resolve(
+        Response.json(recordedCi.featurePage2, { headers: { link: "<" + url.href + '>; rel="next"' } }),
+      );
+    }
+    jobRuns.push(Number(url.pathname.split("/").at(-2)));
+    return Promise.resolve(Response.json({ jobs: [gateJob()] }));
+  };
+  const preview = { ...PAYLOAD, environment: "preview", sha: newer.head_sha };
+  await expect(verifyCandidate(preview, { ...ENV, VERCEL_TOKEN: undefined }, api)).rejects.toThrow(
+    /Falta VERCEL_TOKEN/,
+  );
+  expect(pages).toEqual([1, 2]);
+  expect(jobRuns).toEqual([newer.id]);
+});
+
+test("allows the recorded main CI duration plus time for deployment checks", async () => {
+  const { GATE_WAIT_MS } = await import("../../tools/deploy-verify.js");
+  const [run] = recordedCi.production.workflow_runs;
+  if (!run) throw new Error("Incomplete CI fixture");
+  const observedMs = Date.parse(run.updated_at) - Date.parse(run.created_at);
+  const job = workflow("deploy-verify.yml").jobs?.["verify"];
+  const jobTimeout = Number(Object.getOwnPropertyDescriptor(job ?? {}, "timeout-minutes")?.value);
+  expect(GATE_WAIT_MS).toBeGreaterThan(observedMs);
+  expect(GATE_WAIT_MS).toBe(25 * 60_000);
+  expect(jobTimeout * 60_000 - GATE_WAIT_MS).toBeGreaterThanOrEqual(5 * 60_000);
 });
