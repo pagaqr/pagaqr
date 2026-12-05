@@ -47,6 +47,5 @@ van **antes** de `express.json()` y de cualquier otro parser de cuerpo
 
 | Entorno | Estado |
 | --- | --- |
-| Node 26.14.0, macOS (local) | Pendiente de registrar en el PR |
-| Node 24.18.0 | Pendiente del CI del PR |
-| CI en Linux | Pendiente del CI del PR |
+| Node 26.14.0, macOS (local) | `express-integracion` verde: 13 de 13 casos, con el 413 del cuerpo que excede el tope |
+| CI en Linux | `express-integracion` verde dentro del job `test`: 13 de 13 casos ([CI de `04aba65`](https://github.com/pagaqr/pagaqr/actions/runs/47550298723)) |

@@ -2,9 +2,9 @@
 
 > Ficha del destino de despliegue en contenedores: la imagen de la tienda
 > demo, la pila de `compose.yaml`, sus comandos y la evidencia. La misma
-> imagen es la base para Cloud Run.
+> imagen es la base para [Cloud Run](cloud-run.md).
 >
-> **Última actualización:** 2026-12-04
+> **Última actualización:** 2026-12-05
 
 ---
 
@@ -95,9 +95,11 @@ También cubre las fallas de la tabla anterior.
 
 ## Cloud Run
 
-La etapa `demo` no depende de Compose. Lee `PORT`, escucha en todas las
-interfaces, corre sin privilegios y no lleva secretos de build. La variante
-`linux/amd64`, construida en una Mac arm64 con
+La etapa `demo` no depende de Compose: lee `PORT`, escucha en todas las
+interfaces, corre sin privilegios y no lleva secretos de build. Su despliegue
+tiene [ficha propia](cloud-run.md).
+
+La variante `linux/amd64`, construida en una Mac arm64 con
 `docker buildx build --platform linux/amd64 --target demo --output type=oci,dest=demo-amd64.tar .`,
 dio el digest de manifiesto:
 
@@ -106,31 +108,7 @@ sha256:0aeaec2a09c9131c4792776ac524761b6814b96f9b9445d00769b1485a11eed9
 ```
 
 El digest corresponde al árbol del commit que lo registra. Cualquier cambio
-en el contexto de build produce otro. En Cloud Run, la preparación corre como
-job con el rol dueño antes de desplegar el servicio.
-
-### Despliegue verificado
-
-| Pieza | Cómo quedó |
-| --- | --- |
-| Imágenes | `demo` y `demo-prepare`, construidas con Cloud Build (BuildKit activado: el `Dockerfile` usa `RUN --mount`) y guardadas en Artifact Registry, `us-central1` |
-| Base de datos | Proyecto propio en Neon, conexión directa con `sslmode=verify-full` |
-| Preparación | Job de Cloud Run con la imagen `demo-prepare`. Crea el rol `pagaqr_demo_app` y aplica el esquema con el rol dueño. Terminó con código 0 |
-| Tienda | Servicio de Cloud Run con la imagen `demo`, puerto 3000, de 0 a 2 instancias |
-| Secretos | En Secret Manager, montados como variables: `DATABASE_URL`, `PEY_API_KEY`, `PEY_WEBHOOK_SECRETS`, `PAGAQR_PHONE_KEY_SECRET` y `CRON_SECRET`. Nunca pasan por el build ni por la línea de comandos |
-| Variables no secretas | Las mismas que en Vercel ([runbook](../runbooks/desplegar-la-demo.md)), con `PAGAQR_STORE_ORIGIN` apuntando al servicio |
-
-pey solo deja leer con `GET /bank-account/{id}` las cuentas registradas por la
-API con la misma llave; una cuenta dada de alta desde el Portal responde 404 y
-la salud se queda en 503 con `bank_account_unavailable`. Por eso el despliegue
-tiene su propia llave, su propio webhook y su cuenta de cobro registrada con
-`POST /bank-account`. Esa cuenta quedó `ACTIVE` al consultarla, y entonces
-`GET /api/health` respondió 200 y la tienda creó un pedido (201).
-
-Cloud Run no trae trabajos programados. La conciliación que en Vercel dispara
-el cron la dispara el job `pagaqr-demo-cron` de Cloud Scheduler: cada minuto
-hace `GET /api/pagaqr/cron` con `Authorization: Bearer` y el mismo
-`CRON_SECRET`. Su primera corrida recibió 200.
+en el contexto de build produce otro.
 
 ## Evidencia
 
@@ -139,5 +117,4 @@ hace `GET /api/pagaqr/cron` con `Authorization: Bearer` y el mismo
 | Docker Desktop, macOS arm64 (local) | Humo de salud con 4 casos en verde y recorrido de navegador con 4 casos en verde |
 | Mutaciones (local) | Sin migraciones en la preparación, la salud queda en rojo. Si el simulador no entrega el aviso, la transición a «Pagado» queda en rojo. Los demás casos siguen en verde |
 | Imagen `linux/amd64` | Construida localmente con emulación. Digest arriba |
-| CI en Linux | Pendiente del CI del PR (`pagaqr-ci-compose-browser` y `repo-docker`) |
-| Cloud Run alojado | Job de preparación con código 0, salud 200 y pedido creado (201) contra pey con la cuenta registrada por la API |
+| CI en Linux | `pagaqr-ci-compose-browser` verde, y `docker-demo-health` con 4 de 4 casos en `repo-docker` ([CI de `04aba65`](https://github.com/pagaqr/pagaqr/actions/runs/47550298723)) |
