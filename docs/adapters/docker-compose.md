@@ -120,13 +120,12 @@ job con el rol dueño antes de desplegar el servicio.
 | Secretos | En Secret Manager, montados como variables: `DATABASE_URL`, `PEY_API_KEY`, `PEY_WEBHOOK_SECRETS`, `PAGAQR_PHONE_KEY_SECRET` y `CRON_SECRET`. Nunca pasan por el build ni por la línea de comandos |
 | Variables no secretas | Las mismas que en Vercel ([runbook](../runbooks/desplegar-la-demo.md)), con `PAGAQR_STORE_ORIGIN` apuntando al servicio |
 
-El servicio arranca y sirve, pero `GET /api/health` responde 503 con
-`payments_unavailable` y el código `bank_account_unavailable`. La causa está
-en pey, no en la imagen: `GET /bank-account/{id}` responde 404 cuando la cuenta
-no se registró con esa misma llave, y la cuenta de prueba se dio de alta desde
-el Portal. Lo mismo responde con la llave de la demo de Vercel. Para cobrar
-hace falta una cuenta registrada por la API con la llave del despliegue, y pey
-la activa con Banxico en hasta 5 días hábiles.
+pey solo deja leer con `GET /bank-account/{id}` las cuentas registradas por la
+API con la misma llave; una cuenta dada de alta desde el Portal responde 404 y
+la salud se queda en 503 con `bank_account_unavailable`. Por eso el despliegue
+tiene su propia llave, su propio webhook y su cuenta de cobro registrada con
+`POST /bank-account`. Esa cuenta quedó `ACTIVE` al consultarla, y entonces
+`GET /api/health` respondió 200 y la tienda creó un pedido (201).
 
 Cloud Run no trae trabajos programados. La conciliación que en Vercel dispara
 el cron necesita Cloud Scheduler con `Authorization: Bearer` y el mismo
@@ -140,4 +139,4 @@ el cron necesita Cloud Scheduler con `Authorization: Bearer` y el mismo
 | Mutaciones (local) | Sin migraciones en la preparación, la salud queda en rojo. Si el simulador no entrega el aviso, la transición a «Pagado» queda en rojo. Los demás casos siguen en verde |
 | Imagen `linux/amd64` | Construida localmente con emulación. Digest arriba |
 | CI en Linux | Pendiente del CI del PR (`pagaqr-ci-compose-browser` y `repo-docker`) |
-| Cloud Run alojado | Servicio desplegado y base preparada por el job. La salud queda en 503 hasta que pey vea la cuenta de cobro con la llave del despliegue |
+| Cloud Run alojado | Job de preparación con código 0, salud 200 y pedido creado (201) contra pey con la cuenta registrada por la API |
