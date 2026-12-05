@@ -226,7 +226,7 @@
     {
       "framework": "asvs-5.0.0",
       "id": "2.3.5",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -370,7 +370,7 @@
     {
       "framework": "asvs-5.0.0",
       "id": "4.1.2",
-      "result": "no-verificable",
+      "result": "no-cumple",
       "risks": []
     },
     {
@@ -1150,13 +1150,13 @@
     {
       "framework": "asvs-5.0.0",
       "id": "12.1.1",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "asvs-5.0.0",
       "id": "12.1.2",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -1174,7 +1174,7 @@
     {
       "framework": "asvs-5.0.0",
       "id": "12.2.2",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -1390,7 +1390,7 @@
     {
       "framework": "asvs-5.0.0",
       "id": "15.2.1",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -2302,7 +2302,7 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "7.7",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -2470,7 +2470,7 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "11.2",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -2740,7 +2740,7 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "16.7",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -2926,7 +2926,7 @@
     {
       "framework": "codigo-comercio",
       "id": "CCOM:art.33.inc.c",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -5080,19 +5080,19 @@
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.I",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.III",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -5110,7 +5110,7 @@
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.VI",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -5134,7 +5134,7 @@
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.X",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -5500,7 +5500,7 @@
     {
       "framework": "nist-csf",
       "id": "PR.AA-05",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5548,7 +5548,7 @@
     {
       "framework": "nist-csf",
       "id": "PR.PS-05",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5908,7 +5908,7 @@
     {
       "framework": "nist-ssdf-1.1",
       "id": "PW.7.2",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-32", "pq-33"]
     },
     {
@@ -6928,7 +6928,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-VM-04.01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7054,7 +7054,7 @@
     {
       "framework": "openssf-scorecard-v5",
       "id": "SBOM",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7078,7 +7078,7 @@
     {
       "framework": "openssf-scorecard-v5",
       "id": "Vulnerabilities",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7300,13 +7300,13 @@
     {
       "framework": "owasp-cheat-sheets",
       "id": "PG-L5",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
       "framework": "owasp-cheat-sheets",
       "id": "WH-01",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7582,7 +7582,7 @@
     {
       "framework": "pci-dss",
       "id": "6.4.3",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -8308,7 +8308,7 @@
     {
       "framework": "slsa-1.2",
       "id": "Source: History",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -8515,6 +8515,5 @@
       "result": "cumple",
       "risks": ["pq-01"]
     }
-  ],
-  "publicationRevision": "a8d079f17c54aad589f5fccd99b90a5f15fbaefb"
+  ]
 }

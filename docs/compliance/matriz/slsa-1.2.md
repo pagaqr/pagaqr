@@ -2,7 +2,7 @@
 
 > Registro de requisitos para SLSA (Supply-chain Levels for Software Artifacts).
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 8 |
-| Parcial | 6 |
+| Cumple | 9 |
+| Parcial | 5 |
 | No cumple | 7 |
 | No habilita | 1 |
 | No verificable | 1 |
@@ -45,7 +45,6 @@ Total de requisitos: 23.
 | Source: Configure the SCS to control access and enforce history | Parcial |
 | Source: Continuity | Parcial |
 | Source: Continuous technical controls | Parcial |
-| Source: History | Parcial |
 | Source: Source Provenance | No cumple |
 | Source: Source Verification Summary Attestations | No cumple |
 | Source: Two-party review | No cumple |
@@ -67,7 +66,7 @@ Total de requisitos: 23.
 | Source: Configure the SCS to control access and enforce history | Organization: configure the SCS to control access and enforce history | Aplica | Parcial | Evidencia externa o de ejecución en el registro de auditoría. |
 | Source: Continuity | SCS: controls applied continuously since a given revision (L2) | Aplica | Parcial | Evidencia externa o de ejecución en el registro de auditoría. |
 | Source: Continuous technical controls | Organization: technical controls enforced continuously on protected branches (L3) | Aplica | Parcial | `test/repo/repository-security.test.ts:104` «runs a commit-pinned scanner over the full history as a required job»; evidencia adicional en el registro de auditoría |
-| Source: History | SCS: preserve the change history of protected branches (L2) | Aplica | Parcial | Evidencia externa o de ejecución en el registro de auditoría. |
+| Source: History | SCS: preserve the change history of protected branches (L2) | Aplica | Cumple | `docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md:20`; evidencia adicional en el registro de auditoría |
 | Source: Human readable changes | SCS: changes are presented in a human-readable form | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | Source: Identity Management | SCS: actors are authenticated with strong identity (L2) | Aplica | Cumple | `.github/CODEOWNERS:4`; `docs/development/accesos-y-cuentas.md:1`; evidencia adicional en el registro de auditoría |
 | Source: Protected Named References | SCS: protected named references (branches and tags) (L3) | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
