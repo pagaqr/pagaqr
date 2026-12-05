@@ -4,8 +4,8 @@
   "edits": [
     {
       "path": "tools/deploy-verify.ts",
-      "before": "export const GATE = \"pagaqr-ci-required\";",
-      "after": "export const GATE = \"different-check\";"
+      "before": "b.id - a.id)[0]",
+      "after": "a.id - b.id)[0]"
     }
   ]
 }

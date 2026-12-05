@@ -34,6 +34,9 @@ El inventario también admite `pendingControls`. Cada registro tiene un `id`
 como pendientes y los excluye del total de controles verificados.
 El manifiesto admite `notCovered` para riesgos que quedan bajo otra
 responsabilidad. Cada registro lleva un `id` sin repetir y un `reason`.
+Un control que acredita una parte del riesgo puede llevar `externalReason`
+para identificar la parte que requiere operación externa. El reporte lo
+cuenta entre los controles ejecutados e indica su alcance parcial.
 
 Los paths son relativos a la raíz y usan `/`. Cada definición de mutación
 declara los `files` que necesita la copia y los `edits` que van a cambiar. Cada

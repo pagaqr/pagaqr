@@ -5092,7 +5092,7 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 674,
+    "línea": 687,
     "test_name": "withdraws phone use prospectively without erasing prior consent",
     "requisitos": [
       {
@@ -5107,7 +5107,7 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 729,
+    "línea": 742,
     "test_name": "refuses a charge without acceptance of the current offer",
     "requisitos": [
       {
@@ -5118,7 +5118,7 @@
   },
   {
     "archivo": "apps/demo/test/postgres/payment-routes.test.ts",
-    "línea": 756,
+    "línea": 769,
     "test_name": "refuses to start the demo when the test bank account returns 404",
     "requisitos": [
       {
@@ -14173,7 +14173,7 @@
   },
   {
     "archivo": "packages/check/README.md",
-    "línea": 52,
+    "línea": 55,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
@@ -14191,7 +14191,7 @@
   },
   {
     "archivo": "packages/check/README.md",
-    "línea": 60,
+    "línea": 63,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -14201,7 +14201,7 @@
   },
   {
     "archivo": "packages/check/src/cli/index.ts",
-    "línea": 138,
+    "línea": 144,
     "requisitos": [
       {
         "marco": "iso-iec-27002",

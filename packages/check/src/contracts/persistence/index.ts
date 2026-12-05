@@ -543,6 +543,127 @@ export function describePersistenceContract(
       expect(await port.confirmedTransactionId(snapshot.orderId)).toBeNull();
     });
 
+    test("retains a later discrepancy without offering the confirmed payment for refund", async () => {
+      const { snapshot, attemptId } = await issued();
+      const transactionId = "tx-confirmed-before-discrepancy";
+      const record = (eventId: string, decision: SettlingDecision) =>
+        port.applyNotice({ eventId, receivedAt: now, attemptId, decision });
+      expect(await record("evt-confirmed", confirm(transactionId))).toBe("confirmed");
+      expect(
+        await record("evt-discrepancy", {
+          kind: "incident",
+          reason: "notice_and_query_mismatch",
+          transactionId,
+        }),
+      ).toBe("incident");
+      const second = "tx-second-payment";
+      expect(
+        await record("evt-second-payment", {
+          kind: "incident",
+          reason: "duplicate_payment",
+          transactionId: second,
+        }),
+      ).toBe("incident");
+
+      const timeline = await port.getOrderTimeline(snapshot.orderId);
+      expect(timeline.filter(({ kind }) => kind === "payment_confirmed")).toHaveLength(1);
+      expect(timeline).toContainEqual(
+        expect.objectContaining({ kind: "incident_recorded", reason: "notice_and_query_mismatch" }),
+      );
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBe(transactionId);
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([
+        { orderId: snapshot.orderId, transactionId, amount: snapshot.total },
+      ]);
+      // A confirmed transaction must be filtered before the limit is applied.
+      for (const limit of [1, 10]) {
+        expect(await port.listIncidents({ limit })).toMatchObject([
+          { transactionId: second, reason: "duplicate_payment" },
+        ]);
+      }
+    });
+
+    test("stops offering a disputed payment for refund once the interleaved confirmation commits", async () => {
+      const { snapshot, attemptId } = await issued();
+      const transactionId = "tx-confirmed-after-discrepancy";
+      // The verifier is ready to confirm. Hold its decision until the other notice is observed.
+      const ready = Promise.withResolvers<void>();
+      const confirmation = ready.promise.then(() =>
+        port.applyNotice({
+          eventId: "evt-confirmation",
+          receivedAt: now,
+          attemptId,
+          decision: confirm(transactionId),
+        }),
+      );
+      try {
+        expect(
+          await port.applyNotice({
+            eventId: "evt-interleaved-discrepancy",
+            receivedAt: now,
+            attemptId,
+            decision: { kind: "incident", reason: "notice_and_query_mismatch", transactionId },
+          }),
+        ).toBe("incident");
+        expect(await port.confirmedTransactionId(snapshot.orderId)).toBeNull();
+        expect(await port.listIncidents({ limit: 10 })).toMatchObject([
+          { transactionId, reason: "notice_and_query_mismatch" },
+        ]);
+      } finally {
+        ready.resolve();
+        await confirmation;
+      }
+      expect(await confirmation).toBe("confirmed");
+      expect(await port.confirmedTransactionId(snapshot.orderId)).toBe(transactionId);
+      const timeline = await port.getOrderTimeline(snapshot.orderId);
+      expect(timeline.filter(({ kind }) => kind === "payment_confirmed")).toHaveLength(1);
+      expect(timeline).toContainEqual(
+        expect.objectContaining({ kind: "incident_recorded", reason: "notice_and_query_mismatch" }),
+      );
+      expect(await port.takeFulfillmentOrders({ limit: 10, leaseMs: 60_000, now })).toEqual([
+        { orderId: snapshot.orderId, transactionId, amount: snapshot.total },
+      ]);
+      expect(await port.listIncidents({ limit: 10 })).toEqual([]);
+    });
+
+    test("keeps distinct order and charge identifiers with trailing spaces", async () => {
+      const plain = order();
+      const spaced = order({ orderId: (plain.orderId + " ") as OrderId });
+      const first = await issued(plain, "charge-key");
+      const reserved = await reserve(spaced);
+      expect(reserved).toMatchObject({ reserved: true });
+      if (!reserved.reserved) throw new Error("The spaced identifier was not reserved");
+      const second = { attemptId: reserved.attempt.attemptId, chargeId: "charge-key " };
+      await port.recordChargeIssued(second);
+      expect(await port.findAttempt({ orderId: plain.orderId })).toMatchObject({
+        attemptId: first.attemptId,
+      });
+      expect(await port.findAttempt({ orderId: spaced.orderId })).toMatchObject({
+        attemptId: second.attemptId,
+      });
+      expect(await port.findAttempt({ chargeId: first.chargeId })).toMatchObject({
+        attemptId: first.attemptId,
+      });
+      expect(await port.findAttempt({ chargeId: second.chargeId })).toMatchObject({
+        attemptId: second.attemptId,
+      });
+      expect(
+        await port.applyReconciliation({
+          attemptId: first.attemptId,
+          decidedAt: now,
+          decision: confirm("tx-key"),
+        }),
+      ).toBe("confirmed");
+      expect(
+        await port.applyReconciliation({
+          attemptId: second.attemptId,
+          decidedAt: now,
+          decision: confirm("tx-key "),
+        }),
+      ).toBe("confirmed");
+      expect(await port.confirmedTransactionId(plain.orderId)).toBe("tx-key");
+      expect(await port.confirmedTransactionId(spaced.orderId)).toBe("tx-key ");
+    });
+
     test("a cancelled order cancels its active attempt", async () => {
       const { snapshot, attemptId } = await issued();
       expect(await reserve({ ...snapshot, cancelled: true })).toEqual({

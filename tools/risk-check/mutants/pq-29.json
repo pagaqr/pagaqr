@@ -7,8 +7,8 @@
   "edits": [
     {
       "path": "packages/pagaqr/src/adapters/config/index.ts",
-      "before": "violations.push({ code: \"bank_account_clabe_mismatch\" });",
-      "after": "violations.push({ code: \"bank_account_inactive\" });"
+      "before": "account = await getBankAccount(bankAccountId);",
+      "after": "account = await getBankAccount(\"fixture-account-absent\");"
     }
   ]
 }

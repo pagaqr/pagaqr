@@ -1,11 +1,11 @@
 {
   "workspace": true,
-  "files": ["test/repo/supply-chain-gates.test.ts", ".github/workflows/release.yml"],
+  "files": ["test/repo/release-proof.test.ts", "tools/release-proof.ts"],
   "edits": [
     {
-      "path": ".github/workflows/release.yml",
-      "before": "--verify-tag --title",
-      "after": "--title"
+      "path": "tools/release-proof.ts",
+      "before": "digest?.gitCommit === facts.sha",
+      "after": "digest?.gitCommit === facts.sha.slice(1)"
     }
   ]
 }

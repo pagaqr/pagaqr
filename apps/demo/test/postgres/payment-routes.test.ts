@@ -627,31 +627,44 @@ test("checks the available current phone notice before recording consent or send
         }),
       }),
     );
-  expect((await send(version, other.cookie)).status).toBe(404);
-  expect((await send(version)).status).toBe(400);
+  const posts = () => pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn");
+  const consents = async () =>
+    (
+      await db.pool.query<{
+        order_id: string;
+        order_version: number;
+        purpose: string;
+        notice_version: string;
+        consented_at: Date;
+      }>("SELECT order_id, order_version, purpose, notice_version, consented_at FROM store_privacy_consents")
+    ).rows;
+  const expectNoConsentOrPush = async (response: Response, expectedStatus: number) => {
+    expect(response.status).toBe(expectedStatus);
+    expect(await consents()).toEqual([]);
+    expect(posts()).toEqual([]);
+  };
+  await expectNoConsentOrPush(await send(version, other.cookie), 404);
+  await expectNoConsentOrPush(await send(version), 400);
   await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
     shopper.order.id,
     "previous-version",
     new Date(storeNow),
   ]);
-  expect((await send("previous-version")).status).toBe(400);
+  await expectNoConsentOrPush(await send("previous-version"), 400);
   await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
     shopper.order.id,
     version,
-    new Date(storeNow),
+    new Date(storeNow + 1_000),
   ]);
-  expect((await send()).status).toBe(400);
-  const posts = () => pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn");
-  expect(posts()).toEqual([]);
+  await expectNoConsentOrPush(await send(version), 400);
+  await db.pool.query(
+    "UPDATE store_privacy_notices SET available_at = $3 WHERE order_id = $1 AND notice_version = $2",
+    [shopper.order.id, version, new Date(storeNow)],
+  );
+  await expectNoConsentOrPush(await send(), 400);
   expect((await send(version)).status).toBe(202);
   expect(posts()).toHaveLength(1);
-  expect(
-    (
-      await db.pool.query(
-        "SELECT order_id, order_version, purpose, notice_version, consented_at FROM store_privacy_consents",
-      )
-    ).rows,
-  ).toEqual([
+  expect(await consents()).toEqual([
     {
       order_id: shopper.order.id,
       order_version: shopper.order.version,

@@ -665,3 +665,18 @@ test("reports a successful preview separately from a verified production deploym
   expect(finalDescription("production", "success")).toBe("Gate en verde y despliegue verificado");
   expect(finalDescription("preview", "failure")).toBe("Ver la corrida");
 });
+
+test("authorizes only the latest verifiable gate for the deployed commit", () => {
+  const matching = ciRun({ id: 42 });
+  const stale = ciRun({ id: 40 });
+  const other = ciRun({ id: 43, head_sha: "b".repeat(40) });
+  const selected = latestCiRun([other, stale, matching], SHA);
+  expect(selected).toBe(matching);
+  expect(gateVerdict(selected, [gateJob()])).toEqual({ ok: true });
+  expect(gateVerdict(latestCiRun([other], SHA), [gateJob()])).toMatchObject({ ok: false });
+  expect(gateVerdict(selected, [])).toMatchObject({ ok: false });
+  expect(gateVerdict(selected, [gateJob({ status: "in_progress", conclusion: null })])).toMatchObject({
+    ok: false,
+  });
+  expect(gateVerdict(selected, [gateJob({ conclusion: "failure" })])).toMatchObject({ ok: false });
+});

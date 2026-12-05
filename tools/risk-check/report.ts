@@ -12,6 +12,7 @@ interface ReportControl {
   restored: boolean;
   test: { path: string; name: string };
   evidenceFile?: string;
+  externalReason?: string;
 }
 
 interface CheckReport {
@@ -27,6 +28,9 @@ export function summarizeRiskReport(report: CheckReport) {
   const controls = report.controls ?? [];
   return {
     coveredRisks: new Set(controls.map(({ id }) => id)).size,
+    partiallyCoveredRisks: new Set(
+      controls.filter(({ externalReason }) => externalReason).map(({ id }) => id),
+    ).size,
     controls: controls.length,
     detectedMutants: controls.filter((item) => item.status === "detected" && item.restored).length,
     uncoveredRisks: report.notCovered?.length ?? 0,
@@ -34,7 +38,8 @@ export function summarizeRiskReport(report: CheckReport) {
 }
 
 export function renderRiskReport(report: CheckReport, revision: string): string {
-  const { coveredRisks, controls, detectedMutants, uncoveredRisks } = summarizeRiskReport(report);
+  const { coveredRisks, partiallyCoveredRisks, controls, detectedMutants, uncoveredRisks } =
+    summarizeRiskReport(report);
   const lines = [
     `${coveredRisks} riesgos cubiertos · ${controls} controles · ${detectedMutants} mutantes detectados · ${uncoveredRisks} riesgos fuera de cobertura`,
     `SHA ${revision}`,
@@ -42,11 +47,14 @@ export function renderRiskReport(report: CheckReport, revision: string): string 
     `Manifiesto SHA-256 ${report.manifestSha256 ?? "sin verificar"}`,
     `Resultado ${report.ok ? "verde" : "rojo"}`,
   ];
+  if (partiallyCoveredRisks > 0)
+    lines.push(`Riesgos cubiertos con una parte externa: ${partiallyCoveredRisks}`);
   if (report.error) lines.push(report.error);
   for (const control of report.controls ?? []) {
     lines.push(
       `${control.id}: ${control.status} · contrapeso ${control.baseline} · restaurado ${control.restored} · ${control.test.path} > ${control.test.name}`,
     );
+    if (control.externalReason) lines.push(`  Parte externa · ${control.externalReason}`);
   }
   for (const { id, reason } of report.notCovered ?? []) lines.push(`${id}: fuera de cobertura · ${reason}`);
   return lines.join("\n") + "\n";

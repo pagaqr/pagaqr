@@ -20,6 +20,7 @@ interface ArtifactRef {
 export interface RiskControl {
   id: string;
   references: string[];
+  externalReason?: string;
   test: ArtifactRef & { name: string; project?: string };
   mutant: ArtifactRef;
 }
@@ -130,10 +131,14 @@ function parseControl(root: string, entry: unknown): RiskControl {
   }
   const testFile = readArtifact(root, test, `${id} test`);
   const mutant = readArtifact(root, jsonObject(control["mutant"], `${id} mutant`), `${id} mutant`);
+  const externalReason = control["externalReason"];
   assertTestsEnabled(testFile.path, testFile.bytes.toString("utf8"));
   return {
     id,
     references,
+    ...(externalReason === undefined
+      ? {}
+      : { externalReason: nonemptyString(externalReason, `${id} external scope reason`) }),
     test: {
       path: testFile.path,
       sha256: testFile.sha256,

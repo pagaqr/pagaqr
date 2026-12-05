@@ -94,7 +94,13 @@ async function verifyControls(
   const runCase = createVitestRunner(runnerEnv);
   const controls = [];
   for (const risk of manifest.controls) {
-    const common = { id: risk.id, references: risk.references, test: risk.test, mutant: risk.mutant };
+    const common = {
+      id: risk.id,
+      references: risk.references,
+      test: risk.test,
+      mutant: risk.mutant,
+      ...(risk.externalReason === undefined ? {} : { externalReason: risk.externalReason }),
+    };
     if (command.kind === "verify") {
       const outcome = await runCase(manifest.root, risk.test);
       controls.push({
@@ -192,6 +198,7 @@ export async function runCheck(args: readonly string[], context: CheckContext = 
       for (const control of report.controls) {
         const line = `${control.id}: ${control.status}, mapeado a ${control.references.join(", ")}`;
         write(line + ` · ${control.test.path} > ${control.test.name}`);
+        if (control.externalReason) write(`  Parte externa · ${control.externalReason}`);
       }
       for (const { id, owner, phase } of report.pendingControls)
         write(`${id}: pendiente · ${owner} · fase ${phase}`);

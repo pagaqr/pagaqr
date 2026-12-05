@@ -12,6 +12,9 @@ corte del Check de riesgos incluye la matriz de riesgos y el manifiesto
    riesgos `PQ` asociados. Su [índice JSON](matriz/por-archivo.json) apunta
    por posición desde cero a las referencias de [evidencia.json](matriz/evidencia.json).
    Cada referencia directa también enumera los requisitos que la citan.
+   El [catálogo del corte publicado](matriz/catalogo-requisitos.json)
+   conserva el resultado y los riesgos por requisito, incluso sin una
+   cita por archivo.
 2. Busca el **riesgo PQ y su control** en la
    [matriz de riesgos](../security/matriz-de-riesgos.md) del corte que
    incorpora el manifiesto raíz `pagaqr.check.json`. Coteja el control con
@@ -65,20 +68,35 @@ pnpm exec vitest run --project check-verification packages/check/test/integratio
 
 ## Reporte de CI por SHA
 
-Con `gh` autenticado, identifica una corrida del workflow `ci.yml`. Asigna
-a `run_id` su identificador y a `sha` el SHA completo del artefacto. Para
-una corrida de PR, usa el SHA del árbol ejecutado por CI.
+Con `gh` autenticado, identifica una corrida del workflow `ci.yml` por su ID
+o por el SHA de encabezado del PR o push. Copia el ID de la corrida elegida
+a `run_id`. Si empiezas por el encabezado, asigna ese SHA a `head_sha` para
+buscar la corrida:
 
 ```bash
-gh run list --repo pagaqr/pagaqr --workflow ci.yml --commit "$sha"
-gh run view "$run_id" --repo pagaqr/pagaqr --json headSha,conclusion,jobs
-gh run download "$run_id" --repo pagaqr/pagaqr \
-  --name "pagaqr-risk-check-$sha" --dir evidencia-ci
-jq -e --arg sha "$sha" '.sourceRevision == $sha and .ok == true' \
-  evidencia-ci/pagaqr-risk-check.json
+gh run list --repo pagaqr/pagaqr --workflow ci.yml --commit "$head_sha"
 ```
 
-Coteja `manifestSha256` con el SHA-256 de `pagaqr.check.json` en ese árbol.
+El nombre del artefacto identifica el árbol que **ejecutó** el job. Un PR
+puede ejecutar un árbol de merge con un SHA distinto de su encabezado.
+Lista los artefactos vigentes de esa corrida y coteja el SHA que publica
+Check con las dos salidas:
+
+```bash
+set -euo pipefail
+gh run view "$run_id" --repo pagaqr/pagaqr --json headSha,conclusion,jobs
+artifact=$(gh api --paginate "repos/pagaqr/pagaqr/actions/runs/$run_id/artifacts" \
+  --jq '.artifacts[] | select(.expired == false) | .name' |
+  node tools/risk-check/artifact-name.mjs) || exit 1
+artifact_sha=${artifact#pagaqr-risk-check-}
+gh run download "$run_id" --repo pagaqr/pagaqr --name "$artifact" --dir evidencia-ci
+jq -e --arg sha "$artifact_sha" '.sourceRevision == $sha and .ok == true' \
+  evidencia-ci/pagaqr-risk-check.json
+grep -Fx "SHA $artifact_sha" evidencia-ci/pagaqr-risk-check.txt
+grep -F "/blob/$artifact_sha/docs/compliance/como-auditar.md" evidencia-ci/pagaqr-risk-check.txt
+```
+
+Coteja `manifestSha256` con el SHA-256 de `pagaqr.check.json` en `artifact_sha`.
 Si el artefacto venció, reproduce el caso en el SHA auditado. El artefacto
 `pagaqr-check-<SHA>` corresponde a la tienda instalada de ejemplo.
 

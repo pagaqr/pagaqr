@@ -60,7 +60,7 @@ test("matches a visible package and verified provenance to its original release 
       ],
     };
   };
-  expect(verifyPublishedProvenance(facts, "123", makeAudit())).toBeDefined();
+  expect(() => verifyPublishedProvenance(facts, "123", makeAudit())).not.toThrow();
   expect(() => verifyPublishedProvenance(facts, "123", {})).toThrow("Missing verified npm provenance");
   expect(() => verifyPublishedProvenance(facts, "123", makeAudit("c".repeat(40)))).toThrow(
     "prepared release",

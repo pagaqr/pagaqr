@@ -2,7 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const directory = process.argv[2];
-if (!directory || process.argv.length !== 3) throw new Error("Pass the audit records directory");
+const catalog = process.argv[3] === "--catalog";
+if (!directory || (process.argv.length !== 3 && !(catalog && process.argv.length === 4))) {
+  throw new Error("Pass the audit records directory and optionally --catalog");
+}
 
 const requirements = [];
 for (const file of readdirSync(directory)
@@ -11,17 +14,19 @@ for (const file of readdirSync(directory)
   const registry = JSON.parse(readFileSync(join(directory, file), "utf8"));
   if (!Array.isArray(registry.rows)) continue;
   for (const row of registry.rows) {
-    if (!row.risks?.length) continue;
-    if (typeof row.id !== "string" || !Array.isArray(row.risks)) {
+    const risks = row.risks ?? [];
+    if (typeof row.id !== "string" || !Array.isArray(risks)) {
       throw new Error(`Malformed risk references in ${file}`);
     }
-    if (row.risks.some((risk) => typeof risk !== "string" || !/^PQ-(?:0[1-9]|[1-4]\d|5[0-5])$/.test(risk))) {
+    if (risks.some((risk) => typeof risk !== "string" || !/^PQ-(?:0[1-9]|[1-4]\d|5[0-5])$/.test(risk))) {
       throw new Error(`Unknown risk referenced by ${file}: ${row.id}`);
     }
+    if (!catalog && risks.length === 0) continue;
     requirements.push({
       framework: file.slice(0, -5),
       id: row.id,
-      risks: [...new Set(row.risks.map((risk) => risk.toLowerCase()))].sort(),
+      ...(catalog ? { result: row.applicability === "no-aplica" ? "no-aplica" : row.result } : {}),
+      risks: [...new Set(risks.map((risk) => risk.toLowerCase()))].sort(),
     });
   }
 }

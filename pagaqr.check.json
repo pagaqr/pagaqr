@@ -356,13 +356,13 @@
       "references": ["SSDF PO.5.1", "v5.0.0-13.3.2", "CWE-653"],
       "test": {
         "path": "packages/check/test/integration/environment-check.test.ts",
-        "name": "real pey credentials outside production > accepts the simulator in the CI",
+        "name": "scopes real provider credentials to production and admits the simulator in CI",
         "project": "check-verification",
-        "sha256": "bf3a300e7d05d3d413c1541219583ad59cb9eb9c9adb2717a99d9ba296be6326"
+        "sha256": "d9da498c4c23fc8dfa697cdff32eaa04ee33b12d101a3ab24ffacd084957a8e1"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-27.json",
-        "sha256": "42892d21036bd81aa7202cc84d4c4462dd26617c8151794735cc4dfdd460899f"
+        "sha256": "7fcf207c841cb90722d3bdc8356bc43f1540ccd547803f8bfe88484f5634a6f7"
       }
     },
     {
@@ -384,14 +384,29 @@
       "references": ["v5.0.0-2.2.3", "CWE-1023", "API8:2023"],
       "test": {
         "path": "packages/pagaqr/test/integration/startup.test.ts",
-        "name": "still refuses a readable account with another CLABE in test mode",
+        "name": "refuses to start with an unexpected CLABE",
         "project": "pagaqr-integracion",
         "sha256": "cb4a9587e9f5abf0dfc58398922dd60c54dd61dd2bbbceb82c8e55807333d516"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-29.json",
-        "sha256": "87f2cb5bd9df639711dcc01af27f238670b9af9aba9be0faeea68029cdc8e990"
+        "sha256": "52e61d70de331d15296d4711a1f33c877412bab84cdf9c6a2510d8a5d6fba1f8"
       }
+    },
+    {
+      "id": "pq-30",
+      "references": ["API8:2023"],
+      "test": {
+        "path": "packages/mcp/test/risk-controls.test.ts",
+        "name": "canonicalizes a public webhook endpoint and refuses noncanonical input",
+        "project": "mcp",
+        "sha256": "2593b7af46fb2038e07caa41ec12c4a386a749e7d260b97cff0f1e09eee42e72"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-30.json",
+        "sha256": "93e84f747a103c17eb02e64254759b234d62531f412607984f8447009c5db0e3"
+      },
+      "externalReason": "El titular selecciona y verifica el endpoint en el portal de pey."
     },
     {
       "id": "pq-31",
@@ -426,27 +441,42 @@
       "references": ["SSDF PO.3.2", "PO.4.2", "PS.1.1"],
       "test": {
         "path": "test/repo/deploy-verify.test.ts",
-        "name": "the gate of the deployed SHA > lets a deployment through when the latest CI run of its SHA has a green gate",
+        "name": "authorizes only the latest verifiable gate for the deployed commit",
         "project": "repo",
-        "sha256": "324ce06902de60a2d8042875253ab57ccb3b894957b9542db4ed76200b2d5041"
+        "sha256": "35bb646a89f696f8848af50343ae11882b0cf4ae5c176b0c69001ce56cf69d62"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-33.json",
-        "sha256": "d9430a0f71ca826a9d4df921e7165e1d2cbcee6c411f80f0c957f65418b338a5"
+        "sha256": "b6fbfb1d64082b24b51a406848b2367b73a9996c01e6450263cff5b22f59ae84"
       }
+    },
+    {
+      "id": "pq-34",
+      "references": ["LLM01:2025", "ASI01", "MCP06:2025"],
+      "test": {
+        "path": "packages/mcp/test/risk-controls.test.ts",
+        "name": "projects only package identity and installation status from diagnostic inputs",
+        "project": "mcp",
+        "sha256": "2593b7af46fb2038e07caa41ec12c4a386a749e7d260b97cff0f1e09eee42e72"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-34.json",
+        "sha256": "2a4f87bb6923e20d910bf36ab0a007023a7117e7c639bcfb0832a125963ada49"
+      },
+      "externalReason": "El asistente externo decide qué instrucciones acepta."
     },
     {
       "id": "pq-35",
       "references": ["MCP03:2025", "MCP04:2025", "ASI04", "LLM03:2025", "SSDF PS.2.1", "PW.4.4"],
       "test": {
-        "path": "packages/mcp/test/installer.test.ts",
-        "name": "checks workspace manifests against the catalogue without treating internal links as registry pins",
+        "path": "packages/mcp/test/risk-controls.test.ts",
+        "name": "prepares the storefront only when dependencies match the catalogue",
         "project": "mcp",
-        "sha256": "b5fa703f9a366cb9ae190f8d1a8e5e544cd48be0e63043500e4bc4a76e911fd3"
+        "sha256": "2593b7af46fb2038e07caa41ec12c4a386a749e7d260b97cff0f1e09eee42e72"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-35.json",
-        "sha256": "2051dc3a585e60c05351a6212ed71e19c491d24be604863f8e473877a52730eb"
+        "sha256": "7cef28b81f331be61bddc3f4a13e672bff5fdda70a797057329d54abaa75afdd"
       }
     },
     {
@@ -489,14 +519,14 @@
       "id": "pq-38",
       "references": ["SSDF PS.1.1", "PS.2.1", "PS.3.2", "PW.4.4", "v5.0.0-15.2.4", "CWE-506", "CWE-829"],
       "test": {
-        "path": "test/repo/supply-chain-gates.test.ts",
-        "name": "releases an approved artifact only after matching public npm provenance",
+        "path": "test/repo/release-proof.test.ts",
+        "name": "matches a visible package and verified provenance to its original release run",
         "project": "repo",
-        "sha256": "63328cb3b860f7d475e5460c96ecc94f80af0fc76db30924e86cc280706c0f35"
+        "sha256": "214e391281b8ffcdb3c0d4cc4b852999d15c8ea6b912da4542af0f8039af60a2"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-38.json",
-        "sha256": "e881047245a203727c7209329f8f2fef7e1734d01969458941cf59892ac26c1e"
+        "sha256": "4cc6d5455bba57b92b1fb8e304624f788839fe551dfe17a38f096e7be8a3a4ce"
       }
     },
     {
@@ -534,11 +564,11 @@
         "path": "apps/demo/test/postgres/payment-routes.test.ts",
         "name": "checks the available current phone notice before recording consent or sending a push",
         "project": "demo-postgres",
-        "sha256": "70f789c7e595f24520045a4c3792c8c1e113345b8c9b16c7cb7e2c3ffa95e3ea"
+        "sha256": "ce7e68284eeead11641e3e6da253093c2feb32aaf48a38606dde41944fbfb576"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-42.json",
-        "sha256": "1caef9a3e48929e885b414b592385469ea4e80c33413a6a0d46333ab8a9d4df1"
+        "sha256": "9809f0cb93267f442cf9e6b1500caaac7e9f3e6dc0204e45fbaea7e2378fd813"
       }
     },
     {
@@ -570,13 +600,37 @@
       }
     },
     {
+      "id": "pq-45",
+      "references": [
+        "API5:2023",
+        "API1:2023",
+        "v5.0.0-8.2.1",
+        "v5.0.0-8.2.2",
+        "v5.0.0-8.3.1",
+        "v5.0.0-3.5.1",
+        "CWE-862",
+        "CWE-352"
+      ],
+      "test": {
+        "path": "packages/postgres/test/integration/payment-notice.test.ts",
+        "name": "exports the original receipt before settlement and preserves it through redelivery",
+        "project": "postgres-integracion",
+        "sha256": "84ab59165a0de3d4e2ecf37fc46c50cb814afb836ad00781218888dd8e85d070"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-45.json",
+        "sha256": "5b4b0f43c8d31b172bea97dfbfadd55b5b9694e310d7ebd6806de7ab8113693e"
+      },
+      "externalReason": "La tienda protege la sesión, las operaciones y el CSRF de su panel administrativo."
+    },
+    {
       "id": "pq-46",
       "references": ["v5.0.0-3.2.2", "v5.0.0-3.4.3", "CWE-79"],
       "test": {
         "path": "apps/demo/test/postgres/payment-routes.test.ts",
         "name": "serves a marked reason as literal text",
         "project": "demo-postgres",
-        "sha256": "70f789c7e595f24520045a4c3792c8c1e113345b8c9b16c7cb7e2c3ffa95e3ea"
+        "sha256": "ce7e68284eeead11641e3e6da253093c2feb32aaf48a38606dde41944fbfb576"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-46.json",
@@ -666,6 +720,21 @@
         "path": "tools/risk-check/mutants/pq-54.json",
         "sha256": "4e5ed106a749b5e5d8ae68bca271e1783adbbc0796eee51334cef9717fa0f2bc"
       }
+    },
+    {
+      "id": "pq-55",
+      "references": ["API2:2023"],
+      "test": {
+        "path": "apps/demo/test/postgres/privacy-evidence.test.ts",
+        "name": "audits authorized evidence reads without storing an order identifier or receipt",
+        "project": "demo-postgres",
+        "sha256": "536a7ad6c831fdffb9024fdd562b99346447ea8e2ffdd89a852e1ea2e4a77549"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-55.json",
+        "sha256": "05ff36b1dca1564c90cf77638fe1f9c899d69642849a9d253663b2bf203d211b"
+      },
+      "externalReason": "Los operadores administran las sesiones del portal de pey y de su panel."
     }
   ],
   "notCovered": [
@@ -674,20 +743,8 @@
       "reason": "La IP de confianza depende de la topología efectiva de proxies y del control perimetral de la tienda."
     },
     {
-      "id": "pq-30",
-      "reason": "El titular debe seleccionar y verificar el dominio del webhook en el portal de pey."
-    },
-    {
-      "id": "pq-34",
-      "reason": "El producto no controla qué instrucciones acepta el asistente. La regresión del código se comprueba con el control de pruebas deshabilitadas."
-    },
-    {
       "id": "pq-40",
       "reason": "La transición entre versiones durante un despliegue escalonado se verifica en la ventana de operación."
-    },
-    {
-      "id": "pq-45",
-      "reason": "El producto no despliega el panel administrativo HTTP. La tienda autoriza su operación de resolución."
     },
     {
       "id": "pq-50",
@@ -696,10 +753,6 @@
     {
       "id": "pq-51",
       "reason": "La atribución CEP opcional no está implementada."
-    },
-    {
-      "id": "pq-55",
-      "reason": "La seguridad de las sesiones del portal de pey y del panel del comercio corresponde a sus operadores."
     }
   ]
 }

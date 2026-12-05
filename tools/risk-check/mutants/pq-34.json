@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/mcp/test/risk-controls.test.ts", "packages/mcp/src/diagnose.ts"],
+  "edits": [
+    {
+      "path": "packages/mcp/src/diagnose.ts",
+      "before": "return { project: \"found\", packages };",
+      "after": "return { project: \"found\", packages: [] };"
+    }
+  ]
+}
