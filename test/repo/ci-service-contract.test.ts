@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { parse } from "yaml";
 
 import inventory from "../../tools/ci-contract-inventory.json" with { type: "json" };
+import { expectedContractCases, requireContractCases } from "../../tools/ci-required.js";
 import { requireActiveTable, requireMongoPrimary } from "../../tools/ci-service-probes.js";
 import { workersFor } from "../setup/execution-profiles.js";
 
@@ -81,4 +82,30 @@ test("registers the PostgreSQL contract and derives matrix workers from executio
       workersFor(cell.battery as Parameters<typeof workersFor>[0], { TEST_PROFILE: "eficiente" }, 64),
     );
   }
+});
+
+test("expects every registered persistence case once per factory of each contract cell", () => {
+  const shared = readFileSync(
+    new URL("../../packages/check/src/contracts/persistence/index.ts", import.meta.url),
+    "utf8",
+  ).match(/^\s*test\b/gm)?.length;
+  expect(shared).toBeGreaterThan(0);
+  for (const cell of [inventory.engines.postgres, inventory.engines.mysql]) {
+    const file = cell.contract[1] ?? "";
+    const factories = readFileSync(new URL("../../" + file, import.meta.url), "utf8").match(
+      /describePersistenceContract\(/g,
+    )?.length;
+    expect(expectedContractCases(file)).toBe((shared ?? 0) * (factories ?? 0));
+  }
+  expect(expectedContractCases(inventory.engines.mysql.contract[1] ?? "")).toBe(
+    expectedContractCases(inventory.engines.postgres.contract[1] ?? ""),
+  );
+});
+
+test("rejects a contract cell that ran fewer or more cases than the registered suite", () => {
+  const file = inventory.engines.mysql.contract[1] ?? "";
+  const expected = expectedContractCases(file);
+  expect(() => requireContractCases(expected, file)).not.toThrow();
+  expect(() => requireContractCases(expected - 1, file)).toThrow("registered persistence contract");
+  expect(() => requireContractCases(expected + 1, file)).toThrow("registered persistence contract");
 });

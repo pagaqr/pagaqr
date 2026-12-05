@@ -286,6 +286,7 @@ test("requires named cases in the published rows to exist in the inventory", () 
   );
 });
 
+// It reads every cited file; under the Docker batteries of the CI it needs more than the default.
 test("validates every published compliance evidence reference against the repository", () => {
   const root = join(import.meta.dirname, "..", "..");
   const tracked = new Set(
@@ -312,7 +313,7 @@ test("validates every published compliance evidence reference against the reposi
       documents.get("por-archivo.md") ?? "",
     );
   }).not.toThrow();
-});
+}, 30_000);
 
 test("rejects an inverse index that moves, omits or invents a requirement", () => {
   using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-inverse-evidence-"));

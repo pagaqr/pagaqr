@@ -9,6 +9,8 @@ export const DOCKER_ROOT = join(import.meta.dirname, "..", "..");
 export interface StackImages {
   shop: string;
   mock: string;
+  demo: string;
+  demoPrepare: string;
   hidden: string;
   canary: string;
   buildOutput: string;
@@ -77,6 +79,8 @@ export default function setup(project: TestProject): void {
   const suffix = randomUUID().slice(0, 8);
   const shop = "pagaqr-compose-shop:" + suffix;
   const mock = "pagaqr-compose-pey:" + suffix;
+  const demo = "pagaqr-demo:" + suffix;
+  const demoPrepare = "pagaqr-demo-prepare:" + suffix;
   const hidden = "tools/compose-shop/src/.env.context-canary-" + suffix;
   const path = join(DOCKER_ROOT, hidden);
   const canary = "private-context-canary-" + randomUUID();
@@ -85,6 +89,8 @@ export default function setup(project: TestProject): void {
     const buildOutput = [
       [shop, "production"],
       [mock, "mock"],
+      [demoPrepare, "demo-prepare"],
+      [demo, "demo"],
     ]
       .map(([image, target]) => {
         const result = spawnSync(
@@ -109,7 +115,7 @@ export default function setup(project: TestProject): void {
         return output;
       })
       .join("\n");
-    project.provide("stackImages", { shop, mock, canary, hidden, buildOutput });
+    project.provide("stackImages", { shop, mock, demo, demoPrepare, canary, hidden, buildOutput });
   } finally {
     unlinkSync(path);
   }

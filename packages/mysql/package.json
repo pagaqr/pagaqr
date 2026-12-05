@@ -12,7 +12,9 @@
   "engines": {
     "node": ">=24"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/browser-guard.js"
+  ],
   "files": [
     "dist",
     "README.md",
@@ -22,17 +24,24 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "react-server": "./dist/index.js",
+      "browser": "./dist/browser-guard.js",
+      "node": "./dist/index.js",
       "default": "./dist/index.js"
     }
   },
   "peerDependencies": {
+    "mysql2": "catalog:",
     "pagaqr": "workspace:^"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepack": "pnpm run build && node ../../tools/package-sbom.mjs"
+    "prepack": "pnpm --filter pagaqr build && pnpm run build && node ../../tools/package-sbom.mjs"
   },
   "devDependencies": {
+    "@pagaqr/check": "workspace:*",
+    "mysql2": "catalog:",
+    "pagaqr": "workspace:*",
     "typescript": "catalog:"
   },
   "publishConfig": {

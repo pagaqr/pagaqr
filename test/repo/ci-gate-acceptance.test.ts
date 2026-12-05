@@ -44,6 +44,7 @@ test("requires the verified SHA through one independent CI gate", () => {
   expect(required?.needs?.slice().sort()).toEqual([
     "arquitectura",
     "browser",
+    "compose-browser",
     "contract",
     "lint",
     "secret-scan",

@@ -1,7 +1,15 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "pagaqr": ["../pagaqr/src/index.ts"],
+      "pagaqr/pey": ["../pagaqr/src/adapters/pey/index.ts"],
+      "pagaqr/fetch": ["../pagaqr/src/adapters/fetch/index.ts"],
+      "pagaqr/app": ["../pagaqr/src/entry/app.ts"],
+      "@pagaqr/check/pey-mock": ["../check/src/pey-mock/index.ts"],
+      "@pagaqr/postgres": ["../postgres/src/index.ts"]
+    }
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]
 }

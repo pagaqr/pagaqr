@@ -21,7 +21,7 @@
   },
   {
     "archivo": ".dockerignore",
-    "línea": 33,
+    "línea": 44,
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
@@ -425,7 +425,21 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 53,
+    "línea": 40,
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.7.1"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "RV.1.2"
+      }
+    ]
+  },
+  {
+    "archivo": ".github/workflows/ci.yml",
+    "línea": 62,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -435,8 +449,12 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 87,
+    "línea": 124,
     "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "16.8"
+      },
       {
         "marco": "nist-ssdf-1.1",
         "id": "PO.5.1"
@@ -445,17 +463,17 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 88,
+    "línea": 125,
     "requisitos": [
       {
-        "marco": "cis-controls-8.1.2",
-        "id": "16.8"
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.8.1"
       }
     ]
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 89,
+    "línea": 126,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -473,17 +491,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 97,
-    "requisitos": [
-      {
-        "marco": "nist-ssdf-1.1",
-        "id": "PW.8.1"
-      }
-    ]
-  },
-  {
-    "archivo": ".github/workflows/ci.yml",
-    "línea": 104,
+    "línea": 132,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -493,7 +501,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 107,
+    "línea": 135,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -503,7 +511,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 132,
+    "línea": 155,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -513,7 +521,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 174,
+    "línea": 200,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -523,7 +531,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 183,
+    "línea": 211,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -533,21 +541,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 198,
-    "requisitos": [
-      {
-        "marco": "nist-ssdf-1.1",
-        "id": "PW.7.1"
-      },
-      {
-        "marco": "nist-ssdf-1.1",
-        "id": "RV.1.2"
-      }
-    ]
-  },
-  {
-    "archivo": ".github/workflows/ci.yml",
-    "línea": 200,
+    "línea": 228,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
@@ -569,7 +563,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 222,
+    "línea": 285,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -1509,7 +1503,7 @@
   },
   {
     "archivo": "Dockerfile",
-    "línea": 33,
+    "línea": 34,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -5574,6 +5568,16 @@
       {
         "marco": "openssf-best-practices",
         "id": "documentation_basics"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/adapters/docker-compose.md",
+    "línea": 81,
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "WH-08"
       }
     ]
   },
@@ -14303,7 +14307,7 @@
   },
   {
     "archivo": "eslint.config.ts",
-    "línea": 9,
+    "línea": 17,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -14333,7 +14337,7 @@
   },
   {
     "archivo": "eslint.config.ts",
-    "línea": 10,
+    "línea": 18,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -14343,7 +14347,7 @@
   },
   {
     "archivo": "eslint.config.ts",
-    "línea": 26,
+    "línea": 34,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -14560,6 +14564,17 @@
       {
         "marco": "iso-iec-27002",
         "id": "8.31"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/check/src/contracts/persistence/index.ts",
+    "línea": 353,
+    "test_name": "applies a notice once, with the confirmation and the fulfillment order",
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "WH-08"
       }
     ]
   },
@@ -15115,6 +15130,27 @@
       {
         "marco": "owasp-cheat-sheets",
         "id": "PG-2.7"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/dynamodb/test/integration/contract.test.ts",
+    "línea": 8,
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "WH-08"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/express/test/integration/notice.test.ts",
+    "línea": 123,
+    "test_name": "rejects a notice changed by one space after signing or signed with another secret",
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "PG-2.4"
       }
     ]
   },
@@ -16219,6 +16255,26 @@
       {
         "marco": "owasp-mcp-top10",
         "id": "MCP01:2025"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/mongodb/test/integration/contract.test.ts",
+    "línea": 6,
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "WH-08"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/mysql/test/integration/contract.test.ts",
+    "línea": 7,
+    "requisitos": [
+      {
+        "marco": "owasp-cheat-sheets",
+        "id": "WH-08"
       }
     ]
   },
@@ -22253,7 +22309,7 @@
   },
   {
     "archivo": "test/README.md",
-    "línea": 52,
+    "línea": 56,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -22267,7 +22323,7 @@
   },
   {
     "archivo": "test/README.md",
-    "línea": 56,
+    "línea": 60,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -22277,7 +22333,7 @@
   },
   {
     "archivo": "test/README.md",
-    "línea": 65,
+    "línea": 69,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -22287,7 +22343,7 @@
   },
   {
     "archivo": "test/README.md",
-    "línea": 79,
+    "línea": 83,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -22388,7 +22444,7 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 110,
+    "línea": 112,
     "test_name": "rejects results from a different commit",
     "requisitos": [
       {
@@ -22403,7 +22459,7 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 203,
+    "línea": 205,
     "test_name": "rejects missing, failed, cancelled or skipped jobs before any green result",
     "requisitos": [
       {
@@ -22422,8 +22478,19 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 217,
+    "línea": 219,
     "test_name": "rejects a missing or repeated battery, no executed case and a displaced worker budget",
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PW.8.2"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/ci-service-contract.test.ts",
+    "línea": 105,
+    "test_name": "rejects a contract cell that ran fewer or more cases than the registered suite",
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -22452,7 +22519,7 @@
   },
   {
     "archivo": "test/repo/ci.test.ts",
-    "línea": 58,
+    "línea": 59,
     "test_name": "the CI runs on every push and on every pull request",
     "requisitos": [
       {
@@ -22467,7 +22534,7 @@
   },
   {
     "archivo": "test/repo/ci.test.ts",
-    "línea": 112,
+    "línea": 113,
     "test_name": "pnpm verify runs the same checks as the CI",
     "requisitos": [
       {
@@ -22481,6 +22548,17 @@
       {
         "marco": "openssf-best-practices",
         "id": "test"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/compose-isolation.test.ts",
+    "línea": 5,
+    "test_name": "keeps each worktree's stored state isolated",
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PO.5.1"
       }
     ]
   },

@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { resolveProfile, workersFor } from "../test/setup/execution-profiles.js";
+import { requireContractCases } from "./ci-required.js";
 import { FIXTURE_PASSWORD, probeDynamo, probeMongo, probeMysql, probePostgres } from "./ci-service-probes.js";
 import inventory from "./ci-contract-inventory.json" with { type: "json" };
 
@@ -73,11 +74,11 @@ function runSuite(
     report.batteries?.length !== 1 ||
     row?.name !== project ||
     row.workers !== workers ||
-    !Number.isSafeInteger(row.count) ||
-    row.count < 1
+    !Number.isSafeInteger(row.count)
   ) {
     throw new Error("Missing verified matrix contract evidence");
   }
+  requireContractCases(row.count, testFile);
   return row.count;
 }
 
