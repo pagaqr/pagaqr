@@ -452,7 +452,14 @@ Son las comprobaciones de las otras recetas menos las de páginas, porque la
 tienda solo expone su API: `--api` revisa sus cabeceras y lee el pedido en
 `/api/store/orders/:id`.
 
-**Corrida desde un clon limpio:** PENDIENTE_EXPRESS
+**Corrida desde un clon limpio:** 2026-12-05, revisión `5161bed`, los seis
+comandos tal como están escritos, con la rama del PR en el `git clone`:
+
+| Motor | Horario (UTC) | Paso 4 | Paso 6 |
+| --- | --- | --- | --- |
+| MySQL 9.7.4 | 23:31:44–23:32:11 | esquema preparado | 13 de 13 |
+| MongoDB 9.0.8 | 23:32:12–23:32:33 | esquema preparado | 13 de 13 |
+| DynamoDB Local 3.3.2 | 23:32:33–23:32:51 | esquema preparado | 13 de 13 |
 
 ## Escenarios sin receta todavía
 
