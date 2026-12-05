@@ -424,8 +424,8 @@ Son las comprobaciones de las otras recetas menos las de páginas, porque la
 tienda solo expone su API: `--api` revisa sus cabeceras y lee el pedido en
 `/api/store/orders/:id`.
 
-**Corrida desde un clon limpio:** 2026-12-05, de 22:46 a 22:47 UTC
-(`093a114`): 13 de 13.
+**Corrida desde un clon limpio:** 2026-12-05, de 22:48:00 a 22:48:27 UTC
+(`9e52817`), con los comandos tal como están escritos: 13 de 13.
 
 ## Escenarios sin receta todavía
 
