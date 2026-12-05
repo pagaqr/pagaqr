@@ -1,0 +1,30 @@
+{
+  "name": "@pagaqr/example-express-mysql",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Minimal Express store that takes CoDi payments with pagaqr on MySQL",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm --filter pagaqr --filter @pagaqr/mysql --filter @pagaqr/express --filter @pagaqr/check build",
+    "db:prepare": "node src/prepare.ts",
+    "start": "node src/server.ts",
+    "pey:simulador": "node dev/pey-simulador.mjs"
+  },
+  "dependencies": {
+    "@pagaqr/express": "workspace:*",
+    "@pagaqr/mysql": "workspace:*",
+    "express": "catalog:",
+    "mysql2": "catalog:",
+    "pagaqr": "workspace:*"
+  },
+  "devDependencies": {
+    "@pagaqr/check": "workspace:*",
+    "@types/express": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

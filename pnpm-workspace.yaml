@@ -2,6 +2,7 @@ packages:
   - packages/*
   - apps/*
   - tools/*
+  - examples/*
 
 # Versiones en firme: deben coincidir con docs/development/versiones.md
 # (lo comprueba tools/check-catalog.mjs). Se fijan exactas, sin rangos.

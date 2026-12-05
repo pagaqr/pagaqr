@@ -1,6 +1,7 @@
 // End-to-end check of a deployed store against its public URL: health, security headers, an order created and the
 // guards a stranger can reach. It never charges and needs no secret. One line per check, exit 1 if any fails.
-// Usage: `node apps/demo/dev/verificar-despliegue.mjs https://tienda.example [--origen https://canonico] [--evidencia f.json]`.
+// Usage: `node apps/demo/dev/verificar-despliegue.mjs https://tienda.example [--origen https://canonico] [--evidencia f.json]
+// [--api]`. `--api` checks a store without pages (the Express example): the order is read from `/api/store/orders/:id`.
 // `--origen` checks a candidate on its own URL (a Cloud Run tag) as the store it will become: the requests carry the
 // canonical origin the store was configured with.
 import { writeFileSync } from "node:fs";
@@ -13,7 +14,9 @@ const option = (name) => {
 };
 const evidencePath = option("--evidencia");
 const canonical = option("--origen");
-const target = args.find((arg, index) => !arg.startsWith("--") && !args[index - 1]?.startsWith("--"));
+const apiOnly = args.includes("--api");
+const VALUED = new Set(["--evidencia", "--origen"]);
+const target = args.find((arg, index) => !arg.startsWith("--") && !VALUED.has(args[index - 1] ?? ""));
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -51,9 +54,20 @@ async function main() {
     `HTTP ${String(health.status)}`,
   );
 
-  // Pages: a per-document nonce that signs every script, and the general headers.
+  // Pages: a per-document nonce that signs every script, and the general headers. A store without pages is checked
+  // for the same headers on its API.
+  if (apiOnly) {
+    const res = await call("/api/health");
+    check(
+      "cabeceras de la API",
+      res.headers.get("x-content-type-options") === "nosniff" &&
+        res.headers.get("referrer-policy") === "same-origin" &&
+        (!https || /max-age=\d{7,}/.test(res.headers.get("strict-transport-security") ?? "")),
+      https ? "nosniff, same-origin y HSTS" : "nosniff y same-origin",
+    );
+  }
   const nonces = [];
-  for (const path of ["/", "/carrito"]) {
+  for (const path of apiOnly ? [] : ["/", "/carrito"]) {
     const res = await call(path);
     const policy = res.headers.get("content-security-policy") ?? "";
     const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
@@ -73,7 +87,7 @@ async function main() {
       https ? "nosniff, same-origin y HSTS" : "nosniff y same-origin",
     );
   }
-  check("nonce distinto por documento", Boolean(nonces[0]) && nonces[0] !== nonces[1]);
+  if (!apiOnly) check("nonce distinto por documento", Boolean(nonces[0]) && nonces[0] !== nonces[1]);
 
   // An order, created from the store's own origin, belongs to its session.
   const created = await call("/api/store/orders", {
@@ -102,14 +116,17 @@ async function main() {
   });
   check("crear pedido desde otro origen → 403", foreign.status === 403, `HTTP ${String(foreign.status)}`);
 
-  const own = await call(`/pedido/${String(order.id)}`, { headers: { cookie } });
+  const orderPath = apiOnly ? "/api/store/orders/" : "/pedido/";
+  const own = await call(orderPath + String(order.id), { headers: { cookie } });
+  const ownBody = await own.text();
   check(
-    "la página del pedido abre con su sesión y monta el checkout",
-    own.status === 200 && (await own.text()).includes('class="pagaqr-checkout"'),
+    apiOnly ? "el pedido abre con su sesión" : "la página del pedido abre con su sesión y monta el checkout",
+    own.status === 200 &&
+      (apiOnly ? JSON.parse(ownBody).id === order.id : ownBody.includes('class="pagaqr-checkout"')),
     `HTTP ${String(own.status)}`,
   );
-  const stranger = await call(`/pedido/${String(order.id)}`);
-  const missing = await call("/pedido/AAAAAAAAAAAAAAAAAAAAAA");
+  const stranger = await call(orderPath + String(order.id));
+  const missing = await call(orderPath + "AAAAAAAAAAAAAAAAAAAAAA");
   check(
     "pedido ajeno y pedido inexistente: el mismo 404",
     stranger.status === 404 && missing.status === 404,
