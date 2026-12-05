@@ -17,7 +17,7 @@
 - [Cloud Run](#cloud-run)
 - [Netlify](#netlify)
 - [Express con MySQL, MongoDB o DynamoDB](#express-con-mysql-mongodb-o-dynamodb)
-- [Escenarios sin receta todavía](#escenarios-sin-receta-todavía)
+- [Tienda nueva con el instalador MCP](#tienda-nueva-con-el-instalador-mcp)
 
 ## Antes de cualquier receta
 
@@ -461,10 +461,81 @@ comandos tal como están escritos, con la rama del PR en el `git clone`:
 | MongoDB 9.0.8 | 23:32:12–23:32:33 | esquema preparado | 13 de 13 |
 | DynamoDB Local 3.3.2 | 23:32:33–23:32:51 | esquema preparado | 13 de 13 |
 
-## Escenarios sin receta todavía
+## Tienda nueva con el instalador MCP
 
-Estas recetas no se publican hasta correrlas desde un clon limpio:
+Genera una tienda Next con PostgreSQL desde cero con el
+[servidor MCP de PagaQR](../packages/mcp/README.md): la herramienta
+`apply_installation_template` crea la carpeta `pagaqr-installation/` con el
+catálogo, el carrito, el checkout y la CSP con nonce. Mientras los paquetes no
+estén en npm, la tienda los instala desde *tarballs* empacados en el mismo
+clon. Aquí corre en local con el simulador de pey; en producción se usan la
+llave de pey y la base del despliegue, con TLS.
 
-| Escenario | Qué falta |
-| --- | --- |
-| Tienda nueva con el instalador MCP | La receta de Vercel despliega la demo del repositorio. El instalador genera la misma tienda, pero instala los paquetes desde *tarballs* de una revisión; su receta llega cuando estén en npm |
+**Qué necesitas antes:**
+
+- Node 26.14.0, pnpm 12.25.1, git, `openssl` y Docker.
+- Los puertos 3000, 3001 y 55432 libres en `127.0.0.1`.
+
+En el uso normal, tu asistente llama a `apply_installation_template` desde su
+cliente MCP. El paso 2 hace esa misma llamada por *stdio*, sin asistente, para
+que la receta corra igual en cualquier terminal. Los secretos son sintéticos y
+los genera el paso 4. Con `PAGAQR_ENVIRONMENT=test`, una base local llamada
+`pagaqr_demo` y sin TLS, la tienda crea sus tablas al arrancar con la cuenta
+dueña; en un despliegue exige `sslmode=verify-full` y un rol de aplicación
+preparado aparte.
+
+**Comandos:**
+
+1. Clonar, instalar y construir el instalador y los paquetes de la tienda:
+
+   ```bash
+   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile && pnpm --filter @pagaqr/mcp --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/checkout-react --filter @pagaqr/check build
+   ```
+
+2. Crear la carpeta de la tienda y pedirle la plantilla al servidor MCP:
+
+   ```bash
+   mkdir ../tienda && cd ../tienda && echo '{"name":"tienda","private":true}' > package.json && printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"receta","version":"1"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"apply_installation_template","arguments":{"profile":"next-postgres"}}}' | node ../pagaqr/packages/mcp/dist/cli.js --install --project . && cd pagaqr-installation
+   ```
+
+3. Empacar los tres paquetes en el clon e instalarlos en la tienda:
+
+   ```bash
+   mkdir ../tgz && for p in pagaqr @pagaqr/postgres @pagaqr/checkout-react; do pnpm -C ../../pagaqr --filter $p pack --pack-destination $PWD/../tgz; done && pnpm --ignore-workspace add --save-exact ../tgz/*.tgz
+   ```
+
+4. Generar los secretos sintéticos, levantar PostgreSQL y construir la tienda:
+
+   ```bash
+   export TIENDA_DB_ROOT=$(openssl rand -hex 24) PAGAQR_ENVIRONMENT=test PEY_BASE_URL=http://127.0.0.1:3001 PEY_API_KEY=$(openssl rand -hex 24) PEY_API_KEY_ID=01ARZ3NDEKTSV4RRFFQ69G5FAW PEY_BANK_ACCOUNT_ID=01ARZ3NDEKTSV4RRFFQ69G5FAX PEY_APPROVED_CLABE=646180157000000004 PEY_WEBHOOK_SECRETS=whsec_$(openssl rand -base64 32) PAGAQR_PHONE_KEY_SECRET=$(openssl rand -hex 24) CRON_SECRET=$(openssl rand -hex 24) PAGAQR_STORE_ORIGIN=http://127.0.0.1:3000 PAGAQR_MERCHANT_NAME="Tienda de prueba" PAGAQR_PRIVACY_CONTROLLER="Comercio de prueba" PAGAQR_PRIVACY_ADDRESS="Domicilio de prueba" PAGAQR_PRIVACY_CONTACT=privacidad@example.test PAGAQR_PRIVACY_NOTICE_VERSION=prueba-1 PAGAQR_PRIVACY_NOTICE_TEXT="Aviso de prueba: finalidades, encargados, conservación, derechos y cambios." && docker run -d --name tienda-db -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=$TIENDA_DB_ROOT -e POSTGRES_DB=pagaqr_demo postgres:19.0 && export DATABASE_URL=postgres://postgres:$TIENDA_DB_ROOT@127.0.0.1:55432/pagaqr_demo && pnpm build
+   ```
+
+5. Arrancar el simulador de pey del clon y la tienda:
+
+   ```bash
+   pnpm -C ../../pagaqr/examples/express pey:simulador & pnpm start &
+   ```
+
+6. Verificar la tienda:
+
+   ```bash
+   node ../../pagaqr/apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000 --evidencia evidencia.json
+   ```
+
+Para apagarla: `kill %1 %2 && docker rm -f tienda-db`.
+
+**Lo que comprueba el paso 2:** la respuesta a la llamada dice
+`"status":"prepared"` y la carpeta `pagaqr-installation/` existe.
+
+**Lo que comprueba el paso 6:** termina con
+
+```text
+17 de 17 comprobaciones en verde
+```
+
+Son las mismas comprobaciones que en las recetas de Vercel y Compose: la tienda
+generada tiene páginas, así que no se usa `--api`. Para producción, sigue el
+README de la tienda generada: aviso de privacidad propio, llave de pey,
+webhook registrado y cron con `CRON_SECRET`.
+
+**Corrida desde un clon limpio:** PENDIENTE_MCP
