@@ -7,13 +7,18 @@ pey, un manifiesto de controles y un corredor de mutaciones para pruebas.
 
 Usa Node 24 o posterior y ejecuta Check desde el proyecto de la tienda. Instala
 una versión de Vitest compatible con la dependencia par de Check. Así, la
-verificación usa el mismo runner que la tienda. En el monorepo, genera el
-paquete con `pnpm --filter @pagaqr/check build`.
+verificación usa el mismo runner que la tienda. En este corte, construye
+Check desde el clon con `pnpm --filter @pagaqr/check build`. El ejecutable
+queda en `packages/check/dist/cli/bin.js` y se puede lanzar con `node`.
+[Instalación desde el repositorio](../../README.md#instalación).
 
 - `pagaqr-check verify --root RUTA` comprueba el manifiesto y ejecuta los casos declarados.
 - `pagaqr-check mutate --root RUTA --json` ejecuta contrapeso y mutación por control, en secuencia.
 - `pagaqr-check pey-mock --port 0` arranca el simulador en loopback y muestra su URL.
 - `pagaqr-check env [--json]` falla si el CI (`CI` verdadero) o un preview o despliegue de desarrollo de Vercel (`VERCEL_ENV`) tienen `PEY_API_KEY` sin un `PEY_BASE_URL` de loopback: fuera de producción solo se usa el simulador. Nombra las variables, nunca sus valores. En una máquina local o en `VERCEL_ENV=production` no aplica.
+
+Consulta [Cómo auditar PagaQR](../../docs/compliance/como-auditar.md) para
+descargar el reporte de riesgos del repositorio por SHA.
 
 ## Manifiesto de verificación
 
