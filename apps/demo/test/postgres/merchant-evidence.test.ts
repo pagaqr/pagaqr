@@ -16,18 +16,19 @@ test("scopes merchant payment signals to authorized dossiers and the observed pe
     beneficiary: { status: "unavailable" as const },
   };
   const merchant = randomUUID();
-  const read = vi.fn(
-    async (_id: OrderId) =>
-      ({
-        evidence: {
-          orderId: owned,
-          confirmation: { amount: 105, transactionId: "synthetic-payment", confirmedAt: at },
-          incidents: [{ reason: "late_payment", incidentId: "one", recordedAt: at }],
-        },
-        integrity: { sha256: "a".repeat(64) },
-      }) as unknown as Evidence,
+  const proof = {
+    evidence: {
+      orderId: owned,
+      confirmation: { amount: 105, transactionId: "synthetic-payment", confirmedAt: at },
+      incidents: [{ reason: "late_payment", incidentId: "one", recordedAt: at }],
+    },
+    integrity: { sha256: "a".repeat(64) },
+  } as unknown as Evidence;
+  const associatedDossier = { merchant, ...dossier };
+  const read = vi.fn<(orderId: OrderId) => Promise<Evidence>>(() => Promise.resolve(proof));
+  const readDossier = vi.fn<(orderId: OrderId) => Promise<typeof associatedDossier>>(() =>
+    Promise.resolve(associatedDossier),
   );
-  const readDossier = vi.fn(async (_id: OrderId) => ({ merchant, ...dossier }));
   const scope = { merchant, authorize: (orderId: OrderId) => orderId === owned, read, readDossier };
   const input = { from: at, until: new Date(at.getTime() + 60_000), orders: [outside, owned, owned] };
   const expected = {
@@ -56,12 +57,12 @@ test("scopes merchant payment signals to authorized dossiers and the observed pe
   expect(
     await exportMerchantEvidence(input, {
       ...scope,
-      readDossier: async () => ({ ...dossier, merchant: randomUUID() }),
+      readDossier: () => Promise.resolve({ ...dossier, merchant: randomUUID() }),
     }),
   ).toMatchObject({ payments: [{ dossier: null }] });
-  expect(await exportMerchantEvidence(input, { ...scope, readDossier: async () => undefined })).toMatchObject(
-    { payments: [{ dossier: null }] },
-  );
+  expect(
+    await exportMerchantEvidence(input, { ...scope, readDossier: () => Promise.resolve(undefined) }),
+  ).toMatchObject({ payments: [{ dossier: null }] });
   await expect(
     exportMerchantEvidence(
       { ...input, orders: Array.from({ length: 201 }, (_, i) => ("order-" + String(i)) as OrderId) },
