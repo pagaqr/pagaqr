@@ -1,6 +1,6 @@
 # Netlify builds the demo from its own folder; the workspace packages are built first by `pnpm run build`.
 [build]
-  command = "pnpm run build"
+  command = "pnpm --filter @pagaqr/demo run build"
   publish = ".next"
 
 [build.environment]
