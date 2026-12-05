@@ -100,6 +100,7 @@ function needs(report: unknown = evidence(), browser: unknown = browserEvidence(
   return {
     arquitectura: { result: "success" },
     browser: { result: "success", outputs: { evidence: JSON.stringify(browser) } },
+    "compose-browser": { result: "success" },
     contract: { result: "success", outputs: matrixEvidence() },
     lint: { result: "success" },
     "secret-scan": { result: "success" },

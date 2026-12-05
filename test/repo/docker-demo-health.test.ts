@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, inject, test } from "vitest";
 import { docker, dockerResult } from "../setup/docker-stack.js";
@@ -10,7 +10,7 @@ const WITH_SIMULATOR = [...PROFILES, "--profile", "demo-sandbox"];
 function demoStack(overrides: NodeJS.ProcessEnv = {}) {
   const images = inject("stackImages");
   const project = "pagaqr-demo-health-" + randomBytes(4).toString("hex");
-  const port = 20_000 + (randomBytes(2).readUInt16BE() % 20_000);
+  const port = randomInt(20_000, 40_000);
   const synthetic = (label: string) => `${label}-${randomBytes(16).toString("hex")}`;
   const env: NodeJS.ProcessEnv = {
     PAGAQR_STACK_PROJECT: project,

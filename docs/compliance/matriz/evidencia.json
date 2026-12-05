@@ -4251,17 +4251,17 @@
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 111,
+    "línea": 112,
     "test_name": "rejects results from a different commit"
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 204,
+    "línea": 205,
     "test_name": "rejects missing, failed, cancelled or skipped jobs before any green result"
   },
   {
     "archivo": "test/repo/ci-required-gate.test.ts",
-    "línea": 218,
+    "línea": 219,
     "test_name": "rejects a missing or repeated battery, no executed case and a displaced worker budget"
   },
   {
