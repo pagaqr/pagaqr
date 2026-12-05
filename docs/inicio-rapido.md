@@ -538,4 +538,7 @@ generada tiene páginas, así que no se usa `--api`. Para producción, sigue el
 README de la tienda generada: aviso de privacidad propio, llave de pey,
 webhook registrado y cron con `CRON_SECRET`.
 
-**Corrida desde un clon limpio:** PENDIENTE_MCP
+**Corrida desde un clon limpio:** 2026-12-05, de 23:53:58 a 23:54:27 UTC,
+revisión `4bf5163`, los seis comandos tal como están escritos, con la rama del
+PR en el `git clone`. El paso 2 respondió `"status":"prepared"` y el paso 6
+terminó con 17 de 17 comprobaciones en verde.
