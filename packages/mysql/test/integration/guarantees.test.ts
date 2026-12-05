@@ -74,7 +74,8 @@ describe("schema", () => {
     );
     expect(tables).toHaveLength(9);
     for (const table of tables as { engine: string; collation: string }[]) {
-      expect(table).toMatchObject({ engine: "InnoDB", collation: "utf8mb4_bin" });
+      // NO PAD: an identifier with a trailing space is another identifier.
+      expect(table).toMatchObject({ engine: "InnoDB", collation: "utf8mb4_0900_bin" });
     }
   });
 

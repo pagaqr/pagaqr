@@ -8,7 +8,7 @@ export interface Migration {
 }
 
 // Identifiers compare byte by byte: "ord-A" and "ord-a" are two orders, never one.
-const TABLE = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin";
+const TABLE = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin";
 const ACTIVE = "('pending', 'charge_issued', 'charge_uncertain')";
 const STATES =
   "('pending', 'charge_issued', 'charge_uncertain', 'paid', 'fulfillment_queued', 'expired', 'cancelled')";

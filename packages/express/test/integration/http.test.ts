@@ -235,3 +235,25 @@ test("streams the response instead of buffering it", async () => {
   });
   expect(text).toBe("first;second");
 });
+
+test("answers 413 for a body over the limit even when the route would accept the cut body", async () => {
+  const lengths: number[] = [];
+  const { port } = await mount((app) =>
+    app.post(
+      "/echo",
+      createExpressHandler(
+        async (request) => {
+          lengths.push((await request.arrayBuffer()).byteLength);
+          return new Response("accepted", { status: 200 });
+        },
+        { storeOrigin: ORIGIN, maxBodyBytes: 16 },
+      ),
+    ),
+  );
+  const atLimit = await send(port, { method: "POST", path: "/echo", segments: [new Uint8Array(16)] });
+  const above = await send(port, { method: "POST", path: "/echo", segments: [new Uint8Array(17)] });
+  expect(atLimit.status).toBe(200);
+  expect(above.status).toBe(413);
+  expect(above.headers["cache-control"]).toBe("private, no-store");
+  expect(lengths).toEqual([16, 17]);
+});

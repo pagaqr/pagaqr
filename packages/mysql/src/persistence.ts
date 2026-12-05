@@ -580,6 +580,7 @@ export function createMysqlPersistence(pool: Pool): PersistencePort {
                 i.transaction_id, ${datetime("i.recorded_at", "recorded_at")}
          FROM pagaqr_incidents i LEFT JOIN pagaqr_attempts a ON a.attempt_id = i.attempt_id
          WHERE NOT EXISTS (SELECT 1 FROM pagaqr_incident_resolutions r WHERE r.incident_id = i.incident_id)
+           AND NOT EXISTS (SELECT 1 FROM pagaqr_confirmations c WHERE c.transaction_id = i.transaction_id)
          ORDER BY i.incident_id LIMIT ?`,
         [input.limit],
       );

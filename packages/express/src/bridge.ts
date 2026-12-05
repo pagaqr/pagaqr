@@ -220,19 +220,28 @@ export function createExpressHandler<Req extends IncomingMessage = IncomingMessa
           res.writeHead(408, { "Cache-Control": PRIVATE, Connection: "close" }).end();
           return;
         }
-        // The tail is drained, not read into memory; a sender that keeps writing past the budget
-        // loses the connection. Closing at once would reset it before the answer is read.
         if (state?.truncated) {
+          // The route only saw the first bytes past the limit. Whatever it answered over a cut body,
+          // the request is too large: no route acts on a truncated body as if it were whole.
+          await response.body?.cancel();
+          // The tail is drained, not read into memory; a sender that keeps writing past the budget
+          // loses the connection. Closing at once would reset it before the answer is read.
           res.once("finish", () =>
             setTimeout(() => {
               if (!req.complete) req.socket.destroy();
             }, timeoutMs).unref(),
           );
+          res.writeHead(413, { "Cache-Control": PRIVATE }).end();
+          return;
         }
         await writeResponse(response, res);
       } catch (cause) {
         if (state?.timedOut && !res.headersSent) {
           res.writeHead(408, { "Cache-Control": PRIVATE, Connection: "close" }).end();
+          return;
+        }
+        if (state?.truncated && !res.headersSent) {
+          res.writeHead(413, { "Cache-Control": PRIVATE, Connection: "close" }).end();
           return;
         }
         if (res.headersSent) {

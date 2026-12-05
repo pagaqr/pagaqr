@@ -15,9 +15,10 @@ cuerpo.
 - **Cuerpo crudo:** pasa los bytes tal como llegaron, sin leer ni volver a
   serializar el JSON, porque la firma cubre esos bytes.
 - **Límite y plazo:** lee como máximo `maxBodyBytes` (65 536 por omisión, el
-  mismo límite del verificador de avisos) más un byte. Con ese byte de más,
-  la ruta toma la misma decisión que toma con Fetch (`413`). El resto del
-  cuerpo se descarta sin entregarse. Si el cuerpo no termina de llegar en
+  mismo límite del verificador de avisos) más un byte. Si llega ese byte de
+  más, el puente responde `413` con `no-store`, conteste lo que conteste la
+  ruta: ninguna ruta trata un cuerpo cortado como si estuviera completo. El
+  resto del cuerpo se descarta sin entregarse. Si el cuerpo no termina de llegar en
   `bodyTimeoutMs` (10 s por omisión), responde `408` con `no-store`.
 - **Autoridad:** la URL que ve la ruta usa el `storeOrigin` configurado, con
   la ruta y la consulta de la petición. El encabezado `Host` no cambia la

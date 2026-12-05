@@ -762,6 +762,10 @@ export function createDynamoPersistence(options: DynamoPersistenceOptions): Pers
         for (const [n, item] of items.entries()) {
           // The index may still list an incident already resolved: its own item decides.
           if (item === undefined || item["resolvedAt"] !== undefined) continue;
+          // A confirmed transaction is no refund candidate; it is skipped before the limit counts it.
+          const transactionId = str(item, "transactionId");
+          if (transactionId !== undefined && (await get(t, key("X", transactionId), "CONF")) !== undefined)
+            continue;
           listed.push({
             incidentId: ids[n] ?? "",
             reason: str(item, "reason") as IncidentReason,

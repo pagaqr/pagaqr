@@ -38,7 +38,9 @@ export async function prepareDatabase(ownerPool: Pool, applicationAccount: strin
 }
 ```
 
-`migrate` crea las tablas en InnoDB, con `utf8mb4` y colación binaria. Un
+`migrate` crea las tablas en InnoDB, con `utf8mb4` y la colación binaria
+`utf8mb4_0900_bin`. Es `NO PAD`: `utf8mb4_bin` ignora los espacios finales y
+confundiría un identificador con el mismo seguido de un espacio. Un
 candado con nombre del servidor evita que dos instancias preparen la misma
 base a la vez. MySQL confirma cada sentencia de esquema por separado, así que
 todas son idempotentes: si una preparación se interrumpe, la siguiente la

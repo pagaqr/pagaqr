@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/.next/**", "**/coverage/**", "temp/**"],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/build/**", "**/.next/**", "**/.netlify/**", "**/coverage/**", "temp/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,

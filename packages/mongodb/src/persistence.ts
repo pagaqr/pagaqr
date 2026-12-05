@@ -582,7 +582,16 @@ export function createMongoPersistence(db: Db): PersistencePort {
               as: "resolution",
             },
           },
-          { $match: { resolution: { $size: 0 } } },
+          // A confirmed transaction is no refund candidate; it is filtered before the limit applies.
+          {
+            $lookup: {
+              from: COLLECTIONS.confirmations,
+              localField: "transactionId",
+              foreignField: "transactionId",
+              as: "confirmation",
+            },
+          },
+          { $match: { resolution: { $size: 0 }, confirmation: { $size: 0 } } },
           { $sort: { _id: 1 } },
           { $limit: input.limit },
           {
