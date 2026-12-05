@@ -1,0 +1,6 @@
+[
+  "compose/journey.spec.ts > answers 404 for an order created in another buyer session",
+  "compose/journey.spec.ts > keeps keys and canaries out of every resource the client receives",
+  "compose/journey.spec.ts > never confirms a notice whose signature does not verify",
+  "compose/journey.spec.ts > pays by QR, confirms and delivers once despite a redelivered notice, and stays paid"
+]

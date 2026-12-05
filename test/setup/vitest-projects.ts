@@ -76,7 +76,7 @@ export function vitestProjects(env: Env, cpus: number): TestProjectInlineConfigu
     "tools/tarball-smoke/test/integration/dynamodb-package.test.ts",
   ];
   const dockerTests = [
-    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image,docker-load}.test.ts",
+    "test/repo/{compose-isolation,docker-stack-acceptance,docker-production-image,docker-load,docker-demo-health}.test.ts",
   ];
   const projects: TestProjectInlineConfiguration[] = [
     {
