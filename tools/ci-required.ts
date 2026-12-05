@@ -11,6 +11,7 @@ import matrix from "./ci-contract-inventory.json" with { type: "json" };
 export const REQUIRED_JOBS = [
   "arquitectura",
   "browser",
+  "compose-browser",
   "contract",
   "lint",
   "secret-scan",

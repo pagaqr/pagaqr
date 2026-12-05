@@ -188,7 +188,7 @@ services:
       ]
     environment:
       POSTGRES_USER: pagaqr_owner
-      POSTGRES_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD-}
+      POSTGRES_PASSWORD: ${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}
       POSTGRES_DB: pagaqr_demo
     volumes:
       - demo-data:/var/lib/postgresql
@@ -212,7 +212,7 @@ services:
     image: ${PAGAQR_STACK_DEMO_PREPARE_IMAGE:-pagaqr-demo-prepare:local}
     pull_policy: never
     environment:
-      PAGAQR_MIGRATOR_DATABASE_URL: postgres://pagaqr_owner:${PAGAQR_STACK_DB_PASSWORD-}@demo-db:5432/pagaqr_demo?sslmode=verify-full
+      PAGAQR_MIGRATOR_DATABASE_URL: postgres://pagaqr_owner:${PAGAQR_STACK_DB_PASSWORD:?Set PAGAQR_STACK_DB_PASSWORD}@demo-db:5432/pagaqr_demo?sslmode=verify-full
       PAGAQR_APPLICATION_ROLE: pagaqr_demo_app
       PAGAQR_APP_ROLE_PASSWORD: ${PAGAQR_STACK_APP_PASSWORD-}
       NODE_EXTRA_CA_CERTS: /tls/ca.crt

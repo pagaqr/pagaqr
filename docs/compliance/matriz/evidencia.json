@@ -4271,12 +4271,12 @@
   },
   {
     "archivo": "test/repo/ci.test.ts",
-    "línea": 58,
+    "línea": 59,
     "test_name": "the CI runs on every push and on every pull request"
   },
   {
     "archivo": "test/repo/ci.test.ts",
-    "línea": 112,
+    "línea": 113,
     "test_name": "pnpm verify runs the same checks as the CI"
   },
   {
