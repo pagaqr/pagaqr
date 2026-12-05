@@ -3,7 +3,7 @@
 > Estado de cada adaptador de persistencia, de transporte HTTP y de destino de
 > despliegue: qué está comprobado, con qué evidencia y qué sigue pendiente.
 >
-> **Última actualización:** 2026-12-04
+> **Última actualización:** 2026-12-05
 
 ---
 
@@ -28,16 +28,15 @@ La fuente de la matriz es `tools/ci-contract-inventory.json`. Un motor con
 | `@pagaqr/dynamodb` | Persistencia (DynamoDB, probado contra DynamoDB Local) | Local en Node 26; Node 24 y Linux pendientes del CI del PR | [dynamodb.md](dynamodb.md) |
 | `@pagaqr/express` | Transporte HTTP (Express) | Pendiente de registrar evidencia local y del CI del PR | [express.md](express.md) |
 | Docker Compose | Destino de despliegue (contenedores) | Local en macOS arm64; CI en Linux pendiente del PR | [docker-compose.md](docker-compose.md) |
+| Cloud Run | Destino de despliegue (imagen `demo`) | Alojado: salud 200 y pedido creado contra pey | [docker-compose.md](docker-compose.md#cloud-run) |
+| Netlify | Destino de despliegue (Next.js Runtime) | Alojado: salud 200 y pedido creado contra pey | [netlify.md](netlify.md) |
 
 `@pagaqr/postgres` es la referencia de la suite y se documenta en su
 [README](../../packages/postgres/README.md).
 
 ## Pendientes
 
-| Adaptador | Tipo | Responsable | Condición de cierre |
-| --- | --- | --- | --- |
-| Netlify | Destino de despliegue | Erasmo | Despliegue alojado con su recorrido verificado. Sin acceso a la cuenta, la ficha declara solo lo verificado en local |
-| Cloud Run | Destino de despliegue | Erasmo | Lo mismo que Netlify, sobre Cloud Run. Parte de la imagen `demo` y de su digest `linux/amd64` ([docker-compose.md](docker-compose.md#cloud-run)) |
+Ninguno.
 
 Al acreditar un pendiente, su fila sale de esta tabla y gana una ficha con la
 misma estructura que las de arriba.
