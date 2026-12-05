@@ -9,6 +9,7 @@ import type {
   FulfillmentOrder,
   IncidentReason,
   OrderId,
+  OrderSnapshot,
   OrderTimelineEntry,
   PaymentIncident,
   PaymentState,
@@ -168,7 +169,7 @@ async function recordIncident(
 }
 
 /** Cancels the active attempt of the order: all of it, or those of a version older than `version`. */
-async function cancelAttempts(db: PoolConnection, orderId: OrderId, version: number | null, at: Date) {
+async function cancelAttempts(db: PoolConnection, orderId: OrderId, version: number | null, at: Date | null) {
   const rows = await select<{ attempt_id: string }>(
     db,
     `SELECT attempt_id FROM pagaqr_attempts
@@ -183,6 +184,54 @@ async function cancelAttempts(db: PoolConnection, orderId: OrderId, version: num
   for (let n = 0; n < rows.length; n++) await trace(db, orderId, "attempt_cancelled", at, { reason });
 }
 
+/** The store queries its order through the connection that holds the SDK's order lock. */
+export type ReadMysqlOrderSnapshot = (
+  db: Pick<PoolConnection, "query">,
+  orderId: OrderId,
+) => Promise<OrderSnapshot | undefined>;
+
+function settlementConflict(
+  current: OrderSnapshot | undefined,
+  orderId: OrderId,
+  version: number,
+  amount: Centavos,
+): "stale_order_version" | "late_payment" | "amount_short" | "amount_excess" | undefined {
+  if (!current || current.orderId !== orderId || current.version !== version) return "stale_order_version";
+  if (current.cancelled) return "late_payment";
+  if (amount < current.total) return "amount_short";
+  return amount > current.total ? "amount_excess" : undefined;
+}
+
+/**
+ * Runs a store edit under the same order lock as reservation and confirmation. A store that
+ * passes the replacement version cancels its obsolete attempts as part of the same edit.
+ */
+export function editUnpaidOrder(
+  pool: Pool,
+  orderId: OrderId,
+  edit: (db: Pick<PoolConnection, "query">) => Promise<boolean>,
+  replacement?: Pick<OrderSnapshot, "version" | "cancelled">,
+): Promise<boolean> {
+  return inTransaction(pool, async (db) => {
+    // The store can accept edits before its first payment startup has run the SDK migrations.
+    const tables = await select<{ name: string }>(
+      db,
+      `SELECT LOWER(table_name) AS name FROM information_schema.tables
+       WHERE table_schema = DATABASE() AND table_name IN ('pagaqr_locks', 'pagaqr_confirmations')`,
+    );
+    const migrated = tables.length === 2;
+    if (migrated) {
+      await lock(db, ORDER, orderId);
+      const paid = await select(db, "SELECT 1 FROM pagaqr_confirmations WHERE order_id = ?", [orderId]);
+      if (paid.length > 0) return false;
+    }
+    const changed = await edit(db);
+    if (changed && replacement && migrated)
+      await cancelAttempts(db, orderId, replacement.cancelled ? null : replacement.version, null);
+    return changed;
+  });
+}
+
 /**
  * Confirms the attempt, or records the incident, inside the caller's transaction. A confirmation
  * writes its fulfillment order in the same transaction. If another transaction already confirmed
@@ -193,6 +242,7 @@ async function settle(
   attemptId: AttemptId,
   decision: SettlingDecision,
   at: Date,
+  readOrderSnapshot?: ReadMysqlOrderSnapshot,
   recoveredChargeId?: string,
 ): Promise<ApplyResult> {
   if (decision.kind === "incident") {
@@ -200,8 +250,23 @@ async function settle(
       ? "incident"
       : "duplicate";
   }
-  await lockOrderOf(db, attemptId);
+  const attempt = await lockOrderOf(db, attemptId);
   await lock(db, TRANSACTION, decision.transactionId);
+  // The store's order is read again under the order lock an edit also takes.
+  if (attempt && readOrderSnapshot) {
+    const id = attempt.order_id as OrderId;
+    const reason = settlementConflict(
+      await readOrderSnapshot(db, id),
+      id,
+      Number(attempt.order_version),
+      decision.amount,
+    );
+    if (reason) {
+      if (!(await recordIncident(db, attemptId, decision.transactionId, reason, at, true)))
+        return "duplicate";
+      return reason === "late_payment" ? "not_pending" : reason;
+    }
+  }
   // The savepoint undoes the attempt's transition and both confirmation writes together, never the
   // caller's earlier writes, if the order or the transaction turns out to be confirmed already.
   await db.query("SAVEPOINT confirmation");
@@ -313,7 +378,10 @@ async function consumeNotice(db: PoolConnection, eventId: string, receivedAt: Da
  * The pagaqr persistence on the store's own mysql2 pool, over InnoDB. Every write runs in one
  * transaction on one connection, and every guarantee is a key or a lock held to commit.
  */
-export function createMysqlPersistence(pool: Pool): PersistencePort {
+export function createMysqlPersistence(
+  pool: Pool,
+  options: { readonly readOrderSnapshot?: ReadMysqlOrderSnapshot } = {},
+): PersistencePort {
   return {
     async getOrderTimeline(orderId): Promise<readonly OrderTimelineEntry[]> {
       const rows = await select<{
@@ -355,12 +423,20 @@ export function createMysqlPersistence(pool: Pool): PersistencePort {
       return inTransaction(pool, async (db): Promise<ReserveChargeResult> => {
         // The order's row is locked even before its first attempt exists.
         await lock(db, ORDER, snapshot.orderId);
+        const current = options.readOrderSnapshot
+          ? await options.readOrderSnapshot(db, snapshot.orderId)
+          : snapshot;
+        if (!current || current.orderId !== snapshot.orderId)
+          return { reserved: false, reason: "order_changed" };
         // A cancelled order, or a newer version of it, cancels the active attempt. These writes
         // commit even when the reservation is refused below.
-        if (snapshot.cancelled) {
+        if (current.cancelled) {
           await cancelAttempts(db, snapshot.orderId, null, input.now);
           return { reserved: false, reason: "order_cancelled" };
         }
+        if (current.version !== snapshot.version || current.total !== snapshot.total)
+          return { reserved: false, reason: "order_changed" };
+        if (snapshot.cancelled) return { reserved: false, reason: "order_cancelled" };
         const paid = await select(db, "SELECT 1 FROM pagaqr_confirmations WHERE order_id = ?", [
           snapshot.orderId,
         ]);
@@ -533,7 +609,7 @@ export function createMysqlPersistence(pool: Pool): PersistencePort {
     applyNotice(input): Promise<ApplyResult> {
       return inTransaction(pool, async (db) => {
         if (!(await consumeNotice(db, input.eventId, input.receivedAt))) return "duplicate";
-        return settle(db, input.attemptId, input.decision, input.receivedAt);
+        return settle(db, input.attemptId, input.decision, input.receivedAt, options.readOrderSnapshot);
       });
     },
 
@@ -559,7 +635,14 @@ export function createMysqlPersistence(pool: Pool): PersistencePort {
 
     applyReconciliation(input): Promise<ApplyResult> {
       return inTransaction(pool, (db) =>
-        settle(db, input.attemptId, input.decision, input.decidedAt, input.recoveredChargeId),
+        settle(
+          db,
+          input.attemptId,
+          input.decision,
+          input.decidedAt,
+          options.readOrderSnapshot,
+          input.recoveredChargeId,
+        ),
       );
     },
 

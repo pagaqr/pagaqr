@@ -121,16 +121,16 @@ aplicación, y una batería propia del motor:
   operación no deja escrituras a medias.
 
 Capacidades del puerto en este corte: todas las operaciones de
-`PersistencePort`, incluida la cronología del pedido. A diferencia de
-`@pagaqr/postgres`, este paquete todavía no trae almacenes compartidos para
-las rutas HTTP (QR y celulares por sesión), `editUnpaidOrder` ni la opción
-`readOrderSnapshot`. Con varias instancias, usa esos almacenes de otro motor
-o ejecuta una sola instancia.
+`PersistencePort`, incluida la cronología del pedido, más `editUnpaidOrder` y
+la opción `readOrderSnapshot`. La edición toma el mismo candado del pedido que
+la reserva y la confirmación, y ambas releen el pedido en esa transacción: una
+reserva que se cruza con una edición se rechaza con `order_changed`, y una
+confirmación queda como incidencia `stale_order_version`.
 
-Tampoco trae recibos durables ni consulta de confirmaciones recientes. Al
-reservar y al confirmar usa la foto del pedido que recibe antes de tomar el
-candado: no la relee dentro de la transacción ni comparte el candado con una
-edición, así que no sirve para pedidos que cambian mientras se cobran.
+A diferencia de `@pagaqr/postgres`, este paquete todavía no trae almacenes
+compartidos para las rutas HTTP (QR y celulares por sesión), recibos durables
+ni consulta de confirmaciones recientes. Con varias instancias, usa esos
+almacenes de otro motor o ejecuta una sola instancia.
 
 Las filas de `pagaqr_locks` no guardan datos de la tienda: solo el hash
 SHA-256 de cada llave. Crecen con los pedidos, teléfonos y transacciones

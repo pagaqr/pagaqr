@@ -38,13 +38,14 @@
 
 - Todas las operaciones de `PersistencePort`, incluida la cronología del
   pedido.
-- Sin almacenes compartidos para las rutas HTTP, sin `editUnpaidOrder` y sin
-  `readOrderSnapshot`. Con varias instancias, esos almacenes vienen de otro
-  motor o se corre una sola instancia.
+- `editUnpaidOrder` y la opción `readOrderSnapshot`: la edición toma el mismo
+  candado del pedido que la reserva y la confirmación, y ambas releen el
+  pedido en esa transacción. Una reserva que se cruza con una edición se
+  rechaza con `order_changed`, y una confirmación queda como incidencia
+  `stale_order_version`.
+- Sin almacenes compartidos para las rutas HTTP. Con varias instancias, esos
+  almacenes vienen de otro motor o se corre una sola instancia.
 - Sin recibos durables ni consulta de confirmaciones recientes.
-- Reserva y confirma con la foto del pedido que llega antes del candado: no
-  la relee dentro de la transacción ni comparte el candado con una edición.
-  No sirve para pedidos que se editan mientras se cobran.
 
 ## Evidencia
 

@@ -112,7 +112,7 @@ test("installs the adapter from the local tarball and imports it from its public
   });
   expect(loaded.status, loaded.stderr).toBe(0);
   const { names, path } = JSON.parse(loaded.stdout) as { names: string[]; path: string };
-  expect(names).toEqual(["createMysqlPersistence", "grantApplicationAccount", "migrate"]);
+  expect(names).toEqual(["createMysqlPersistence", "editUnpaidOrder", "grantApplicationAccount", "migrate"]);
   const installed = realpathSync(join(directory(), "node_modules", "@pagaqr", "mysql")) + sep;
   expect(path.startsWith(installed)).toBe(true);
   expect(path.endsWith(join("dist", "index.js"))).toBe(true);
