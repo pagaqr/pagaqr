@@ -41,6 +41,10 @@
 - Sin almacenes compartidos para las rutas HTTP, sin `editUnpaidOrder` y sin
   `readOrderSnapshot`. Con varias instancias, esos almacenes vienen de otro
   motor o se corre una sola instancia.
+- Sin recibos durables ni consulta de confirmaciones recientes.
+- Reserva y confirma con la foto del pedido que llega antes del candado: no
+  la relee dentro de la transacción ni comparte el candado con una edición.
+  No sirve para pedidos que se editan mientras se cobran.
 
 ## Evidencia
 

@@ -127,6 +127,11 @@ las rutas HTTP (QR y celulares por sesión), `editUnpaidOrder` ni la opción
 `readOrderSnapshot`. Con varias instancias, usa esos almacenes de otro motor
 o ejecuta una sola instancia.
 
+Tampoco trae recibos durables ni consulta de confirmaciones recientes. Al
+reservar y al confirmar usa la foto del pedido que recibe antes de tomar el
+candado: no la relee dentro de la transacción ni comparte el candado con una
+edición, así que no sirve para pedidos que cambian mientras se cobran.
+
 Las filas de `pagaqr_locks` no guardan datos de la tienda: solo el hash
 SHA-256 de cada llave. Crecen con los pedidos, teléfonos y transacciones
 vistos.
