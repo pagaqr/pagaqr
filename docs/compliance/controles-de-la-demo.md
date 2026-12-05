@@ -182,3 +182,16 @@ cada ajuste. El [plan de respuesta](../runbooks/respuesta-a-incidentes.md)
 y la [guía de vulneraciones](privacidad-del-checkout.md#vulneraciones)
 se aplican a hechos reales conforme a la naturaleza de la afectación.
 [Reglamento de la LFPDPPP, art. 62, frs. III–IV](responsabilidad-compartida.md#textos-de-referencia).
+
+### Cotejo de custodia del ejercicio
+
+El 4 de diciembre de 2026 el carril documental, a cargo de la custodia del
+ejercicio, volvió a investigar la procedencia del acta, la medición, el
+registro de corrida, la bandeja y las tres capturas sintéticas. Las acciones
+se registraron en UTC. Las siete piezas quedaron en el expediente de origen.
+
+| Hora UTC | Actor y actuación | Origen, resultado y custodia |
+| --- | --- | --- |
+| 22:04:21.265–22:04:21.317 | Custodia documental. Cotejó las siete piezas con el manifiesto inicial. | El manifiesto y las piezas provienen de la corrida local. Coincidieron las siete huellas SHA-256. Los originales quedaron en la carpeta privada bajo la misma custodia. |
+| 22:04:21.317–22:04:21.329 | Investigación documental. Abrió una copia de trabajo en memoria y comprobó la estructura del caso y su cronología. | Se copió la medición original. La copia coincidió con la huella del manifiesto. Quedó limitada al proceso del cotejo. |
+| 22:04:21.329–22:04:21.331 | Custodia documental. Comprobó de nuevo el original antes de dar por concluido el cotejo. | La medición de origen conservó la huella `f0075cb099980501e3ceddc449518abf168b743d7814ca2d682e09a3cbfc5e03`. El expediente quedó con el custodio inicial. |

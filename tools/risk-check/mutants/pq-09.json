@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/postgres/test/integration/end-to-end.test.ts", "packages/postgres/src/persistence.ts"],
+  "edits": [
+    {
+      "path": "packages/postgres/src/persistence.ts",
+      "before": "INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)\n         VALUES ($1, $2, $3, $4, $5)",
+      "after": "INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)\n         SELECT $1::text, $2::text, $3::text, $4::bigint, $5::timestamptz WHERE false"
+    }
+  ]
+}

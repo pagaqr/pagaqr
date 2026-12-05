@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["test/repo/deploy-verify.test.ts", "tools/deploy-verify.ts"],
+  "edits": [
+    {
+      "path": "tools/deploy-verify.ts",
+      "before": "b.id - a.id)[0]",
+      "after": "a.id - b.id)[0]"
+    }
+  ]
+}

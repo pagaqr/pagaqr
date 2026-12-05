@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/pagaqr/test/integration/startup.test.ts", "packages/pagaqr/src/core/config.ts"],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/core/config.ts",
+      "before": "if (profile.testClabes.includes(clabe)) return [{ code: \"test_clabe_in_production\", key: \"clabe\" }];",
+      "after": "if (profile.testClabes.includes(clabe)) return [{ code: \"invalid_clabe\", key: \"clabe\" }];"
+    }
+  ]
+}

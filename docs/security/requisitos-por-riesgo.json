@@ -1,0 +1,745 @@
+{
+  "version": 1,
+  "requirements": [
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.2a.fr.IX",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.2a.fr.XV",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.IV.inc.c.num.1",
+      "risks": ["pq-04", "pq-07"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.IV.inc.c.num.2",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.IV.inc.c.num.4",
+      "risks": ["pq-14"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.IV.inc.e",
+      "risks": ["pq-14"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.V.inc.c.num.4",
+      "risks": ["pq-04", "pq-07"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.V.inc.c.num.5",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.V.inc.c.num.7.i",
+      "risks": ["pq-14"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.9a-bis.fr.V.inc.d.num.1",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.85a.p.1",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.85a.p.3.fr.II",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "banxico-14-2017",
+      "id": "BANXICO-14-2017:regla.85a.p.3.fr.III",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "cisa-secure-by-design",
+      "id": "CISA-SbD-3",
+      "risks": ["pq-32"]
+    },
+    {
+      "framework": "codigo-comercio",
+      "id": "CCOM:art.38",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "codigo-comercio",
+      "id": "CCOM:art.49.p.1",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "codigo-comercio",
+      "id": "CCOM:art.49.p.2",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "codigo-comercio",
+      "id": "CCOM:art.91.fr.I",
+      "risks": ["pq-15", "pq-48"]
+    },
+    {
+      "framework": "codigo-comercio",
+      "id": "CCOM:art.93-bis.fr.I",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "codigo-comercio",
+      "id": "CCOM:art.95.p.2",
+      "risks": ["pq-03", "pq-09"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.I.p.1",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.I.p.2",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.I.p.3",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.II",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.III.p.1",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.III.p.2",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "disposiciones-ifpe",
+      "id": "IFPE-2021:art.42.fr.III.p.3",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "ley-instituciones-credito",
+      "id": "LIC:art.142.p.1",
+      "risks": ["pq-41", "pq-44"]
+    },
+    {
+      "framework": "ley-sistemas-pagos",
+      "id": "LSP:art.11",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.7-bis.p.1",
+      "risks": ["pq-04", "pq-07"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.76-bis.fr.I",
+      "risks": ["pq-41"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.76-bis-1.fr.III",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.92.fr.I",
+      "risks": ["pq-52"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.92.fr.II",
+      "risks": ["pq-52"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.92.fr.IV",
+      "risks": ["pq-52"]
+    },
+    {
+      "framework": "lfpc",
+      "id": "LFPC:art.92.p.forma-de-pago",
+      "risks": ["pq-50", "pq-51"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.2.fr.III",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.7.p.1",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.7.p.2",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.7.p.3",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.7.p.4",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.7.p.5",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.10.p.2",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.11",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.15.fr.I",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.15.fr.III",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.16.fr.II",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.20",
+      "risks": ["pq-41"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.24.p.1",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.24.p.2",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.24.p.3",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.35.p.1",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.58.fr.VIII",
+      "risks": ["pq-41"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.58.fr.IX",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "lfpdppp",
+      "id": "LFPDPPP-2025:art.58.fr.XIII",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "GV.OC-03",
+      "risks": ["pq-46", "pq-49"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "ID.RA-01",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "PR.DS-01",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "PR.DS-10",
+      "risks": ["pq-46"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "PR.PS-04",
+      "risks": ["pq-48", "pq-49"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "RS.AN-07",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nist-csf",
+      "id": "RS.CO-02",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PO.3.1",
+      "risks": ["pq-33"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PO.3.2",
+      "risks": ["pq-33"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PO.5.1",
+      "risks": ["pq-27"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PO.5.2",
+      "risks": ["pq-25"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PS.2.1",
+      "risks": ["pq-38"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PS.3.2",
+      "risks": ["pq-38"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PW.2.1",
+      "risks": ["pq-32"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PW.4.1",
+      "risks": ["pq-37", "pq-38"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PW.4.4",
+      "risks": ["pq-38"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PW.7.2",
+      "risks": ["pq-32", "pq-33"]
+    },
+    {
+      "framework": "nist-ssdf-1.1",
+      "id": "PW.8.2",
+      "risks": ["pq-32", "pq-40", "pq-54"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:num.6.2",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:num.6.3",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.2.1",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.2.2",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.2.4",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.3.1",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.4.2.inc.a",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.4.2.inc.c",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.4.2.inc.d",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.4.2.inc.e",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.5.1.inc.c",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.8.3.inc.d",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.4.1",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.8.2.inc.a",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.8.2.inc.c",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.8.2.inc.d",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "nom-151",
+      "id": "NOM-151-SCFI-2016:ap.A.8.2.inc.e",
+      "risks": ["pq-48"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-AC-03.01",
+      "risks": ["pq-33"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-BR-01.03",
+      "risks": ["pq-27"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-BR-06.01",
+      "risks": ["pq-38"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-BR-07.01",
+      "risks": ["pq-25"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-DO-03.01",
+      "risks": ["pq-38"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-DO-03.02",
+      "risks": ["pq-38"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-QA-06.01",
+      "risks": ["pq-33"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-QA-07.01",
+      "risks": ["pq-33"]
+    },
+    {
+      "framework": "openssf-osps-baseline",
+      "id": "OSPS-VM-05.03",
+      "risks": ["pq-37", "pq-38"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI01",
+      "risks": ["pq-33", "pq-34"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI02",
+      "risks": ["pq-36"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI03",
+      "risks": ["pq-33", "pq-36", "pq-38"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI04",
+      "risks": ["pq-35", "pq-37"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI05",
+      "risks": ["pq-36"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI06",
+      "risks": ["pq-34"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI08",
+      "risks": ["pq-32", "pq-33"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI09",
+      "risks": ["pq-26", "pq-36"]
+    },
+    {
+      "framework": "owasp-agentic-2026",
+      "id": "ASI10",
+      "risks": ["pq-33"]
+    },
+    {
+      "framework": "owasp-cheat-sheets",
+      "id": "PG-2.2",
+      "risks": ["pq-01"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM01:2026",
+      "risks": ["pq-33", "pq-34"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM02:2026",
+      "risks": ["pq-26"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM03:2026",
+      "risks": ["pq-33", "pq-36"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM04:2026",
+      "risks": ["pq-35", "pq-37", "pq-38"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM05:2026",
+      "risks": ["pq-32", "pq-37"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM07:2026",
+      "risks": ["pq-37"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM08:2026",
+      "risks": ["pq-26"]
+    },
+    {
+      "framework": "owasp-llm-2026",
+      "id": "LLM10:2026",
+      "risks": ["pq-32"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP01:2025",
+      "risks": ["pq-26"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP02:2025",
+      "risks": ["pq-36"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP03:2025",
+      "risks": ["pq-35"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP04:2025",
+      "risks": ["pq-35", "pq-38"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP05:2025",
+      "risks": ["pq-36"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP06:2025",
+      "risks": ["pq-34"]
+    },
+    {
+      "framework": "owasp-mcp-top10",
+      "id": "MCP10:2025",
+      "risks": ["pq-26"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.27.fr.I",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.27.fr.II",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.29.fr.II",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.30",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.37",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.38",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.50.fr.II",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.50.fr.IV",
+      "risks": ["pq-41"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.50.fr.V",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.52.fr.I.inc.d",
+      "risks": ["pq-41"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.52.fr.II.inc.a",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.52.fr.II.inc.d",
+      "risks": ["pq-43"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.53.p.1",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.53.fr.I",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.62.fr.III",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.64",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.65.fr.I",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.65.fr.II",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.65.fr.III",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.65.fr.IV",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.65.fr.V",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.66",
+      "risks": ["pq-49"]
+    },
+    {
+      "framework": "reglamento-lfpdppp",
+      "id": "RLFPDPPP-2011:art.68",
+      "risks": ["pq-42"]
+    },
+    {
+      "framework": "wstg-busl",
+      "id": "WSTG-BUSL-10",
+      "risks": ["pq-01"]
+    }
+  ]
+}

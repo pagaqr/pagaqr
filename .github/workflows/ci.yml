@@ -104,6 +104,18 @@ jobs:
           name: pagaqr-check-${{ github.sha }}
           path: ${{ runner.temp }}/pagaqr-check-controls.json
           if-no-files-found: error
+      - id: risk-check
+        name: Run repository risk controls and mutants
+        run: pnpm exec jiti tools/risk-check/ci.ts "$RUNNER_TEMP"
+      - name: Upload repository risk evidence
+        if: ${{ !cancelled() && steps.risk-check.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pagaqr-risk-check-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pagaqr-risk-check.json
+            ${{ runner.temp }}/pagaqr-risk-check.txt
+          if-no-files-found: error
       - run: node tools/branch-coverage.ts coverage/coverage-summary.json
         env:
           PAGAQR_COVERAGE_BASE: ${{ github.event.pull_request.base.sha }}

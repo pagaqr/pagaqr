@@ -137,3 +137,21 @@ expediente del tratamiento y coteja que el destinatario puede recibir
 esos datos. Para una vulneración, usa el registro para identificar qué
 sistemas y terceros deben confirmar el alcance.
 [Reglamento de la LFPDPPP, art. 69](responsabilidad-compartida.md#textos-de-referencia).
+
+## Necesidad para la relación con el titular
+
+Antes de usar la excepción, registra la relación con el titular, el paso
+del pedido o servicio que exige el tratamiento, el dato indispensable y
+por qué una alternativa con menos datos no alcanza. Registra también la
+fecha, el responsable que validó la base y el plazo de conservación.
+Si la finalidad puede realizarse sin ese dato, vuelve a evaluar su base
+y solicita consentimiento cuando corresponda. Revisa la decisión cuando
+cambie el dato, la finalidad o el alcance de la relación.
+
+En el checkout de referencia el QR está disponible sin ingresar el
+celular. Si el comprador solicita un cobro al celular, deja constancia
+por separado de la elección del canal y de la base que aplique. La
+prueba de presentación acredita la versión del aviso y la ausencia del
+campo de celular antes de elegir canal
+(`apps/demo/test/integration/order-page.test.ts:80`).
+[LFPDPPP, arts. 5, 7 y 9, fr. IV](responsabilidad-compartida.md#textos-de-referencia).

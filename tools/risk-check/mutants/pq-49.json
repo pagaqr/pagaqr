@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/integration/security-telemetry.test.ts", "apps/demo/src/pagaqr/telemetry.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/pagaqr/telemetry.ts",
+      "before": "const REPEAT_THRESHOLD = 3;",
+      "after": "const REPEAT_THRESHOLD = 2;"
+    }
+  ]
+}

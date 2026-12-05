@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/postgres/test/integration/retention.test.ts", "packages/postgres/src/retention.ts"],
+  "edits": [
+    {
+      "path": "packages/postgres/src/retention.ts",
+      "before": "AND created_at <= $1::timestamptz",
+      "after": "AND created_at < $1::timestamptz"
+    }
+  ]
+}

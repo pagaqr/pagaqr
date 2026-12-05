@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["test/repo/workspace-security.test.ts", "package.json"],
+  "edits": [
+    {
+      "path": "package.json",
+      "before": "\"devDependencies\": {",
+      "after": "\"devDependencies\": {\n    \"synthetic-pagaqr-package\": \"0.0.0\","
+    }
+  ]
+}

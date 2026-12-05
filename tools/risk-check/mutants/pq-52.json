@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/payment-notice.test.ts",
+    "packages/postgres/src/persistence.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/postgres/src/persistence.ts",
+      "before": "AND NOT EXISTS (SELECT 1 FROM pagaqr_confirmations c WHERE c.transaction_id = i.transaction_id)",
+      "after": "AND false AND NOT EXISTS (SELECT 1 FROM pagaqr_confirmations c WHERE c.transaction_id = i.transaction_id)"
+    }
+  ]
+}

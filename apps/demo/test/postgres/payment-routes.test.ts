@@ -5,7 +5,7 @@ import { MOCK_APPROVED_CLABE } from "../../../../packages/postgres/test/integrat
 import { isolatedDatabase, type IsolatedDatabase } from "../../../../test/setup/postgres.js";
 import { ORDER_TERMS_VERSION } from "../../src/order-terms";
 import { createOrderAccess } from "../../src/pagaqr/access";
-import { startPayments, type Payments } from "../../src/pagaqr/compose";
+import { startPayments, type Payments, type StoreSide } from "../../src/pagaqr/compose";
 import { createCronHandler } from "../../src/pagaqr/cron";
 import { createPaymentHandlers } from "../../src/pagaqr/handlers";
 import { PaymentsUnavailable } from "../../src/pagaqr/loader";
@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 /** The store as Next mounts it: its order routes and the payment handlers over one composition. */
-async function store(catalogue = catalog, requireConsent = false) {
+async function store(catalogue = catalog, requireConsent = false, policy: Partial<StoreSide> = {}) {
   const repository = createPostgresOrderRepository(db.pool);
   const service = createOrderService(repository, catalogue);
   payments = await startPayments(
@@ -61,7 +61,7 @@ async function store(catalogue = catalog, requireConsent = false) {
       orders: createOrderSnapshotPort(repository),
       authorizeOrderAccess: createOrderAccess((id) => service.ownerOf(id)),
       migrateStore,
-      requireConsent,
+      ...{ requireConsent, ...policy },
       clock: { now: () => new Date(storeNow) },
     },
   );
@@ -627,31 +627,44 @@ test("checks the available current phone notice before recording consent or send
         }),
       }),
     );
-  expect((await send(version, other.cookie)).status).toBe(404);
-  expect((await send(version)).status).toBe(400);
+  const posts = () => pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn");
+  const consents = async () =>
+    (
+      await db.pool.query<{
+        order_id: string;
+        order_version: number;
+        purpose: string;
+        notice_version: string;
+        consented_at: Date;
+      }>("SELECT order_id, order_version, purpose, notice_version, consented_at FROM store_privacy_consents")
+    ).rows;
+  const expectNoConsentOrPush = async (response: Response, expectedStatus: number) => {
+    expect(response.status).toBe(expectedStatus);
+    expect(await consents()).toEqual([]);
+    expect(posts()).toEqual([]);
+  };
+  await expectNoConsentOrPush(await send(version, other.cookie), 404);
+  await expectNoConsentOrPush(await send(version), 400);
   await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
     shopper.order.id,
     "previous-version",
     new Date(storeNow),
   ]);
-  expect((await send("previous-version")).status).toBe(400);
+  await expectNoConsentOrPush(await send("previous-version"), 400);
   await db.pool.query("INSERT INTO store_privacy_notices VALUES ($1, $2, $3)", [
     shopper.order.id,
     version,
-    new Date(storeNow),
+    new Date(storeNow + 1_000),
   ]);
-  expect((await send()).status).toBe(400);
-  const posts = () => pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/pn");
-  expect(posts()).toEqual([]);
+  await expectNoConsentOrPush(await send(version), 400);
+  await db.pool.query(
+    "UPDATE store_privacy_notices SET available_at = $3 WHERE order_id = $1 AND notice_version = $2",
+    [shopper.order.id, version, new Date(storeNow)],
+  );
+  await expectNoConsentOrPush(await send(), 400);
   expect((await send(version)).status).toBe(202);
   expect(posts()).toHaveLength(1);
-  expect(
-    (
-      await db.pool.query(
-        "SELECT order_id, order_version, purpose, notice_version, consented_at FROM store_privacy_consents",
-      )
-    ).rows,
-  ).toEqual([
+  expect(await consents()).toEqual([
     {
       order_id: shopper.order.id,
       order_version: shopper.order.version,
@@ -758,4 +771,28 @@ test("refuses to start the demo when the test bank account returns 404", async (
   pey.script("GET", path, [{ kind: "respond", status: 404 }]);
   await expect(store()).rejects.toMatchObject({ codes: ["bank_account_unavailable"] });
   expect(pey.requests()).toContainEqual({ method: "GET", path });
+});
+
+test("rejects reservation when the merchant risk review holds the order", async () => {
+  await db.pool.query(
+    "CREATE TABLE synthetic_risk_review (order_id text PRIMARY KEY, version int NOT NULL, decided_at timestamptz NOT NULL)",
+  );
+  const { buyer } = await store(catalog, false, {
+    async authorizePaymentRisk(client, snapshot, at) {
+      if (Number(snapshot.total) < 10_000) return true;
+      await client.query("INSERT INTO synthetic_risk_review VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [
+        snapshot.orderId,
+        snapshot.version,
+        at,
+      ]);
+      return false;
+    },
+  });
+  const shopper = await buyer("cafe-chiapas");
+  await expectContract(await shopper.charge({ channel: "qr" }), "charge-order-changed");
+  expect(pey.requests().filter(({ method, path }) => method === "POST" && path === "/codi/qr")).toEqual([]);
+  expect((await db.pool.query("SELECT * FROM synthetic_risk_review")).rows).toEqual([
+    { order_id: shopper.order.id, version: shopper.order.version, decided_at: new Date(storeNow) },
+  ]);
+  await expectContract(await (await buyer("taza-barro")).charge({ channel: "qr" }), "charge-qr");
 });

@@ -164,3 +164,27 @@ describe("pagaqr-check env", () => {
     expect(local.output).toContain("no aplica");
   });
 });
+
+test("scopes real provider credentials to production and admits the simulator in CI", () => {
+  for (const [env, context] of [
+    [{ CI: "true", ...REAL }, "ci"],
+    [{ ...VERCEL, VERCEL_ENV: "preview", ...REAL }, "vercel-preview"],
+  ] as const) {
+    expect(inspectPeyEnvironment(env)).toEqual({
+      applies: true,
+      ok: false,
+      context,
+      code: "real_pey_credentials_outside_production",
+      variables: ["PEY_API_KEY", "PEY_BASE_URL"],
+    });
+  }
+  expect(inspectPeyEnvironment({ CI: "true", ...SIMULATOR })).toEqual({
+    applies: true,
+    ok: true,
+    context: "ci",
+  });
+  expect(inspectPeyEnvironment({ ...VERCEL, VERCEL_ENV: "production", ...REAL })).toEqual({
+    applies: false,
+    ok: true,
+  });
+});

@@ -9,6 +9,7 @@
     "test/setup/**/*.ts",
     "tools/arch-mutants/**/*.ts",
     "tools/tarball-smoke/test/**/*.ts",
+    "tools/risk-check/*.ts",
     "tools/*.ts",
     "vitest.config.ts",
     "eslint.config.ts"

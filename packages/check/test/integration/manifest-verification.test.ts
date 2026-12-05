@@ -111,3 +111,46 @@ check("accepts the approved value", () => { void example; });`);
   });
   expect(() => loadManifest(fixture.root)).toThrow(/only/);
 });
+
+test("loads references in every risk register family", async () => {
+  const { loadManifest } = await import("../../src/manifest/index.js");
+  const fixture = createFixture();
+  const references = [
+    "ASVS:v5.0.0-2.2.1",
+    "v5.0.0-16.5.3",
+    "CWE-347",
+    "API10:2023",
+    "SSDF PS.1.1",
+    "PW.8.2",
+    "LLM01:2025",
+    "ASI04",
+    "MCP10:2025",
+  ];
+  fixture.json("pagaqr.check.json", { version: 1, controls: [{ ...fixture.control, references }] });
+  expect(() => loadManifest(fixture.root)).not.toThrow();
+  expect(loadManifest(fixture.root).controls[0]?.references).toEqual(references);
+});
+
+test("rejects malformed versions and categories outside the named registries", async () => {
+  const { loadManifest } = await import("../../src/manifest/index.js");
+  const fixture = createFixture();
+  for (const reference of ["CWE-0", "API11:2023", "LLM00:2025", "ASI11", "MCP01:2023", "SSDF PW.8"]) {
+    fixture.json("pagaqr.check.json", {
+      version: 1,
+      controls: [{ ...fixture.control, references: [reference] }],
+    });
+    expect(() => loadManifest(fixture.root), reference).toThrow(/Invalid .*reference/);
+  }
+});
+
+test("reports explicitly uncovered risks and rejects overlapping classifications", async () => {
+  const { loadManifest } = await import("../../src/manifest/index.js");
+  const fixture = createFixture();
+  const excluded = { id: "manual-settlement", reason: "Handled by the merchant." };
+  for (const notCovered of [[excluded], [{ ...excluded, id: fixture.control.id }], [excluded, excluded]]) {
+    fixture.json("pagaqr.check.json", { version: 1, controls: [fixture.control], notCovered });
+    if (notCovered[0] === excluded && notCovered.length === 1)
+      expect(loadManifest(fixture.root)).toMatchObject({ notCovered });
+    else expect(() => loadManifest(fixture.root)).toThrow(/Duplicate risk classification/);
+  }
+});

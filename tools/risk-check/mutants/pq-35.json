@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/mcp/test/risk-controls.test.ts", "packages/mcp/src/template.ts"],
+  "edits": [
+    {
+      "path": "packages/mcp/src/template.ts",
+      "before": "if (!usesCatalogue(project.manifest)) return \"dependency_outside_catalogue\";",
+      "after": "if (!usesCatalogue(project.manifest)) return \"unavailable\";"
+    }
+  ]
+}

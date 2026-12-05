@@ -1,5 +1,7 @@
 import { isUtf8 } from "node:buffer";
+import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -46,6 +48,7 @@ export interface MutationResult {
 
 const active = new Set<string>();
 const CHECK_PATHS = new Set([
+  ".git",
   "node_modules",
   ".pagaqr-mutation-status.json",
   ".pagaqr-mutation-evidence.json",
@@ -55,12 +58,46 @@ function listFixturePaths(directory: string, prefix = ""): string[] {
   const root = prefix === "";
   const paths: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (root && CHECK_PATHS.has(entry.name)) continue;
+    if (entry.name === "node_modules" || (root && CHECK_PATHS.has(entry.name))) continue;
     const name = prefix + entry.name;
     paths.push(name);
     if (entry.isDirectory()) paths.push(...listFixturePaths(join(directory, entry.name), name + "/"));
   }
   return paths.sort();
+}
+
+/** Copy files Git exposes without copying metadata, credentials or dependency installations. */
+function workspacePaths(root: string): string[] {
+  const listed = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  return [...new Set(listed.split("\0").filter(Boolean))].filter(
+    (path) => !forbiddenPath(path) || /(?:^|\/)\.env\.example$/.test(path),
+  );
+}
+
+function forbiddenPath(path: string): boolean {
+  return /(?:^|\/)(?:node_modules|\.git|\.env|temp)(?:[./]|$)/.test(path);
+}
+
+function linkDependencies(root: string, copy: string, workspace: boolean, paths: Iterable<string>): void {
+  const folders = new Set(["."]);
+  if (workspace) {
+    for (const path of paths) {
+      if (path.endsWith("/package.json")) folders.add(dirname(path));
+    }
+  }
+  for (const folder of folders) {
+    const original = join(root, folder, "node_modules");
+    if (folder !== "." && !existsSync(original)) continue;
+    symlinkSync(
+      realpathSync(original),
+      join(copy, folder, "node_modules"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+  }
 }
 
 function parseEdits(value: unknown): Edit[] {
@@ -80,18 +117,18 @@ function parseEdits(value: unknown): Edit[] {
   return edits;
 }
 
-function prepareCopy(manifest: CheckManifest, risk: RiskControl) {
+function prepareCopy(manifest: CheckManifest, risk: RiskControl, directory: string) {
   const { bytes: definition } = readCheckFile(manifest.root, risk.mutant.path);
   if (sha256(definition) !== risk.mutant.sha256)
     throw new CheckDiagnostic("Mutation SHA-256 changed before execution");
   const plan = parseCheckJson(definition, risk.mutant.path);
+  const workspace = plan["workspace"] === true;
   const paths = nonemptyStringArray(plan["files"], "copied files");
   if (!paths.includes(risk.test.path))
     throw new CheckDiagnostic("Mutation fixture must include the declared test");
   const originals = new Map<string, Buffer>();
   for (const path of paths) {
-    if (/(?:^|\/)(?:node_modules|\.git|\.env)(?:[./]|$)/.test(path))
-      throw new CheckDiagnostic("Forbidden fixture path in copied files");
+    if (forbiddenPath(path)) throw new CheckDiagnostic("Forbidden fixture path in copied files");
     originals.set(path, readCheckFile(manifest.root, path).bytes);
   }
   const testBytes = originals.get(risk.test.path);
@@ -111,27 +148,37 @@ function prepareCopy(manifest: CheckManifest, risk: RiskControl) {
     updates.set(path, Buffer.from(text.replace(before, () => after)));
   }
   // Canonical path: on macOS the temporary directory is a symlink (/var → /private/var).
-  const copy = realpathSync(mkdtempSync(join(tmpdir(), "pagaqr-mutation-")));
+  const copy = realpathSync(mkdtempSync(join(directory, "pagaqr-mutation-")));
+  if (workspace) {
+    for (const path of workspacePaths(manifest.root)) {
+      if (!originals.has(path)) originals.set(path, readCheckFile(manifest.root, path).bytes);
+    }
+  }
   for (const [path, bytes] of originals) {
     const dest = join(copy, path);
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, bytes);
   }
   const initialPaths = listFixturePaths(copy);
-  const dependencies = realpathSync(join(manifest.root, "node_modules"));
-  symlinkSync(dependencies, join(copy, "node_modules"), process.platform === "win32" ? "junction" : "dir");
-  return { copy, originals, updates, edits, initialPaths };
+  linkDependencies(manifest.root, copy, workspace, originals.keys());
+  if (workspace) execFileSync("git", ["init", "--quiet"], { cwd: copy, windowsHide: true });
+  return { copy, originals, updates, edits, initialPaths, workspace };
 }
 
 export async function mutateControl(
   manifest: CheckManifest,
   risk: RiskControl,
   runCase: CaseRunner,
+  directory = tmpdir(),
 ): Promise<MutationResult> {
   if (active.has(manifest.root)) throw new CheckDiagnostic("A mutation is already running for this root");
   active.add(manifest.root);
   try {
-    const { copy, originals, updates, edits, initialPaths } = prepareCopy(manifest, risk);
+    const { copy, originals, updates, edits, initialPaths, workspace } = prepareCopy(
+      manifest,
+      risk,
+      directory,
+    );
     const journal = join(copy, ".pagaqr-mutation-status.json");
     const control = await runCase(copy, risk.test);
     if (control.status !== "passed" || control.code !== 0) {
@@ -146,8 +193,12 @@ export async function mutateControl(
     } catch {
       mutated = { code: null, status: "setup", assertion: "", executedTests: 0 };
     } finally {
-      for (const [path, bytes] of originals) writeFileSync(readCheckFile(copy, path).path, bytes);
-      hashes = [...originals].map(([path, original]) => ({
+      const restoredFiles = workspace ? [...originals].filter(([path]) => updates.has(path)) : [...originals];
+      for (const [path, bytes] of originals) {
+        const file = readCheckFile(copy, path);
+        if (!file.bytes.equals(bytes)) writeFileSync(file.path, bytes);
+      }
+      hashes = [...restoredFiles].map(([path, original]) => ({
         path,
         before: sha256(original),
         restored: sha256(readFileSync(join(copy, path))),

@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "packages/pagaqr/src/adapters/fetch/index.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/fetch/index.ts",
+      "before": "for (const secret of input.secrets) {",
+      "after": "for (const secret of input.secrets.slice(0, 1)) {"
+    }
+  ]
+}

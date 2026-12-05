@@ -138,6 +138,32 @@ El proyecto llegará a `1.0.0` cuando:
 
 ---
 
+## [0.6.0] - 2026-12-04 - 📌 Verificación de riesgos y evidencia de cumplimiento
+
+### 🎯 Resumen
+
+PagaQR vincula sus controles, pruebas y mutantes con el commit que los ejecutó. La tienda de referencia agrega herramientas para revisar devoluciones y preparar evidencia comercial y contable.
+
+### ✨ Added
+
+- **Manifiesto de riesgos de PagaQR.** Check ejecuta los controles del producto y publica por SHA un informe en JSON y texto. El manifiesto documenta la parte que corresponde al producto y la que depende de la tienda, del proveedor o de la operación. [Cómo auditar la evidencia](docs/compliance/como-auditar.md).
+- **Trazabilidad pública de cumplimiento.** Conectar los riesgos con los requisitos y sus referencias de evidencia. La matriz permite consultar los requisitos por marco y por archivo. Incorporar el acta de aprobación para el registro de las decisiones de Jorge. [Matriz de cumplimiento](docs/compliance/matriz/README.md).
+- **Revisión de devoluciones y asientos.** Registrar la solicitud, la aprobación por otra identidad de Postgres y el resultado con su comprobante. Vincular la venta y su reversión con el pago y las referencias de cuenta y comprobante. Preparar las tablas privadas con `db:prepare` y asignar los permisos a las identidades de operación. [Consumo, pagos y contabilidad](docs/compliance/consumo-pagos-y-contabilidad.md).
+- **Controles de integración para la tienda.** Evaluar una reserva antes de emitir el cobro y exportar señales y referencias de expediente por comercio y periodo. Agregar un cotejo del inventario, integridad declarada y cambios de una página de pago mixta en un ejemplo sintético. [Alcance PLD y PCI](docs/compliance/alcance-pld-y-pci.md).
+
+### 🔄 Changed
+
+- **Referencias del manifiesto.** Aceptar referencias de ASVS, OWASP API, SSDF, LLM, ASI y MCP al describir los controles verificados.
+- **Contrato de persistencia.** Comprobar que un pago confirmado quede fuera de la cola de devolución, incluso si una discrepancia se registró antes de la confirmación. Exigir la identidad exacta en búsquedas por pedido y cobro, incluidos los espacios finales.
+- **Publicación por etapas.** Conciliar los componentes directos y transitivos del SBOM con las versiones y orígenes del lockfile. Cotejar el SHA de los resultados de CI y CodeQL antes de finalizar una publicación. [Publicar paquetes](docs/runbooks/publicar-paquetes.md).
+
+### 🐛 Fixed
+
+- **Despliegues de vista previa.** Verificar HTTPS, encabezados y CSP, y aceptar la respuesta `503` esperada cuando el preview carece de variables de pago.
+- **Diagnóstico de referencias.** Conservar la causa de una referencia ausente al comprobar un manifiesto de Check.
+
+---
+
 ## [0.5.0] - 2026-12-04 - 📌 Checkout integrado, evidencia del pago y operación segura
 
 ### 🎯 Resumen

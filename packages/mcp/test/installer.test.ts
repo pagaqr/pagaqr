@@ -343,3 +343,34 @@ test("refuses to run a tool when its requested audit log is linked to another fi
   expect(readFileSync(protectedFile, "utf8")).toBe(CANARY);
   expect(existsSync(join(scratch.path, "pagaqr-installation"))).toBe(false);
 });
+
+test("records template outcomes without recording request arguments or project data", async () => {
+  using scratch = project();
+  const argument = "synthetic-argument-" + crypto.randomUUID();
+  const { results } = await requestMcp(
+    executable(),
+    scratch.path,
+    [{ method: "tools/call", params: { name: APPLY.params.name, arguments: { profile: argument } } }, APPLY],
+    { installer: true, auditLog: true, templateWrite: true, canary: CANARY },
+  );
+  expect(results[0]).toMatchObject({ isError: true, structuredContent: { error: "invalid_profile" } });
+  expect(results[1]).toMatchObject({ structuredContent: { status: "prepared" } });
+  const log = readFileSync(join(scratch.path, ".pagaqr-invocations.jsonl"), "utf8");
+  expect(log).not.toContain(argument);
+  expect(log).not.toContain(CANARY);
+  expect(log).not.toContain(scratch.path);
+  const normalized = log
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const record = JSON.parse(line) as Record<string, unknown>;
+      expect(Object.keys(record).sort()).toEqual(["at", "invocationId", "result", "tool"]);
+      return [record["tool"], record["result"]];
+    });
+  expect(normalized).toEqual([
+    [APPLY.params.name, "started"],
+    [APPLY.params.name, "error"],
+    [APPLY.params.name, "started"],
+    [APPLY.params.name, "ok"],
+  ]);
+});

@@ -11,6 +11,8 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, posix, relative, sep } from "node:path";
 import ts from "typescript";
 import { expect, test } from "vitest";
+import { auditResultLabel, readAuditCatalogue, requirementKey } from "./support/audit-catalogue.js";
+import type { AuditRequirement } from "./support/audit-catalogue.js";
 
 const frameworks = new Set(["vitest", "node:test", "@playwright/test"]);
 const declarations = new Set(["test", "it"]);
@@ -299,5 +301,220 @@ test("validates every published compliance evidence reference against the reposi
   expect(() => {
     const citations = checkEvidence(root, matrix + "evidencia.json", tracked, [...documents.values()]);
     checkPublishedRows(documents, rows, citations);
+    const direct = JSON.parse(readFileSync(join(root, matrix, "evidencia.json"), "utf8")) as DirectEvidence[];
+    const inverse: unknown = JSON.parse(readFileSync(join(root, matrix, "por-archivo.json"), "utf8"));
+    checkInverseEvidence(
+      root,
+      tracked,
+      direct,
+      inverse,
+      readAuditCatalogue(root),
+      documents.get("por-archivo.md") ?? "",
+    );
   }).not.toThrow();
 });
+
+test("rejects an inverse index that moves, omits or invents a requirement", () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-inverse-evidence-"));
+  const { file } = fixture(temp.path);
+  const tracked = new Set([file]);
+  const forward = [{ archivo: file, requisitos: [{ marco: "asvs", id: "1.2.3" }] }];
+  const valid = {
+    version: 1,
+    archivos: [
+      {
+        archivo: file,
+        requisitos: [{ marco: "asvs", id: "1.2.3", resultado: "cumple", riesgos: [], evidencias: [0] }],
+      },
+    ],
+  };
+  const authority = [{ framework: "asvs", id: "1.2.3", result: "cumple", risks: [] }];
+  const verify = (index: unknown) => checkInverseEvidence(temp.path, tracked, forward, index, authority);
+  expect(() => verify(valid)).not.toThrow();
+  expect(() => verify({ ...valid, archivos: [] })).toThrow(/Missing inverse evidence/);
+  expect(() => verify({ ...valid, archivos: [{ ...valid.archivos[0], archivo: "other.ts" }] })).toThrow(
+    /Inverse evidence file/,
+  );
+  expect(() =>
+    verify({
+      ...valid,
+      archivos: [{ archivo: file, requisitos: [{ marco: "asvs", id: "1.2.4", evidencias: [0] }] }],
+    }),
+  ).toThrow(/Unexpected inverse evidence/);
+});
+
+test("rejects a changed result or risk on the same inverse requirement", () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-inverse-metadata-"));
+  const { file } = fixture(temp.path);
+  const tracked = new Set([file]);
+  const key = { marco: "asvs", id: "1.2.3" };
+  const direct = [{ archivo: file, requisitos: [key] }];
+  const authority = [{ framework: "asvs", id: "1.2.3", result: "cumple", risks: ["pq-07"] }];
+  const requirement = { ...key, resultado: "cumple", riesgos: ["PQ-" + "07"], evidencias: [0] };
+  const check = (value: typeof requirement) =>
+    checkInverseEvidence(
+      temp.path,
+      tracked,
+      direct,
+      { version: 1, archivos: [{ archivo: file, requisitos: [value] }] },
+      authority,
+    );
+  expect(() => check(requirement)).not.toThrow();
+  expect(() => check({ ...requirement, resultado: "parcial" })).toThrow(
+    /Inverse requirement metadata differs/,
+  );
+  expect(() => check({ ...requirement, riesgos: [] })).toThrow(/Inverse requirement metadata differs/);
+});
+
+test("rejects a changed result in the human-readable inverse trace", () => {
+  using temp = mkdtempDisposableSync(join(tmpdir(), "pagaqr-inverse-readable-"));
+  const { file } = fixture(temp.path);
+  const req = { marco: "asvs", id: "1.2.3" };
+  const direct = [{ archivo: file, requisitos: [req] }];
+  const autoridad = [{ framework: "asvs", id: "1.2.3", result: "cumple", risks: [] }];
+  const inverse = {
+    version: 1,
+    archivos: [
+      { archivo: file, requisitos: [{ ...req, resultado: "cumple", riesgos: [], evidencias: [0] }] },
+    ],
+  };
+  const markdown = (result: string) =>
+    `| [\`${file}\`](../../../${file}) | [ASVS](asvs.md) · \`1.2.3\` · ${result} · — |`;
+  const check = (result: string) =>
+    checkInverseEvidence(temp.path, new Set([file]), direct, inverse, autoridad, markdown(result));
+  expect(() => check("Cumple")).not.toThrow();
+  expect(() => check("Parcial")).toThrow(/Human-readable inverse evidence differs/);
+});
+
+interface RequirementLink {
+  readonly marco: string;
+  readonly id: string;
+}
+
+interface DirectEvidence {
+  readonly archivo: string;
+  readonly requisitos: readonly RequirementLink[];
+}
+
+interface InverseFile {
+  readonly archivo: string;
+  readonly requisitos: readonly (RequirementLink & {
+    evidencias: number[];
+    resultado: string;
+    riesgos: string[];
+  })[];
+}
+
+function isEvidenceList<T>(value: readonly T[] | undefined): value is readonly T[] {
+  return Array.isArray(value);
+}
+
+function checkInverseEvidence(
+  root: string,
+  tracked: ReadonlySet<string>,
+  direct: readonly DirectEvidence[],
+  raw: unknown,
+  authority: readonly AuditRequirement[],
+  markdown?: string,
+): void {
+  const index = raw as {
+    version?: unknown;
+    archivos?: readonly InverseFile[];
+  } | null;
+  if (index?.version !== 1 || !isEvidenceList(index.archivos))
+    throw new Error("Invalid inverse evidence index");
+  const catalogue = new Map(authority.map((item) => [requirementKey(item.framework, item.id), item]));
+  const key = (file: string, requirement: RequirementLink, position: number) =>
+    JSON.stringify([file, requirement.marco, requirement.id, position]);
+  const remaining = new Set<string>();
+  for (const [position, ref] of direct.entries()) {
+    if (!isEvidenceList(ref.requisitos) || ref.requisitos.length === 0) {
+      throw new Error("Evidence has no requirement links: " + ref.archivo);
+    }
+    for (const requirement of ref.requisitos) remaining.add(key(ref.archivo, requirement, position));
+  }
+  const files = new Set<string>();
+  for (const entry of index.archivos) {
+    const file: string = entry.archivo;
+    if (!tracked.has(file) || files.has(file) || !existsSync(join(root, file))) {
+      throw new Error("Inverse evidence file is absent or duplicated: " + file);
+    }
+    files.add(file);
+    if (!isEvidenceList(entry.requisitos) || !entry.requisitos.length) {
+      throw new Error("Inverse evidence file has no requirements: " + file);
+    }
+    const requirements = new Set<string>();
+    for (const requirement of entry.requisitos) {
+      const id = requirementKey(requirement.marco, requirement.id);
+      const source = catalogue.get(id);
+      if (!source) throw new Error("Unexpected inverse evidence: " + file + " / " + id);
+      if (
+        requirement.resultado !== source.result ||
+        !isEvidenceList(requirement.riesgos) ||
+        JSON.stringify(requirement.riesgos.map((risk) => risk.toLowerCase()).sort()) !==
+          JSON.stringify([...source.risks].sort())
+      ) {
+        throw new Error("Inverse requirement metadata differs: " + file + " / " + id);
+      }
+      if (requirements.has(id) || !isEvidenceList(requirement.evidencias) || !requirement.evidencias.length) {
+        throw new Error("Invalid inverse evidence for " + file + " / " + id);
+      }
+      requirements.add(id);
+      for (const position of requirement.evidencias) {
+        if (!remaining.delete(key(file, requirement, position))) {
+          throw new Error("Unexpected inverse evidence: " + file + " / " + id + " / " + String(position));
+        }
+      }
+    }
+  }
+  if (remaining.size) throw new Error("Missing inverse evidence: " + ([...remaining][0] ?? ""));
+  if (markdown !== undefined) checkInverseMarkdown(markdown, index.archivos);
+}
+
+function checkInverseMarkdown(markdown: string, files: readonly InverseFile[]): void {
+  const metadata = (framework: string, id: string, result: string | undefined, risks: string) =>
+    JSON.stringify([framework, id, result, risks]);
+  const expected = new Map(
+    files.map(({ archivo, requisitos }) => [
+      archivo,
+      requisitos
+        .map((row) =>
+          metadata(row.marco, row.id, auditResultLabel(row.resultado), row.riesgos.join(", ") || "—"),
+        )
+        .sort(),
+    ]),
+  );
+  const invalid = (file: string) => new Error("Human-readable inverse evidence differs: " + file);
+  for (const line of markdown.split(/\r?\n/)) {
+    if (!line.startsWith("| [`") || !line.endsWith(" |")) continue;
+    const [fileCell, evidence] = line.slice(2, -2).split(" | ");
+    const match = /^\[`([^`]+)`\]\(\.\.\/\.\.\/\.\.\/([^)]+)\)$/.exec(fileCell ?? "");
+    const file = match?.[1];
+    const encoded = match?.[2];
+    if (!file || !encoded || decodeURIComponent(encoded) !== file || evidence === undefined)
+      throw invalid(file ?? "");
+    const actual = evidence
+      .split("<br>")
+      .flatMap((group) => {
+        const marker = ".md) · ";
+        const end = group.indexOf(marker);
+        const start = group.lastIndexOf("](", end);
+        if (start === -1 || end === -1) throw invalid(file);
+        const framework = group.slice(start + 2, end);
+        return group
+          .slice(end + marker.length)
+          .split(" / ")
+          .map((cell) => {
+            const [id, result, risks, extra] = cell.split(" · ");
+            if (!id?.startsWith("`") || !id.endsWith("`") || !result || !risks || extra !== undefined) {
+              throw invalid(file);
+            }
+            return metadata(framework, id.slice(1, -1), result, risks);
+          });
+      })
+      .sort();
+    if (JSON.stringify(actual) !== JSON.stringify(expected.get(file))) throw invalid(file);
+    expected.delete(file);
+  }
+  if (expected.size > 0) throw invalid([...expected.keys()][0] ?? "");
+}

@@ -120,16 +120,16 @@ listo. El evento solo lo señala.
 - **La superficie del despliegue,** sin credenciales:
   - la CSP con *nonce* y sin `'unsafe-inline'`, `nosniff`, `Referrer-Policy` y HSTS;
   - `/vista-de-pago` en `404`;
-  - `405` con `Allow: POST` en el cobro y `401` en el cron sin secreto;
-  - en Production, el estado de un pedido inexistente en `404`: el SDK arrancó con la base, la llave y la cuenta;
-  - en un preview, esa misma ruta en `503`: los pagos no están disponibles. Que
-    no haya llave lo garantiza `pagaqr-check env` en la build; el `503` solo no
-    distingue una llave ausente de un arranque fallido.
+  - `405` con `Allow: POST` en el cobro con un método inválido;
+  - en Production, `401` en el cron sin secreto y `404` para un pedido inexistente, con el SDK iniciado;
+  - en preview, `503 unavailable` con `no-store` en el cron y el estado del pedido.
+    El verificador coteja sus credenciales conocidas en encabezados y cuerpos.
+    `pagaqr-check env` comprueba las credenciales de pey antes de la build.
 
 El resultado queda como estado del commit,
 `pagaqr-deploy-verify (<proyecto> - <ambiente>)`: `pending` al empezar y
-`success` solo si la verificación terminó con éxito. Cancelada u omitida, queda
-en `failure`.
+`success` solo si la verificación terminó con éxito. El preview exitoso indica
+«Preview verificado · pagos sin configurar». Cancelada u omitida, queda en `failure`.
 
 **Configuración, una sola vez:**
 

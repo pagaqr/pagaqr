@@ -45,13 +45,13 @@ export function publishablePackages() {
   });
 }
 
-function pack(directory: string, destination: string): void {
+function pnpm(directory: string, args: string[]): string {
   const launcher = process.env["npm_execpath"];
   if (!launcher) throw new Error("Run packing through pnpm");
-  const args = ["pack", "--pack-destination", destination];
-  const options = { cwd: directory, windowsHide: true, stdio: "pipe" as const, timeout: 160_000 };
-  if (/\.[cm]?js$/i.test(launcher)) execFileSync(process.execPath, [launcher, ...args], options);
-  else execFileSync(launcher, args, { ...options, shell: /\.cmd$/i.test(launcher) });
+  const options = { cwd: directory, windowsHide: true, encoding: "utf8" as const, timeout: 160_000 };
+  return /\.[cm]?js$/i.test(launcher)
+    ? execFileSync(process.execPath, [launcher, ...args], options)
+    : execFileSync(launcher, args, { ...options, shell: /\.cmd$/i.test(launcher) });
 }
 
 function targets(exports: unknown): string[] {
@@ -73,7 +73,7 @@ export function packPublicPackage(
   ) {
     throw new Error("Public package lacks prepack, access, provenance or repository: " + expected.name);
   }
-  pack(entry.directory, destination);
+  pnpm(entry.directory, ["pack", "--pack-destination", destination]);
   const archives = readdirSync(destination).filter((name) => name.endsWith(".tgz"));
   const [filename] = archives;
   if (archives.length !== 1 || !filename) throw new Error("Expected exactly one public archive");
@@ -111,14 +111,85 @@ export function packPublicPackage(
   };
 }
 
-type SbomComponent = { group?: string; name?: string; version?: string };
+interface SbomComponent {
+  group?: string;
+  name?: string;
+  version?: string;
+  externalReferences?: { type: string; url: string }[];
+}
+
+interface ResolvedDependency {
+  name: string;
+  version: string;
+  origin: string;
+  source: "distribution" | "vcs";
+}
+
+interface PnpmListing {
+  name?: string;
+  from?: string;
+  version: string;
+  path?: string;
+  resolved?: string;
+  dependencies?: Record<string, PnpmListing>;
+  optionalDependencies?: Record<string, PnpmListing>;
+}
+
+export function lockedReleaseDependencies(directory: string, packageName: string): ResolvedDependency[] {
+  const listing = JSON.parse(
+    pnpm(directory, [
+      "--filter",
+      packageName,
+      "list",
+      "--lockfile-only",
+      "--prod",
+      "--depth",
+      "Infinity",
+      "--json",
+    ]),
+  ) as PnpmListing[];
+  const [entry] = listing;
+  if (listing.length !== 1 || entry?.name !== packageName) {
+    throw new Error("The lockfile did not select exactly the requested package");
+  }
+  const workspace = new Map(
+    publishablePackages().map(({ directory: path, manifest: data }) => [resolve(path), data]),
+  );
+  const pending = [entry];
+  const result = new Map<string, ResolvedDependency>();
+  for (const parent of pending) {
+    for (const node of Object.values({ ...parent.dependencies, ...parent.optionalDependencies })) {
+      const local =
+        node.version.startsWith("link:") && node.path ? workspace.get(resolve(node.path)) : undefined;
+      const name = node.from;
+      const origin = local ? local.repository?.url : node.resolved;
+      const version = local?.version ?? node.version;
+      if (!name || !origin || (local && local.name !== name)) {
+        throw new Error("Production dependency in the lockfile has no reconciliable origin");
+      }
+      const id = name + "@" + version;
+      const known = result.get(id);
+      if (known && known.origin !== origin)
+        throw new Error("Production dependency has conflicting origins: " + id);
+      result.set(id, { name, version, origin, source: local ? "vcs" : "distribution" });
+      if (node.dependencies || node.optionalDependencies) pending.push(node);
+    }
+  }
+  return [...result.values()].sort((a, b) =>
+    (a.name + "@" + a.version).localeCompare(b.name + "@" + b.version),
+  );
+}
 const SBOM_PATH = "dist/sbom.cdx.json";
 
 function componentName(component: SbomComponent | undefined): string {
   return component?.group ? component.group + "/" + component.name : (component?.name ?? "");
 }
 
-export function verifyReleaseSbom(path: string, expected: Manifest): void {
+export function verifyReleaseSbom(
+  path: string,
+  expected: Manifest,
+  resolved: readonly ResolvedDependency[],
+): void {
   const bom = JSON.parse(readFileSync(path, "utf8")) as {
     bomFormat?: string;
     specVersion?: string;
@@ -134,10 +205,27 @@ export function verifyReleaseSbom(path: string, expected: Manifest): void {
   ) {
     throw new Error("The SBOM belongs to a different package or version");
   }
-  const components = new Set((bom.components ?? []).map(componentName));
+  const components = bom.components ?? [];
+  const names = new Set(components.map(componentName));
   for (const dependency of Object.keys(expected.dependencies ?? {})) {
-    if (!components.has(dependency))
-      throw new Error("Missing production component in the SBOM: " + dependency);
+    if (!names.has(dependency)) throw new Error("Missing production component in the SBOM: " + dependency);
+  }
+  for (const locked of resolved) {
+    if (
+      !components.some(
+        (component) =>
+          componentName(component) === locked.name &&
+          component.version === locked.version &&
+          component.externalReferences?.some(
+            ({ type, url }) => type === locked.source && url === locked.origin,
+          ),
+      )
+    ) {
+      throw new Error("Missing or divergent locked component: " + locked.name + "@" + locked.version);
+    }
+  }
+  if (components.length !== resolved.length) {
+    throw new Error("The SBOM has unexpected or duplicate production components");
   }
 }
 
@@ -160,7 +248,8 @@ function prepareRelease(
   using scratch = mkdtempDisposableSync(join(tmpdir(), "pagaqr-release-"));
   const archive = packPublicPackage(entry, scratch.path);
   const sbom = join(archive.unpacked, SBOM_PATH);
-  verifyReleaseSbom(sbom, entry.manifest);
+  const resolved = lockedReleaseDependencies(entry.directory, entry.manifest.name);
+  verifyReleaseSbom(sbom, entry.manifest, resolved);
   const changelog = readFileSync(join(archive.unpacked, "CHANGELOG.md"), "utf8");
   const sections = changelog.split(/^## /m);
   const notes = sections.find(
@@ -170,6 +259,11 @@ function prepareRelease(
   mkdirSync(destination, { recursive: true });
   copyFileSync(archive.archive, join(destination, "package.tgz"));
   copyFileSync(sbom, join(destination, "sbom.cdx.json"));
+  const inventory = resolved.map((item) => ({
+    ...item,
+    support: item.source === "vcs" ? "pagaqr-project" : "upstream-unverified",
+  }));
+  writeFileSync(join(destination, "dependency-inventory.json"), JSON.stringify(inventory, null, 2) + "\n");
   writeFileSync(join(destination, "release-notes.md"), notes.slice(version.length).trim() + "\n");
   const source = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
   if (process.env["GITHUB_SHA"] && process.env["GITHUB_SHA"] !== source)
