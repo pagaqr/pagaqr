@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { readBoundedBody } from "../packages/pagaqr/src/adapters/http/bounded-body.ts";
 
 /**
  * Runs when Vercel says a deployment is ready, before it is promoted to the production domains.
@@ -24,6 +25,7 @@ const DEPLOYMENT_ID = /^dpl_[A-Za-z0-9]+$/;
 const MIN_HSTS_SECONDS = 31_536_000;
 const GATE_WAIT_MS = 10 * 60_000;
 const GATE_POLL_MS = 15_000;
+const MAX_PREVIEW_BODY_BYTES = 1024 * 1024;
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -120,6 +122,7 @@ export interface Deployment {
   /** The URL Vercel's API confirmed for this deployment. */
   readonly url: string;
   readonly bypassSecret?: string;
+  readonly verifierCredentials?: readonly string[];
 }
 
 type Check = (response: Response) => Promise<string>;
@@ -214,6 +217,8 @@ export function hstsSeconds(value: string): number {
 }
 
 function demoProbes(environment: string): [Probe, ...Probe[]] {
+  const preview = environment === "preview";
+  const unavailable = all(status(503), noStore, json("error", "unavailable"));
   return [
     {
       method: "GET",
@@ -250,17 +255,18 @@ function demoProbes(environment: string): [Probe, ...Probe[]] {
         noStore,
       ),
     },
-    { method: "GET", path: "/api/pagaqr/cron", expect: all(status(401), noStore) },
+    {
+      method: "GET",
+      path: "/api/pagaqr/cron",
+      expect: preview ? unavailable : all(status(401), noStore),
+    },
     // In production the SDK must have started (database, key and account checked): an unknown order is a 404.
     // A preview answers 503: its payments are unavailable. That pey credentials are absent there is what
     // `pagaqr-check env` guarantees in the build; the 503 alone cannot tell a missing key from a broken start.
     {
       method: "GET",
       path: `/api/pagaqr/orders/${NEVER_ORDER}/status`,
-      expect:
-        environment === "production"
-          ? all(status(404), noStore, json("error", "order_not_found"))
-          : all(status(503), noStore, json("error", "unavailable")),
+      expect: preview ? unavailable : all(status(404), noStore, json("error", "order_not_found")),
     },
   ];
 }
@@ -289,9 +295,34 @@ const PROBE_PROBES: Probe[] = [
   { method: "GET", path: "/api/capture-purge", expect: status(404) },
 ];
 
+async function inspectPreviewResponse(
+  response: Response,
+  credentials: readonly string[],
+  signal: AbortSignal,
+): Promise<Response | string> {
+  const exposed = "la respuesta del preview contiene una credencial del verificador";
+  const containsCredential = (value: string) => credentials.some((credential) => value.includes(credential));
+  for (const [name, value] of response.headers) {
+    if (containsCredential(name) || containsCredential(value)) {
+      await response.body?.cancel();
+      return exposed;
+    }
+  }
+  const body = await readBoundedBody(response.body, MAX_PREVIEW_BODY_BYTES, signal);
+  if (!body.ok) return "no se pudo inspeccionar el cuerpo del preview";
+  if (containsCredential(new TextDecoder().decode(body.bytes))) return exposed;
+  return new Response(body.bytes.length === 0 ? null : body.bytes, {
+    status: response.status,
+    headers: response.headers,
+  });
+}
+
 /** Every difference from the expected surface, one line each; empty when the deployment may be promoted. */
 export async function verifyDeployment(deployment: Deployment, fetcher: typeof fetch): Promise<string[]> {
   if (deployment.project === undefined) return ["El proyecto de Vercel no es ni la demo ni la sonda."];
+  const preview = deployment.environment === "preview";
+  if (!preview && deployment.environment !== "production")
+    return ["El ambiente del despliegue no es válido."];
   let base: URL;
   try {
     base = new URL(deployment.url);
@@ -306,16 +337,24 @@ export async function verifyDeployment(deployment: Deployment, fetcher: typeof f
   const headers: Record<string, string> = deployment.bypassSecret
     ? { "x-vercel-protection-bypass": deployment.bypassSecret }
     : {};
+  const credentials = [deployment.bypassSecret, ...(deployment.verifierCredentials ?? [])].filter(
+    (value): value is string => typeof value === "string" && value !== "",
+  );
   const failures: string[] = [];
   for (const probe of probes) {
     try {
+      const signal = AbortSignal.timeout(15_000);
       const response = await fetcher(new URL(probe.path, base), {
         method: probe.method,
         headers,
         redirect: "manual",
-        signal: AbortSignal.timeout(15_000),
+        signal,
       });
-      const problem = await probe.expect(response);
+      const inspected =
+        preview && credentials.length > 0
+          ? await inspectPreviewResponse(response, credentials, signal)
+          : response;
+      const problem = typeof inspected === "string" ? inspected : await probe.expect(inspected);
       if (problem) failures.push(`${probe.method} ${probe.path}: ${problem}`);
     } catch {
       failures.push(`${probe.method} ${probe.path}: la petición no se completó`);
@@ -332,6 +371,13 @@ export function statusContext(projectName: string, environment: string): string 
 /** Green only when the verification step itself finished in success: cancelled or skipped is red. */
 export function finalState(outcome: string): "success" | "failure" {
   return outcome === "success" ? "success" : "failure";
+}
+
+export function finalDescription(environment: string, state: ReturnType<typeof finalState>): string {
+  if (state === "failure") return "Ver la corrida";
+  return environment === "preview"
+    ? "Preview verificado · pagos sin configurar"
+    : "Gate en verde y despliegue verificado";
 }
 
 /** Each protected project has its own bypass secret, and it only travels to that project's deployment. */
@@ -449,6 +495,12 @@ export async function verifyCandidate(
       environment: payload.environment,
       url: `https://${deployment.url}`,
       ...(bypassSecret ? { bypassSecret } : {}),
+      verifierCredentials: [
+        vercelToken,
+        env["GH_TOKEN"] ?? "",
+        env["VERCEL_DEMO_BYPASS_SECRET"] ?? "",
+        env["VERCEL_PROBE_BYPASS_SECRET"] ?? "",
+      ],
     },
     fetcher,
   );
@@ -499,12 +551,7 @@ async function main(command: string | undefined): Promise<void> {
   }
   if (command === "report") {
     const state = finalState(process.env["PAGAQR_VERIFY_OUTCOME"] ?? "");
-    return setStatus(
-      payload,
-      process.env,
-      state,
-      state === "success" ? "Gate en verde y despliegue verificado" : "Ver la corrida",
-    );
+    return setStatus(payload, process.env, state, finalDescription(payload.environment, state));
   }
   throw new Error("Uso: node tools/deploy-verify.ts pending|verify|report");
 }

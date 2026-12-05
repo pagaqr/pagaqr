@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/pagaqr/test/integration/notice-http.test.ts",
+    "packages/pagaqr/src/adapters/fetch/notice-route.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/fetch/notice-route.ts",
+      "before": "65_536",
+      "after": "65_535"
+    }
+  ]
+}

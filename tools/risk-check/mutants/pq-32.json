@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/check/test/integration/check-cli.test.ts",
+    "packages/check/src/manifest/test-source.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/check/src/manifest/test-source.ts",
+      "before": "const DISABLED = new Set([\"skip\", \"only\", \"todo\", \"fails\", \"skipIf\", \"runIf\"]);",
+      "after": "const DISABLED = new Set([\"todo\", \"fails\", \"skipIf\", \"runIf\"]);"
+    }
+  ]
+}

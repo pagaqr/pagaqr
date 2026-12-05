@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/fetch-routes.test.ts",
+    "packages/pagaqr/src/adapters/fetch/routes.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/fetch/routes.ts",
+      "before": "if (origin !== storeOrigin) return json({ error: \"forbidden\" }, 403);",
+      "after": "if (origin !== storeOrigin) return json({ error: \"forbidden\" }, 401);"
+    }
+  ]
+}

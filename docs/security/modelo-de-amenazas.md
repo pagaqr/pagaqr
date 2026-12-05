@@ -22,6 +22,8 @@ publicación y alojamiento a servicios con identidades separadas.
 
 La calificación es inherente, antes de aplicar controles. Usa la
 [escala y reglas de aceptación](gestion-de-riesgos.md#evaluación-y-aceptación).
+La [matriz de riesgos](matriz-de-riesgos.md) enlaza cada control ejecutable
+con su prueba y su mutante, e identifica los riesgos bajo responsabilidad externa.
 
 | Riesgo | Impacto | Probabilidad | Control y evidencia a revisar |
 | --- | --- | --- | --- |

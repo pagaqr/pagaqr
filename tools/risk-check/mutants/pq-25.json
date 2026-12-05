@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["test/repo/repository-security.test.ts", ".github/workflows/ci.yml"],
+  "edits": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "before": "          fetch-depth: 0\n          persist-credentials: false\n      - id: gitleaks",
+      "after": "          fetch-depth: 1\n          persist-credentials: false\n      - id: gitleaks"
+    }
+  ]
+}

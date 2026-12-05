@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/postgres/privacy-evidence.test.ts", "apps/demo/src/store/privacy-evidence.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/store/privacy-evidence.ts",
+      "before": "await pool.query(\"INSERT INTO store_evidence_read_audit DEFAULT VALUES\");",
+      "after": "await pool.query(\"SELECT 1\");"
+    }
+  ]
+}

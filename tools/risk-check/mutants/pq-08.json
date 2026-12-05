@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/postgres/test/integration/reconcile.test.ts", "packages/pagaqr/src/core/decision.ts"],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/core/decision.ts",
+      "before": "reason: \"transaction_not_paid\"",
+      "after": "reason: \"awaiting_verifiable_evidence\""
+    }
+  ]
+}

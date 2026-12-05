@@ -114,3 +114,16 @@ test("keeps the first availability of each privacy notice version by order", asy
     { order_id: order.id, notice_version: "example-v2", available_at: later },
   ]);
 });
+
+test("passes order lookups to Postgres as bound values", async () => {
+  const calls: unknown[][] = [];
+  const pool = {
+    query(...args: unknown[]) {
+      calls.push(args);
+      return Promise.resolve({ rows: [] });
+    },
+  } as unknown as Pool;
+  const order = openOrder();
+  await expect(createPostgresOrderRepository(pool, async () => {}).get(order.id)).resolves.toBeUndefined();
+  expect(calls).toEqual([[expect.stringMatching(/WHERE order_id = \$1$/), [order.id]]]);
+});

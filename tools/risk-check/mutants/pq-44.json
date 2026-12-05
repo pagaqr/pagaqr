@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/payment-notice.test.ts",
+    "packages/postgres/src/order-evidence.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/postgres/src/order-evidence.ts",
+      "before": "formatVersion: 1 as const",
+      "after": "formatVersion: 2 as const"
+    }
+  ]
+}

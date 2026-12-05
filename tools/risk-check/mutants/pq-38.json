@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["test/repo/release-proof.test.ts", "tools/release-proof.ts"],
+  "edits": [
+    {
+      "path": "tools/release-proof.ts",
+      "before": "digest?.gitCommit === facts.sha",
+      "after": "digest?.gitCommit === facts.sha.slice(1)"
+    }
+  ]
+}

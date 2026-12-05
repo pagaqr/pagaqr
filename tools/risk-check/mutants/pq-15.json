@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/postgres/payment-cron.test.ts", "packages/pagaqr/src/core/decision.ts"],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/core/decision.ts",
+      "before": "return { kind: \"confirm\", transactionId: transaction.transactionId, amount: amount.value, alerts };",
+      "after": "return { kind: \"pending\", reason: \"awaiting_verifiable_evidence\" };"
+    }
+  ]
+}

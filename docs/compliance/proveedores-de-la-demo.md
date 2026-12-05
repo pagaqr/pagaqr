@@ -60,3 +60,16 @@ sin emitir pagos ni alertas hacia pey.
 [Términos del API, cláusulas 4.4, 5.5 y 9](https://pey.mx/legal/terminos-api)
 · [Contacto público](https://pey.mx/contacto)
 · [Contrato de integración](../runbooks/contrato-pey-real.md).
+
+## Evaluación de cambios de proveedor
+
+Antes de contratar, renovar con un cambio de alcance o conceder acceso
+a datos o a cobros, el responsable abre un registro de evaluación con
+proveedor, alternativa, servicio, datos y motivo de criticidad. Adjunta
+la versión del acuerdo, los encargados, el control de acceso, el medio
+de aviso de incidentes y las condiciones de devolución o eliminación.
+Si un control crítico depende del servicio, pide evidencia del plan y
+acuerda cómo comprobarlo en un entorno aislado. Registra faltantes,
+condiciones de aprobación, persona que decide y fecha de decisión.
+Conserva el registro anterior a la aprobación y repite la evaluación si
+cambian el plan, los datos o las operaciones que el servicio puede ejecutar.

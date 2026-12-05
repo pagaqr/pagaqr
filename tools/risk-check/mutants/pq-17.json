@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/start-charge.test.ts",
+    "packages/postgres/src/persistence.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/postgres/src/persistence.ts",
+      "before": "reason: \"push_limit\"",
+      "after": "reason: \"store_limit\""
+    }
+  ]
+}

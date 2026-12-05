@@ -30,7 +30,7 @@ test("starts with an authorized application role and refuses the schema owner", 
     created = true;
     await db.pool.query(`GRANT USAGE ON SCHEMA public TO ${user}`);
     await db.pool.query(
-      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${user}; REVOKE ALL ON store_privacy_blocks, store_evidence_read_audit, store_privacy_use_stops, store_privacy_corrections, store_security_reviews, store_security_followups, store_privacy_requests FROM ${user}`,
+      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${user}; REVOKE ALL ON store_privacy_blocks, store_evidence_read_audit, store_privacy_use_stops, store_privacy_corrections, store_security_reviews, store_security_followups, store_privacy_requests, store_refund_reviews, store_payment_ledger_refs FROM ${user}`,
     );
     const url = new URL(db.url);
     url.username = role;
@@ -89,6 +89,12 @@ test("starts with an authorized application role and refuses the schema owner", 
     });
     await db.pool.query(`REVOKE ${parent} FROM ${user}`);
     await expect(assertApplicationDatabase(pool)).resolves.toBeUndefined();
+
+    await db.pool.query(`GRANT EXECUTE ON FUNCTION store_approve_refund(uuid,timestamptz) TO ${user}`);
+    await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
+      code: "database_role_overprivileged",
+    });
+    await db.pool.query(`REVOKE EXECUTE ON FUNCTION store_approve_refund(uuid,timestamptz) FROM ${user}`);
     await db.pool.query("ALTER TABLE pagaqr_events DROP COLUMN receipt_sha256");
     await expect(assertApplicationDatabase(pool)).rejects.toMatchObject({
       code: "database_schema_unprepared",

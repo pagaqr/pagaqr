@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempDisposableSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -32,6 +32,24 @@ function samePath(a: string, b: string): boolean {
   return normalize(a) === normalize(b);
 }
 
+function assertionLine(message: unknown): string | undefined {
+  if (typeof message !== "string") return undefined;
+  const lines = message.split(/\r?\n/);
+  const assertion = lines.find((line) => /^AssertionError:/.test(line));
+  if (assertion !== undefined) return assertion;
+  // Vitest's promise matchers preserve a captured Error stack instead of the AssertionError stack.
+  const first = lines[0];
+  if (
+    first?.startsWith("Error: expected ") &&
+    lines.some((line) =>
+      /^\s+at Assertion\.__VITEST_(?:RESOLVES|REJECTS)__ \([^)]*[/\\]vitest[/\\]dist[/\\]/.test(line),
+    )
+  ) {
+    return first;
+  }
+  return undefined;
+}
+
 function classifyOutcome(
   data: unknown,
   testFile: string,
@@ -49,7 +67,14 @@ function classifyOutcome(
     if (group["status"] === "failed" && group["assertionResults"].length === 0) return empty("setup", code);
     for (const row of group["assertionResults"]) {
       const item = jsonObject(row, "assertion result");
-      if (selectedFile && item["fullName"] === testName) named.push(item);
+      const titles = item["ancestorTitles"];
+      const qualified =
+        Array.isArray(titles) &&
+        titles.every((title) => typeof title === "string") &&
+        typeof item["title"] === "string"
+          ? [...titles, item["title"]].join(" > ")
+          : undefined;
+      if (selectedFile && (item["fullName"] === testName || qualified === testName)) named.push(item);
       else if (item["status"] === "failed") otherFailed = true;
     }
   }
@@ -59,9 +84,7 @@ function classifyOutcome(
   if (current["status"] === "passed" && code === 0) return empty("passed", code);
   if (current["status"] !== "failed" || code === 0 || code === null) return empty("missing", code);
   const messages: unknown[] = Array.isArray(current["failureMessages"]) ? current["failureMessages"] : [];
-  const assertion = messages
-    .flatMap((message) => (typeof message === "string" ? message.split(/\r?\n/) : []))
-    .find((line) => /\bAssertionError:/.test(line));
+  const assertion = messages.map(assertionLine).find((line) => line !== undefined);
   return assertion ? { code, status: "assertion", assertion } : empty("unrelated", code);
 }
 
@@ -90,7 +113,8 @@ export function classifyReport(
 export function createVitestRunner(env: NodeJS.ProcessEnv = process.env): CaseRunner {
   return async (root, test) => {
     const runner = join(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
-    const output = join(realpathSync(mkdtempSync(join(tmpdir(), "pagaqr-report-"))), "report.json");
+    using report = mkdtempDisposableSync(join(tmpdir(), "pagaqr-report-"));
+    const output = join(realpathSync(report.path), "report.json");
     const testFile = join(root, test.path);
     const pattern = `^${test.name.replace(/[.*+?^$\u007B\u007D()|[\]\\]/g, "\\$&")}$`;
     const args = [
@@ -102,6 +126,7 @@ export function createVitestRunner(env: NodeJS.ProcessEnv = process.env): CaseRu
       "json",
       "--outputFile",
       output,
+      ...(test.project === undefined ? [] : ["--project", test.project]),
       testFile,
       "-t",
       pattern,

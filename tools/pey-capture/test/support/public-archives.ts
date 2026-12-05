@@ -1,7 +1,12 @@
 import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { packPublicPackage, publishablePackages, verifyReleaseSbom } from "../../../../tools/public-pack.js";
+import {
+  lockedReleaseDependencies,
+  packPublicPackage,
+  publishablePackages,
+  verifyReleaseSbom,
+} from "../../../../tools/public-pack.js";
 
 export function inspectPublicArchives(): {
   name: string;
@@ -20,7 +25,13 @@ export function inspectPublicArchives(): {
         : [];
     });
     const sbomIncluded = archive.files.includes("dist/sbom.cdx.json");
-    if (sbomIncluded) verifyReleaseSbom(join(archive.unpacked, "dist/sbom.cdx.json"), entry.manifest);
+    if (sbomIncluded) {
+      verifyReleaseSbom(
+        join(archive.unpacked, "dist/sbom.cdx.json"),
+        entry.manifest,
+        lockedReleaseDependencies(entry.directory, entry.manifest.name),
+      );
+    }
     return { name: archive.name, files: archive.files.length, contamination, sbomIncluded };
   });
 }

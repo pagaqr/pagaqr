@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/postgres/payment-routes.test.ts", "apps/demo/src/pagaqr/timeline.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/pagaqr/timeline.ts",
+      "before": "text/plain; charset=utf-8",
+      "after": "application/octet-stream"
+    }
+  ]
+}

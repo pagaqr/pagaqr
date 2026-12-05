@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/check/test/integration/environment-check.test.ts",
+    "packages/check/src/environment/index.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/check/src/environment/index.ts",
+      "before": "    context,\n    code: \"real_pey_credentials_outside_production\",",
+      "after": "    context: \"vercel-unknown\",\n    code: \"real_pey_credentials_outside_production\","
+    }
+  ]
+}

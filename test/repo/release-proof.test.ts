@@ -60,7 +60,7 @@ test("matches a visible package and verified provenance to its original release 
       ],
     };
   };
-  expect(verifyPublishedProvenance(facts, "123", makeAudit())).toBeDefined();
+  expect(() => verifyPublishedProvenance(facts, "123", makeAudit())).not.toThrow();
   expect(() => verifyPublishedProvenance(facts, "123", {})).toThrow("Missing verified npm provenance");
   expect(() => verifyPublishedProvenance(facts, "123", makeAudit("c".repeat(40)))).toThrow(
     "prepared release",
@@ -69,4 +69,29 @@ test("matches a visible package and verified provenance to its original release 
   expect(() => verifyPublishedProvenance(facts, "123", makeAudit(sha, repo, "abcd"))).toThrow(
     "prepared release",
   );
+});
+
+test("rejects archived approval gates from another source revision", async () => {
+  const { verifyArchivedGates } = await import("../../tools/release-proof.js");
+  const sha = "a".repeat(40);
+  const checks = [
+    { workflow: "ci.yml", name: "pagaqr-ci-required" },
+    { workflow: "codeql.yml", name: "pagaqr-codeql" },
+  ].map((check, index) => ({
+    ...check,
+    head_sha: sha,
+    runId: index + 1,
+    conclusion: "success",
+    details_url: "https://github.com/pagaqr/pagaqr/actions/runs/" + String(index + 1),
+  }));
+  expect(() => verifyArchivedGates(checks, sha)).not.toThrow();
+  expect(() =>
+    verifyArchivedGates(
+      checks.map((check) => ({ ...check, head_sha: "b".repeat(40) })),
+      sha,
+    ),
+  ).toThrow("Release gate archive does not match the source revision");
+  expect(() => verifyArchivedGates([checks[0], checks[0]], sha)).toThrow("Release gate archive");
+  expect(() => verifyArchivedGates(checks.slice(0, 1), sha)).toThrow("Release gate archive");
+  expect(() => verifyArchivedGates(checks, "c".repeat(40))).toThrow("Release gate archive");
 });

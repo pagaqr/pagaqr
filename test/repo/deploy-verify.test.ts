@@ -227,7 +227,7 @@ function demoReplies(environment: "production" | "preview"): Record<string, Repl
     "GET /": { status: 200, headers: HTML_HEADERS },
     "GET /vista-de-pago": { status: 404 },
     "PUT /api/pagaqr/charge": { status: 405, headers: { allow: "POST", ...NO_STORE } },
-    "GET /api/pagaqr/cron": { status: 401, headers: NO_STORE },
+    "GET /api/pagaqr/cron": cronReply(environment),
     [ORDER_STATUS]:
       environment === "production"
         ? { status: 404, headers: NO_STORE, body: { error: "order_not_found" } }
@@ -625,4 +625,58 @@ describe("pey credentials and the CI", () => {
       expect(text, name).not.toMatch(/secrets\.PEY_/);
     }
   });
+});
+
+function cronReply(environment: "production" | "preview"): Reply {
+  return environment === "preview"
+    ? { status: 503, headers: NO_STORE, body: { error: "unavailable" } }
+    : { status: 401, headers: NO_STORE };
+}
+
+test("accepts unavailable payments only in an authenticated preview", async () => {
+  const replies = demoReplies("preview");
+  expect(await verifyDeployment(deployment({ environment: "preview" }), site(replies).fetch)).toEqual([]);
+  expect(await verifyDeployment(deployment(), site(replies).fetch)).toEqual([
+    "GET /api/pagaqr/cron: respondió 503, se esperaba 401",
+    ORDER_STATUS + ": respondió 503, se esperaba 404",
+  ]);
+});
+
+test("refuses credentials returned in preview headers or bodies without echoing them", async () => {
+  const trap = "synthetic-preview-" + SHA.slice(0, 12);
+  const preview = deployment({ environment: "preview", bypassSecret: trap });
+  for (const reply of [
+    { status: 200, headers: { ...HTML_HEADERS, "x-render": trap } },
+    { status: 200, headers: HTML_HEADERS, body: { value: trap } },
+  ]) {
+    const failures = await verifyDeployment(
+      preview,
+      site({ ...demoReplies("preview"), "GET /": reply }).fetch,
+    );
+    expect(failures).toEqual(["GET /: la respuesta del preview contiene una credencial del verificador"]);
+    expect(JSON.stringify(failures)).not.toContain(trap);
+  }
+});
+
+test("reports a successful preview separately from a verified production deployment", async () => {
+  const { finalDescription } = await import("../../tools/deploy-verify.js");
+  expect(typeof finalDescription).toBe("function");
+  expect(finalDescription("preview", "success")).toBe("Preview verificado · pagos sin configurar");
+  expect(finalDescription("production", "success")).toBe("Gate en verde y despliegue verificado");
+  expect(finalDescription("preview", "failure")).toBe("Ver la corrida");
+});
+
+test("authorizes only the latest verifiable gate for the deployed commit", () => {
+  const matching = ciRun({ id: 42 });
+  const stale = ciRun({ id: 40 });
+  const other = ciRun({ id: 43, head_sha: "b".repeat(40) });
+  const selected = latestCiRun([other, stale, matching], SHA);
+  expect(selected).toBe(matching);
+  expect(gateVerdict(selected, [gateJob()])).toEqual({ ok: true });
+  expect(gateVerdict(latestCiRun([other], SHA), [gateJob()])).toMatchObject({ ok: false });
+  expect(gateVerdict(selected, [])).toMatchObject({ ok: false });
+  expect(gateVerdict(selected, [gateJob({ status: "in_progress", conclusion: null })])).toMatchObject({
+    ok: false,
+  });
+  expect(gateVerdict(selected, [gateJob({ conclusion: "failure" })])).toMatchObject({ ok: false });
 });

@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/payment-notice.test.ts",
+    "packages/postgres/src/order-evidence.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/postgres/src/order-evidence.ts",
+      "before": "if (!(await authorize(orderId))) return undefined;",
+      "after": "if (!(await authorize(orderId)) || orderId.length > 0) return undefined;"
+    }
+  ]
+}

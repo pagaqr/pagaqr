@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["apps/demo/test/postgres/payment-routes.test.ts", "apps/demo/src/pagaqr/phone-consent.ts"],
+  "edits": [
+    {
+      "path": "apps/demo/src/pagaqr/phone-consent.ts",
+      "before": "SELECT order_id, version, $4, $5, $6 FROM eligible",
+      "after": "SELECT orders.order_id, orders.version, $4, $5, $6 FROM store_orders orders JOIN store_privacy_notices available ON available.order_id = orders.order_id WHERE orders.order_id = $1 AND orders.version = $2 AND available.notice_version = $4"
+    }
+  ]
+}

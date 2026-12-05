@@ -134,7 +134,75 @@ CREATE TABLE IF NOT EXISTS store_order_support (
   order_id text PRIMARY KEY REFERENCES store_orders(order_id),
   requested_at timestamptz NOT NULL
 );
-REVOKE UPDATE, DELETE, TRUNCATE ON store_order_support FROM PUBLIC`;
+REVOKE UPDATE, DELETE, TRUNCATE ON store_order_support FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_refund_reviews (
+  case_id uuid PRIMARY KEY,
+  order_id text NOT NULL UNIQUE REFERENCES store_orders(order_id),
+  amount bigint NOT NULL CHECK (amount > 0),
+  requested_by name NOT NULL,
+  requested_at timestamptz NOT NULL,
+  approved_by name,
+  approved_at timestamptz,
+  resolved_by name,
+  resolved_at timestamptz,
+  outcome text CHECK (outcome IN ('returned', 'declined')),
+  receipt_ref uuid UNIQUE,
+  CHECK ((approved_by IS NULL) = (approved_at IS NULL) AND (approved_at IS NULL OR approved_at >= requested_at)),
+  CHECK ((resolved_by IS NULL) = (resolved_at IS NULL) AND (resolved_at IS NULL) = (outcome IS NULL)
+    AND (outcome IS NULL) = (receipt_ref IS NULL)),
+  CHECK (resolved_at IS NULL OR (approved_at IS NOT NULL AND resolved_at >= approved_at))
+);
+REVOKE ALL ON store_refund_reviews FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_payment_ledger_refs (
+  order_id text PRIMARY KEY REFERENCES store_orders(order_id),
+  account_ref uuid NOT NULL,
+  sale_receipt_ref uuid NOT NULL UNIQUE,
+  recorded_by name NOT NULL DEFAULT session_user,
+  recorded_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON store_payment_ledger_refs FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION store_request_refund(uuid, text, timestamptz, bigint) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $refund$
+DECLARE
+  inserted integer;
+BEGIN
+  INSERT INTO public.store_refund_reviews (case_id, order_id, requested_by, requested_at, amount)
+  SELECT $1, orders.order_id, session_user, $3, $4
+  FROM public.store_orders AS orders
+  JOIN public.pagaqr_confirmations AS confirmation USING (order_id)
+  WHERE orders.order_id = $2 AND confirmation.confirmed_at <= $3 AND $4 > 0 AND $4 <= confirmation.amount
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS inserted = ROW_COUNT;
+  RETURN inserted = 1;
+END;
+$refund$;
+CREATE OR REPLACE FUNCTION store_approve_refund(uuid, timestamptz) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $refund$
+  WITH saved AS (
+    UPDATE public.store_refund_reviews SET approved_by = session_user, approved_at = $2
+    WHERE case_id = $1 AND approved_at IS NULL AND requested_at <= $2
+      AND requested_by <> session_user
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM saved)
+$refund$;
+CREATE OR REPLACE FUNCTION store_record_refund_result(uuid, timestamptz, text, uuid) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $refund$
+  WITH saved AS (
+    UPDATE public.store_refund_reviews
+    SET resolved_by = session_user, resolved_at = $2, outcome = $3, receipt_ref = $4
+    WHERE case_id = $1 AND resolved_at IS NULL AND approved_at <= $2 AND approved_by = session_user
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM saved)
+$refund$;
+REVOKE ALL ON FUNCTION store_request_refund(uuid, text, timestamptz, bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION store_approve_refund(uuid, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION store_record_refund_result(uuid, timestamptz, text, uuid) FROM PUBLIC`;
 
 // One lock space per schema owner, so two instances never create the table at the same time.
 const STORE_SCHEMA_LOCK = 4_718_301;

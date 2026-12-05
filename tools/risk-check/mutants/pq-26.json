@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/mcp/test/local-terminal.test.ts", "packages/mcp/src/capture-local.ts"],
+  "edits": [
+    {
+      "path": "packages/mcp/src/capture-local.ts",
+      "before": "if (!options.terminal.isTTY) return \"terminal_required\";",
+      "after": "return \"terminal_required\";"
+    }
+  ]
+}

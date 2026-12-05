@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/pagaqr/test/integration/notice-receiver.test.ts",
+    "packages/pagaqr/src/adapters/fetch/index.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/pagaqr/src/adapters/fetch/index.ts",
+      "before": "new Webhook(secret).verify(body, headers, { jsonParse: false });",
+      "after": "new Webhook(secret).verify(Buffer.concat([body, Buffer.from(\"\\n\")]), headers, { jsonParse: false });"
+    }
+  ]
+}

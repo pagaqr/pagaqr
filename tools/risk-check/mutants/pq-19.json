@@ -1,0 +1,14 @@
+{
+  "workspace": true,
+  "files": [
+    "packages/postgres/test/integration/shared-route-stores.test.ts",
+    "packages/postgres/src/route-stores.ts"
+  ],
+  "edits": [
+    {
+      "path": "packages/postgres/src/route-stores.ts",
+      "before": "const DETECTION_THRESHOLD = 4;",
+      "after": "const DETECTION_THRESHOLD = 5;"
+    }
+  ]
+}
