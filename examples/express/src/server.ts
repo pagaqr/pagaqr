@@ -2,15 +2,14 @@
 // routes mounted with @pagaqr/express, before any body parser, so the webhook receives the exact bytes pey signed.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createExpressHandler } from "@pagaqr/express";
-import { createMysqlPersistence } from "@pagaqr/mysql";
 import express from "express";
-import mysql from "mysql2/promise";
 import { createSafeLogger, systemClock, type OrderId } from "pagaqr";
 import { createPagaqr, PagaqrStartupError } from "pagaqr/app";
 import { createFetchRoutes, createNoticeRoute, createNoticeVerifier } from "pagaqr/fetch";
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
-import { mysqlOptions, readConfig } from "./config.ts";
-import { createOrders, priceCart } from "./orders.ts";
+import { readConfig } from "./config.ts";
+import { openEngine, type Engine } from "./engines/engine.ts";
+import { priceCart, type Orders } from "./orders.ts";
 
 const config = readConfig(process.env);
 const secure = config.storeOrigin.startsWith("https:");
@@ -18,12 +17,15 @@ const NO_STORE = "private, no-store";
 const SESSION = "tienda_sesion";
 const logger = createSafeLogger((entry) => process.stdout.write(JSON.stringify(entry) + "\n"));
 
-const pool = mysql.createPool({
-  ...mysqlOptions(config.databaseUrl),
-  connectionLimit: 5,
-  connectTimeout: 5_000,
-});
-const orders = createOrders(pool);
+// The engine opens once; until it does, the routes that need it answer 503.
+const engine: Promise<Engine> = openEngine(process.env);
+engine.catch(() => process.stderr.write("database_unavailable\n"));
+const orders: Orders = {
+  create: async (total) => (await engine).orders.create(total),
+  ownedBy: async (id, session) => (await engine).orders.ownedBy(id, session),
+  snapshot: async (id) => (await engine).orders.snapshot(id),
+  markFulfilled: async (id) => (await engine).orders.markFulfilled(id),
+};
 
 const cookieOf = (header: string | null | undefined) =>
   /(?:^|;\s*)tienda_sesion=([A-Za-z0-9_-]{43})(?:;|$)/.exec(header ?? "")?.[1];
@@ -49,7 +51,7 @@ async function start() {
       apiKey: config.peyApiKey,
       bankAccountId: config.bankAccountId,
     }),
-    persistence: createMysqlPersistence(pool),
+    persistence: (await engine).persistence,
     orders: { getOrderSnapshot: (id) => orders.snapshot(id) },
     store: { bankAccountId: config.bankAccountId, apiKeyId: config.peyApiKeyId },
     clock: systemClock,
@@ -161,7 +163,7 @@ app.all("/api/pagaqr/cron", async (req, res) => {
 app.get("/api/health", async (_req, res) => {
   try {
     await payments();
-    await pool.query("SELECT 1");
+    await (await engine).ping();
     res.set("Cache-Control", NO_STORE).json({ status: "ok" });
   } catch {
     unavailable(res);

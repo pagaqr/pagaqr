@@ -3,7 +3,6 @@
 
 export interface StoreConfig {
   readonly environment: "production" | "test";
-  readonly databaseUrl: string;
   readonly peyBaseUrl: string;
   readonly peyApiKey: string;
   readonly peyApiKeyId: string;
@@ -39,7 +38,6 @@ export function readConfig(env: NodeJS.ProcessEnv): StoreConfig {
   });
   return {
     environment,
-    databaseUrl: read("DATABASE_URL", (v) => v.startsWith("mysql://")),
     peyBaseUrl: read("PEY_BASE_URL", (v) => (production ? v === OFFICIAL_PEY : /^https?:\/\//.test(v))),
     peyApiKey: read("PEY_API_KEY", filled),
     peyApiKeyId: read("PEY_API_KEY_ID", filled),
@@ -55,20 +53,4 @@ export function readConfig(env: NodeJS.ProcessEnv): StoreConfig {
     cronSecret: read("CRON_SECRET", longSecret),
     port: Number(env["PORT"] ?? 3000),
   };
-}
-
-/**
- * Pool options for a mysql:// URL. On loopback the server's key may be fetched in clear (nothing sits on that path);
- * anywhere else the connection must carry TLS that verifies the server.
- */
-export function mysqlOptions(url: string): {
-  uri: string;
-  allowPublicKeyRetrieval?: true;
-  ssl?: { rejectUnauthorized: true };
-} {
-  const host = new URL(url).hostname;
-  const loopback = host === "127.0.0.1" || host === "localhost" || host === "[::1]";
-  return loopback
-    ? { uri: url, allowPublicKeyRetrieval: true }
-    : { uri: url, ssl: { rejectUnauthorized: true } };
 }

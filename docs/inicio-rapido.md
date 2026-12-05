@@ -16,7 +16,7 @@
 - [Docker Compose en local](#docker-compose-en-local)
 - [Cloud Run](#cloud-run)
 - [Netlify](#netlify)
-- [Express con MySQL](#express-con-mysql)
+- [Express con MySQL, MongoDB o DynamoDB](#express-con-mysql-mongodb-o-dynamodb)
 - [Escenarios sin receta todavía](#escenarios-sin-receta-todavía)
 
 ## Antes de cualquier receta
@@ -354,28 +354,32 @@ de `/carrito`, por el script de la insignia «Powered by Netlify», que Netlify
 inyecta en el plan gratuito sin *nonce*. La CSP lo bloquea en el navegador; en
 un plan de pago se oculta y el verificador da 17 de 17.
 
-## Express con MySQL
+## Express con MySQL, MongoDB o DynamoDB
 
-Levanta en local la [tienda Express de ejemplo](../examples/express-mysql/README.md):
-las rutas de `pagaqr` montadas con `@pagaqr/express`, MySQL y el simulador de
-pey. Sirve para ver la protección completa sin llave real ni dinero; en un
-servidor propio se usan la llave de pey y el MySQL con TLS del despliegue.
+Levanta en local la [tienda Express de ejemplo](../examples/express/README.md):
+las rutas de `pagaqr` montadas con `@pagaqr/express`, el motor que elijas y el
+simulador de pey. Sirve para ver la protección completa sin llave real ni
+dinero; en un servidor propio se usan la llave de pey y la base del despliegue,
+con TLS.
 
 **Qué necesitas antes:**
 
 - Node 26.14.0, pnpm 12.25.1, git, `openssl` y Docker.
-- Los puertos 3000, 3001 y 3306 libres en `127.0.0.1`.
+- Los puertos 3000 y 3001 libres en `127.0.0.1`, y el del motor: 3306
+  (MySQL), 27017 (MongoDB) o 8000 (DynamoDB).
 
 Los secretos son sintéticos: el paso 2 los genera en la terminal. Las
-variables son las de la [referencia de entorno](env-reference.md), con
-`DATABASE_URL` en forma `mysql://`.
+variables son las de la [referencia de entorno](env-reference.md). El motor lo
+decide `DATABASE_URL` (`mysql://` o `mongodb://`) o, para DynamoDB,
+`DYNAMODB_TABLE`.
 
-**Comandos:**
+**Comandos:** los pasos 1, 2, 5 y 6 son iguales para los tres motores; los
+pasos 3 y 4 dependen del motor.
 
 1. Clonar, instalar y construir:
 
    ```bash
-   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile && pnpm -C examples/express-mysql build
+   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile && pnpm -C examples/express build
    ```
 
 2. Generar los secretos sintéticos y la configuración de prueba:
@@ -384,23 +388,47 @@ variables son las de la [referencia de entorno](env-reference.md), con
    for v in DB_ROOT APP_PASSWORD; do export TIENDA_$v=$(openssl rand -hex 24); done; export PAGAQR_ENVIRONMENT=test PEY_BASE_URL=http://127.0.0.1:3001 PEY_API_KEY=$(openssl rand -hex 24) PEY_API_KEY_ID=01ARZ3NDEKTSV4RRFFQ69G5FAW PEY_BANK_ACCOUNT_ID=01ARZ3NDEKTSV4RRFFQ69G5FAX PEY_APPROVED_CLABE=646180157000000004 PEY_WEBHOOK_SECRETS=whsec_$(openssl rand -base64 32) PAGAQR_PHONE_KEY_SECRET=$(openssl rand -hex 24) CRON_SECRET=$(openssl rand -hex 24) PAGAQR_STORE_ORIGIN=http://127.0.0.1:3000
    ```
 
-3. Levantar MySQL:
+3. Levantar la base. Con **MySQL**:
 
    ```bash
-   docker run -d --name tienda-mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=$TIENDA_DB_ROOT -e MYSQL_DATABASE=tienda mysql:9.7.4
+   docker run -d --name tienda-db -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=$TIENDA_DB_ROOT -e MYSQL_DATABASE=tienda mysql:9.7.4
+   ```
+
+   Con **MongoDB**, un *replica set* de un miembro con autenticación:
+
+   ```bash
+   docker run -d --name tienda-db -p 127.0.0.1:27017:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=$TIENDA_DB_ROOT --entrypoint bash mongo:9.0.8 -ec 'openssl rand -base64 48 > /tmp/k; chmod 400 /tmp/k; chown mongodb:mongodb /tmp/k; exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/k' && for i in $(seq 40); do docker exec tienda-db mongosh --quiet -u root -p $TIENDA_DB_ROOT --authenticationDatabase admin --eval 'try { rs.status().ok } catch (e) { rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]}) }' >/dev/null 2>&1 && docker exec tienda-db mongosh --quiet -u root -p $TIENDA_DB_ROOT --authenticationDatabase admin --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' >/dev/null 2>&1 && break; sleep 2; done
+   ```
+
+   Con **DynamoDB**, DynamoDB Local:
+
+   ```bash
+   docker run -d --name tienda-db -p 127.0.0.1:8000:8000 amazon/dynamodb-local:3.3.2 -jar DynamoDBLocal.jar -inMemory -sharedDb -disableTelemetry && export AWS_REGION=us-east-1 AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_ENDPOINT_URL_DYNAMODB=http://127.0.0.1:8000 DYNAMODB_TABLE=pagaqr
    ```
 
 4. Preparar el esquema y la cuenta de aplicación con la cuenta dueña. Reintenta
-   mientras MySQL termina de arrancar:
+   mientras la base termina de arrancar. Con **MySQL**:
 
    ```bash
-   PAGAQR_MIGRATOR_DATABASE_URL=mysql://root:$TIENDA_DB_ROOT@127.0.0.1:3306/tienda PAGAQR_APPLICATION_ACCOUNT=tienda_app PAGAQR_APP_PASSWORD=$TIENDA_APP_PASSWORD sh -c 'for i in $(seq 30); do pnpm -s -C examples/express-mysql db:prepare 2>/dev/null && exit 0; sleep 3; done; exit 1'
+   export DATABASE_URL=mysql://tienda_app:$TIENDA_APP_PASSWORD@127.0.0.1:3306/tienda && PAGAQR_MIGRATOR_DATABASE_URL=mysql://root:$TIENDA_DB_ROOT@127.0.0.1:3306/tienda PAGAQR_APPLICATION_ACCOUNT=tienda_app PAGAQR_APP_PASSWORD=$TIENDA_APP_PASSWORD sh -c 'for i in $(seq 30); do pnpm -s -C examples/express db:prepare 2>/dev/null && exit 0; sleep 3; done; exit 1'
+   ```
+
+   Con **MongoDB**:
+
+   ```bash
+   export DATABASE_URL="mongodb://tienda_app:$TIENDA_APP_PASSWORD@127.0.0.1:27017/tienda?directConnection=true" && PAGAQR_MIGRATOR_DATABASE_URL="mongodb://root:$TIENDA_DB_ROOT@127.0.0.1:27017/tienda?authSource=admin&directConnection=true" PAGAQR_APPLICATION_ACCOUNT=tienda_app PAGAQR_APP_PASSWORD=$TIENDA_APP_PASSWORD sh -c 'for i in $(seq 30); do pnpm -s -C examples/express db:prepare 2>/dev/null && exit 0; sleep 3; done; exit 1'
+   ```
+
+   Con **DynamoDB**:
+
+   ```bash
+   sh -c 'for i in $(seq 30); do pnpm -s -C examples/express db:prepare 2>/dev/null && exit 0; sleep 2; done; exit 1'
    ```
 
 5. Arrancar el simulador de pey y la tienda:
 
    ```bash
-   pnpm -C examples/express-mysql pey:simulador & DATABASE_URL=mysql://tienda_app:$TIENDA_APP_PASSWORD@127.0.0.1:3306/tienda pnpm -C examples/express-mysql start &
+   pnpm -C examples/express pey:simulador & pnpm -C examples/express start &
    ```
 
 6. Verificar la tienda:
@@ -409,7 +437,7 @@ variables son las de la [referencia de entorno](env-reference.md), con
    node apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000 --api --evidencia evidencia.json
    ```
 
-Para apagarla: `kill %1 %2 && docker rm -f tienda-mysql`.
+Para apagarla: `kill %1 %2 && docker rm -f tienda-db`.
 
 **Lo que comprueba el paso 4:** termina con
 `Store and payment schema prepared for the application account`.
@@ -424,8 +452,7 @@ Son las comprobaciones de las otras recetas menos las de páginas, porque la
 tienda solo expone su API: `--api` revisa sus cabeceras y lee el pedido en
 `/api/store/orders/:id`.
 
-**Corrida desde un clon limpio:** 2026-12-05, de 22:48:00 a 22:48:27 UTC
-(`9e52817`), con los comandos tal como están escritos: 13 de 13.
+**Corrida desde un clon limpio:** PENDIENTE_EXPRESS
 
 ## Escenarios sin receta todavía
 
@@ -434,4 +461,3 @@ Estas recetas no se publican hasta correrlas desde un clon limpio:
 | Escenario | Qué falta |
 | --- | --- |
 | Tienda nueva con el instalador MCP | La receta de Vercel despliega la demo del repositorio. El instalador genera la misma tienda, pero instala los paquetes desde *tarballs* de una revisión; su receta llega cuando estén en npm |
-| Express con MongoDB o DynamoDB | La [tienda Express](../examples/express-mysql/README.md) cambia de motor con su adaptador, pero esas variantes no se han corrido desde un clon limpio |

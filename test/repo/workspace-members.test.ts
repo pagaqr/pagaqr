@@ -15,7 +15,7 @@ test("pnpm itself discovers the publishable packages and private workspace membe
       "@pagaqr/compose-shop",
       "@pagaqr/demo",
       "@pagaqr/dynamodb",
-      "@pagaqr/example-express-mysql",
+      "@pagaqr/example-express",
       "@pagaqr/express",
       "@pagaqr/mcp",
       "@pagaqr/mongodb",
