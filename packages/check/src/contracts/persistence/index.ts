@@ -634,18 +634,14 @@ export function describePersistenceContract(
       if (!reserved.reserved) throw new Error("The spaced identifier was not reserved");
       const second = { attemptId: reserved.attempt.attemptId, chargeId: "charge-key " };
       await port.recordChargeIssued(second);
-      expect(await port.findAttempt({ orderId: plain.orderId })).toMatchObject({
-        attemptId: first.attemptId,
-      });
-      expect(await port.findAttempt({ orderId: spaced.orderId })).toMatchObject({
-        attemptId: second.attemptId,
-      });
-      expect(await port.findAttempt({ chargeId: first.chargeId })).toMatchObject({
-        attemptId: first.attemptId,
-      });
-      expect(await port.findAttempt({ chargeId: second.chargeId })).toMatchObject({
-        attemptId: second.attemptId,
-      });
+      expect(second.attemptId).not.toBe(first.attemptId);
+      for (const identity of [
+        { orderId: plain.orderId, attemptId: first.attemptId, chargeId: first.chargeId },
+        { orderId: spaced.orderId, attemptId: second.attemptId, chargeId: second.chargeId },
+      ]) {
+        expect(await port.findAttempt({ orderId: identity.orderId })).toMatchObject(identity);
+        expect(await port.findAttempt({ chargeId: identity.chargeId })).toMatchObject(identity);
+      }
       expect(
         await port.applyReconciliation({
           attemptId: first.attemptId,
