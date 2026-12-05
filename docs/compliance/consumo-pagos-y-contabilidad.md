@@ -101,3 +101,44 @@ por el canal oficial del requerimiento y conserva registro de qué se
 entregó, cuándo y con qué autorización. La tienda resguarda el expediente
 completo y los plazos aplicables a esos originales.
 [CFF, art. 30, párr. 1](responsabilidad-compartida.md#textos-de-referencia).
+
+## Revisión de una devolución
+
+En la demo, el operador puede registrar una solicitud sobre un pedido
+confirmado mediante `createRefundReview(connection).request`. Prepara el
+esquema con `db:prepare`. El dueño de la base concede ejecución de
+`store_request_refund(uuid,text,timestamptz,bigint)` a la identidad que solicita y
+de `store_approve_refund(uuid,timestamptz)` y
+`store_record_refund_result(uuid,timestamptz,text,uuid)` a la que aprueba y
+registra el resultado. Usa sesiones nominales de Postgres y conserva el
+rol web separado. Concede lectura del registro solo a las personas que
+revisan el expediente.
+
+La revisión guarda el pedido, las identidades y horas de cada paso, y una
+referencia opaca al comprobante de resolución. Verifica una sola resolución
+en el registro antes de dar por cerrado el caso. La devolución se transfiere
+por el medio autorizado de la operación comercial, con el comprobante de
+egreso a cargo de la tienda.
+
+### Revisión previa al cobro
+
+Una tienda que aplique evaluación de riesgo puede suministrar
+`StoreSide.authorizePaymentRisk` al componer sus pagos. Evalúa la foto vigente
+bajo el candado de la reserva y registra la decisión con el cliente
+transaccional que recibe. Devuelve `false` para retener la versión, sin
+solicitar el cobro. La tienda administra su política y el canal de revisión
+para sus operadores. Limita el registro a pedido, versión, fecha y
+resultado, sin copiar el celular, datos bancarios o el cuerpo del aviso.
+
+`exportOrderLedger` entrega el asiento de venta y, si la revisión cerró como
+`returned`, la reversión por el monto aprobado. Ambos apuntan a la misma
+transacción y a referencias separadas del comprobante. El integrador vincula
+la cuenta y el comprobante de venta con UUID de su sistema contable y
+verifica la autorización sobre ese pedido antes de exportar.
+
+El operador usa `recordLedgerSource` una sola vez por pedido confirmado.
+Concede al rol contable lectura e inserción de las referencias. Reserva la
+escritura de identidad y fecha al valor por defecto de Postgres. Una petición
+posterior no sustituye la cuenta ni el comprobante ya ligados. Usa una
+referencia por egreso individual, con su conciliación externa si forma parte
+de un lote.

@@ -107,6 +107,42 @@ export function verifyPublishedProvenance(
   return bundle;
 }
 
+export function verifyArchivedGates(records: unknown, sha: string): void {
+  const required = new Map([
+    ["ci.yml", "pagaqr-ci-required"],
+    ["codeql.yml", "pagaqr-codeql"],
+  ]);
+  if (
+    !Array.isArray(records) ||
+    records.length !== required.size ||
+    !records.every((value: unknown) => {
+      if (!value || typeof value !== "object") return false;
+      const record = value as Record<string, unknown>;
+      const workflow = record.workflow;
+      if (typeof workflow !== "string" || !required.has(workflow)) return false;
+      const matches =
+        record.head_sha === sha &&
+        record.name === required.get(workflow) &&
+        record.conclusion === "success" &&
+        Number.isSafeInteger(record.runId) &&
+        typeof record.runId === "number" &&
+        record.runId > 0 &&
+        typeof record.details_url === "string" &&
+        new RegExp(
+          "^" +
+            REPOSITORY.replaceAll(".", "\\.") +
+            "/actions/runs/" +
+            String(record.runId) +
+            "(?:/job/[0-9]+)?$",
+        ).test(record.details_url);
+      if (matches) required.delete(workflow);
+      return matches;
+    })
+  ) {
+    throw new Error("Release gate archive does not match the source revision");
+  }
+}
+
 function confirmRegistry(path: string): void {
   const facts = JSON.parse(readFileSync(join(path, "release.json"), "utf8")) as ReleaseFacts;
   releaseIdentity(
@@ -115,6 +151,7 @@ function confirmRegistry(path: string): void {
     process.env["VERSION"] ?? "",
     process.env["SOURCE_SHA"] ?? "",
   );
+  verifyArchivedGates(JSON.parse(readFileSync(join(path, "gate.json"), "utf8")) as unknown, facts.sha);
   const checks = JSON.parse(readFileSync(join(path, "pagaqr-check-controls.json"), "utf8")) as {
     command: string;
     sourceRevision: string;

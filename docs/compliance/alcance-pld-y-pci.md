@@ -40,3 +40,45 @@ evalúa vulnerabilidades y cambios y aplica parches. Para 6.4.3, inventaría,
 justifica y autoriza cada script de la página de pago y acredita su
 integridad en el navegador. Guarda evidencia y revisa scripts propios y
 de terceros en cada cambio. [PCI SSC, PCI DSS v4.0.1](https://www.pcisecuritystandards.org/document_library/).
+
+### Comprobación de una página mixta
+
+Para cada página de pago de la tienda, conserva un JSON de aprobación con
+`page`, `headers`, `htmlSha256` y `scripts`. En cada script registra
+`resource` (URL absoluta o `inline`), `integrity`, `purpose`, `owner` y
+`change` (referencia al cambio aprobado). Calcula la huella del HTML revisado
+y custodia el inventario separado del servidor observado.
+
+Programa el cotejo con una captura del HTML y los encabezados recibidos por
+una sesión sintética, sin datos de titulares. Guarda la captura como JSON
+con `page`, `headers` y `html`. Usa nombres de encabezado en minúsculas y
+selecciona en el inventario los que forman parte de la política. Corre
+`node tools/checkout-asset-inventory.ts inventario.json captura.json` desde
+la raíz del repositorio. Conserva la fecha y los códigos que emite.
+Escala la salida 1 y revisa el cambio antes de aprobar otro inventario.
+
+La prueba del repositorio usa un proveedor ficticio y comprueba el ámbito
+de la página, la autorización de scripts y la alerta por cambio de HTML o
+cabecera. En una integración real, conserva además la comprobación de SRI en
+el navegador y valida la política de captura y alerta con el adquirente.
+
+### Exportar señales y referencias de expediente
+
+El integrador que tenga una actividad vulnerable puede llamar
+`exportMerchantEvidence(selection, scope)` en el servidor. Selecciona hasta
+200 pedidos por corte, con intervalo `[from, until)`. Resuelve el identificador
+del comercio y la autorización desde la sesión del operador. Proporciona
+`read` con el expediente autorizado de Postgres y `readDossier` con los
+vínculos del expediente verificado por el propio comercio.
+
+Vincula expediente, ocupación y beneficiario con referencias opacas a tu
+archivo interno. El exportador mantiene los pagos separados del estado de
+verificación del beneficiario, ignora vínculos de otro comercio y conserva
+el importe, hora, referencia, huella y señales del intervalo. El resultado
+sirve como insumo para monitoreo y preparación de avisos. La tienda verifica
+las personas y las referencias en su expediente y presenta los avisos por
+su canal autorizado.
+
+El perfil del cotejo admite scripts con digests SHA-256, SHA-384 o SHA-512 y
+URLs relativas a la página o absolutas. Captura una página sin reescritura de
+la base HTML ni valores dinámicos sin normalizar.

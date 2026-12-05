@@ -137,4 +137,4 @@ jobs:
             test "$existing" = "$SOURCE_SHA"
           fi
           cd "$RUNNER_TEMP/pagaqr-release"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$tag" --notes-file release-notes.md package.tgz package.tgz.sha256 sbom.cdx.json gate.json release.json provenance.json pagaqr-check-controls.json
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$tag" --notes-file release-notes.md package.tgz package.tgz.sha256 sbom.cdx.json dependency-inventory.json gate.json release.json provenance.json pagaqr-check-controls.json

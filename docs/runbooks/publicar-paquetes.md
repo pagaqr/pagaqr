@@ -98,3 +98,16 @@ En un proyecto desechable, instala la versión exacta con `npm install --ignore-
 Después de la aprobación de la versión en npm, ejecuta `gh workflow run release.yml --ref main -f operation=finalize -f package=<paquete> -f version=<versión> -f source_run=<corrida-de-stage>`. El job coteja el tarball revisado con la versión pública y la atestación verificada. La etiqueta lleva el nombre y versión del paquete y apunta al SHA original. El GitHub Release incluye notas de Changesets, tarball, huellas, SBOM, evidencia de gates y procedencia. Si falta aprobación, la versión pública o su evidencia, el job termina antes de crear la etiqueta.
 
 El SBOM lista el grafo de dependencias de producción resuelto para ese paquete. El manifiesto conserva los rangos de peers que debe resolver la tienda. Para documentar una vulnerabilidad que no afecta en el despliegue, emite un VEX con identificador del componente y versión, estado `not_affected`, justificación comprobable, responsable y fecha de revisión. Acompaña el VEX con el SBOM del artefacto al que aplica.
+
+El artefacto `dependency-inventory.json` coteja cada componente de producción,
+incluidos los transitivos, con la versión y el origen que resolvió el
+lockfile. `pagaqr-project` identifica un paquete mantenido en el workspace.
+`upstream-unverified` indica que el repositorio conoce el origen y la versión
+y que el estado de soporte se debe verificar con el proveedor antes de
+publicar. Conserva ese cotejo junto con el SBOM.
+
+Recupera la evidencia de una versión con la etiqueta exacta del GitHub
+Release y coteja `gate.json`, `release.json` y `package.tgz.sha256` contra el
+SHA de la etiqueta. El paso de finalización rechaza evidencia de una
+corrida de CI o CodeQL de otro commit. Conserva el ID y la decisión de
+aprobación de npm en el expediente de publicación.

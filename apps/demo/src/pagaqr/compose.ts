@@ -6,7 +6,13 @@ import {
   migrate,
 } from "@pagaqr/postgres";
 import type { ReadPostgresOrderSnapshot } from "@pagaqr/postgres";
-import { createSafeLogger, systemClock, type ClockPort, type OrderSnapshotPort } from "pagaqr";
+import {
+  createSafeLogger,
+  systemClock,
+  type ClockPort,
+  type OrderSnapshot,
+  type OrderSnapshotPort,
+} from "pagaqr";
 import { createPagaqr } from "pagaqr/app";
 import {
   createFetchRoutes,
@@ -15,7 +21,7 @@ import {
   type AuthorizeOrderAccess,
 } from "pagaqr/fetch";
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { hasOrderAcceptance } from "../store/postgres-orders";
 import { assertApplicationDatabase } from "../store/database-role";
 import type { PaymentConfig } from "./config";
@@ -32,11 +38,18 @@ export interface StoreSide {
   /** The store's clock; the system's unless a test drives the time. */
   readonly clock?: ClockPort;
   readonly requireConsent?: boolean;
+  /** A store-owned check after acceptance, under the reservation lock. False holds this version. */
+  readonly authorizePaymentRisk?: (
+    client: Pick<PoolClient, "query">,
+    order: OrderSnapshot,
+    at: Date,
+  ) => Promise<boolean>;
 }
 
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
   const clock = store.clock ?? systemClock;
+  const authorizePaymentRisk = store.authorizePaymentRisk;
   // Every wait is bounded, so a stuck database fails the request instead of holding it.
   const pool = new Pool({
     connectionString: config.databaseUrl,
@@ -82,9 +95,11 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
         ...(store.readOrderSnapshot ? { readOrderSnapshot: store.readOrderSnapshot } : {}),
         async authorizeReservation(client, snapshot) {
           const accepted = await hasOrderAcceptance(client, snapshot);
-          if (!accepted)
+          if (!accepted) {
             writeDemoTelemetry(operationalEntry("order_acceptance_required", "payments", {}, clock));
-          return accepted;
+            return false;
+          }
+          return authorizePaymentRisk?.(client, snapshot, clock.now()) ?? true;
         },
       }),
       orders: store.orders,

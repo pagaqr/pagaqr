@@ -522,7 +522,7 @@
         "path": "test/repo/release-proof.test.ts",
         "name": "matches a visible package and verified provenance to its original release run",
         "project": "repo",
-        "sha256": "214e391281b8ffcdb3c0d4cc4b852999d15c8ea6b912da4542af0f8039af60a2"
+        "sha256": "329a3282364f2b4e16e4e4ac61f6acd9bf4c9bead04432fb182cd2d3de9ed7f4"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-38.json",
@@ -564,7 +564,7 @@
         "path": "apps/demo/test/postgres/payment-routes.test.ts",
         "name": "checks the available current phone notice before recording consent or sending a push",
         "project": "demo-postgres",
-        "sha256": "ce7e68284eeead11641e3e6da253093c2feb32aaf48a38606dde41944fbfb576"
+        "sha256": "6773898d6df568397f577d15150b727fde8be1418b0dc9b64a2d65151bff3e92"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-42.json",
@@ -630,7 +630,7 @@
         "path": "apps/demo/test/postgres/payment-routes.test.ts",
         "name": "serves a marked reason as literal text",
         "project": "demo-postgres",
-        "sha256": "ce7e68284eeead11641e3e6da253093c2feb32aaf48a38606dde41944fbfb576"
+        "sha256": "6773898d6df568397f577d15150b727fde8be1418b0dc9b64a2d65151bff3e92"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-46.json",
