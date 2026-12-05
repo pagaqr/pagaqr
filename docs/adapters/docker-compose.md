@@ -109,6 +109,29 @@ El digest corresponde al árbol del commit que lo registra. Cualquier cambio
 en el contexto de build produce otro. En Cloud Run, la preparación corre como
 job con el rol dueño antes de desplegar el servicio.
 
+### Despliegue verificado
+
+| Pieza | Cómo quedó |
+| --- | --- |
+| Imágenes | `demo` y `demo-prepare`, construidas con Cloud Build (BuildKit activado: el `Dockerfile` usa `RUN --mount`) y guardadas en Artifact Registry, `us-central1` |
+| Base de datos | Proyecto propio en Neon, conexión directa con `sslmode=verify-full` |
+| Preparación | Job de Cloud Run con la imagen `demo-prepare`. Crea el rol `pagaqr_demo_app` y aplica el esquema con el rol dueño. Terminó con código 0 |
+| Tienda | Servicio de Cloud Run con la imagen `demo`, puerto 3000, de 0 a 2 instancias |
+| Secretos | En Secret Manager, montados como variables: `DATABASE_URL`, `PEY_API_KEY`, `PEY_WEBHOOK_SECRETS`, `PAGAQR_PHONE_KEY_SECRET` y `CRON_SECRET`. Nunca pasan por el build ni por la línea de comandos |
+| Variables no secretas | Las mismas que en Vercel ([runbook](../runbooks/desplegar-la-demo.md)), con `PAGAQR_STORE_ORIGIN` apuntando al servicio |
+
+El servicio arranca y sirve, pero `GET /api/health` responde 503 con
+`payments_unavailable` y el código `bank_account_unavailable`. La causa está
+en pey, no en la imagen: `GET /bank-account/{id}` responde 404 cuando la cuenta
+no se registró con esa misma llave, y la cuenta de prueba se dio de alta desde
+el Portal. Lo mismo responde con la llave de la demo de Vercel. Para cobrar
+hace falta una cuenta registrada por la API con la llave del despliegue, y pey
+la activa con Banxico en hasta 5 días hábiles.
+
+Cloud Run no trae trabajos programados. La conciliación que en Vercel dispara
+el cron necesita Cloud Scheduler con `Authorization: Bearer` y el mismo
+`CRON_SECRET`.
+
 ## Evidencia
 
 | Entorno | Estado |
@@ -117,4 +140,4 @@ job con el rol dueño antes de desplegar el servicio.
 | Mutaciones (local) | Sin migraciones en la preparación, la salud queda en rojo. Si el simulador no entrega el aviso, la transición a «Pagado» queda en rojo. Los demás casos siguen en verde |
 | Imagen `linux/amd64` | Construida localmente con emulación. Digest arriba |
 | CI en Linux | Pendiente del CI del PR (`pagaqr-ci-compose-browser` y `repo-docker`) |
-| Cloud Run alojado | Pendiente: sin acceso a la cuenta |
+| Cloud Run alojado | Servicio desplegado y base preparada por el job. La salud queda en 503 hasta que pey vea la cuenta de cobro con la llave del despliegue |
