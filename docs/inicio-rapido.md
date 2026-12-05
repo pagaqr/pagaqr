@@ -12,6 +12,7 @@
 
 - [Antes de cualquier receta](#antes-de-cualquier-receta)
 - [Qué queda protegido](#qué-queda-protegido)
+- [Vercel con Next.js y PostgreSQL](#vercel-con-nextjs-y-postgresql)
 - [Docker Compose en local](#docker-compose-en-local)
 - [Cloud Run](#cloud-run)
 - [Netlify](#netlify)
@@ -62,6 +63,79 @@ extraño desde internet. Las protecciones que solo se ven al pagar están
 probadas en el CI sobre el mismo código. Para verlas con dinero real, el
 [runbook del cobro real](runbooks/cobro-real-demo.md) hace un cobro de un
 centavo de punta a punta.
+
+## Vercel con Next.js y PostgreSQL
+
+Despliega la demo del repositorio, la misma tienda Next y PostgreSQL que genera
+el instalador MCP. El despliegue completo, con la compuerta de Vercel, está en
+el [runbook de la demo](runbooks/desplegar-la-demo.md).
+
+**Qué necesitas antes:**
+
+- Un proyecto de Vercel en un plan que admita trabajos programados cada minuto
+  (Pro), con **Root Directory** `apps/demo`, Node 26.x, la CLI iniciada
+  (`vercel login`) y el sitio de producción en `https://TU-PROYECTO.vercel.app`.
+- Una base PostgreSQL con su rol dueño y un rol de aplicación **creado con SQL
+  por el dueño**, sin más privilegios que `LOGIN`. En Neon, el rol que crean
+  la consola o `neonctl roles create` hereda privilegios de administración, y
+  la tienda se niega a cobrar con él (`database_role_overprivileged`).
+- En el entorno **Production** del proyecto: `DATABASE_URL` (del rol de
+  aplicación, con `sslmode=verify-full`), `PAGAQR_ENVIRONMENT`,
+  `PEY_BASE_URL`, `PEY_API_KEY`, `PEY_API_KEY_ID`, `PEY_BANK_ACCOUNT_ID`,
+  `PEY_APPROVED_CLABE`, `PEY_WEBHOOK_SECRETS`, `PAGAQR_PHONE_KEY_SECRET`,
+  `PAGAQR_STORE_ORIGIN`, `PAGAQR_MERCHANT_NAME` y `CRON_SECRET`. Se cargan con
+  `vercel env add NOMBRE production --sensitive` y el valor se pega en la
+  terminal.
+
+**Comandos:**
+
+1. Clonar e instalar:
+
+   ```bash
+   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile
+   ```
+
+2. Vincular el proyecto:
+
+   ```bash
+   vercel link --yes --project TU_PROYECTO --scope TU_EQUIPO
+   ```
+
+3. Preparar el esquema con el rol dueño. La URL del dueño se pega oculta y no
+   queda en el historial:
+
+   ```bash
+   read -rs PAGAQR_MIGRATOR_DATABASE_URL && export PAGAQR_MIGRATOR_DATABASE_URL PAGAQR_APPLICATION_ROLE=pagaqr_demo_app && pnpm --filter pagaqr --filter @pagaqr/postgres build && pnpm -C apps/demo db:prepare
+   ```
+
+4. Desplegar a producción:
+
+   ```bash
+   vercel deploy --prod
+   ```
+
+5. Verificar la tienda publicada:
+
+   ```bash
+   node apps/demo/dev/verificar-despliegue.mjs https://TU-PROYECTO.vercel.app --evidencia evidencia.json
+   ```
+
+La conciliación ya viaja en `apps/demo/vercel.json`: Vercel Cron llama cada
+minuto a `/api/pagaqr/cron` con el `CRON_SECRET`.
+
+**Lo que comprueba el paso 3:** termina con
+`Store and payment schema prepared for the application role`.
+
+**Lo que comprueba el paso 5:** termina con
+
+```text
+17 de 17 comprobaciones en verde
+```
+
+**Corrida desde un clon limpio:** 2026-12-05, de 22:27 a 22:28 UTC, en un
+proyecto y una base nuevos (`054a486`): 17 de 17. Una corrida anterior, con el
+rol creado por `neonctl`, dio 11 de 17 y la salud en 503 con
+`database_role_overprivileged`; con el rol creado por SQL quedó en verde.
 
 ## Docker Compose en local
 
@@ -285,5 +359,5 @@ Estas recetas no se publican hasta correrlas desde un clon limpio:
 
 | Escenario | Qué falta |
 | --- | --- |
-| Next.js con PostgreSQL en Vercel | Correr el instalador MCP desde cero hasta un proyecto de Vercel nuevo. Hoy la plantilla instala los paquetes desde el repositorio, no desde npm |
+| Tienda nueva con el instalador MCP | La receta de Vercel despliega la demo del repositorio. El instalador genera la misma tienda, pero instala los paquetes desde *tarballs* de una revisión; su receta llega cuando estén en npm |
 | Express con MySQL, MongoDB o DynamoDB | Una tienda Express de ejemplo. Los adaptadores están acreditados en el CI, pero no hay una app que una receta pueda levantar |
