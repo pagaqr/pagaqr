@@ -25,6 +25,7 @@
   "include": [
     "next-env.d.ts",
     "next.config.ts",
+    "netlify/functions/*.mts",
     "playwright.config.ts",
     "playwright.compose.config.ts",
     "src/**/*.ts",

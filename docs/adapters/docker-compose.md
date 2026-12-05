@@ -128,8 +128,9 @@ tiene su propia llave, su propio webhook y su cuenta de cobro registrada con
 `GET /api/health` respondió 200 y la tienda creó un pedido (201).
 
 Cloud Run no trae trabajos programados. La conciliación que en Vercel dispara
-el cron necesita Cloud Scheduler con `Authorization: Bearer` y el mismo
-`CRON_SECRET`.
+el cron la dispara el job `pagaqr-demo-cron` de Cloud Scheduler: cada minuto
+hace `GET /api/pagaqr/cron` con `Authorization: Bearer` y el mismo
+`CRON_SECRET`. Su primera corrida recibió 200.
 
 ## Evidencia
 

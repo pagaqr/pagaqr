@@ -49,22 +49,28 @@ Desde `apps/demo`, con la CLI de Netlify y el sitio vinculado:
 netlify deploy --build --prod
 ```
 
-Si el despliegue no lista la función, se vuelve a publicar lo ya construido
-indicando las carpetas. Con netlify-cli 27 pasó una vez en este monorepo:
-
-```bash
-netlify deploy --prod --no-build --dir .netlify/static --functions .netlify/functions-internal
-```
+Y luego se publica con el paso de [Conciliación](#conciliación), que sube el
+servidor y la función programada.
 
 El sitio tiene que ser público en producción, porque pey entrega ahí sus
 avisos. La protección de Netlify queda solo para los *previews* («Previews
 only»).
 
-## Pendiente
+## Conciliación
 
-Netlify no ejecuta el `crons` de `vercel.json`. La conciliación que en Vercel
-corre cada minuto necesita una *scheduled function* que llame a
-`/api/pagaqr/cron` con `Authorization: Bearer` y el `CRON_SECRET`.
+Netlify no ejecuta el `crons` de `vercel.json`. La reemplaza la *scheduled
+function* `apps/demo/netlify/functions/pagaqr-cron.mts`, que cada minuto llama
+a `/api/pagaqr/cron` con `Authorization: Bearer` y el `CRON_SECRET`.
+
+La CLI 27 publica solo una de las dos carpetas de funciones. Para que viajen
+juntas, la programada se copia junto al servidor antes de publicar:
+
+```bash
+cp netlify/functions/pagaqr-cron.mts .netlify/functions-internal/
+netlify deploy --prod --no-build --dir .netlify/static --functions .netlify/functions-internal
+```
+
+El despliegue lista dos funciones: `___netlify-server-handler` y `pagaqr-cron`.
 
 ## Evidencia
 
@@ -72,3 +78,4 @@ corre cada minuto necesita una *scheduled function* que llame a
 | --- | --- |
 | Netlify, producción (`pagaqr-demo-cloud.netlify.app`) | La salud respondió 200, la página principal también, y se creó un pedido (201) contra pey con la cuenta registrada por la API (`ACTIVE`) |
 | Archivos del servidor | No se publican: una ruta de `.next/server` responde 404 |
+| Conciliación | `pagaqr-cron` corrió en su minuto programado y terminó sin error (546 ms) |
