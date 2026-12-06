@@ -443,7 +443,7 @@
         "path": "packages/check/test/integration/check-cli.test.ts",
         "name": "identifies a disabled test modifier in text and JSON",
         "project": "check-verification",
-        "sha256": "61caa59d2beda0b0914300b7aee18d66595d71197637df0ab23ee588cfa5c72a"
+        "sha256": "bacb85666a0a2d7dd2fbbfdc5f7ac9841bb76ff997f2ff7febfc01ec4d0ce856"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-32.json",
