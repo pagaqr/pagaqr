@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Habilita | 41 |
-| Habilita en parte | 6 |
+| Habilita | 42 |
+| Habilita en parte | 5 |
 | No verificable | 31 |
 | No aplica | 24 |
 
@@ -35,7 +35,6 @@ Total de requisitos: 102.
 
 | Requisito | Resultado |
 | --- | --- |
-| RLFPDPPP-2011:art.29.fr.II | Habilita en parte |
 | RLFPDPPP-2011:art.59 | Habilita en parte |
 | RLFPDPPP-2011:art.61.fr.II | Habilita en parte |
 | RLFPDPPP-2011:art.61.fr.VIII | Habilita en parte |
@@ -55,7 +54,7 @@ Total de requisitos: 102.
 | RLFPDPPP-2011:art.27.fr.III | Acceso al aviso integral | Indirecto (tienda) | Habilita | `packages/checkout-react/src/checkout.tsx:405`; `docs/runbooks/aviso-privacidad-captura-pey.md:5`; `docs/compliance/privacidad-del-checkout.md:8`; `docs/compliance/privacidad-del-checkout.md:41`; `packages/checkout-react/test/unit/channel-choice.test.tsx:160` «shows the store privacy notice before accepting a phone number»; `packages/checkout-react/test/unit/channel-choice.test.tsx:184` «keeps the QR option and never links a foreign privacy URL» |
 | RLFPDPPP-2011:art.28 | Formato impreso de espacio limitado | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
 | RLFPDPPP-2011:art.29.fr.I | Aviso en datos indirectos obtenidos mediante transferencia previamente consentida | Indirecto (tienda) | No verificable | `docs/architecture.md:164`; `SECURITY.md:35` |
-| RLFPDPPP-2011:art.29.fr.II | Aviso antes de nueva finalidad con datos obtenidos indirectamente | Indirecto (tienda) | Habilita en parte | `docs/architecture.md:164`; `docs/runbooks/aviso-privacidad-captura-pey.md:10`; `docs/compliance/privacidad-del-checkout.md:8`; `docs/compliance/privacidad-del-checkout.md:41` |
+| RLFPDPPP-2011:art.29.fr.II | Aviso antes de nueva finalidad con datos obtenidos indirectamente | Indirecto (tienda) | Habilita | `docs/architecture.md:164`; `docs/runbooks/aviso-privacidad-captura-pey.md:10`; `docs/compliance/privacidad-del-checkout.md:8`; `docs/compliance/privacidad-del-checkout.md:41`; `apps/demo/test/postgres/payment-summary.test.ts:9` «requires a new notice and a separate affirmative action before returning an optional payment summary»; `apps/demo/test/integration/order-page.test.ts:80` «makes the recorded privacy notice available before choosing a payment channel»; `docs/compliance/privacidad-del-checkout.md:159` |
 | RLFPDPPP-2011:art.30 | Separar finalidades necesarias de las secundarias | Indirecto (tienda) | Habilita | `apps/demo/test/postgres/order-repository.test.ts:93` «keeps the first availability of each privacy notice version by order»; `docs/compliance/privacidad-del-checkout.md:25`; `packages/checkout-react/src/checkout.tsx:202`; `packages/checkout-react/test/unit/channel-choice.test.tsx:160` «shows the store privacy notice before accepting a phone number» |
 | RLFPDPPP-2011:art.31 | Acreditar puesta a disposición del aviso | Indirecto (tienda) | Habilita | `apps/demo/test/postgres/order-repository.test.ts:93` «keeps the first availability of each privacy notice version by order»; `apps/demo/src/app/pedido/[orderId]/page.tsx:25`; `packages/checkout-react/src/checkout.tsx:195`; `docs/compliance/privacidad-del-checkout.md:43`; `apps/demo/test/integration/order-page.test.ts:80` «makes the recorded privacy notice available before choosing a payment channel»; `packages/checkout-react/src/checkout.tsx:438` |
 | RLFPDPPP-2011:art.32 | Comunicación compensatoria por imposibilidad o esfuerzo desproporcionado | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |

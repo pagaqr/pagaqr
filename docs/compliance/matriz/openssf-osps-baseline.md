@@ -24,9 +24,9 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 50 |
+| Cumple | 51 |
 | Parcial | 7 |
-| No cumple | 3 |
+| No cumple | 2 |
 | No verificable | 2 |
 | No aplica | 2 |
 
@@ -45,7 +45,6 @@ Total de requisitos: 64.
 | OSPS-QA-02.02 | Parcial |
 | OSPS-QA-06.01 | Parcial |
 | OSPS-QA-07.01 | Parcial |
-| OSPS-VM-04.02 | No cumple |
 
 ## Matriz
 
@@ -97,7 +96,7 @@ Total de requisitos: 64.
 | OSPS-QA-04.02 | Enforce Security Requirements on All Codebases. When the project has made a release comprising multiple source code repositories, all subprojects MUST enforce security requirements that are as strict or stricter than the primary codebase. | No aplica | No aplica | Fuera del alcance evaluado. |
 | OSPS-QA-05.01 | Prevent Executables in the Codebase. The version control system MUST NOT contain generated executable artifacts. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | OSPS-QA-05.02 | Prevent Executables in the Codebase. The version control system MUST NOT contain unreviewable binary artifacts. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
-| OSPS-QA-06.01 | Use Automated Testing in CI/CD Pipelines. Prior to a commit being accepted, the project's CI/CD pipelines MUST run at least one automated test suite to ensure the changes meet expectations. | Aplica | Parcial | `.github/workflows/ci.yml:62`; evidencia adicional en el registro de auditoría |
+| OSPS-QA-06.01 | Use Automated Testing in CI/CD Pipelines. Prior to a commit being accepted, the project's CI/CD pipelines MUST run at least one automated test suite to ensure the changes meet expectations. | Aplica | Parcial | `.github/workflows/ci.yml:75`; evidencia adicional en el registro de auditoría |
 | OSPS-QA-06.02 | Use Automated Testing in CI/CD Pipelines. The project documentation MUST clearly document when and how tests are run. | Aplica | Cumple | `test/README.md:56`; `CLAUDE.md:19` |
 | OSPS-QA-06.03 | Use Automated Testing in CI/CD Pipelines. The project documentation MUST include a policy that all major changes to the software produced by the project should add or update tests of the functionality in an automated test suite. | Aplica | Cumple | `CONTRIBUTING.md:14`; `test/README.md:83` |
 | OSPS-QA-07.01 | Require Merge Approvals. When a commit is made to the primary branch, the project's version control system MUST require at least one non-author human approval of the changes before merging. | Aplica | Parcial | Evidencia externa o de ejecución en el registro de auditoría. |
@@ -109,7 +108,7 @@ Total de requisitos: 64.
 | OSPS-VM-02.01 | Publish Contacts and Process for Reporting Vulnerabilities.. The project documentation MUST contain security contacts. | Aplica | Cumple | `SECURITY.md:8`; `test/repo/repository-security.test.ts:322` «directs vulnerability reports to the private repository advisory» |
 | OSPS-VM-03.01 | Maintain Private Vulnerability Reporting Process. The project documentation MUST provide a means for private vulnerability reporting directly to the security contacts within the project. | Aplica | Cumple | `SECURITY.md:8`; evidencia adicional en el registro de auditoría |
 | OSPS-VM-04.01 | Publish Discovered Vulnerabilities. The project documentation MUST publicly publish data about discovered vulnerabilities. | Aplica | Cumple | `SECURITY.md:1`; `SECURITY.md:3`; `SECURITY.md:38`; `docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md:27`; `docs/security/revision-de-controles.md:17`; evidencia adicional en el registro de auditoría |
-| OSPS-VM-04.02 | Publish Discovered Vulnerabilities. Any vulnerabilities in the software components not affecting the project MUST be accounted for in a VEX document, augmenting the vulnerability report with non-exploitability details. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
+| OSPS-VM-04.02 | Publish Discovered Vulnerabilities. Any vulnerabilities in the software components not affecting the project MUST be accounted for in a VEX document, augmenting the vulnerability report with non-exploitability details. | Aplica | Cumple | `docs/security/revision-de-controles.md:47`; `docs/security/evidencia/pagaqr-ghsa-238p-pmpm-9mq7.openvex.json`; `docs/security/evidencia/pagaqr-50a5ca2.cdx.json`; evidencia adicional en el registro de auditoría |
 | OSPS-VM-05.01 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy that defines a threshold for remediation of SCA findings related to vulnerabilities and licenses. | Aplica | Cumple | `docs/development/versiones.md:8`; `docs/development/versiones.md:111`; `docs/security/gestion-de-riesgos.md:80`; `docs/security/gestion-de-riesgos.md:91`; `docs/security/gestion-de-riesgos.md:100`; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication» |
 | OSPS-VM-05.02 | Publish and Enforce a Dependency Remediation Policy. The project documentation MUST include a policy to address SCA violations prior to any release. | Aplica | Cumple | `.github/workflows/release.yml:29`; `docs/security/gestion-de-riesgos.md:80`; `docs/security/gestion-de-riesgos.md:91`; `docs/security/gestion-de-riesgos.md:100`; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication» |
 | OSPS-VM-05.03 | Publish and Enforce a Dependency Remediation Policy. All changes to the project's codebase MUST be automatically evaluated against a documented policy for malicious dependencies and known vulnerabilities in dependencies, then blocked in the event of violations, except when declared and suppressed as non-exploitable. | Aplica | No verificable | `test/repo/workspace-security.test.ts:56` «allows payment dependencies only from real workspace packages»; `test/repo/workspace-security.test.ts:43` «pins both supply-chain settings in the workspace»; `docs/development/versiones.md:111`; `test/repo/workspace-security.test.ts:113` «resolves the Markdown math renderer to a patched version»; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication»; `docs/residuos-de-auditoria.md:205`; evidencia adicional en el registro de auditoría |

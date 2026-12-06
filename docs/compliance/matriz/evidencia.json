@@ -425,7 +425,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 40,
+    "línea": 53,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -439,7 +439,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 62,
+    "línea": 75,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -449,7 +449,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 124,
+    "línea": 137,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -463,7 +463,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 125,
+    "línea": 138,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -473,7 +473,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 126,
+    "línea": 139,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -491,7 +491,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 132,
+    "línea": 145,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -501,7 +501,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 135,
+    "línea": 148,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -511,7 +511,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 155,
+    "línea": 168,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -521,7 +521,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 200,
+    "línea": 213,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -531,7 +531,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 211,
+    "línea": 224,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -541,7 +541,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 228,
+    "línea": 241,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
@@ -563,7 +563,7 @@
   },
   {
     "archivo": ".github/workflows/ci.yml",
-    "línea": 285,
+    "línea": 298,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -3894,7 +3894,15 @@
       },
       {
         "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.7.p.5"
+      },
+      {
+        "marco": "lfpdppp",
         "id": "LFPDPPP-2025:art.9.fr.IV"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.11"
       },
       {
         "marco": "lfpdppp",
@@ -3918,11 +3926,19 @@
       },
       {
         "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.58.fr.IX"
+      },
+      {
+        "marco": "lfpdppp",
         "id": "LFPDPPP-2025:art.58.fr.XI"
       },
       {
         "marco": "nist-csf",
         "id": "GV.OC-03"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.29.fr.II"
       },
       {
         "marco": "reglamento-lfpdppp",
@@ -4388,6 +4404,17 @@
       {
         "marco": "lfpc",
         "id": "LFPC:art.92.fr.IV"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/contract-defaults.test.ts",
+    "línea": 8,
+    "test_name": "purges only contract defaults at 72 calendar months after the recorded date",
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.10.p.3"
       }
     ]
   },
@@ -5271,6 +5298,29 @@
     ]
   },
   {
+    "archivo": "apps/demo/test/postgres/payment-summary.test.ts",
+    "línea": 9,
+    "test_name": "requires a new notice and a separate affirmative action before returning an optional payment summary",
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.7.p.5"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.11"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.58.fr.IX"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.29.fr.II"
+      }
+    ]
+  },
+  {
     "archivo": "apps/demo/test/postgres/privacy-blocks.test.ts",
     "línea": 23,
     "test_name": "blocks only the verified buyer and purges the link without removing paid evidence",
@@ -5374,6 +5424,28 @@
       {
         "marco": "reglamento-lfpdppp",
         "id": "RLFPDPPP-2011:art.38"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-cancellation.test.ts",
+    "línea": 13,
+    "test_name": "replays the recorded prescription after restoration and notifies only after suppression",
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.24.p.3"
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/test/postgres/privacy-cancellation.test.ts",
+    "línea": 90,
+    "test_name": "records the scope of a cancellation across the deployed demo schema without copying values",
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.24.p.1"
       }
     ]
   },
@@ -6780,6 +6852,20 @@
   {
     "archivo": "docs/compliance/alcance-pld-y-pci.md",
     "línea": 86,
+    "requisitos": [
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.IX"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/alcance-pld-y-pci.md",
+    "línea": 103,
     "requisitos": [
       {
         "marco": "pci-dss",
@@ -9600,6 +9686,58 @@
       {
         "marco": "lfpdppp",
         "id": "LFPDPPP-2025:art.9.fr.IV"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 159,
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.7.p.5"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.11"
+      },
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.58.fr.IX"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.29.fr.II"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 175,
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.10.p.3"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 185,
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.24.p.3"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/privacidad-del-checkout.md",
+    "línea": 202,
+    "requisitos": [
+      {
+        "marco": "lfpdppp",
+        "id": "LFPDPPP-2025:art.24.p.1"
       }
     ]
   },
@@ -13374,6 +13512,16 @@
     ]
   },
   {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 111,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "ID.RA-09"
+      }
+    ]
+  },
+  {
     "archivo": "docs/runbooks/recuperar-pagos.md",
     "línea": 1,
     "requisitos": [
@@ -13712,6 +13860,34 @@
       {
         "marco": "nist-csf",
         "id": "RS.AN-06"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/acceso-al-codigo.md",
+    "línea": 5,
+    "requisitos": [
+      {
+        "marco": "iso-iec-27002",
+        "id": "8.4"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/pagaqr-50a5ca2.cdx.json",
+    "requisitos": [
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-VM-04.02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/pagaqr-ghsa-238p-pmpm-9mq7.openvex.json",
+    "requisitos": [
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-VM-04.02"
       }
     ]
   },
@@ -14250,6 +14426,28 @@
     ]
   },
   {
+    "archivo": "docs/security/monitor-de-la-demo.md",
+    "línea": 11,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "15.6"
+      },
+      {
+        "marco": "iso-iec-27002",
+        "id": "8.16"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "DE.CM-09"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
+      }
+    ]
+  },
+  {
     "archivo": "docs/security/revision-de-controles.md",
     "línea": 17,
     "requisitos": [
@@ -14380,6 +14578,16 @@
       {
         "marco": "nist-csf",
         "id": "PR.PS-02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/revision-de-controles.md",
+    "línea": 47,
+    "requisitos": [
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-VM-04.02"
       }
     ]
   },
@@ -22744,12 +22952,42 @@
     "test_name": "checks the approved checkout on the monitor schedule and reports a failure separately",
     "requisitos": [
       {
+        "marco": "iso-iec-27002",
+        "id": "8.16"
+      },
+      {
         "marco": "pci-dss",
         "id": "6"
       },
       {
         "marco": "pci-dss",
         "id": "11.6.1"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/operational-workflows.test.ts",
+    "línea": 164,
+    "test_name": "routes the manual synthetic exercise to an isolated issue rather than the live monitor",
+    "requisitos": [
+      {
+        "marco": "iso-iec-27002",
+        "id": "8.16"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "DE.CM-09"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/pld-training.test.ts",
+    "línea": 25,
+    "test_name": "checks each applicable role against documented selection and current annual training",
+    "requisitos": [
+      {
+        "marco": "lfpiorpi",
+        "id": "LFPIORPI:art.18.fr.IX"
       }
     ]
   },
@@ -22772,6 +23010,28 @@
       {
         "marco": "asvs-5.0.0",
         "id": "15.2.3"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/registry-signature-evidence.test.ts",
+    "línea": 10,
+    "test_name": "binds the verification decision to the lockfile and signature report hashes",
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "ID.RA-09"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/registry-signature-evidence.test.ts",
+    "línea": 33,
+    "test_name": "runs the signature decision before installing and archives its positive or negative result",
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "ID.RA-09"
       }
     ]
   },

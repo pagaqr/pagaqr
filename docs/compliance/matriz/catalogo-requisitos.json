@@ -2692,7 +2692,7 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "15.6",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -3886,7 +3886,7 @@
     {
       "framework": "iso-iec-27002",
       "id": "8.16",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -4474,7 +4474,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.7.p.5",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -4504,13 +4504,13 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.10.p.3",
-      "result": "no-habilita",
+      "result": "habilita",
       "risks": []
     },
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.11",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -4612,7 +4612,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.24.p.1",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-43"]
     },
     {
@@ -4624,7 +4624,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.24.p.3",
-      "result": "no-habilita",
+      "result": "habilita",
       "risks": ["pq-43"]
     },
     {
@@ -4792,7 +4792,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.58.fr.IX",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -5128,7 +5128,7 @@
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.IX",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -5446,7 +5446,7 @@
     {
       "framework": "nist-csf",
       "id": "ID.RA-09",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5590,7 +5590,7 @@
     {
       "framework": "nist-csf",
       "id": "DE.CM-09",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -6934,7 +6934,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-VM-04.02",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7588,7 +7588,7 @@
     {
       "framework": "pci-dss",
       "id": "11.6.1",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -7648,7 +7648,7 @@
     {
       "framework": "reglamento-lfpdppp",
       "id": "RLFPDPPP-2011:art.29.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
