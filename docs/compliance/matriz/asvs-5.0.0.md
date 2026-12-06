@@ -26,9 +26,9 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 | --- | --- |
 | Cumple | 126 |
 | Habilita | 4 |
-| Parcial | 4 |
+| Parcial | 5 |
 | No cumple | 1 |
-| No verificable | 5 |
+| No verificable | 4 |
 | No aplica | 123 |
 
 Total de requisitos: 263.
@@ -40,6 +40,7 @@ Total de requisitos: 263.
 | 4.1.2 | No cumple |
 | 11.1.2 | Parcial |
 | 12.1.2 | Parcial |
+| 13.3.4 | Parcial |
 | 15.1.2 | Parcial |
 | 16.4.2 | Parcial |
 
@@ -256,7 +257,7 @@ Total de requisitos: 263.
 | 13.2.5 | Verify that the web or application server is configured with an allowlist of resources or systems to which the server can send requests or load data or files from. | Aplica | Cumple | `packages/pagaqr/test/unit/config.test.ts:71` «production only talks to the gateway's official URL»; `apps/demo/src/proxy.ts:19` |
 | 13.3.1 | Verify that a secrets management solution, such as a key vault, is used to securely create, store, control access to, and destroy backend secrets. These could include passwords, key material, integrations with databases and third-party systems, keys and seeds for time-based tokens, other internal secrets, and API keys. Secrets must not be included in application source code or included in build artifacts. For an L3 application, this must involve a hardware-backed solution such as an HSM. | Aplica | Cumple | `docs/runbooks/desplegar-la-demo.md:32` |
 | 13.3.2 | Verify that access to secret assets adheres to the principle of least privilege. | Aplica | Cumple | `docs/runbooks/desplegar-la-demo.md:32`; evidencia adicional en el registro de auditoría |
-| 13.3.4 | Verify that secrets are configured to expire and be rotated based on the application's documentation. | Aplica | No verificable | `docs/env-reference.md:52`; `docs/runbooks/politica-de-llaves.md:1`; `docs/residuos-de-auditoria.md:221` |
+| 13.3.4 | Verify that secrets are configured to expire and be rotated based on the application's documentation. | Aplica | Parcial | `docs/env-reference.md:52`; `docs/runbooks/politica-de-llaves.md:1`; `docs/residuos-de-auditoria.md:221`; evidencia adicional en el registro de auditoría |
 | 13.4.1 | Verify that the application is deployed either without any source control metadata, including the .git or .svn folders, or in a way that these folders are inaccessible both externally and to the application itself. | Aplica | Cumple | `.dockerignore:44`; `apps/demo/next.config.ts:4` |
 | 13.4.2 | Verify that debug modes are disabled for all components in production environments to prevent exposure of debugging features and information leakage. | Aplica | Cumple | `apps/demo/test/integration/payment-preview.test.ts:53` «hides the payment preview in production»; `apps/demo/test/integration/security-headers.test.ts:62` «allows evaluated code only on the development server» |
 | 13.4.3 | Verify that web servers do not expose directory listings to clients unless explicitly intended. | Aplica | Cumple | `apps/demo/next.config.ts:4` |
