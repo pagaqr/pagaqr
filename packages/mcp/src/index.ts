@@ -6,6 +6,7 @@ import { catalogue } from "./catalogue.js";
 import { diagnoseInstallation, resolveProjectDirectory } from "./diagnose.js";
 import { bindTemplate, TEMPLATE_DIRECTORY } from "./template.js";
 import { canonicalWebhookUrl } from "./webhook.js";
+import { SETUP_COMMAND, SETUP_NOTICE } from "./setup/notice.js";
 
 const EMPTY_INPUT = { type: "object", properties: {}, additionalProperties: false } as const;
 const annotations = {
@@ -31,7 +32,7 @@ const tools: Tool[] = [
 
 const captureTool: Tool = {
   name: "local_key_capture",
-  description: "Indica el comando que el operador ejecuta en la terminal local con entrada oculta.",
+  description: SETUP_NOTICE + " Comando para la persona: " + SETUP_COMMAND,
   inputSchema: EMPTY_INPUT,
   annotations,
 };
@@ -88,7 +89,10 @@ export function createDiagnosticServer(options: LaunchOptions): Server {
   const available = installerEnabled ? [...tools, captureTool, catalogueTool, templateTool] : tools;
   const server = new Server(
     { name: "pagaqr-mcp", version: packageVersion() },
-    { capabilities: { tools: {} } },
+    {
+      capabilities: { tools: {} },
+      instructions: SETUP_NOTICE + " Comando para la persona: " + SETUP_COMMAND,
+    },
   );
   server.setRequestHandler("tools/list", () => {
     return { tools: available };
@@ -116,9 +120,8 @@ export function createDiagnosticServer(options: LaunchOptions): Server {
       if (installerEnabled && params.name === "local_key_capture") {
         return data({
           status: "terminal_required",
-          command: "pagaqr-capture",
-          instruction:
-            "Ejecuta el comando en la raíz de la tienda. Escribe el valor en la terminal local con entrada oculta.",
+          command: SETUP_COMMAND,
+          instruction: SETUP_NOTICE + " La persona ejecuta el comando en la raíz de la tienda.",
         });
       }
       switch (params.name) {
