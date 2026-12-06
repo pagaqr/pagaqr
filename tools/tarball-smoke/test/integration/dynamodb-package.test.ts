@@ -87,9 +87,12 @@ test("packs the build entry and its type declarations, with the catalog's AWS cl
   expect(files).toEqual(expect.arrayContaining(["package/dist/index.js", "package/dist/index.d.ts"]));
   expect(files.filter((file) => file.includes("/test/") || file.endsWith(".ts.map"))).toEqual([]);
   const manifest = packedManifest();
+  const sdk = JSON.parse(readFileSync(join(ROOT, "packages/pagaqr/package.json"), "utf8")) as {
+    version: string;
+  };
   expect(manifest["peerDependencies"]).toEqual({
     "@aws-sdk/client-dynamodb": catalog["@aws-sdk/client-dynamodb"],
-    pagaqr: "^0.0.0",
+    pagaqr: "^" + sdk.version,
   });
   expect(manifest["dependencies"]).toBeUndefined();
   expect(JSON.stringify(manifest)).not.toMatch(/workspace:|catalog:/);

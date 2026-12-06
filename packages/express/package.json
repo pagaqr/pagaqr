@@ -1,6 +1,6 @@
 {
   "name": "@pagaqr/express",
-  "version": "0.0.0",
+  "version": "0.7.0",
   "description": "Express HTTP adapter for pagaqr",
   "type": "module",
   "license": "Apache-2.0",

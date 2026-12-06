@@ -87,7 +87,10 @@ test("packs the build entry and its type declarations, with the catalog's driver
   expect(files).toEqual(expect.arrayContaining(["package/dist/index.js", "package/dist/index.d.ts"]));
   expect(files.filter((file) => file.includes("/test/") || file.endsWith(".ts.map"))).toEqual([]);
   const manifest = packedManifest();
-  expect(manifest["peerDependencies"]).toEqual({ mysql2: catalog.mysql2, pagaqr: "^0.0.0" });
+  const sdk = JSON.parse(readFileSync(join(ROOT, "packages/pagaqr/package.json"), "utf8")) as {
+    version: string;
+  };
+  expect(manifest["peerDependencies"]).toEqual({ mysql2: catalog.mysql2, pagaqr: "^" + sdk.version });
   expect(manifest["dependencies"]).toBeUndefined();
   expect(JSON.stringify(manifest)).not.toMatch(/workspace:|catalog:/);
 });
