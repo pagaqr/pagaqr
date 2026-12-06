@@ -10,7 +10,7 @@ La tienda incluye catálogo de ejemplo, carrito, pedido con checkout CoDi y cron
 4. Vincula la tienda a su proyecto de Vercel e identifica el dominio HTTPS de Production. Ten a la mano la URL directa del dueño de PostgreSQL con `sslmode=verify-full`, la llave de pey y un token limitado al equipo del proyecto.
 5. Desde la carpeta de la tienda, la persona corre `npx -y -p @pagaqr/mcp pagaqr-setup` en una terminal interactiva. El instalador prepara el esquema y el rol de aplicación, pide las credenciales con entrada oculta y confirma los cambios antes de aplicarlos. Mientras el MCP esté pendiente de publicación, usa el tarball de este corte con `npx -y -p ./pagaqr-mcp-0.7.0.tgz pagaqr-setup`.
 
-`pnpm run build` ejecuta el Check de la tienda antes de compilar Next. Si falla un control, detiene la publicación. Para desarrollo local, `pnpm run dev` usa los nombres de `.env.example` y admite el simulador de `@pagaqr/check`.
+`pnpm run build` ejecuta el Check de la tienda antes de compilar Next. Check coteja los archivos revisados y el SQL que aplica el adaptador PostgreSQL instalado, mediante una conexión simulada. Si falla un control, detiene la publicación. Para desarrollo local, `pnpm run dev` usa los nombres de `.env.example` y admite el simulador de `@pagaqr/check`.
 
 ## Aviso de privacidad del integrador
 

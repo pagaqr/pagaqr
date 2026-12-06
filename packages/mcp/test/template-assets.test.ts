@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  cpSync,
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
@@ -9,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import ts from "typescript";
 import { expect, test } from "vitest";
 import { runCheck } from "../../check/src/cli/index.js";
 import { loadManifest } from "../../check/src/manifest/index.js";
@@ -42,6 +44,9 @@ test("assembles tracked storefront sources without bundling local files or tests
   copyFileSync(join(PACKAGE, "dist/catalogue.js"), join(template, "dist/catalogue.js"));
   mkdirSync(join(template, "dist/setup"));
   copyFileSync(join(PACKAGE, "dist/setup/notice.js"), join(template, "dist/setup/notice.js"));
+  cpSync(join(PACKAGE, "../postgres/migrations"), join(root, "packages/postgres/migrations"), {
+    recursive: true,
+  });
 
   execFileSync("git", ["init", "--quiet"], { cwd: root });
   execFileSync("git", ["add", "--", config, trackedTest], { cwd: demo });
@@ -106,7 +111,7 @@ test("packages the human-only bin and runs Check before Next in the generated st
   expect(child.stdout).toContain("terminal local interactiva");
 });
 
-test("the generated store Check rejects a change to the reviewed route sources", async () => {
+test("the generated store Check rejects changes to the reviewed routes and installed migrations", async () => {
   build();
   const assets = JSON.parse(readFileSync(join(PACKAGE, "dist/next-postgres.json"), "utf8")) as Record<
     string,
@@ -118,14 +123,42 @@ test("the generated store Check rejects a change to the reviewed route sources",
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   }
-  symlinkSync(join(PACKAGE, "../../node_modules"), join(generated.path, "node_modules"), "junction");
+  const modules = join(generated.path, "node_modules");
+  mkdirSync(modules);
+  symlinkSync(join(PACKAGE, "../../node_modules/vitest"), join(modules, "vitest"), "junction");
+  const postgres = join(modules, "@pagaqr/postgres");
+  mkdirSync(join(postgres, "dist"), { recursive: true });
+  writeJson(join(postgres, "package.json"), { type: "module", exports: "./dist/migrate.js" });
+  for (const name of ["migrate", "client", "migrations"]) {
+    const original = readFileSync(join(PACKAGE, "../postgres/src", name + ".ts"), "utf8");
+    const { outputText } = ts.transpileModule(original, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
+    });
+    writeFileSync(join(postgres, "dist", name + ".js"), outputText);
+  }
   const args = ["verify", "--root", generated.path, "--json"];
   const reports: string[] = [];
   const output = { write: (line: string) => reports.push(line) };
   expect(await runCheck(args, output)).toBe(0);
 
   const route = join(generated.path, "src/proxy.ts");
-  writeFileSync(route, readFileSync(route, "utf8") + "\n// local storefront edit\n");
+  const source = readFileSync(route);
+  writeFileSync(route, source.toString("utf8") + "\n// local storefront edit\n");
+  expect(await runCheck(args, output)).toBe(1);
+  expect(JSON.parse(reports.at(-1) ?? "")).toMatchObject({
+    ok: false,
+    controls: [{ id: "reviewed-payment-routes", status: "assertion", executedTests: 1 }],
+  });
+  writeFileSync(route, source);
+
+  const initialMigration = join(postgres, "dist/migrations.js");
+  const schema = readFileSync(initialMigration, "utf8");
+  const confirmation = /CREATE TABLE pagaqr_confirmations \(\\n {2}order_id +text +PRIMARY KEY,/;
+  expect(schema).toMatch(confirmation);
+  writeFileSync(
+    initialMigration,
+    schema.replace(confirmation, (definition) => definition.replace("PRIMARY KEY", "NOT NULL")),
+  );
   expect(await runCheck(args, output)).toBe(1);
   expect(JSON.parse(reports.at(-1) ?? "")).toMatchObject({
     ok: false,

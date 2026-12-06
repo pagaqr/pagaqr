@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { catalogue } from "../dist/catalogue.js";
@@ -98,21 +98,47 @@ const protectedFiles = Object.entries(assets).filter(
 const expectedFiles = Object.fromEntries(
   protectedFiles.map(([path, content]) => [path, sha256(normalized(content))]),
 );
+const migrationDirectory = new URL("../../postgres/migrations/", import.meta.url);
+const expectedMigrations = readdirSync(migrationDirectory)
+  .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name))
+  .sort()
+  .map((name) => [name, sha256(normalized(read(name, migrationDirectory)))]);
+if (expectedMigrations.length === 0) throw new Error("Expected the reviewed PostgreSQL schema");
 const checkPath = "checks/payment-security.test.mjs";
 const checkName = "keeps the reviewed payment and access controls in the generated store";
 const testSource = [
   'import { createHash } from "node:crypto";',
   'import { readFileSync } from "node:fs";',
+  'import { migrate } from "@pagaqr/postgres";',
   'import { expect, test } from "vitest";',
   "",
+  'const fingerprint = (source) => createHash("sha256").update(source.replaceAll("\\r\\n", "\\n")).digest("hex");',
   "const expected = " + JSON.stringify(expectedFiles, null, 2) + ";",
+  "const expectedMigrations = " + JSON.stringify(expectedMigrations, null, 2) + ";",
   "",
-  "test(" + JSON.stringify(checkName) + ", () => {",
+  "test(" + JSON.stringify(checkName) + ", async () => {",
   "  expect(Object.keys(expected).length).toBeGreaterThan(0);",
   "  for (const [path, digest] of Object.entries(expected)) {",
-  '    const source = readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\\r\\n", "\\n");',
-  '    expect(createHash("sha256").update(source).digest("hex"), path).toBe(digest);',
+  '    const source = readFileSync(new URL("../" + path, import.meta.url), "utf8");',
+  "    expect(fingerprint(source), path).toBe(digest);",
   "  }",
+  "",
+  "  // Observe the SQL the installed adapter sends without connecting to a database.",
+  "  const migrations = [];",
+  "  let statements;",
+  "  const client = {",
+  "    on() {}, off() {}, release() {},",
+  "    async query(sql, values) {",
+  '      if (sql === "BEGIN") statements = [];',
+  '      else if (sql === "COMMIT" || sql === "ROLLBACK") statements = undefined;',
+  '      else if (sql.startsWith("INSERT INTO pagaqr_migrations ")) {',
+  '        migrations.push([values?.[0], fingerprint((statements ?? []).join("\\n"))]);',
+  "      } else statements?.push(sql);",
+  "      return { rows: [] };",
+  "    },",
+  "  };",
+  "  await migrate({ connect: async () => client });",
+  '  expect(migrations, "SQL used by the installed PostgreSQL adapter").toEqual(expectedMigrations);',
   "});",
   "",
 ].join("\n");
