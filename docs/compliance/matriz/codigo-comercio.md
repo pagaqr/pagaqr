@@ -2,7 +2,7 @@
 
 > Registro de requisitos para Código de Comercio.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Habilita | 24 |
-| Habilita en parte | 2 |
+| Habilita | 25 |
+| Habilita en parte | 1 |
 | No verificable | 22 |
 | No aplica | 10 |
 
@@ -35,7 +35,6 @@ Total de requisitos: 58.
 
 | Requisito | Resultado |
 | --- | --- |
-| CCOM:art.33.inc.c | Habilita en parte |
 | CCOM:art.46-bis | Habilita en parte |
 
 ## Matriz
@@ -44,7 +43,7 @@ Total de requisitos: 58.
 | --- | --- | --- | --- | --- |
 | CCOM:art.33.inc.a | Identificar operación y documento comprobatorio | Indirecto (tienda) | Habilita | `apps/demo/test/postgres/payment-routes.test.ts:251` «shows one payment and delivery in the buyer timeline»; `packages/postgres/test/integration/payment-notice.test.ts:342` «exports the original receipt before settlement and preserves it through redelivery»; `docs/compliance/consumo-pagos-y-contabilidad.md:66`; `packages/postgres/src/order-evidence.ts:52` |
 | CCOM:art.33.inc.b | Seguir operaciones hasta las acumulaciones contables | Indirecto (tienda) | Habilita | `packages/postgres/README.md:102`; `docs/runbooks/cobro-real-demo.md:33`; `docs/compliance/consumo-pagos-y-contabilidad.md:66`; `packages/postgres/src/order-evidence.ts:52`; `apps/demo/src/store/postgres-orders.ts:43`; `docs/compliance/consumo-pagos-y-contabilidad.md:86` |
-| CCOM:art.33.inc.c | Preparar estados financieros desde la contabilidad | Indirecto (tienda) | Habilita en parte | `docs/architecture.md:274`; `docs/compliance/consumo-pagos-y-contabilidad.md:66` |
+| CCOM:art.33.inc.c | Preparar estados financieros desde la contabilidad | Indirecto (tienda) | Habilita | `docs/architecture.md:274`; `docs/compliance/consumo-pagos-y-contabilidad.md:66`; `apps/demo/test/postgres/refund-review.test.ts:86` «links a sale and its reversal to the same payment and their separate proof»; `apps/demo/test/postgres/refund-review.test.ts:132` «retains the original account and receipt on later ledger exports»; `docs/compliance/consumo-pagos-y-contabilidad.md:133` |
 | CCOM:art.33.inc.d | Relacionar estados financieros con cuentas y operaciones | Indirecto (tienda) | Habilita | `docs/architecture.md:274`; `docs/compliance/consumo-pagos-y-contabilidad.md:66`; `packages/postgres/src/order-evidence.ts:52`; `apps/demo/src/store/postgres-orders.ts:43`; `docs/compliance/consumo-pagos-y-contabilidad.md:86` |
 | CCOM:art.33.inc.e | Controles internos contra omisiones e incorrecciones | Indirecto (tienda) | Habilita | `packages/postgres/test/integration/timeline.test.ts:45` «rolls confirmation and its notice back when the timeline is unavailable»; `packages/postgres/README.md:102`; `docs/architecture.md:229`; `docs/compliance/consumo-pagos-y-contabilidad.md:66`; `packages/postgres/src/order-evidence.ts:52`; `apps/demo/src/store/postgres-orders.ts:43`; `docs/compliance/consumo-pagos-y-contabilidad.md:86` |
 | CCOM:art.38 | Archivo de comprobantes originales y plazo mercantil | Indirecto (tienda) | Habilita | `apps/demo/test/postgres/payment-routes.test.ts:175` «hands the notice to the SDK with its exact bytes»; `packages/postgres/README.md:102`; `docs/runbooks/cobro-real-demo.md:33`; `docs/compliance/conservacion-y-expediente.md:3`; `docs/compliance/conservacion-y-expediente.md:45`; `docs/compliance/controles-de-la-demo.md:81`; `docs/compliance/conservacion-y-expediente.md:32`; `docs/compliance/inventario-de-datos.md:72`; `packages/postgres/test/integration/payment-notice.test.ts:342` «exports the original receipt before settlement and preserves it through redelivery» |

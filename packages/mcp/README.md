@@ -2,7 +2,13 @@
 
 Servidor MCP local de diagnóstico e instalación asistida para una tienda PagaQR.
 
-Configura tu cliente MCP para lanzar el binario instalado por stdio. Indica el directorio de la tienda y la URL pública exacta del webhook de producción.
+En este corte, compila el MCP desde el repositorio y configura tu cliente
+para lanzar `packages/mcp/dist/cli.js` con Node por `stdio`. Usa una ruta
+absoluta al ejecutable. El binario de la tienda instalada se llama
+`pagaqr-mcp`. [Instalación desde el repositorio](../../README.md#con-el-mcp).
+
+Indica el directorio de la tienda y, si quieres consultar la configuración
+de producción, indica la URL pública exacta del webhook.
 
 ```sh
 pagaqr-mcp --project /ruta/a/tienda --webhook-url https://tienda.example.com/api/pagaqr/webhooks/pey
@@ -27,6 +33,14 @@ terminal interactiva:
 ```sh
 pagaqr-capture
 pagaqr-capture --webhook
+```
+
+Si compilaste desde el clon, ejecuta los equivalentes con la ruta absoluta
+a `packages/mcp/dist/capture-cli.js` desde la terminal de la tienda.
+
+```sh
+node /ruta/a/pagaqr/packages/mcp/dist/capture-cli.js
+node /ruta/a/pagaqr/packages/mcp/dist/capture-cli.js --webhook
 ```
 
 El primero guarda `PEY_API_KEY` y el segundo `PEY_WEBHOOK_SECRET`. Escribe

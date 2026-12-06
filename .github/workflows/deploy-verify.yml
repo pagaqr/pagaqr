@@ -14,7 +14,7 @@ concurrency:
 jobs:
   verify:
     name: pagaqr-deploy-verify
-    timeout-minutes: 15
+    timeout-minutes: 30
     if: ${{ github.event.action == 'vercel.deployment.ready' }}
     runs-on: ubuntu-latest
     permissions:

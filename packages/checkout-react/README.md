@@ -13,11 +13,10 @@ Componente de React para el checkout del comprador. Muestra a quién le paga y c
 
 ## Instalación
 
-```bash
-pnpm add @pagaqr/checkout-react
-```
-
-Necesita `react` y `react-dom` 19 como dependencias de la app. El paquete no depende de `pagaqr` en tiempo de ejecución: habla con las rutas HTTP que la tienda monta con el SDK.
+Instala el tarball local de `@pagaqr/checkout-react` de la misma revisión
+que el SDK. [Instalación desde el repositorio](../../README.md#a-mano).
+La app aporta `react` y `react-dom` 19. El componente usa las rutas HTTP
+que la tienda monta con el SDK.
 
 ## Uso
 
@@ -50,12 +49,15 @@ Los estilos usan variables `--pagaqr-*` (colores, radio, tipografía) que la tie
 | `merchantName` | `string` | A quién le paga el comprador, leído en el servidor. |
 | `merchantNotice` | `string` | Texto opcional debajo del nombre para aclarar quién recibe el pago. |
 | `totalCentavos` | `number` | El total en centavos enteros, de la misma lectura que `orderVersion`. |
+| `phonePrivacyNotice` | `CheckoutPhonePrivacyNotice` | Resumen, ruta local y versión del aviso. Configura `requireConsent` cuando el envío al celular exige confirmación separada. |
 | `basePath` | `string` | Ruta local donde la tienda monta las rutas del pago. Por defecto, `/api/pagaqr`. |
 | `pollIntervalMs` | `number` | Espera entre consultas mientras el pago sigue abierto. Por defecto, 3000 ms. |
 | `onPaid` | `() => void` | Se llama una sola vez cuando el servidor confirma el pago. |
 | `fetch` | `typeof fetch` | El `fetch` de todas las solicitudes. Sirve para pruebas y vistas de desarrollo. |
 
 Con un nombre vacío, un total que no sea un entero positivo, una versión inválida o un `basePath` que no sea local, el componente no ofrece pagar y no hace ninguna solicitud.
+Antes de usar el canal al celular, configura el aviso de la tienda.
+[Privacidad del checkout](../../docs/compliance/privacidad-del-checkout.md).
 
 ## Qué espera del servidor
 

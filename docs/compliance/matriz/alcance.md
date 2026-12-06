@@ -2,7 +2,7 @@
 
 > Requisitos excluidos del cálculo de cumplimiento propio.
 >
-> **Última actualización** · 2026-12-04 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
 La medición cuenta las obligaciones directas de PagaQR y su capacidad de habilitar a la tienda
 cuando la evidencia está bajo su control. Las cuentas que opera el equipo siguen en ese universo.
@@ -59,11 +59,11 @@ Consulta la [matriz por marco](README.md) para revisar cada obligación.
 | [Ley de Instituciones de Crédito](ley-instituciones-credito.md) | 2 | `LIC:art.142.p.1`, `LIC:art.142.p.judicial` |
 | [Ley de Sistemas de Pagos](ley-sistemas-pagos.md) | 2 | `LSP:art.1`, `LSP:art.11` |
 
-## Dentro del alcance evaluado con evidencia de terceros
+## Evidencia o límites de terceros
 
 | Marco | Filas | Requisitos |
 | --- | --- | --- |
-| [OWASP Application Security Verification Standard](asvs-5.0.0.md) | 2 | `4.2.1`, `11.2.2` |
+| [OWASP Application Security Verification Standard](asvs-5.0.0.md) | 3 | `4.1.2`, `4.2.1`, `11.2.2` |
 | [Standard Webhooks](standard-webhooks-1.0.0.md) | 2 | `Delivery success and failure`, `Request timeouts` |
 | [CIS Critical Security Controls](cis-controls-8.1.2.md) | 3 | `15.4`, `16.13`, `18.2` |
 | [Circular 14/2017 de Banxico, Reglas del SPEI](banxico-14-2017.md) | 2 | `BANXICO-14-2017:regla.2a.fr.IX`, `BANXICO-14-2017:regla.2a.fr.XV` |

@@ -10,12 +10,9 @@ no en la memoria del proceso (ver
 
 ## Instalación
 
-`pagaqr` y `pg` son dependencias *peer*: la tienda instala las suyas junto al
-adaptador.
-
-```bash
-pnpm add @pagaqr/postgres pagaqr pg
-```
+La tienda instala `pg` y los tarballs locales de `pagaqr` y
+`@pagaqr/postgres` de la misma revisión. Consulta las versiones y el
+empaquetado en la [instalación desde el repositorio](../../README.md#a-mano).
 
 En TypeScript, instala también `@types/pg` como dependencia de desarrollo.
 

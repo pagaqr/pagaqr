@@ -443,7 +443,7 @@
         "path": "test/repo/deploy-verify.test.ts",
         "name": "authorizes only the latest verifiable gate for the deployed commit",
         "project": "repo",
-        "sha256": "35bb646a89f696f8848af50343ae11882b0cf4ae5c176b0c69001ce56cf69d62"
+        "sha256": "722711a62cf39a8a0732a9b84f824c485b567357dd2cdb936c61eef9d540231d"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-33.json",
