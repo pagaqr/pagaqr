@@ -4,7 +4,7 @@ Cotejo del 6 de diciembre de 2026. El responsable registró la aprobación
 de las decisiones 1, 2, 3, 4 y 6. Se verificó el `Signed-off-by` DCO
 del autor en `1b463fdaabc6692ccfde5586641341e1fdfbea1e`.
 [Commit de aprobación](https://github.com/pagaqr/pagaqr/commit/1b463fdaabc6692ccfde5586641341e1fdfbea1e).
-El [PR del acta](https://github.com/pagaqr/pagaqr/pull/27) seguía abierto al cotejo.
+El [PR del acta](https://github.com/pagaqr/pagaqr/pull/27) se fusionó en `e01daa8`.
 
 ## Responsabilidades y recursos
 
@@ -22,8 +22,16 @@ y asigna la revisión a siete días.
 
 ## Aprobaciones con seguimiento pendiente
 
-Las decisiones 2, 4 y 6 tienen firma del responsable y esperan el acuse de
-Erasmo. La decisión 5 sigue pendiente de la comprobación por rol. El acta
+La decisión 5 sigue pendiente de la comprobación por rol. El acta
 documenta las asignaciones y el tratamiento de la excepción administrativa.
 La aplicación efectiva de los controles de GitHub se acredita con su
 configuración y una comprobación independiente.
+
+## Acuse de las decisiones 2, 4 y 6
+
+Erasmo acusó recibo el 6 de diciembre de 2026 a las 08:39 UTC. Confirmó
+las funciones de privacidad y transmisiones, los objetivos e indicadores
+y el programa de riesgos de proveedores. El acuse menciona el commit
+`1b463fd` del acta aprobada, integrada en `e01daa8`.
+[Acta integrada](https://github.com/pagaqr/pagaqr/blob/e01daa8d22b0a3c7341803bdd13b613195b4fa5f/docs/governance/acta-de-aprobacion.md).
+[Acuse en el PR #27](https://github.com/pagaqr/pagaqr/pull/27#issuecomment-7454534061).

@@ -5224,13 +5224,13 @@
     {
       "framework": "nist-csf",
       "id": "GV.RM-01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "nist-csf",
       "id": "GV.RM-02",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5302,7 +5302,7 @@
     {
       "framework": "nist-csf",
       "id": "GV.SC-01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7948,7 +7948,7 @@
     {
       "framework": "reglamento-lfpdppp",
       "id": "RLFPDPPP-2011:art.59",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -8008,7 +8008,7 @@
     {
       "framework": "reglamento-lfpdppp",
       "id": "RLFPDPPP-2011:art.61.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {

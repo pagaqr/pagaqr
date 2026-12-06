@@ -4,7 +4,7 @@
 >
 > **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
-Cumplimiento propio: 748 de 849 (88,10 %). De ese total, 506 cumplen y 242 habilitan. 74 requisitos corresponden a evidencia o límites de terceros y 496 están fuera de la ecuación.
+Cumplimiento propio: 753 de 849 (88,69 %). De ese total, 509 cumplen y 244 habilitan. 74 requisitos corresponden a evidencia o límites de terceros y 496 están fuera de la ecuación.
 
 La tabla conserva el inventario completo por marco. Consulta el [cotejo público de operación](evidencia-operativa/evidencia-publica-operacion.md) y el [índice de atestación de la demo](evidencia-operativa/atestacion-operativa-demo.md).
 
@@ -48,10 +48,10 @@ Consulta los [requisitos por archivo](por-archivo.md) o el [alcance de la medici
 | [Ley Federal de Protección de Datos Personales en Posesión de los Particulares DOF 2025-03-20, última reforma 2025-11-14](lfpdppp.md) | 78 | 49 | 2 | 0 | 12 | 15 | 2 |
 | [Ley Federal para la Prevención e Identificación de Operaciones con Recursos de Procedencia Ilícita DOF 2012-10-17, última reforma 2025-07-16](lfpiorpi.md) | 52 | 7 | 2 | 0 | 2 | 41 | 2 |
 | [Ley para Regular las Instituciones de Tecnología Financiera DOF 2018-03-09, última reforma 2025-11-14](ley-fintech.md) | 27 | 1 | 0 | 0 | 13 | 13 | 0 |
-| [NIST CSF 2.0 (CSWP 29, 2024-02-26)](nist-csf.md) | 91 | 67 | 13 | 0 | 11 | 0 | 13 |
+| [NIST CSF 2.0 (CSWP 29, 2024-02-26)](nist-csf.md) | 91 | 70 | 10 | 0 | 11 | 0 | 10 |
 | [NOM-151-SCFI-2016 DOF 2017-03-30, entrada en vigor 2017-09-26](nom-151.md) | 32 | 10 | 2 | 0 | 19 | 1 | 2 |
 | [PCI DSS v4.0.1 (junio de 2024)](pci-dss.md) | 4 | — | — | — | — | — | — |
-| [Reglamento de la LFPDPPP DOF 2011-12-21, referencia compatible con la ley de 2025](reglamento-lfpdppp.md) | 102 | 42 | 5 | 0 | 31 | 24 | 5 |
+| [Reglamento de la LFPDPPP DOF 2011-12-21, referencia compatible con la ley de 2025](reglamento-lfpdppp.md) | 102 | 44 | 3 | 0 | 31 | 24 | 3 |
 
 Para CIS y PCI se publican el identificador y el título de cada requisito.
 «Cumple o habilita» suma los resultados con evidencia aplicable. Habilita

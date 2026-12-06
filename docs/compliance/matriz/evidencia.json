@@ -10726,6 +10726,94 @@
     ]
   },
   {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 46,
+    "requisitos": [
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.59"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 48,
+    "requisitos": [
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.61.fr.II"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 63,
+    "requisitos": [
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.59"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.61.fr.II"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 106,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-01"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 111,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 119,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-01"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 153,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-01"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/acta-de-aprobacion.md",
+    "línea": 165,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-01"
+      }
+    ]
+  },
+  {
     "archivo": "docs/governance/evidencia-de-aprobacion.md",
     "línea": 11,
     "requisitos": [
@@ -10763,18 +10851,6 @@
       },
       {
         "marco": "nist-csf",
-        "id": "GV.RM-01"
-      },
-      {
-        "marco": "nist-csf",
-        "id": "GV.RM-02"
-      },
-      {
-        "marco": "nist-csf",
-        "id": "GV.SC-01"
-      },
-      {
-        "marco": "nist-csf",
         "id": "PR.AT-02"
       },
       {
@@ -10791,15 +10867,33 @@
       },
       {
         "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.61.fr.VIII"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/evidencia-de-aprobacion.md",
+    "línea": 32,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-01"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-02"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-01"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
         "id": "RLFPDPPP-2011:art.59"
       },
       {
         "marco": "reglamento-lfpdppp",
         "id": "RLFPDPPP-2011:art.61.fr.II"
-      },
-      {
-        "marco": "reglamento-lfpdppp",
-        "id": "RLFPDPPP-2011:art.61.fr.VIII"
       }
     ]
   },

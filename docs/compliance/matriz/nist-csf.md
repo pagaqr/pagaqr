@@ -24,9 +24,9 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 59 |
+| Cumple | 62 |
 | Habilita | 8 |
-| Parcial | 10 |
+| Parcial | 7 |
 | Habilita en parte | 3 |
 | No verificable | 11 |
 
@@ -37,9 +37,6 @@ Total de requisitos: 91.
 | Requisito | Resultado |
 | --- | --- |
 | DE.CM-09 | Parcial |
-| GV.RM-01 | Parcial |
-| GV.RM-02 | Parcial |
-| GV.SC-01 | Parcial |
 | GV.SC-05 | Habilita en parte |
 | GV.SC-06 | Parcial |
 | GV.SC-09 | Parcial |
@@ -71,15 +68,15 @@ Total de requisitos: 91.
 | GV.OV-03 | Organizational cybersecurity risk management performance is evaluated and reviewed for adjustments needed | Aplica | Cumple | `docs/residuos-de-auditoria.md:11`; `docs/runbooks/ci-por-sha.md:3`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/security/gestion-de-riesgos.md:58`; `docs/security/revision-de-controles.md:17` |
 | GV.PO-01 | Policy for managing cybersecurity risks is established based on organizational context, cybersecurity strategy, and priorities and is communicated and enforced | Aplica | Cumple | `SECURITY.md:6`; `SECURITY.md:21`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/security/gestion-de-riesgos.md:58`; `docs/security/revision-de-controles.md:17` |
 | GV.PO-02 | Policy for managing cybersecurity risks is reviewed, updated, communicated, and enforced to reflect changes in requirements, threats, technology, and organizational mission | Aplica | Cumple | `SECURITY.md:6`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/security/gestion-de-riesgos.md:58`; `docs/security/revision-de-controles.md:17` |
-| GV.RM-01 | Risk management objectives are established and agreed to by organizational stakeholders | Aplica | Parcial | `docs/governance/evidencia-de-aprobacion.md:25`; `docs/residuos-de-auditoria.md:11`; `docs/development/carriles.md:12`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
-| GV.RM-02 | Risk appetite and risk tolerance statements are established, communicated, and maintained | Aplica | Parcial | `docs/governance/evidencia-de-aprobacion.md:25`; `docs/residuos-de-auditoria.md:11`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
+| GV.RM-01 | Risk management objectives are established and agreed to by organizational stakeholders | Aplica | Cumple | `docs/governance/acta-de-aprobacion.md:106`; `docs/governance/acta-de-aprobacion.md:119`; `docs/governance/evidencia-de-aprobacion.md:32`; `docs/residuos-de-auditoria.md:11`; `docs/development/carriles.md:12`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; evidencia adicional en el registro de auditoría |
+| GV.RM-02 | Risk appetite and risk tolerance statements are established, communicated, and maintained | Aplica | Cumple | `docs/governance/acta-de-aprobacion.md:111`; `docs/governance/acta-de-aprobacion.md:119`; `docs/governance/evidencia-de-aprobacion.md:32`; `docs/residuos-de-auditoria.md:11`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; evidencia adicional en el registro de auditoría |
 | GV.RM-04 | Strategic direction that describes appropriate risk response options is established and communicated | Aplica | Cumple | `docs/residuos-de-auditoria.md:11`; `SECURITY.md:42`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
 | GV.RM-05 | Lines of communication across the organization are established for cybersecurity risks, including risks from suppliers and other third parties | Aplica | Cumple | `SECURITY.md:6`; `SECURITY.md:35`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/security/gestion-de-riesgos.md:58`; `docs/security/revision-de-controles.md:17` |
 | GV.RM-06 | A standardized method for calculating, documenting, categorizing, and prioritizing cybersecurity risks is established and communicated | Aplica | Cumple | `docs/residuos-de-auditoria.md:11`; `docs/architecture.md:318`; `docs/security/modelo-de-amenazas.md:3`; `docs/residuos-de-auditoria.md:24` |
 | GV.RR-01 | Organizational leadership is responsible and accountable for cybersecurity risk and fosters a culture that is risk-aware, ethical, and continually improving | Aplica | Cumple | `docs/governance/evidencia-de-aprobacion.md:11`; `.github/CODEOWNERS:1`; `docs/development/carriles.md:12`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
 | GV.RR-02 | Roles, responsibilities, and authorities related to cybersecurity risk management are established, communicated, understood, and enforced | Aplica | Cumple | `.github/CODEOWNERS:1`; `docs/development/carriles.md:12` |
 | GV.RR-03 | Adequate resources are allocated commensurate with the cybersecurity risk strategy, roles, responsibilities, and policies | Aplica | Cumple | `docs/governance/evidencia-de-aprobacion.md:11`; `docs/development/carriles.md:12`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
-| GV.SC-01 | A cybersecurity supply chain risk management program, strategy, objectives, policies, and processes are established and agreed to by organizational stakeholders | Aplica | Parcial | `docs/governance/evidencia-de-aprobacion.md:25`; `pnpm-workspace.yaml:61`; `docs/development/versiones.md:8`; `.github/dependabot.yml:1`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
+| GV.SC-01 | A cybersecurity supply chain risk management program, strategy, objectives, policies, and processes are established and agreed to by organizational stakeholders | Aplica | Cumple | `docs/governance/acta-de-aprobacion.md:153`; `docs/governance/acta-de-aprobacion.md:165`; `docs/governance/evidencia-de-aprobacion.md:32`; `pnpm-workspace.yaml:61`; `docs/development/versiones.md:8`; `.github/dependabot.yml:1`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; evidencia adicional en el registro de auditoría |
 | GV.SC-02 | Cybersecurity roles and responsibilities for suppliers, customers, and partners are established, communicated, and coordinated internally and externally | Aplica | No verificable | `SECURITY.md:35`; `docs/development/carriles.md:12`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/residuos-de-auditoria.md:201` |
 | GV.SC-03 | Cybersecurity supply chain risk management is integrated into cybersecurity and enterprise risk management, risk assessment, and improvement processes | Aplica | Cumple | `.github/workflows/ci.yml:298`; `docs/residuos-de-auditoria.md:11`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39`; `docs/security/gestion-de-riesgos.md:58`; `docs/security/revision-de-controles.md:17` |
 | GV.SC-04 | Suppliers are known and prioritized by criticality | Aplica | Cumple | `docs/development/versiones.md:8`; `docs/runbooks/desplegar-la-demo.md:30`; `docs/security/gestion-de-riesgos.md:3`; `docs/security/gestion-de-riesgos.md:39` |
