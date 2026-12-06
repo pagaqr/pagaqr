@@ -8,7 +8,9 @@ import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
 import { buyerCookieName, isBuyerSession, ownsOrder } from "../../../store/buyer-session";
 import { toOrderId } from "../../../store/order-id";
+import { PAYMENT_SUMMARY_NOTICE_VERSION } from "../../../store/payment-summary";
 import { OrderSupport } from "./order-support";
+import { PaymentSummaryOption } from "./payment-summary-option";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +24,16 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   const order = await orderRepository.get(id);
   if (!order) notFound();
   const checkout = checkoutPropsFor(order);
+  const offerSummary = checkout && !order.cancelled;
   if (checkout) {
     await orderRepository.recordPrivacyNotice(
       order.id,
       checkout.phonePrivacyNotice.version,
       systemClock.now(),
     );
+  }
+  if (offerSummary) {
+    await orderRepository.recordPrivacyNotice(order.id, PAYMENT_SUMMARY_NOTICE_VERSION, systemClock.now());
   }
   return (
     <main className="container">
@@ -81,6 +87,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           </div>
         )}
         <a href={`/api/pagaqr/orders/${order.id}/timeline`}>Ver cronología del pago</a>
+        {offerSummary ? (
+          <PaymentSummaryOption orderId={order.id} noticeVersion={PAYMENT_SUMMARY_NOTICE_VERSION} />
+        ) : null}
       </section>
     </main>
   );

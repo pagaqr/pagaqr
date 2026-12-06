@@ -143,3 +143,41 @@ test("publishes failures from scheduled demo monitoring without granting the mon
   expect(monitor.jobs?.["report"]?.if).toContain("failure()");
   expect(monitor.jobs?.["report"]?.permissions).toEqual({ issues: "write" });
 });
+
+test("checks the approved checkout on the monitor schedule and reports a failure separately", () => {
+  const monitor = workflow("production-monitor.yml");
+  const checkout = monitor.jobs?.["checkout-assets"];
+  const report = monitor.jobs?.["report"];
+  expect(monitor.on?.["schedule"]).toEqual([{ cron: "17 */6 * * *" }]);
+  expect(checkout?.if).toContain("vars.PAGAQR_CHECKOUT_ASSET_MONITOR == 'true'");
+  expect(checkout?.permissions).toEqual({ contents: "read" });
+  expect(checkout?.steps).toContainEqual(
+    expect.objectContaining({
+      run: "node tools/checkout-asset-inventory.ts monitor checkout-asset-inventory.json",
+    }),
+  );
+  expect(checkout?.steps?.every((step) => !step.env)).toBe(true);
+  expect(report?.if).toContain("needs.checkout-assets.result == 'failure'");
+  expect(report).toMatchObject({ uses: "./.github/workflows/monitor-notify.yml" });
+});
+
+test("routes the manual synthetic exercise to an isolated issue rather than the live monitor", () => {
+  const monitor = workflow("production-monitor.yml");
+  const manual = workflow("production-monitor-exercise.yml");
+  const exercise = manual.jobs?.["exercise"];
+  for (const job of ["monitor", "checkout-assets"]) {
+    expect(monitor.jobs?.[job]?.if).toContain("github.event_name == 'schedule'");
+    expect(monitor.jobs?.[job]?.if).toContain("github.event_name == 'repository_dispatch'");
+    expect(monitor.jobs?.[job]?.if).not.toContain("workflow_dispatch");
+  }
+  expect(Object.keys(manual.on ?? {})).toEqual(["workflow_dispatch"]);
+  expect(exercise?.permissions).toEqual({ contents: "read" });
+  expect(exercise?.steps).toContainEqual(
+    expect.objectContaining({ run: "node tools/checkout-asset-inventory.ts exercise" }),
+  );
+  const report = manual.jobs?.["report-exercise"];
+  expect(report?.if).toContain("needs.exercise.result == 'failure'");
+  expect(report).toMatchObject({ uses: "./.github/workflows/monitor-notify.yml", with: { synthetic: true } });
+  const publisher = workflow("monitor-notify.yml").jobs?.["publish-monitor-issue"];
+  expect(publisher?.steps?.map(({ run }) => run).join("\n")).toContain("label='monitor-prueba'");
+});

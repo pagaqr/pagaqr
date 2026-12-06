@@ -34,6 +34,19 @@ jobs:
           DCO_BASE: ${{ github.event.pull_request.base.sha }}
           DCO_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node tools/check-dco.ts
+      - name: Verify signatures against the locked registry packages
+        id: registry-signatures
+        run: |
+          audit_status=0
+          pnpm audit signatures --registry=https://registry.npmjs.org --json > "$RUNNER_TEMP/npm-signatures.json" || audit_status=$?
+          node tools/registry-signature-evidence.ts "$RUNNER_TEMP/npm-signatures.json" "$RUNNER_TEMP/registry-signature-evidence.json" "$audit_status"
+      - name: Archive the registry signature decision
+        if: ${{ !cancelled() && steps.registry-signatures.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pagaqr-registry-signatures-${{ github.sha }}
+          path: ${{ runner.temp }}/registry-signature-evidence.json
+          if-no-files-found: error
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level=high
       - run: pnpm lint

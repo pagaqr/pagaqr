@@ -1,5 +1,6 @@
 import pg from "pg";
 import { databaseProfile } from "../src/store/database-profile.ts";
+import { purgeContractDefaults, recordContractDefault } from "../src/store/contract-defaults.ts";
 import { toOrderId } from "../src/store/order-id.ts";
 import {
   blockBuyerAccess,
@@ -9,8 +10,17 @@ import {
   stopPhoneUse,
 } from "../src/store/privacy-blocks.ts";
 import { recordPrivacyDetermination, recordPrivacyRequest } from "../src/store/privacy-cases.ts";
+import { applyPrivacyCancellation, recordCancellationNotice } from "../src/store/privacy-cancellation.ts";
+import { reviewCancellation } from "../src/store/privacy-cancellation-review.ts";
 import { listOrderSupport, readPrivateOrderEvidence } from "../src/store/privacy-evidence.ts";
 import { recordCopyExerciseFollowup, recordSecurityReview } from "../src/store/security-review.ts";
+
+const localDay = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Mexico_City",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 const actions = new Map(
   Object.entries({
@@ -33,6 +43,35 @@ const actions = new Map(
     "release-hold": {
       fields: ["orderId", "caseId", "releaseCaseId"],
       run: (pool, input, at) => releaseBuyerHold(pool, { ...input, at }),
+    },
+    "record-contract-default": {
+      fields: ["orderId", "caseId", "occurredOn"],
+      run: (pool, input, at) => recordContractDefault(pool, { ...input, reviewedOn: localDay.format(at) }),
+    },
+    "purge-contract-defaults": {
+      fields: [],
+      run: (pool, _input, at) => purgeContractDefaults(pool, localDay.format(at)),
+    },
+    "apply-cancellation": {
+      fields: ["orderId", "caseId", "verifiedOwner", "basisRef", "periodFrom", "period", "unit"],
+      run: (pool, input, at) => applyPrivacyCancellation(pool, { ...input, at }),
+    },
+    "reapply-cancellation": {
+      fields: ["orderId", "caseId", "verifiedOwner", "basisRef", "periodFrom", "period", "unit", "decidedAt"],
+      run: (pool, input) => applyPrivacyCancellation(pool, { ...input, at: new Date(input.decidedAt) }),
+    },
+    "record-cancellation-notice": {
+      fields: ["caseId", "communicationRef"],
+      run: (pool, input, at) => recordCancellationNotice(pool, { ...input, at }),
+    },
+    "review-cancellation": {
+      fields: ["caseId", "verifiedOwner"],
+      run: (pool, input, at) =>
+        reviewCancellation(pool, {
+          ...input,
+          at,
+          phoneKeySecret: process.env["PAGAQR_PHONE_KEY_SECRET"] ?? "",
+        }),
     },
     "review-signal": {
       fields: ["caseId", "signal"],

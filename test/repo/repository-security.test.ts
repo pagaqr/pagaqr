@@ -287,7 +287,7 @@ test("uses least privileges at workflow and job level", () => {
       const verifiesDeployment = workflow.file === "deploy-verify.yml" && id === "verify";
       const finalizesRelease = workflow.file === "release.yml" && id === "finalize";
       const scansCode = workflow.file === "codeql.yml" && id === "analyze";
-      const reportsProduction = workflow.file === "production-monitor.yml" && id === "report";
+      const reportsProduction = reportsMonitorFailure(workflow.file, id);
       const permissions = reportsProduction
         ? { issues: "write" }
         : finalizesRelease
@@ -323,3 +323,11 @@ test("directs vulnerability reports to the private repository advisory", () => {
   const security = readFileSync(join(ROOT, "SECURITY.md"), "utf8");
   expect(security).toMatch(/\]\(https:\/\/github\.com\/pagaqr\/pagaqr\/security\/advisories\/new\)/);
 });
+
+function reportsMonitorFailure(workflow: string, job: string): boolean {
+  return (
+    (workflow === "production-monitor.yml" && job === "report") ||
+    (workflow === "production-monitor-exercise.yml" && job === "report-exercise") ||
+    (workflow === "monitor-notify.yml" && job === "publish-monitor-issue")
+  );
+}

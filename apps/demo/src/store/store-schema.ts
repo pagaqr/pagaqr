@@ -214,7 +214,15 @@ export async function migrateStore(pool: Pool): Promise<void> {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock($1)", [STORE_SCHEMA_LOCK]);
-    await client.query(SCHEMA);
+    await client.query(
+      [
+        SCHEMA,
+        CONSUMER_CLAIMS_SCHEMA,
+        PAYMENT_SUMMARY_SCHEMA,
+        CONTRACT_DEFAULTS_SCHEMA,
+        CANCELLATION_TERMS_SCHEMA,
+      ].join(";\n"),
+    );
     await client.query("COMMIT");
   } catch (cause) {
     await client.query("ROLLBACK").catch(() => undefined);
@@ -223,6 +231,121 @@ export async function migrateStore(pool: Pool): Promise<void> {
     client.release();
   }
 }
+
+const CONSUMER_CLAIMS_SCHEMA = `CREATE TABLE IF NOT EXISTS store_consumer_claims (
+  case_id uuid PRIMARY KEY,
+  order_id text NOT NULL REFERENCES store_orders(order_id),
+  kind text NOT NULL CHECK (kind IN ('short_quantity', 'product_mismatch', 'other_statutory_case')),
+  requested text NOT NULL CHECK (requested IN ('replacement', 'refund')),
+  offer jsonb NOT NULL,
+  offer_lines jsonb NOT NULL,
+  paid_centavos bigint NOT NULL CHECK (paid_centavos > 0),
+  sale_receipt_ref uuid NOT NULL,
+  evidence_ref uuid NOT NULL,
+  basis_ref uuid,
+  requested_by name NOT NULL,
+  requested_at timestamptz NOT NULL,
+  decision text CHECK (decision IN ('declined', 'replacement', 'refund')),
+  decided_by name,
+  decided_at timestamptz,
+  bonus_centavos bigint CHECK (bonus_centavos >= 0),
+  resolved_at timestamptz,
+  resolution_ref uuid UNIQUE,
+  UNIQUE (order_id, kind, evidence_ref),
+  CHECK ((kind = 'other_statutory_case') = (basis_ref IS NOT NULL)),
+  CHECK ((decision IS NULL) = (decided_at IS NULL) AND (decided_at IS NULL) = (decided_by IS NULL)
+    AND (decision IS NULL) = (bonus_centavos IS NULL)),
+  CHECK (decided_at IS NULL OR (decided_by <> requested_by AND decided_at >= requested_at)),
+  CHECK (decision IS NULL OR (decision = 'declined' AND bonus_centavos = 0)
+    OR (decision = requested AND bonus_centavos >= (paid_centavos + 4) / 5)),
+  CHECK ((resolved_at IS NULL) = (resolution_ref IS NULL)),
+  CHECK (resolved_at IS NULL OR (decided_at IS NOT NULL AND resolved_at >= decided_at))
+);
+REVOKE ALL ON store_consumer_claims FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION store_open_consumer_claim(uuid, text, text, text, uuid, uuid, timestamptz)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $claim$
+DECLARE
+  inserted integer;
+BEGIN
+    INSERT INTO public.store_consumer_claims
+      (case_id, order_id, kind, requested, offer, offer_lines, paid_centavos, sale_receipt_ref,
+       evidence_ref, basis_ref, requested_by, requested_at)
+    SELECT $1, orders.order_id, $3, $4, orders.acceptance, orders.lines, payment.amount, ledger.sale_receipt_ref,
+      $5, $6, session_user, $7
+    FROM public.store_orders AS orders
+    JOIN public.pagaqr_confirmations AS payment USING (order_id)
+    JOIN public.pagaqr_attempts AS attempt ON attempt.attempt_id = payment.attempt_id
+    JOIN public.store_payment_ledger_refs AS ledger ON ledger.order_id = orders.order_id
+    WHERE orders.order_id = $2 AND payment.confirmed_at <= $7
+      AND orders.version = attempt.order_version AND orders.acceptance->>'orderVersion' = orders.version::text
+      AND orders.acceptance->>'totalCentavos' = payment.amount::text
+      AND $3 IN ('short_quantity', 'product_mismatch', 'other_statutory_case')
+      AND ($3 = 'other_statutory_case') = ($6 IS NOT NULL) AND $4 IN ('replacement', 'refund')
+    ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS inserted = ROW_COUNT;
+  RETURN inserted = 1;
+END;
+$claim$;
+CREATE OR REPLACE FUNCTION store_decide_consumer_claim(uuid, timestamptz, text, bigint)
+RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $claim$
+  WITH saved AS (
+    UPDATE public.store_consumer_claims SET decision = $3, decided_by = session_user,
+      decided_at = $2, bonus_centavos = $4
+    WHERE case_id = $1 AND decided_at IS NULL AND requested_by <> session_user AND requested_at <= $2
+      AND (($3 = 'declined' AND $4 = 0) OR ($3 = requested AND $4 >= (paid_centavos + 4) / 5))
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM saved)
+$claim$;
+CREATE OR REPLACE FUNCTION store_resolve_consumer_claim(uuid, timestamptz, uuid)
+RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $claim$
+  WITH saved AS (
+    UPDATE public.store_consumer_claims SET resolved_at = $2, resolution_ref = $3
+    WHERE case_id = $1 AND resolved_at IS NULL AND decided_at <= $2 AND decided_by = session_user
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM saved)
+$claim$;
+REVOKE ALL ON FUNCTION store_open_consumer_claim(uuid, text, text, text, uuid, uuid, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION store_decide_consumer_claim(uuid, timestamptz, text, bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION store_resolve_consumer_claim(uuid, timestamptz, uuid) FROM PUBLIC`;
+
+const PAYMENT_SUMMARY_SCHEMA = `
+ALTER TABLE store_privacy_consents DROP CONSTRAINT IF EXISTS store_privacy_consents_purpose_check;
+ALTER TABLE store_privacy_consents ADD CONSTRAINT store_privacy_consents_purpose_check
+  CHECK (purpose IN ('send_order_charge', 'optional_payment_summary'))`;
+
+const CONTRACT_DEFAULTS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS store_contract_defaults (
+  case_id uuid PRIMARY KEY,
+  order_id text NOT NULL REFERENCES store_orders(order_id),
+  occurred_on date NOT NULL,
+  purge_on date GENERATED ALWAYS AS ((occurred_on + INTERVAL '72 months')::date) STORED
+);
+CREATE INDEX IF NOT EXISTS store_contract_defaults_due ON store_contract_defaults (purge_on, case_id);
+REVOKE ALL ON store_contract_defaults FROM PUBLIC`;
+
+const CANCELLATION_TERMS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS store_privacy_cancellation_terms (
+  case_id uuid PRIMARY KEY REFERENCES store_privacy_requests(case_id),
+  basis_ref uuid NOT NULL,
+  period_from date NOT NULL,
+  period_value integer NOT NULL CHECK (period_value > 0),
+  period_unit text NOT NULL CHECK (period_unit IN ('days', 'months')),
+  blocked_until timestamptz NOT NULL
+);
+REVOKE ALL ON store_privacy_cancellation_terms FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_privacy_cancellation_reviews (
+  case_id uuid NOT NULL REFERENCES store_privacy_requests(case_id),
+  checked_at timestamptz NOT NULL,
+  datasets jsonb NOT NULL CHECK (jsonb_typeof(datasets) = 'array'),
+  PRIMARY KEY (case_id, checked_at)
+);
+REVOKE ALL ON store_privacy_cancellation_reviews FROM PUBLIC`;
 
 /** Grants only the storefront permissions used by the generated application. */
 export async function grantStoreApplicationRole(pool: Pool, role: string): Promise<void> {

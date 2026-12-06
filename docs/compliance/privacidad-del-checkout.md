@@ -155,3 +155,60 @@ prueba de presentación acredita la versión del aviso y la ausencia del
 campo de celular antes de elegir canal
 (`apps/demo/test/integration/order-page.test.ts:80`).
 [LFPDPPP, arts. 5, 7 y 9, fr. IV](responsabilidad-compartida.md#textos-de-referencia).
+
+## Resumen opcional de un pago
+
+En la tienda de referencia, la página del pedido presenta un aviso separado
+para generar un resumen personal con la fecha y el importe confirmados por
+pey. La opción se ofrece sin marcar. Cada descarga exige una acción
+afirmativa, la sesión propietaria y la versión vigente del aviso disponible
+para ese pedido. El servidor guarda la constancia de esta finalidad y
+devuelve el resumen sin caché. El consentimiento telefónico no la autoriza.
+
+Actualiza la versión del aviso de resumen cuando cambie esa finalidad, sus
+datos o sus destinatarios. Presenta el aviso actualizado antes del nuevo
+uso. Conserva el flujo CoDi disponible si la persona omite la descarga.
+Mantén la operación dentro del aviso publicado por tu tienda.
+[LFPDPPP, arts. 7, párr. 5, 11 y 58, fr. IX, reforma DOF 14-11-2025](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf).
+[Reglamento de la LFPDPPP, art. 29, fr. II](responsabilidad-compartida.md#textos-de-referencia).
+
+## Incumplimiento contractual
+
+Si tu tienda guarda datos de un incumplimiento contractual, usa
+`record-contract-default` con la fecha calendario del hecho y la referencia
+del caso. El registro separado vence al cumplir 72 meses desde esa fecha.
+Ejecuta diariamente `purge-contract-defaults` con el rol administrativo
+y conserva evidencia del lote. La purga de esta tabla deja el pedido y el
+asiento de pago con sus propios plazos.
+[LFPDPPP, art. 10, párr. 3](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf#page=5).
+
+## Bloqueo y comunicación de la cancelación
+
+Registra la solicitud por el canal de privacidad. Si procede, documenta el
+fundamento de la prescripción, su fecha de inicio y su plazo en días o meses.
+`apply-cancellation` calcula el fin del bloqueo con el calendario de Ciudad
+de México, registra el fundamento y retira el vínculo activo de la sesión.
+El rol administrativo ejecuta `purge` al vencer. Después de comunicar la
+cancelación, `record-cancellation-notice` vincula la constancia al expediente.
+
+En una restauración aislada, reaplica las decisiones que obren en el
+expediente anterior a la restauración. Si falta la solicitud, regístrala
+antes de ejecutar `reapply-cancellation` con la fecha original de la decisión.
+Purga los bloqueos vencidos y prueba el acceso con la sesión anterior antes
+de abrir la copia. Conserva el expediente de comunicación fuera del respaldo
+que se vaya a sustituir.
+[LFPDPPP, arts. 24, párr. 3, y 25](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf#page=7).
+
+### Búsqueda por conjunto en una cancelación
+
+Antes de resolver, corre `review-cancellation` con el rol administrativo,
+el caso y la huella de la sesión ya verificada. Usa la llave de huellas de la
+tienda desde el entorno autorizado para buscar el vínculo de sesión. El
+cotejo contrasta el esquema de la demo y deja constancia por tabla de los
+vínculos encontrados, sin copiar sus valores. Una tabla nueva exige revisar
+el inventario antes de registrar el resultado.
+
+Determina la disposición de cada conjunto que resulte vinculado. Revisa
+por separado los expedientes externos, respaldos y tablas sin llave de pedido
+que tu operación pueda relacionar con la persona.
+[LFPDPPP, art. 24, párr. 1](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf#page=7).

@@ -2,7 +2,7 @@
 
 > Registro de requisitos para OWASP Web Security Testing Guide, Business Logic Testing.
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 

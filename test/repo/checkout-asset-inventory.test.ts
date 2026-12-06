@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
-import { checkCheckoutAssets } from "../../tools/checkout-asset-inventory.js";
+import { checkCheckoutAssets, monitorCheckoutAssets } from "../../tools/checkout-asset-inventory.js";
 
 const origin = "https://store.example";
 const page = origin + "/payment";
@@ -90,4 +90,70 @@ test("rejects a matching script inventory if its integrity values are not digest
   expect(inspect({ ...response, html }, { ...baseline, htmlSha256, scripts })).toEqual([
     "script_authorization_missing",
   ]);
+});
+
+test("checks the exact reviewed HTTPS page without forwarding credentials or following redirects", async () => {
+  const fetchPage: typeof fetch = (url, options) => {
+    expect(url).toEqual(new URL(page));
+    expect(options).toMatchObject({ method: "GET", redirect: "error", credentials: "omit" });
+    expect(new Headers(options?.headers).has("authorization")).toBe(false);
+    expect(new Headers(options?.headers).has("cookie")).toBe(false);
+    return Promise.resolve(
+      new Response(response.html, {
+        headers: { ...response.headers, "content-type": "text/html; charset=utf-8" },
+      }),
+    );
+  };
+  await expect(monitorCheckoutAssets(baseline, fetchPage)).resolves.toEqual([]);
+});
+
+test("reports changed checkout headers and content without retaining the response", async () => {
+  const fetchPage: typeof fetch = () =>
+    Promise.resolve(
+      new Response(response.html + "<!-- synthetic checkout change -->", {
+        headers: {
+          ...response.headers,
+          "content-type": "text/html",
+          "x-content-type-options": "synthetic-change",
+        },
+      }),
+    );
+  await expect(monitorCheckoutAssets(baseline, fetchPage)).resolves.toEqual([
+    "content_changed",
+    "headers_changed",
+  ]);
+});
+
+test("refuses an unreviewable URL or a response outside the monitoring contract", async () => {
+  let requested = false;
+  const fetchPage: typeof fetch = () => {
+    requested = true;
+    return Promise.resolve(new Response("unavailable", { status: 503 }));
+  };
+  await expect(
+    monitorCheckoutAssets({ ...baseline, page: "http://store.example/payment" }, fetchPage),
+  ).rejects.toThrow("Expected a public HTTPS checkout URL");
+  expect(requested).toBe(false);
+  await expect(monitorCheckoutAssets(baseline, fetchPage)).rejects.toThrow(
+    "Expected a successful HTML checkout response",
+  );
+  await expect(
+    monitorCheckoutAssets(baseline, () =>
+      Promise.resolve(
+        new Response("x".repeat(1024 * 1024 + 1), { headers: { "content-type": "text/html" } }),
+      ),
+    ),
+  ).rejects.toThrow("Checkout response exceeds the monitoring limit");
+});
+
+test("emits a failure for the synthetic header change without fetching a page", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const result = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("../../tools/checkout-asset-inventory.ts", import.meta.url)), "exercise"],
+    { encoding: "utf8" },
+  );
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout)).toEqual({ findings: ["headers_changed"], synthetic: true });
 });

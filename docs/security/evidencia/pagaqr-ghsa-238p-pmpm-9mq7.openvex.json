@@ -1,0 +1,26 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/pagaqr/pagaqr/tree/50a5ca24ef91ad51d3471fc063afda907696da07/packages/pagaqr#vex-ghsa-238p-pmpm-9mq7",
+  "author": "PagaQR",
+  "timestamp": "2026-12-06T04:03:32.081Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-103923",
+        "aliases": ["GHSA-238p-pmpm-9mq7"]
+      },
+      "products": [
+        {
+          "@id": "https://github.com/pagaqr/pagaqr/tree/50a5ca24ef91ad51d3471fc063afda907696da07/packages/pagaqr",
+          "identifiers": {
+            "purl": "pkg:npm/pagaqr@0.0.0"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "El grafo de producción del SDK pagaqr en este corte no contiene KaTeX. El aviso aplica a una dependencia histórica del linter de documentación."
+    }
+  ]
+}

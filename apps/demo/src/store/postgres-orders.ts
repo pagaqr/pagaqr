@@ -156,6 +156,31 @@ export function createPostgresOrderRepository(
       );
       return rows[0]?.accepted === true;
     },
+    async paymentSummary(id, owner, notice, consentedAt) {
+      await migrated();
+      const { rows } = await pool.query<{ paid_at: Date; amount: string }>(
+        `WITH allowed AS (
+           SELECT orders.order_id, orders.version
+           FROM store_orders AS orders JOIN store_privacy_notices AS notice USING (order_id)
+           WHERE orders.order_id = $1 AND orders.buyer_session_hash = $2 AND NOT orders.cancelled
+             AND notice.notice_version = $3 AND notice.available_at <= $4 FOR UPDATE OF orders
+         ), confirmed AS (
+           SELECT allowed.order_id, allowed.version, payment.confirmed_at, payment.amount
+           FROM allowed JOIN pagaqr_confirmations AS payment USING (order_id)
+         ), consent AS (
+           INSERT INTO store_privacy_consents (order_id, order_version, notice_version, purpose, consented_at)
+           SELECT order_id, version, $3, 'optional_payment_summary', $4 FROM confirmed
+           ON CONFLICT DO NOTHING
+         )
+         SELECT confirmed_at AS paid_at, amount::text FROM confirmed`,
+        [id, owner, notice, consentedAt],
+      );
+      const payment = rows[0];
+      if (!payment) return undefined;
+      const total = centavos(Number(payment.amount));
+      if (!total.ok) return undefined;
+      return { paidAt: payment.paid_at.toISOString(), totalCentavos: total.value };
+    },
     async markFulfilled(id) {
       await migrated();
       const result = await pool.query(

@@ -16,7 +16,7 @@ const SHA256 = /^[a-f0-9]{64}$/;
 const UUID = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 /** Applies an approved cancellation of the buyer's session association, leaving payment evidence intact. */
-export async function blockBuyerAccess(pool: Pool, decision: BlockDecision): Promise<boolean> {
+export async function blockBuyerAccess(pool: Pick<Pool, "query">, decision: BlockDecision): Promise<boolean> {
   const { orderId, verifiedOwner, caseId, at, until, basis = "liability" } = decision;
   if (
     !SHA256.test(verifiedOwner) ||

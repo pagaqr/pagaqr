@@ -2686,13 +2686,13 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "15.5",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
       "framework": "cis-controls-8.1.2",
       "id": "15.6",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -3556,7 +3556,7 @@
     {
       "framework": "cwe-top25-2025",
       "id": "CWE-1357",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -3886,7 +3886,7 @@
     {
       "framework": "iso-iec-27002",
       "id": "8.16",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -4372,13 +4372,13 @@
     {
       "framework": "lfpc",
       "id": "LFPC:art.92.fr.I",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-52"]
     },
     {
       "framework": "lfpc",
       "id": "LFPC:art.92.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-52"]
     },
     {
@@ -4390,7 +4390,7 @@
     {
       "framework": "lfpc",
       "id": "LFPC:art.92.fr.IV",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-52"]
     },
     {
@@ -4408,7 +4408,7 @@
     {
       "framework": "lfpc",
       "id": "LFPC:art.92-ter.p.3",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -4474,7 +4474,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.7.p.5",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -4504,13 +4504,13 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.10.p.3",
-      "result": "no-habilita",
+      "result": "habilita",
       "risks": []
     },
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.11",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -4612,7 +4612,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.24.p.1",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-43"]
     },
     {
@@ -4624,7 +4624,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.24.p.3",
-      "result": "no-habilita",
+      "result": "habilita",
       "risks": ["pq-43"]
     },
     {
@@ -4792,7 +4792,7 @@
     {
       "framework": "lfpdppp",
       "id": "LFPDPPP-2025:art.58.fr.IX",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -5128,7 +5128,7 @@
     {
       "framework": "lfpiorpi",
       "id": "LFPIORPI:art.18.fr.IX",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -5224,13 +5224,13 @@
     {
       "framework": "nist-csf",
       "id": "GV.RM-01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "nist-csf",
       "id": "GV.RM-02",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5254,7 +5254,7 @@
     {
       "framework": "nist-csf",
       "id": "GV.RR-01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5266,7 +5266,7 @@
     {
       "framework": "nist-csf",
       "id": "GV.RR-03",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5302,7 +5302,7 @@
     {
       "framework": "nist-csf",
       "id": "GV.SC-01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5434,7 +5434,7 @@
     {
       "framework": "nist-csf",
       "id": "ID.RA-07",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5446,7 +5446,7 @@
     {
       "framework": "nist-csf",
       "id": "ID.RA-09",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5494,7 +5494,7 @@
     {
       "framework": "nist-csf",
       "id": "PR.AA-04",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5590,7 +5590,7 @@
     {
       "framework": "nist-csf",
       "id": "DE.CM-09",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -5824,7 +5824,7 @@
     {
       "framework": "nist-ssdf-1.1",
       "id": "PS.2.1",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-38"]
     },
     {
@@ -5836,7 +5836,7 @@
     {
       "framework": "nist-ssdf-1.1",
       "id": "PS.3.2",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-38"]
     },
     {
@@ -6676,7 +6676,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-BR-06.01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-38"]
     },
     {
@@ -6742,7 +6742,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-GV-01.01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -6790,7 +6790,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-LE-02.02",
-      "result": "no-cumple",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -6802,7 +6802,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-LE-03.02",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -6934,7 +6934,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-VM-04.02",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7036,7 +7036,7 @@
     {
       "framework": "openssf-scorecard-v5",
       "id": "Packaging",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7066,7 +7066,7 @@
     {
       "framework": "openssf-scorecard-v5",
       "id": "Signed-Releases",
-      "result": "no-cumple",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -7108,7 +7108,7 @@
     {
       "framework": "owasp-agentic-2026",
       "id": "ASI04",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-35", "pq-37"]
     },
     {
@@ -7408,7 +7408,7 @@
     {
       "framework": "owasp-llm-2026",
       "id": "LLM04:2026",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-35", "pq-37", "pq-38"]
     },
     {
@@ -7468,7 +7468,7 @@
     {
       "framework": "owasp-mcp-top10",
       "id": "MCP04:2025",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-35", "pq-38"]
     },
     {
@@ -7498,7 +7498,7 @@
     {
       "framework": "owasp-mcp-top10",
       "id": "MCP09:2025",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -7522,7 +7522,7 @@
     {
       "framework": "owasp-top10-2025",
       "id": "A03:2025",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7552,7 +7552,7 @@
     {
       "framework": "owasp-top10-2025",
       "id": "A08:2025",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7588,7 +7588,7 @@
     {
       "framework": "pci-dss",
       "id": "11.6.1",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -7648,7 +7648,7 @@
     {
       "framework": "reglamento-lfpdppp",
       "id": "RLFPDPPP-2011:art.29.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-42"]
     },
     {
@@ -7948,7 +7948,7 @@
     {
       "framework": "reglamento-lfpdppp",
       "id": "RLFPDPPP-2011:art.59",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -8008,7 +8008,7 @@
     {
       "framework": "reglamento-lfpdppp",
       "id": "RLFPDPPP-2011:art.61.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -8212,25 +8212,25 @@
     {
       "framework": "slsa-1.2",
       "id": "Build: Follow a consistent build process",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "slsa-1.2",
       "id": "Build: Distribute provenance",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "slsa-1.2",
       "id": "Build: Provenance Exists",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "slsa-1.2",
       "id": "Build: Provenance is Authentic",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -8242,7 +8242,7 @@
     {
       "framework": "slsa-1.2",
       "id": "Build: Hosted",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -8254,7 +8254,7 @@
     {
       "framework": "slsa-1.2",
       "id": "Verification: Verifying artifacts",
-      "result": "no-habilita",
+      "result": "habilita",
       "risks": []
     },
     {
