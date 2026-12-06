@@ -2686,7 +2686,7 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "15.5",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -3556,7 +3556,7 @@
     {
       "framework": "cwe-top25-2025",
       "id": "CWE-1357",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5254,7 +5254,7 @@
     {
       "framework": "nist-csf",
       "id": "GV.RR-01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5266,7 +5266,7 @@
     {
       "framework": "nist-csf",
       "id": "GV.RR-03",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5434,7 +5434,7 @@
     {
       "framework": "nist-csf",
       "id": "ID.RA-07",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5494,7 +5494,7 @@
     {
       "framework": "nist-csf",
       "id": "PR.AA-04",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5824,7 +5824,7 @@
     {
       "framework": "nist-ssdf-1.1",
       "id": "PS.2.1",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-38"]
     },
     {
@@ -5836,7 +5836,7 @@
     {
       "framework": "nist-ssdf-1.1",
       "id": "PS.3.2",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-38"]
     },
     {
@@ -6676,7 +6676,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-BR-06.01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-38"]
     },
     {
@@ -6742,7 +6742,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-GV-01.01",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -6790,7 +6790,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-LE-02.02",
-      "result": "no-cumple",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -6802,7 +6802,7 @@
     {
       "framework": "openssf-osps-baseline",
       "id": "OSPS-LE-03.02",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7036,7 +7036,7 @@
     {
       "framework": "openssf-scorecard-v5",
       "id": "Packaging",
-      "result": "no-cumple",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -7066,7 +7066,7 @@
     {
       "framework": "openssf-scorecard-v5",
       "id": "Signed-Releases",
-      "result": "no-cumple",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -7108,7 +7108,7 @@
     {
       "framework": "owasp-agentic-2026",
       "id": "ASI04",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-35", "pq-37"]
     },
     {
@@ -7408,7 +7408,7 @@
     {
       "framework": "owasp-llm-2026",
       "id": "LLM04:2026",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-35", "pq-37", "pq-38"]
     },
     {
@@ -7468,7 +7468,7 @@
     {
       "framework": "owasp-mcp-top10",
       "id": "MCP04:2025",
-      "result": "parcial",
+      "result": "cumple",
       "risks": ["pq-35", "pq-38"]
     },
     {
@@ -7498,7 +7498,7 @@
     {
       "framework": "owasp-mcp-top10",
       "id": "MCP09:2025",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
@@ -7522,7 +7522,7 @@
     {
       "framework": "owasp-top10-2025",
       "id": "A03:2025",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -7552,7 +7552,7 @@
     {
       "framework": "owasp-top10-2025",
       "id": "A08:2025",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -8212,25 +8212,25 @@
     {
       "framework": "slsa-1.2",
       "id": "Build: Follow a consistent build process",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "slsa-1.2",
       "id": "Build: Distribute provenance",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "slsa-1.2",
       "id": "Build: Provenance Exists",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
       "framework": "slsa-1.2",
       "id": "Build: Provenance is Authentic",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -8242,7 +8242,7 @@
     {
       "framework": "slsa-1.2",
       "id": "Build: Hosted",
-      "result": "no-cumple",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -8254,7 +8254,7 @@
     {
       "framework": "slsa-1.2",
       "id": "Verification: Verifying artifacts",
-      "result": "no-habilita",
+      "result": "habilita",
       "risks": []
     },
     {

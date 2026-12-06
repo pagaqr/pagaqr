@@ -2,7 +2,7 @@
 
 > Registro de requisitos para OpenSSF OSPS Baseline.
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,9 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 51 |
-| Parcial | 7 |
-| No cumple | 2 |
+| Cumple | 54 |
+| Parcial | 6 |
 | No verificable | 2 |
 | No aplica | 2 |
 
@@ -38,10 +37,7 @@ Total de requisitos: 64.
 | --- | --- |
 | OSPS-BR-02.02 | Parcial |
 | OSPS-BR-04.01 | Parcial |
-| OSPS-BR-06.01 | Parcial |
-| OSPS-GV-01.01 | Parcial |
-| OSPS-LE-02.02 | No cumple |
-| OSPS-LE-03.02 | No cumple |
+| OSPS-LE-02.02 | Parcial |
 | OSPS-QA-02.02 | Parcial |
 | OSPS-QA-06.01 | Parcial |
 | OSPS-QA-07.01 | Parcial |
@@ -60,12 +56,12 @@ Total de requisitos: 64.
 | OSPS-BR-01.03 | Prevent Untrusted Input When Building & Releasing. When a CI/CD pipeline operates on untrusted code snapshots, it MUST prevent access to privileged CI/CD credentials and assets. | Aplica | Cumple | `.github/workflows/ci.yml:22`; `.github/workflows/pey-contract.yml:11`; `.github/workflows/release.yml:20`; `.github/workflows/release.yml:55`; `test/repo/repository-security.test.ts:311` «forbids pull_request_target in every workflow»; `test/repo/operational-workflows.test.ts:27` «keeps the real pey contract behind its dedicated reviewer environment» |
 | OSPS-BR-01.04 | Prevent Untrusted Input When Building & Releasing. CI/CD pipelines which accept trusted collaborator input MUST sanitize and validate that input prior to use in the pipeline. | Aplica | Cumple | `.github/workflows/release.yml:41`; `tools/public-pack.ts:119` |
 | OSPS-BR-02.01 | Assign Unique Version Identifiers. When an official release is created, that release MUST be assigned a unique version identifier. | Aplica | Cumple | `tools/public-pack.ts:119`; `docs/runbooks/publicar-paquetes.md:5`; `.changeset/config.json:1` |
-| OSPS-BR-02.02 | Assign Unique Version Identifiers. When an official release is created, all assets within that release MUST be clearly associated with the release identifier or another unique identifier for the asset. | Aplica | Parcial | `.github/workflows/release.yml:46`; evidencia adicional en el registro de auditoría |
+| OSPS-BR-02.02 | Assign Unique Version Identifiers. When an official release is created, all assets within that release MUST be clearly associated with the release identifier or another unique identifier for the asset. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:64`; `.github/workflows/release.yml:46` |
 | OSPS-BR-03.01 | Use Encrypted Channels for Development & Release Activity. When the project lists a URI as an official project channel, that URI MUST be exclusively delivered using encrypted channels. | Aplica | Cumple | `SECURITY.md:9`; `README.md:4`; `packages/pagaqr/package.json:9` |
 | OSPS-BR-03.02 | Use Encrypted Channels for Development & Release Activity. When the project lists a URI as an official distribution channel, that channel MUST be protected from adversary-in-the-middle attacks using cryptographically authenticated channels. | Aplica | Cumple | `.github/workflows/release.yml:62`; `.github/workflows/release.yml:69` |
-| OSPS-BR-04.01 | Publish Change Log With Release. When an official release is created, that release MUST contain a descriptive log of functional and security modifications. | Aplica | Parcial | `CHANGELOG.md:238`; `CHANGELOG.md:341`; `docs/runbooks/publicar-paquetes.md:5`; `packages/pagaqr/package.json:19` |
+| OSPS-BR-04.01 | Publish Change Log With Release. When an official release is created, that release MUST contain a descriptive log of functional and security modifications. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:55`; `docs/security/evidencia/publicacion-0.7.0.md:64`; `CHANGELOG.md:238`; `CHANGELOG.md:341`; `docs/runbooks/publicar-paquetes.md:5`; `packages/pagaqr/package.json:19` |
 | OSPS-BR-05.01 | Use Standardized Dependency Management Tools. When a build and release pipeline ingests dependencies, it MUST use standardized tooling where available. | Aplica | Cumple | `.github/workflows/ci.yml:30`; `.github/workflows/release.yml:40`; `package.json:6`; `pnpm-workspace.yaml:6` |
-| OSPS-BR-06.01 | Include Signatures and Hashes With Release. When an official release is created, that release MUST be signed or accounted for in a signed manifest including each asset's cryptographic hashes. | Aplica | Parcial | `.github/workflows/release.yml:69`; `docs/runbooks/publicar-paquetes.md:8`; `docs/runbooks/publicar-paquetes.md:53`; `test/repo/operational-workflows.test.ts:51` «stages an exact tarball with limited OIDC and leaves publication to a reviewer» |
+| OSPS-BR-06.01 | Include Signatures and Hashes With Release. When an official release is created, that release MUST be signed or accounted for in a signed manifest including each asset's cryptographic hashes. | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:38`; `.github/workflows/release.yml:69`; `docs/runbooks/publicar-paquetes.md:8`; `docs/runbooks/publicar-paquetes.md:53`; `test/repo/operational-workflows.test.ts:51` «stages an exact tarball with limited OIDC and leaves publication to a reviewer» |
 | OSPS-BR-07.01 | Secure Secrets and Credentials. The project MUST prevent the unintentional storage of unencrypted sensitive data, such as secrets and credentials, in the version control system. | Aplica | Cumple | `test/repo/repository-security.test.ts:104` «runs a commit-pinned scanner over the full history as a required job»; `test/repo/repository-security.test.ts:129` «finds a synthetic pey signing secret in earlier branch history»; `test/repo/repository-security.test.ts:254` «passes only staged Git content to the hook scanner and propagates its result»; evidencia adicional en el registro de auditoría |
 | OSPS-BR-07.02 | Secure Secrets and Credentials. The project MUST define a policy for managing secrets and credentials used by the project. The policy should include guidelines for storing, accessing, and rotating secrets and credentials. | Aplica | Cumple | `docs/runbooks/campana-captura-pey.md:138`; `docs/runbooks/contrato-pey-real.md:45`; `packages/mcp/README.md:38`; `.github/workflows/deploy-verify.yml:41`; `docs/runbooks/politica-de-llaves.md:1` |
 | OSPS-DO-01.01 | Publish User Guides for Basic Functionality. When the project has made a release, the project documentation MUST include user guides for all basic functionality. | Aplica | Cumple | `README.md:12`; `packages/pagaqr/README.md:13`; `packages/postgres/README.md:11`; `packages/checkout-react/README.md:14`; `packages/mcp/README.md:1` |
@@ -76,7 +72,7 @@ Total de requisitos: 64.
 | OSPS-DO-05.01 | Document Security Update Scope and Duration. When the project has made a release, the project documentation MUST provide a descriptive statement when releases or versions will no longer receive security updates. | Aplica | Cumple | `SECURITY.md:42` |
 | OSPS-DO-06.01 | Publish Dependency Management Policy. When the project has made a release, the project documentation MUST include a description of how the project selects, obtains, and tracks its dependencies. | Aplica | Cumple | `docs/development/versiones.md:8`; `docs/development/carriles.md:46`; `docs/development/versiones.md:111`; `.github/dependabot.yml:1` |
 | OSPS-DO-07.01 | Provide Instructions on How to Build From Source. The project documentation MUST include instructions on how to build the software, including required libraries, frameworks, SDKs, and dependencies. | Aplica | Cumple | `README.md:44`; `docs/development/infraestructura-ci.md:3`; `test/README.md:69` |
-| OSPS-GV-01.01 | Publish Project Roles and Responsibilities. The project documentation MUST include a list of project members with access to sensitive resources. | Aplica | Parcial | `.github/CODEOWNERS:4`; `docs/development/accesos-y-cuentas.md:1`; evidencia adicional en el registro de auditoría |
+| OSPS-GV-01.01 | Publish Project Roles and Responsibilities. The project documentation MUST include a list of project members with access to sensitive resources. | Aplica | Cumple | `docs/governance/evidencia-de-aprobacion.md:11`; `.github/CODEOWNERS:4`; `docs/development/accesos-y-cuentas.md:1`; evidencia adicional en el registro de auditoría |
 | OSPS-GV-01.02 | Publish Project Roles and Responsibilities. The project documentation MUST include descriptions of the roles and responsibilities for members of the project | Aplica | Cumple | `docs/development/carriles.md:10`; `docs/runbooks/publicar-paquetes.md:46`; `docs/development/accesos-y-cuentas.md:1` |
 | OSPS-GV-02.01 | Provide Public Discussion Mechanisms. The project MUST have one or more mechanisms for public discussions about proposed changes and usage obstacles. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | OSPS-GV-03.01 | Publish Contribution Guide. The project documentation MUST include an explanation of the contribution process, or clearly state that public contributions are not accepted | Aplica | Cumple | `CONTRIBUTING.md:1` |
@@ -84,13 +80,13 @@ Total de requisitos: 64.
 | OSPS-GV-04.01 | Require Formal Review of Permission Grants. The project documentation MUST have a policy that code collaborators are reviewed prior to granting escalated permissions to sensitive resources. | Aplica | Cumple | `CONTRIBUTING.md:1`; `docs/development/accesos-y-cuentas.md:1`; `docs/development/accesos-y-cuentas.md:18`; evidencia adicional en el registro de auditoría |
 | OSPS-LE-01.01 | Require Code Contributors to Assert Right to Commit. The version control system MUST require all code contributors to assert that they are legally authorized to make the associated contributions on every commit. | Aplica | Cumple | `CONTRIBUTING.md:20`; `test/repo/supply-chain-gates.test.ts:56` «makes the required lint job verify the DCO across the pull request range»; evidencia adicional en el registro de auditoría |
 | OSPS-LE-02.01 | Ensure Project Licenses are Fully Open Source. The license for the source code MUST meet the OSI Open Source Definition or the FSF Free Software Definition. | Aplica | Cumple | `LICENSE:1`; `package.json:5`; `packages/pagaqr/package.json:6` |
-| OSPS-LE-02.02 | Ensure Project Licenses are Fully Open Source. The license for the released software assets MUST meet the OSI Open Source Definition or the FSF Free Software Definition. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
+| OSPS-LE-02.02 | Ensure Project Licenses are Fully Open Source. The license for the released software assets MUST meet the OSI Open Source Definition or the FSF Free Software Definition. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:55`; `docs/security/evidencia/publicacion-0.7.0.md:64` |
 | OSPS-LE-03.01 | Maintain and Release Licenses in a Well Known Location. The license for the source code MUST be maintained in the corresponding repository's LICENSE file, COPYING file, LICENSES/ directory, or LICENSE/ directory. | Aplica | Cumple | `LICENSE:1` |
-| OSPS-LE-03.02 | Maintain and Release Licenses in a Well Known Location. The license for the released software assets MUST be included in the released source code, or in a LICENSE file, COPYING file, or LICENSE/ directory alongside the corresponding release assets. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
+| OSPS-LE-03.02 | Maintain and Release Licenses in a Well Known Location. The license for the released software assets MUST be included in the released source code, or in a LICENSE file, COPYING file, or LICENSE/ directory alongside the corresponding release assets. | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:55` |
 | OSPS-QA-01.01 | Publish Source Code and Change History. The project's source code repository MUST be publicly readable at a static URL. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | OSPS-QA-01.02 | Publish Source Code and Change History. The version control system MUST contain a publicly readable record of all changes made, who made the changes, and when the changes were made. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | OSPS-QA-02.01 | Publish Software Dependencies. When the package management system supports it, the source code repository MUST contain a dependency list that accounts for the direct language dependencies. | Aplica | Cumple | `package.json:21`; `packages/pagaqr/package.json:61`; `pnpm-lock.yaml:1` |
-| OSPS-QA-02.02 | Publish Software Dependencies. When the project has made a release, all compiled released software assets MUST be delivered with a software bill of materials. | Aplica | Parcial | `packages/pagaqr/package.json:19`; `tools/package-sbom.mjs:19`; `tools/tarball-smoke/test/integration/installed-shop.test.ts:69` «loads the SDK and Check from installed tarballs only»; evidencia adicional en el registro de auditoría |
+| OSPS-QA-02.02 | Publish Software Dependencies. When the project has made a release, all compiled released software assets MUST be delivered with a software bill of materials. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:55`; `docs/security/evidencia/publicacion-0.7.0.md:64`; `packages/pagaqr/package.json:19`; `tools/package-sbom.mjs:19`; `tools/tarball-smoke/test/integration/installed-shop.test.ts:69` «loads the SDK and Check from installed tarballs only» |
 | OSPS-QA-03.01 | Address Pass/Fail Checks Before Accepting Changes. When a commit is made to the primary branch, any automated status checks for commits MUST pass or be manually bypassed. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | OSPS-QA-04.01 | Enforce Security Requirements on All Codebases. Projects with multiple repositories MUST document a list of codebases that are part of the project. | No aplica | No aplica | Fuera del alcance evaluado. |
 | OSPS-QA-04.02 | Enforce Security Requirements on All Codebases. When the project has made a release comprising multiple source code repositories, all subprojects MUST enforce security requirements that are as strict or stricter than the primary codebase. | No aplica | No aplica | Fuera del alcance evaluado. |

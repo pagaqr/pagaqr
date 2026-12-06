@@ -2,7 +2,7 @@
 
 > Registro de requisitos para NIST SSDF (SP 800-218).
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 33 |
-| Parcial | 8 |
+| Cumple | 35 |
+| Parcial | 6 |
 | Habilita en parte | 1 |
 
 Total de requisitos: 42.
@@ -39,9 +39,7 @@ Total de requisitos: 42.
 | PO.4.2 | Parcial |
 | PO.5.1 | Parcial |
 | PO.5.2 | Parcial |
-| PS.2.1 | Parcial |
 | PS.3.1 | Parcial |
-| PS.3.2 | Parcial |
 | PW.2.1 | Parcial |
 
 ## Matriz
@@ -52,7 +50,7 @@ Total de requisitos: 42.
 | PO.1.2 | Identify and document all security requirements for organization-developed software to meet, and maintain the requirements over time. | Aplica | Cumple | `README.md:19`; `CONTRIBUTING.md:16`; `packages/pagaqr/README.md:154`; `docs/architecture.md:164`; `docs/compliance/inventario-de-datos.md:3`; `docs/compliance/inventario-de-datos.md:30` |
 | PO.1.3 | Communicate requirements to all third parties who will provide commercial software components to the organization for reuse by the organization’s own software. [Formerly PW.3.1] | Indirecto (tienda) | Habilita en parte | `packages/pagaqr/README.md:154`; `SECURITY.md:35`; `docs/architecture.md:31`; `docs/compliance/responsabilidad-compartida.md:1`; `docs/compliance/responsabilidad-compartida.md:85` |
 | PO.2.1 | Create new roles and alter responsibilities for existing roles as needed to encompass all parts of the SDLC. Periodically review and maintain the defined roles and responsibilities, updating them as needed. | Aplica | Cumple | `docs/development/carriles.md:10`; `.github/CODEOWNERS:4`; `docs/runbooks/publicar-paquetes.md:46`; `docs/runbooks/contrato-pey-real.md:3`; `docs/development/accesos-y-cuentas.md:1` |
-| PO.2.2 | Provide role-based training for all personnel with responsibilities that contribute to secure development. Periodically review personnel proficiency and role-based training, and update the training as needed. | Aplica | Parcial | `CONTRIBUTING.md:5`; `test/testing-guidelines.md:1`; `CLAUDE.md:41` |
+| PO.2.2 | Provide role-based training for all personnel with responsibilities that contribute to secure development. Periodically review personnel proficiency and role-based training, and update the training as needed. | Aplica | Parcial | `docs/governance/evidencia-de-aprobacion.md:25`; `CONTRIBUTING.md:5`; `test/testing-guidelines.md:1`; `CLAUDE.md:41` |
 | PO.2.3 | Obtain upper management or authorizing official commitment to secure development, and convey that commitment to all with development-related roles and responsibilities. | Aplica | Cumple | `CONTRIBUTING.md:7`; `CONTRIBUTING.md:16`; `README.md:19`; `.github/CODEOWNERS:1` |
 | PO.3.1 | Specify which tools or tool types must or should be included in each toolchain to mitigate identified risks, as well as how the toolchain components are to be integrated with each other. | Aplica | Cumple | `docs/development/versiones.md:16`; `docs/development/versiones.md:94`; `CLAUDE.md:19`; `.github/workflows/ci.yml:15`; `docs/decisions/0003-fronteras-con-dependency-cruiser.md:1`; `package.json:19` |
 | PO.3.2 | Follow recommended security practices to deploy, operate, and maintain tools and toolchains. | Aplica | Cumple | `.github/workflows/release.yml:26`; `.github/workflows/ci.yml:22`; `docs/residuos-de-auditoria.md:77`; `test/repo/operational-workflows.test.ts:101` «pins actions by commit in workflows with secrets or OIDC»; `docs/security/gestion-de-riesgos.md:80`; `test/repo/supply-chain-gates.test.ts:27` «pins every external action in the repository workflows»; `test/repo/supply-chain-gates.test.ts:39` «audits both runtime and development dependencies before integration and publication»; evidencia adicional en el registro de auditoría |
@@ -62,9 +60,9 @@ Total de requisitos: 42.
 | PO.5.1 | Separate and protect each environment involved in software development. | Aplica | Parcial | `docs/runbooks/contrato-pey-real.md:8`; `docs/runbooks/publicar-paquetes.md:48`; `.github/workflows/ci.yml:137`; `test/repo/compose-isolation.test.ts:5` «keeps each worktree's stored state isolated»; evidencia adicional en el registro de auditoría |
 | PO.5.2 | Secure and harden development endpoints (i.e., endpoints for software designers, developers, testers, builders, etc.) to perform development-related tasks using a risk-based approach. | Aplica | Parcial | `.githooks/pre-commit:1`; `SECURITY.md:21`; `packages/mcp/README.md:38`; evidencia adicional en el registro de auditoría |
 | PS.1.1 | Store all forms of code – including source code, executable code, and configuration-as-code – based on the principle of least privilege so that only authorized personnel, tools, services, etc. have access. | Aplica | Cumple | `.github/CODEOWNERS:4`; evidencia adicional en el registro de auditoría |
-| PS.2.1 | Make software integrity verification information available to software acquirers. | Aplica | Parcial | `.github/workflows/release.yml:69`; `packages/pagaqr/package.json:72`; `tools/public-pack.ts:68`; `docs/runbooks/publicar-paquetes.md:8`; `docs/runbooks/publicar-paquetes.md:53`; `test/repo/operational-workflows.test.ts:51` «stages an exact tarball with limited OIDC and leaves publication to a reviewer»; evidencia adicional en el registro de auditoría |
-| PS.3.1 | Securely archive the necessary files and supporting data (e.g., integrity verification information, provenance data) to be retained for each software release. | Aplica | Parcial | `.github/workflows/release.yml:46`; `.github/workflows/release.yml:69`; evidencia adicional en el registro de auditoría |
-| PS.3.2 | Collect, safeguard, maintain, and share provenance data for all components of each software release (e.g., in a software bill of materials [SBOM]). | Aplica | Parcial | `.github/workflows/release.yml:70`; `packages/pagaqr/package.json:72`; evidencia adicional en el registro de auditoría |
+| PS.2.1 | Make software integrity verification information available to software acquirers. | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:38`; `.github/workflows/release.yml:69`; `packages/pagaqr/package.json:72`; `tools/public-pack.ts:68`; `docs/runbooks/publicar-paquetes.md:8`; `docs/runbooks/publicar-paquetes.md:53`; `test/repo/operational-workflows.test.ts:51` «stages an exact tarball with limited OIDC and leaves publication to a reviewer» |
+| PS.3.1 | Securely archive the necessary files and supporting data (e.g., integrity verification information, provenance data) to be retained for each software release. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:64`; `.github/workflows/release.yml:46`; `.github/workflows/release.yml:69` |
+| PS.3.2 | Collect, safeguard, maintain, and share provenance data for all components of each software release (e.g., in a software bill of materials [SBOM]). | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:55`; `.github/workflows/release.yml:70`; `packages/pagaqr/package.json:72` |
 | PW.1.1 | Use forms of risk modeling – such as threat modeling, attack modeling, or attack surface mapping – to help assess the security risk for the software. | Aplica | Cumple | `docs/architecture.md:25`; `docs/architecture.md:164`; `docs/security/modelo-de-amenazas.md:3`; `docs/residuos-de-auditoria.md:24`; evidencia adicional en el registro de auditoría |
 | PW.1.2 | Track and maintain the software’s security requirements, risks, and design decisions. | Aplica | Cumple | `docs/decisions/README.md:103`; `docs/residuos-de-auditoria.md:7`; `docs/residuos-de-auditoria.md:20`; `.github/workflows/ci.yml:32`; `docs/residuos-de-auditoria.md:29`; `packages/pagaqr/package.json:72`; `docs/security/modelo-de-amenazas.md:3`; `docs/residuos-de-auditoria.md:24` |
 | PW.1.3 | Where appropriate, build in support for using standardized security features and services (e.g., enabling software to integrate with existing log management, identity management, access control, and vulnerability management systems) instead of creating proprietary implementations of security features and services. [Formerly PW.4.3] | Aplica | Cumple | `packages/pagaqr/src/adapters/fetch/index.ts:2`; `packages/pagaqr/src/adapters/fetch/index.ts:35`; `packages/pagaqr/package.json:61`; `packages/pagaqr/test/integration/notice-receiver.test.ts:24` «verifies the signature over the raw bytes»; `packages/pagaqr/test/integration/notice-receiver.test.ts:29` «accepts a signature from any secret of the rotation list» |

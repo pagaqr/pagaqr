@@ -2,7 +2,7 @@
 
 > Requisitos excluidos del cálculo de cumplimiento propio.
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La medición cuenta las obligaciones directas de PagaQR y su capacidad de habilitar a la tienda
 cuando la evidencia está bajo su control. Las cuentas que opera el equipo siguen en ese universo.

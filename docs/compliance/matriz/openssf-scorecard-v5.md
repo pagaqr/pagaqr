@@ -2,7 +2,7 @@
 
 > Registro de requisitos para OpenSSF Scorecard.
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -25,8 +25,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 | Resultado | Requisitos |
 | --- | --- |
 | Cumple | 13 |
-| Parcial | 1 |
-| No cumple | 6 |
+| Parcial | 3 |
+| No cumple | 4 |
 
 Total de requisitos: 20.
 
@@ -39,8 +39,8 @@ Total de requisitos: 20.
 | Code-Review | No cumple |
 | Contributors | No cumple |
 | Maintained | No cumple |
-| Packaging | No cumple |
-| Signed-Releases | No cumple |
+| Packaging | Parcial |
+| Signed-Releases | Parcial |
 
 ## Matriz
 
@@ -57,12 +57,12 @@ Total de requisitos: 20.
 | Fuzzing | Determines if the project uses fuzzing. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | License | Determines if the project has defined a license. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | Maintained | Determines if the project is "actively maintained". | Aplica | No cumple | `docs/residuos-de-auditoria.md:152`; evidencia adicional en el registro de auditoría |
-| Packaging | Determines if the project is published as a package that others can easily download, install, easily update, and uninstall. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
+| Packaging | Determines if the project is published as a package that others can easily download, install, easily update, and uninstall. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:38`; `docs/security/evidencia/publicacion-0.7.0.md:64` |
 | Pinned-Dependencies | Determines if the project has declared and pinned the dependencies of its build process. | Aplica | Cumple | `test/repo/supply-chain-gates.test.ts:27` «pins every external action in the repository workflows»; evidencia adicional en el registro de auditoría |
 | SAST | Determines if the project uses static code analysis. | Aplica | Cumple | `test/repo/supply-chain-gates.test.ts:75` «runs CodeQL for main and pull requests and gates the same release SHA»; `.github/workflows/codeql.yml:31`; `docs/development/infraestructura-ci.md:110` |
 | SBOM | Determines if the project maintains a Software Bill of Materials. | Aplica | Cumple | `docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md:7`; evidencia adicional en el registro de auditoría |
 | Security-Policy | Determines if the project has published a security policy. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
-| Signed-Releases | Determines if the project cryptographically signs release artifacts. | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
+| Signed-Releases | Determines if the project cryptographically signs release artifacts. | Aplica | Parcial | `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:64` |
 | Token-Permissions | Determines if the project's workflows follow the principle of least privilege. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | Vulnerabilities | Determines if the project has open, known unfixed vulnerabilities. | Aplica | Cumple | `test/repo/workspace-security.test.ts:113` «resolves the Markdown math renderer to a patched version»; `docs/residuos-de-auditoria.md:206`; `docs/compliance/matriz/evidencia-operativa/evidencia-publica-operacion.md:7`; evidencia adicional en el registro de auditoría |
 | Webhooks | This check validates if the webhook defined in the repository has a token configured. | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |

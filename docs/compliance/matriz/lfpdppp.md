@@ -2,7 +2,7 @@
 
 > Registro de requisitos para Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 

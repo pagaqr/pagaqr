@@ -2,7 +2,7 @@
 
 > Registro de requisitos para SLSA (Supply-chain Levels for Software Artifacts).
 >
-> **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
+> **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
 La matriz documenta resultados por requisito. Su alcance es el registro de auditoría del proyecto.
 
@@ -24,10 +24,10 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Cumple | 9 |
-| Parcial | 5 |
-| No cumple | 7 |
-| No habilita | 1 |
+| Cumple | 14 |
+| Habilita | 1 |
+| Parcial | 3 |
+| No cumple | 4 |
 | No verificable | 1 |
 
 Total de requisitos: 23.
@@ -36,11 +36,6 @@ Total de requisitos: 23.
 
 | Requisito | Resultado |
 | --- | --- |
-| Build: Distribute provenance | No cumple |
-| Build: Follow a consistent build process | Parcial |
-| Build: Hosted | No cumple |
-| Build: Provenance Exists | No cumple |
-| Build: Provenance is Authentic | Parcial |
 | Build: Provenance is Unforgeable | No cumple |
 | Source: Configure the SCS to control access and enforce history | Parcial |
 | Source: Continuity | Parcial |
@@ -48,19 +43,18 @@ Total de requisitos: 23.
 | Source: Source Provenance | No cumple |
 | Source: Source Verification Summary Attestations | No cumple |
 | Source: Two-party review | No cumple |
-| Verification: Verifying artifacts | No habilita |
 
 ## Matriz
 
 | Requisito | Título | Aplicación | Resultado | Evidencia o motivo |
 | --- | --- | --- | --- | --- |
 | Build: Choose an appropriate build platform | Producer: choose a build platform capable of the desired SLSA Build level | Aplica | Cumple | `.github/workflows/release.yml:21`; `.github/workflows/release.yml:56` |
-| Build: Distribute provenance | Producer: distribute provenance to artifact consumers (may delegate to the package ecosystem) | Aplica | No cumple | `.github/workflows/release.yml:70`; evidencia adicional en el registro de auditoría |
-| Build: Follow a consistent build process | Producer: build the artifact in a consistent manner | Aplica | Parcial | `test/repo/operational-workflows.test.ts:51` «stages an exact tarball with limited OIDC and leaves publication to a reviewer»; `test/repo/release-gate.test.ts:43` «requires the newest green run of the actual workflow on the release SHA»; `.github/workflows/release.yml:40`; evidencia adicional en el registro de auditoría |
-| Build: Hosted | Build platform: all build steps run on a hosted build platform (L2) | Aplica | No cumple | `.github/workflows/release.yml:21`; `.github/workflows/release.yml:54`; evidencia adicional en el registro de auditoría |
+| Build: Distribute provenance | Producer: distribute provenance to artifact consumers (may delegate to the package ecosystem) | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:38`; `.github/workflows/release.yml:70` |
+| Build: Follow a consistent build process | Producer: build the artifact in a consistent manner | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `test/repo/operational-workflows.test.ts:51` «stages an exact tarball with limited OIDC and leaves publication to a reviewer»; `test/repo/release-gate.test.ts:43` «requires the newest green run of the actual workflow on the release SHA»; `.github/workflows/release.yml:40` |
+| Build: Hosted | Build platform: all build steps run on a hosted build platform (L2) | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `.github/workflows/release.yml:31`; `.github/workflows/release.yml:21`; `.github/workflows/release.yml:54` |
 | Build: Isolated | Build platform: builds are isolated from one another (L3) | Aplica | No verificable | `.github/workflows/release.yml:39`; evidencia adicional en el registro de auditoría |
-| Build: Provenance Exists | Build platform: provenance exists (L1) | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
-| Build: Provenance is Authentic | Build platform: provenance is authentic, signed by the platform (L2) | Aplica | Parcial | `.github/workflows/release.yml:56`; evidencia adicional en el registro de auditoría |
+| Build: Provenance Exists | Build platform: provenance exists (L1) | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21` |
+| Build: Provenance is Authentic | Build platform: provenance is authentic, signed by the platform (L2) | Aplica | Cumple | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:21`; `docs/security/evidencia/publicacion-0.7.0.md:38`; `.github/workflows/release.yml:56` |
 | Build: Provenance is Unforgeable | Build platform: provenance is unforgeable by tenants (L3) | Aplica | No cumple | `.github/workflows/release.yml:56`; `docs/residuos-de-auditoria.md:153` |
 | Source: Choose an appropriate Source Control System | Organization: choose an SCS capable of the desired Source level | Aplica | Cumple | Evidencia externa o de ejecución en el registro de auditoría. |
 | Source: Configure the SCS to control access and enforce history | Organization: configure the SCS to control access and enforce history | Aplica | Parcial | Evidencia externa o de ejecución en el registro de auditoría. |
@@ -76,4 +70,4 @@ Total de requisitos: 23.
 | Source: Source Provenance | SCS: generate source provenance for each revision (L3) | Aplica | No cumple | `docs/residuos-de-auditoria.md:155`; evidencia adicional en el registro de auditoría |
 | Source: Source Verification Summary Attestations | SCS: issue Source VSAs for revisions | Aplica | No cumple | `docs/residuos-de-auditoria.md:154`; evidencia adicional en el registro de auditoría |
 | Source: Two-party review | SCS: every change to a protected branch is reviewed by a second trusted person (L4) | Aplica | No cumple | Evidencia externa o de ejecución en el registro de auditoría. |
-| Verification: Verifying artifacts | Verifying artifacts: consumers verify provenance before use | Indirecto (tienda) | No habilita | Evidencia externa o de ejecución en el registro de auditoría. |
+| Verification: Verifying artifacts | Verifying artifacts: consumers verify provenance before use | Indirecto (tienda) | Habilita | `docs/security/evidencia/publicacion-0.7.0.md:5`; `docs/security/evidencia/publicacion-0.7.0.md:38`; `docs/runbooks/publicar-paquetes.md:96` |

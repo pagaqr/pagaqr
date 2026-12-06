@@ -928,6 +928,16 @@
   },
   {
     "archivo": ".github/workflows/release.yml",
+    "línea": 31,
+    "requisitos": [
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Hosted"
+      }
+    ]
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
     "línea": 39,
     "requisitos": [
       {
@@ -1141,6 +1151,16 @@
       {
         "marco": "slsa-1.2",
         "id": "Build: Distribute provenance"
+      }
+    ]
+  },
+  {
+    "archivo": ".github/workflows/release.yml",
+    "línea": 75,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "PR.AA-04"
       }
     ]
   },
@@ -10706,6 +10726,84 @@
     ]
   },
   {
+    "archivo": "docs/governance/evidencia-de-aprobacion.md",
+    "línea": 11,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.RR-01"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.RR-03"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-GV-01.01"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/evidencia-de-aprobacion.md",
+    "línea": 18,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "ID.RA-07"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/governance/evidencia-de-aprobacion.md",
+    "línea": 25,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "16.9"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-01"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.RM-02"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-01"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "PR.AT-02"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PO.2.2"
+      },
+      {
+        "marco": "openssf-best-practices",
+        "id": "know_common_errors"
+      },
+      {
+        "marco": "openssf-best-practices",
+        "id": "know_secure_design"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.59"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.61.fr.II"
+      },
+      {
+        "marco": "reglamento-lfpdppp",
+        "id": "RLFPDPPP-2011:art.61.fr.VIII"
+      }
+    ]
+  },
+  {
     "archivo": "docs/residuos-de-auditoria.md",
     "línea": 1,
     "requisitos": [
@@ -13483,6 +13581,16 @@
   },
   {
     "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 96,
+    "requisitos": [
+      {
+        "marco": "slsa-1.2",
+        "id": "Verification: Verifying artifacts"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
     "línea": 98,
     "requisitos": [
       {
@@ -13888,6 +13996,334 @@
       {
         "marco": "openssf-osps-baseline",
         "id": "OSPS-VM-04.02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 5,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "15.5"
+      },
+      {
+        "marco": "cwe-top25-2025",
+        "id": "CWE-1357"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-09"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.2.1"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.3.1"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.3.2"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-02.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-06.01"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-LE-02.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-LE-03.02"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Packaging"
+      },
+      {
+        "marco": "owasp-agentic-2026",
+        "id": "ASI04"
+      },
+      {
+        "marco": "owasp-llm-2026",
+        "id": "LLM04:2026"
+      },
+      {
+        "marco": "owasp-mcp-top10",
+        "id": "MCP04:2025"
+      },
+      {
+        "marco": "owasp-mcp-top10",
+        "id": "MCP09:2025"
+      },
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A03:2025"
+      },
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A08:2025"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Distribute provenance"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Follow a consistent build process"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Hosted"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Provenance Exists"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Provenance is Authentic"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Verification: Verifying artifacts"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 21,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-09"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "PR.AA-04"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.2.1"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.3.1"
+      },
+      {
+        "marco": "openssf-best-practices",
+        "id": "version_tags"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-02.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-06.01"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Signed-Releases"
+      },
+      {
+        "marco": "owasp-agentic-2026",
+        "id": "ASI04"
+      },
+      {
+        "marco": "owasp-llm-2026",
+        "id": "LLM04:2026"
+      },
+      {
+        "marco": "owasp-mcp-top10",
+        "id": "MCP04:2025"
+      },
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A03:2025"
+      },
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A08:2025"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Distribute provenance"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Follow a consistent build process"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Hosted"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Provenance Exists"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Provenance is Authentic"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 38,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "15.5"
+      },
+      {
+        "marco": "cwe-top25-2025",
+        "id": "CWE-1357"
+      },
+      {
+        "marco": "nist-csf",
+        "id": "PR.AA-04"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.2.1"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-06.01"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Packaging"
+      },
+      {
+        "marco": "owasp-mcp-top10",
+        "id": "MCP09:2025"
+      },
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A08:2025"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Distribute provenance"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Build: Provenance is Authentic"
+      },
+      {
+        "marco": "slsa-1.2",
+        "id": "Verification: Verifying artifacts"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 46,
+    "requisitos": [
+      {
+        "marco": "cis-controls-8.1.2",
+        "id": "15.5"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 55,
+    "requisitos": [
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.3.2"
+      },
+      {
+        "marco": "openssf-best-practices",
+        "id": "release_notes"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-04.01"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-LE-02.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-LE-03.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-QA-02.02"
+      },
+      {
+        "marco": "owasp-agentic-2026",
+        "id": "ASI04"
+      },
+      {
+        "marco": "owasp-llm-2026",
+        "id": "LLM04:2026"
+      },
+      {
+        "marco": "owasp-mcp-top10",
+        "id": "MCP04:2025"
+      },
+      {
+        "marco": "owasp-top10-2025",
+        "id": "A03:2025"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 64,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "GV.SC-09"
+      },
+      {
+        "marco": "nist-ssdf-1.1",
+        "id": "PS.3.1"
+      },
+      {
+        "marco": "openssf-best-practices",
+        "id": "release_notes"
+      },
+      {
+        "marco": "openssf-best-practices",
+        "id": "version_tags"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-02.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-BR-04.01"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-LE-02.02"
+      },
+      {
+        "marco": "openssf-osps-baseline",
+        "id": "OSPS-QA-02.02"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Packaging"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Signed-Releases"
       }
     ]
   },
@@ -15667,6 +16103,16 @@
       {
         "marco": "owasp-llm-2026",
         "id": "LLM03:2026"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/mcp/README.md",
+    "línea": 71,
+    "requisitos": [
+      {
+        "marco": "owasp-mcp-top10",
+        "id": "MCP09:2025"
       }
     ]
   },
@@ -22438,6 +22884,16 @@
       {
         "marco": "openssf-best-practices",
         "id": "crypto_floss"
+      }
+    ]
+  },
+  {
+    "archivo": "pnpm-workspace.yaml",
+    "línea": 55,
+    "requisitos": [
+      {
+        "marco": "cwe-top25-2025",
+        "id": "CWE-1357"
       }
     ]
   },
