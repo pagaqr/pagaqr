@@ -185,12 +185,11 @@ function hasSetupAuthority(file: string, node: ts.Identifier): boolean {
 const setupAuthorities = {
   "setup-cli.ts": {
     "node:process": ["argv", "cwd", "env", "stdin", "stdout"],
-    "./capture-store.js": ["gitIgnores"],
     "./diagnose.js": ["resolveProjectDirectory"],
     "./masked-terminal.js": ["readMasked"],
     "./setup/database.js": ["databaseStep", "DatabaseSetup"],
     "./setup/run.js": ["runSetup"],
-    "./setup/state.js": ["installationFile", "PRIVATE_FILE", "PROGRESS_FILE"],
+    "./setup/state.js": ["installationFile", "installationRefusal", "PRIVATE_FILE", "PROGRESS_FILE"],
     "./setup/steps/pey.js": ["peyStep"],
     "./setup/steps/vercel.js": ["vercelStep"],
     "./setup/store-secrets.js": ["storeSecretsStep"],
@@ -221,7 +220,7 @@ const setupAuthorities = {
       "writeFileSync",
     ],
     "node:path": ["join"],
-    "../capture-store.js": ["gitIgnores"],
+    "../capture-store.js": ["gitFileProtection", "gitIgnores", "gitWorkingTree"],
   },
   "setup/step.ts": {},
   "setup/steps/pey.ts": {
