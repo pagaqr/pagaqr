@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -31,6 +31,8 @@ test("assembles tracked storefront sources without bundling local files or tests
     copyFileSync(join(PACKAGE, "scripts", script), join(template, "scripts", script));
   }
   copyFileSync(join(PACKAGE, "dist/catalogue.js"), join(template, "dist/catalogue.js"));
+  mkdirSync(join(template, "dist/setup"));
+  copyFileSync(join(PACKAGE, "dist/setup/notice.js"), join(template, "dist/setup/notice.js"));
 
   execFileSync("git", ["init", "--quiet"], { cwd: root });
   execFileSync("git", ["add", "--", config, trackedTest], { cwd: demo });
@@ -55,4 +57,28 @@ test("requires the merchant to configure and version the generated privacy notic
   expect(assets[".env.example"]).toContain("PAGAQR_PRIVACY_CONTROLLER=");
   expect(assets["src/pagaqr/privacy-notice.ts"]).toContain("PAGAQR_PRIVACY_NOTICE_VERSION");
   expect(assets["src/pagaqr/privacy-notice.ts"]).not.toContain("pagarqr@gmail.com");
+});
+
+test("packages the human-only bin and runs Check before Next in the generated store", () => {
+  build();
+  const assets = JSON.parse(readFileSync(join(PACKAGE, "dist/next-postgres.json"), "utf8")) as Record<
+    string,
+    string
+  >;
+  const manifest = JSON.parse(assets["package.json"] ?? "") as {
+    scripts: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  expect(manifest.scripts["build"]).toBe("pagaqr-check verify --root . && next build");
+  expect(manifest.devDependencies["@pagaqr/check"]).toBeDefined();
+  expect(assets["pagaqr.check.json"]).toContain("reviewed-payment-routes");
+  expect(assets["AGENTS.md"]).toContain("Pídele a la persona");
+  expect(assets["AGENTS.md"]).toContain("npx -y -p @pagaqr/mcp pagaqr-setup");
+  const child = spawnSync(process.execPath, [join(PACKAGE, "dist/setup-cli.js")], {
+    input: "",
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  expect(child.status).toBe(2);
+  expect(child.stdout).toContain("terminal local interactiva");
 });

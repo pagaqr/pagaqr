@@ -6,9 +6,13 @@ export type MaskedTerminal = Pick<
   "isTTY" | "isRaw" | "setRawMode" | "on" | "off" | "pause" | "resume"
 >;
 
-export function readMasked(terminal: MaskedTerminal, prompt: () => void): Promise<Buffer | undefined> {
+export function readMasked(
+  terminal: MaskedTerminal,
+  prompt: () => void,
+  textInput = false,
+): Promise<Buffer | undefined> {
   return new Promise((resolve) => {
-    const buffer = Buffer.alloc(MAX_SECRET_BYTES);
+    const buffer = Buffer.alloc(textInput ? 8192 : MAX_SECRET_BYTES);
     const previousMode = terminal.isRaw;
     let length = 0;
     let invalid = false;
@@ -47,7 +51,7 @@ export function readMasked(terminal: MaskedTerminal, prompt: () => void): Promis
             if (length > 0) buffer[--length] = 0;
             continue;
           }
-          if (byte < 32 || byte > 126 || length === MAX_SECRET_BYTES) {
+          if (byte < 32 || (!textInput && byte > 126) || length === buffer.length) {
             invalid = true;
             buffer.fill(0);
             continue;

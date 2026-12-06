@@ -463,82 +463,34 @@ comandos tal como están escritos, con la rama del PR en el `git clone`:
 
 ## Tienda nueva con el instalador MCP
 
-Genera una tienda Next con PostgreSQL desde cero con el
-[servidor MCP de PagaQR](../packages/mcp/README.md): la herramienta
-`apply_installation_template` crea la carpeta `pagaqr-installation/` con el
-catálogo, el carrito, el checkout y la CSP con nonce. Mientras los paquetes no
-estén en npm, la tienda los instala desde *tarballs* empacados en el mismo
-clon. Aquí corre en local con el simulador de pey; en producción se usan la
-llave de pey y la base del despliegue, con TLS.
+La plantilla Next con PostgreSQL incluye catálogo, carrito, checkout, cronología y el Check de la tienda antes de compilar. Desde tu cliente MCP pide a tu asistente que genere `next-postgres` con `apply_installation_template`. Los comandos se corren en la carpeta `pagaqr-installation` que devuelve el MCP.
 
-**Qué necesitas antes:**
+Antes de configurar pagos, vincula la tienda a un proyecto de Vercel, identifica su dominio HTTPS y consigue la URL directa del dueño de PostgreSQL con `sslmode=verify-full`. Ten a la mano la llave de pey y un token de Vercel limitado al equipo del proyecto. Registra el aviso en el Portal de pey si el instalador te lo indica.
 
-- Node 26.14.0, pnpm 12.25.1, git, `openssl` y Docker.
-- Los puertos 3000, 3001 y 55432 libres en `127.0.0.1`.
+1. Inicializa Git si la tienda aún no pertenece a un repositorio.
 
-En el uso normal, tu asistente llama a `apply_installation_template` desde su
-cliente MCP. El paso 2 hace esa misma llamada por *stdio*, sin asistente, para
-que la receta corra igual en cualquier terminal. Los secretos son sintéticos y
-los genera el paso 4. Con `PAGAQR_ENVIRONMENT=test`, una base local llamada
-`pagaqr_demo` y sin TLS, la tienda crea sus tablas al arrancar con la cuenta
-dueña; en un despliegue exige `sslmode=verify-full` y un rol de aplicación
-preparado aparte.
-
-**Comandos:**
-
-1. Clonar, instalar y construir el instalador y los paquetes de la tienda:
-
-   ```bash
-   git clone https://github.com/pagaqr/pagaqr && cd pagaqr && pnpm install --frozen-lockfile && pnpm --filter @pagaqr/mcp --filter pagaqr --filter @pagaqr/postgres --filter @pagaqr/checkout-react --filter @pagaqr/check build
+   ```sh
+   git init
    ```
 
-2. Crear la carpeta de la tienda y pedirle la plantilla al servidor MCP:
+2. Instala las dependencias de la plantilla.
 
-   ```bash
-   mkdir ../tienda && cd ../tienda && echo '{"name":"tienda","private":true}' > package.json && printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"receta","version":"1"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"apply_installation_template","arguments":{"profile":"next-postgres"}}}' | node ../pagaqr/packages/mcp/dist/cli.js --install --project . && cd pagaqr-installation
+   ```sh
+   pnpm install
    ```
 
-3. Empacar los tres paquetes en el clon e instalarlos en la tienda:
+3. La persona corre el instalador en una terminal interactiva y confirma cada paso.
 
-   ```bash
-   mkdir ../tgz && for p in pagaqr @pagaqr/postgres @pagaqr/checkout-react; do pnpm -C ../../pagaqr --filter $p pack --pack-destination $PWD/../tgz; done && pnpm --ignore-workspace add --save-exact ../tgz/*.tgz
+   ```sh
+   npx -y -p @pagaqr/mcp pagaqr-setup
    ```
 
-4. Generar los secretos sintéticos, levantar PostgreSQL y construir la tienda:
+4. Para revisar el estado, usa el mismo comando en modo de lectura.
 
-   ```bash
-   export TIENDA_DB_ROOT=$(openssl rand -hex 24) PAGAQR_ENVIRONMENT=test PEY_BASE_URL=http://127.0.0.1:3001 PEY_API_KEY=$(openssl rand -hex 24) PEY_API_KEY_ID=01ARZ3NDEKTSV4RRFFQ69G5FAW PEY_BANK_ACCOUNT_ID=01ARZ3NDEKTSV4RRFFQ69G5FAX PEY_APPROVED_CLABE=646180157000000004 PEY_WEBHOOK_SECRETS=whsec_$(openssl rand -base64 32) PAGAQR_PHONE_KEY_SECRET=$(openssl rand -hex 24) CRON_SECRET=$(openssl rand -hex 24) PAGAQR_STORE_ORIGIN=http://127.0.0.1:3000 PAGAQR_MERCHANT_NAME="Tienda de prueba" PAGAQR_PRIVACY_CONTROLLER="Comercio de prueba" PAGAQR_PRIVACY_ADDRESS="Domicilio de prueba" PAGAQR_PRIVACY_CONTACT=privacidad@example.test PAGAQR_PRIVACY_NOTICE_VERSION=prueba-1 PAGAQR_PRIVACY_NOTICE_TEXT="Aviso de prueba: finalidades, encargados, conservación, derechos y cambios." && docker run -d --name tienda-db -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=$TIENDA_DB_ROOT -e POSTGRES_DB=pagaqr_demo postgres:19.0 && export DATABASE_URL=postgres://postgres:$TIENDA_DB_ROOT@127.0.0.1:55432/pagaqr_demo && pnpm build
+   ```sh
+   npx -y -p @pagaqr/mcp pagaqr-setup --revisar
    ```
 
-5. Arrancar el simulador de pey del clon y la tienda:
+Mientras los paquetes de PagaQR estén pendientes de publicación, instala los cuatro tarballs de la misma revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 3 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-0.0.0.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
 
-   ```bash
-   pnpm -C ../../pagaqr/examples/express pey:simulador & pnpm start &
-   ```
-
-6. Verificar la tienda:
-
-   ```bash
-   node ../../pagaqr/apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000 --evidencia evidencia.json
-   ```
-
-Para apagarla: `kill %1 %2 && docker rm -f tienda-db`.
-
-**Lo que comprueba el paso 2:** la respuesta a la llamada dice
-`"status":"prepared"` y la carpeta `pagaqr-installation/` existe.
-
-**Lo que comprueba el paso 6:** termina con
-
-```text
-17 de 17 comprobaciones en verde
-```
-
-Son las mismas comprobaciones que en las recetas de Vercel y Compose: la tienda
-generada tiene páginas, así que no se usa `--api`. Para producción, sigue el
-README de la tienda generada: aviso de privacidad propio, llave de pey,
-webhook registrado y cron con `CRON_SECRET`.
-
-**Corrida desde un clon limpio:** 2026-12-05, de 23:53:58 a 23:54:27 UTC,
-revisión `4bf5163`, los seis comandos tal como están escritos, con la rama del
-PR en el `git clone`. El paso 2 respondió `"status":"prepared"` y el paso 6
-terminó con 17 de 17 comprobaciones en verde.
+El verificador crea un pedido de diagnóstico y comprueba la salud, las cabeceras y los límites del flujo de pago. Si elegiste modo de prueba, el instalador también te ofrece comprobar un cobro de un centavo desde tu navegador y la app de tu banco. Mantén las credenciales en la terminal cuando se te pidan con entrada oculta.
