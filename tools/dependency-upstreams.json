@@ -1,0 +1,19 @@
+{
+  "@aws-sdk/client-dynamodb": "aws/aws-sdk-js-v3",
+  "@modelcontextprotocol/server": "modelcontextprotocol/typescript-sdk",
+  "ajv": "ajv-validator/ajv",
+  "ajv-formats": "ajv-validator/ajv-formats",
+  "express": "expressjs/express",
+  "mongodb": "mongodb/node-mongodb-native",
+  "mysql2": "sidorares/node-mysql2",
+  "next": "vercel/next.js",
+  "pg": "brianc/node-postgres",
+  "qrcode": "soldair/node-qrcode",
+  "react": "react/react",
+  "react-dom": "react/react",
+  "server-only": null,
+  "standardwebhooks": "standard-webhooks/standard-webhooks",
+  "typescript": "microsoft/TypeScript",
+  "vitest": "vitest-dev/vitest",
+  "zod": "colinhacks/zod"
+}
