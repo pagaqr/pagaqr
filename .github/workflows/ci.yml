@@ -272,6 +272,20 @@ jobs:
       - run: pnpm -C apps/demo e2e:compose
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pagaqr-playwright
+      # The quick-start recipe against the same images: the stack up with synthetic secrets, judged by the deploy
+      # verifier an operator runs against a public URL.
+      - name: Verify the Compose stack as the quick-start recipe does
+        run: |
+          for v in DB_PASSWORD APP_PASSWORD PEY_API_KEY PHONE_KEY CRON_SECRET CONTROL_TOKEN; do export PAGAQR_STACK_$v=$(openssl rand -hex 24); done
+          export PAGAQR_STACK_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)
+          docker compose --profile demo --profile demo-sandbox up -d --no-build --wait
+          node apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000
+        env:
+          PAGAQR_STACK_PROJECT: pagaqr-verify
+          PAGAQR_STACK_DEMO_PORT: "3000"
+          PAGAQR_STACK_DEMO_IMAGE: pagaqr-demo:ci
+          PAGAQR_STACK_DEMO_PREPARE_IMAGE: pagaqr-demo-prepare:ci
+          PAGAQR_STACK_MOCK_IMAGE: pagaqr-compose-pey:ci
 
   arquitectura:
     name: arquitectura

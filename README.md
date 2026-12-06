@@ -8,6 +8,10 @@ El SDK coteja el pago con el pedido y registra una sola confirmación.
 
 ## Instalación
 
+Para dejar una tienda cobrando y comprobar que quedó protegida, sigue el
+[inicio rápido](docs/inicio-rapido.md): una receta por escenario, cada una
+corrida desde un clon limpio.
+
 La integración implementada en este corte usa Node.js, Fetch y PostgreSQL.
 La plantilla asistida usa Next.js y React. Prepara un entorno de pruebas con
 Node.js 26.14.0 y pnpm 12.25.1, según `.node-version` y `package.json`.
