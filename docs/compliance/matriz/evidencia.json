@@ -680,6 +680,15 @@
     ]
   },
   {
+    "archivo": ".github/workflows/dependency-maintenance.yml",
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.1.2"
+      }
+    ]
+  },
+  {
     "archivo": ".github/workflows/deploy-verify.yml",
     "línea": 1,
     "requisitos": [
@@ -4360,6 +4369,29 @@
     ]
   },
   {
+    "archivo": "apps/demo/test/postgres/consumer-claims.test.ts",
+    "línea": 11,
+    "test_name": "keeps the accepted offer, complaint, decision and proof for each consumer claim",
+    "requisitos": [
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92-ter.p.3"
+      },
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92.fr.I"
+      },
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92.fr.II"
+      },
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92.fr.IV"
+      }
+    ]
+  },
+  {
     "archivo": "apps/demo/test/postgres/database-role.test.ts",
     "línea": 11,
     "test_name": "starts with an authorized application role and refuses the schema owner",
@@ -6746,6 +6778,20 @@
     ]
   },
   {
+    "archivo": "docs/compliance/alcance-pld-y-pci.md",
+    "línea": 86,
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "6"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
+      }
+    ]
+  },
+  {
     "archivo": "docs/compliance/conservacion-y-expediente.md",
     "línea": 3,
     "requisitos": [
@@ -7458,6 +7504,28 @@
       {
         "marco": "codigo-comercio",
         "id": "CCOM:art.33.inc.c"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/consumo-pagos-y-contabilidad.md",
+    "línea": 146,
+    "requisitos": [
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92-ter.p.3"
+      },
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92.fr.I"
+      },
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92.fr.II"
+      },
+      {
+        "marco": "lfpc",
+        "id": "LFPC:art.92.fr.IV"
       }
     ]
   },
@@ -13272,6 +13340,16 @@
       {
         "marco": "openssf-osps-baseline",
         "id": "OSPS-DO-03.02"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/runbooks/publicar-paquetes.md",
+    "línea": 98,
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.1.2"
       }
     ]
   },
@@ -22563,6 +22641,17 @@
     ]
   },
   {
+    "archivo": "test/repo/dependency-maintenance.test.ts",
+    "línea": 21,
+    "test_name": "checks only reviewed repositories and records recent, inactive and unverified upstreams",
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.1.2"
+      }
+    ]
+  },
+  {
     "archivo": "test/repo/deploy-verify.test.ts",
     "línea": 542,
     "test_name": "is green only when the verification step succeeded",
@@ -22646,6 +22735,21 @@
       {
         "marco": "nist-ssdf-1.1",
         "id": "PO.3.2"
+      }
+    ]
+  },
+  {
+    "archivo": "test/repo/operational-workflows.test.ts",
+    "línea": 147,
+    "test_name": "checks the approved checkout on the monitor schedule and reports a failure separately",
+    "requisitos": [
+      {
+        "marco": "pci-dss",
+        "id": "6"
+      },
+      {
+        "marco": "pci-dss",
+        "id": "11.6.1"
       }
     ]
   },

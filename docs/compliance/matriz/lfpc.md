@@ -24,8 +24,8 @@ La matriz documenta resultados por requisito. Su alcance es el registro de audit
 
 | Resultado | Requisitos |
 | --- | --- |
-| Habilita | 21 |
-| Habilita en parte | 5 |
+| Habilita | 25 |
+| Habilita en parte | 1 |
 | No verificable | 1 |
 | No aplica | 9 |
 
@@ -36,10 +36,6 @@ Total de requisitos: 36.
 | Requisito | Resultado |
 | --- | --- |
 | LFPC:art.76-bis.fr.III | Habilita en parte |
-| LFPC:art.92-ter.p.3 | Habilita en parte |
-| LFPC:art.92.fr.I | Habilita en parte |
-| LFPC:art.92.fr.II | Habilita en parte |
-| LFPC:art.92.fr.IV | Habilita en parte |
 
 ## Matriz
 
@@ -75,9 +71,9 @@ Total de requisitos: 36.
 | LFPC:art.76-bis.fr.VII | Protección frente a prácticas poco claras dirigidas a población vulnerable | Indirecto (tienda) | Habilita | `packages/checkout-react/src/checkout.tsx:405`; `docs/runbooks/cobro-real-demo.md:23`; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `apps/demo/test/postgres/payment-routes.test.ts:553` «uses the displayed catalog quantities and prices for the exact payment amount»; `apps/demo/test/integration/order-page.test.ts:168` «shows the demonstration terms and order support before requesting payment»; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `apps/demo/README.md:141` |
 | LFPC:art.76-bis.fr.VIII | Información y consentimiento en cargos recurrentes | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
 | LFPC:art.92-ter.p.1 | Bonificación mínima cuando se configura el supuesto | Indirecto (tienda) | Habilita | `docs/runbooks/cobro-real-demo.md:60`; `docs/runbooks/cobro-real-demo.md:33`; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `packages/postgres/src/order-evidence.ts:52`; `packages/pagaqr/test/integration/pey-charges.test.ts:18` «creates a QR charge with the exact amount literal» |
-| LFPC:art.92-ter.p.3 | Comprobante para hacer efectiva una bonificación | Indirecto (tienda) | Habilita en parte | `docs/runbooks/cobro-real-demo.md:33`; `docs/architecture.md:274`; `docs/compliance/consumo-pagos-y-contabilidad.md:66` |
-| LFPC:art.92.fr.I | Devolución o reposición cuando falta contenido o cantidad | Indirecto (tienda) | Habilita en parte | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3` |
-| LFPC:art.92.fr.II | Devolución o reposición por producto no conforme | Indirecto (tienda) | Habilita en parte | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3` |
+| LFPC:art.92-ter.p.3 | Comprobante para hacer efectiva una bonificación | Indirecto (tienda) | Habilita | `docs/runbooks/cobro-real-demo.md:33`; `docs/architecture.md:274`; `docs/compliance/consumo-pagos-y-contabilidad.md:66`; `apps/demo/test/postgres/consumer-claims.test.ts:11` «keeps the accepted offer, complaint, decision and proof for each consumer claim»; `docs/compliance/consumo-pagos-y-contabilidad.md:146` |
+| LFPC:art.92.fr.I | Devolución o reposición cuando falta contenido o cantidad | Indirecto (tienda) | Habilita | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `apps/demo/test/postgres/consumer-claims.test.ts:11` «keeps the accepted offer, complaint, decision and proof for each consumer claim»; `docs/compliance/consumo-pagos-y-contabilidad.md:146` |
+| LFPC:art.92.fr.II | Devolución o reposición por producto no conforme | Indirecto (tienda) | Habilita | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `apps/demo/test/postgres/consumer-claims.test.ts:11` «keeps the accepted offer, complaint, decision and proof for each consumer claim»; `docs/compliance/consumo-pagos-y-contabilidad.md:146` |
 | LFPC:art.92.fr.III | Reposición o devolución por reparación insatisfactoria | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
-| LFPC:art.92.fr.IV | Otros supuestos legales de reposición o devolución | Indirecto (tienda) | Habilita en parte | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3` |
+| LFPC:art.92.fr.IV | Otros supuestos legales de reposición o devolución | Indirecto (tienda) | Habilita | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `apps/demo/test/postgres/consumer-claims.test.ts:11` «keeps the accepted offer, complaint, decision and proof for each consumer claim»; `docs/compliance/consumo-pagos-y-contabilidad.md:146` |
 | LFPC:art.92.p.forma-de-pago | Devolver por la misma forma de pago salvo aceptación de otra | Indirecto (tienda) | No verificable | `packages/postgres/README.md:95`; `docs/runbooks/cobro-real-demo.md:60`; `docs/compliance/consumo-pagos-y-contabilidad.md:3`; `docs/residuos-de-auditoria.md:182` |

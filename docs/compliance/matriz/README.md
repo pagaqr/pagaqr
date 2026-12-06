@@ -4,7 +4,7 @@
 >
 > **Última actualización** · 2026-12-05 · Generado a partir del registro de auditoría.
 
-Cumplimiento propio: 708 de 849 (83,39 %). De ese total, 483 cumplen y 225 habilitan. 74 requisitos corresponden a evidencia o límites de terceros y 496 están fuera de la ecuación.
+Cumplimiento propio: 712 de 849 (83,86 %). De ese total, 483 cumplen y 229 habilitan. 74 requisitos corresponden a evidencia o límites de terceros y 496 están fuera de la ecuación.
 
 La tabla conserva el inventario completo por marco. Consulta el [cotejo público de operación](evidencia-operativa/evidencia-publica-operacion.md) y el [índice de atestación de la demo](evidencia-operativa/atestacion-operativa-demo.md).
 
@@ -44,7 +44,7 @@ Consulta los [requisitos por archivo](por-archivo.md) o el [alcance de la medici
 | [ISO/IEC 27002 2022, 3.ª edición, corrección 2022-03](iso-iec-27002.md) | 24 | 21 | 3 | 0 | 0 | 0 | 3 |
 | [Ley de Instituciones de Crédito DOF 1990-07-18, última reforma 2025-11-14](ley-instituciones-credito.md) | 11 | 0 | 0 | 0 | 2 | 9 | 0 |
 | [Ley de Sistemas de Pagos DOF 2002-12-12, última reforma 2025-11-14](ley-sistemas-pagos.md) | 4 | 2 | 0 | 0 | 0 | 2 | 0 |
-| [Ley Federal de Protección al Consumidor DOF 1992-12-24, última reforma 2025-12-12](lfpc.md) | 36 | 21 | 5 | 0 | 1 | 9 | 5 |
+| [Ley Federal de Protección al Consumidor DOF 1992-12-24, última reforma 2025-12-12](lfpc.md) | 36 | 25 | 1 | 0 | 1 | 9 | 1 |
 | [Ley Federal de Protección de Datos Personales en Posesión de los Particulares DOF 2025-03-20, última reforma 2025-11-14](lfpdppp.md) | 78 | 43 | 6 | 2 | 12 | 15 | 8 |
 | [Ley Federal para la Prevención e Identificación de Operaciones con Recursos de Procedencia Ilícita DOF 2012-10-17, última reforma 2025-07-16](lfpiorpi.md) | 52 | 6 | 3 | 0 | 2 | 41 | 3 |
 | [Ley para Regular las Instituciones de Tecnología Financiera DOF 2018-03-09, última reforma 2025-11-14](ley-fintech.md) | 27 | 1 | 0 | 0 | 13 | 13 | 0 |

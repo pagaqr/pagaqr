@@ -163,4 +163,6 @@ hacia arriba al centavo. Registra el comprobante de resolución después de
 entregar la reposición o confirmar la devolución y la bonificación. La tienda
 conserva el recibo accesible por la referencia y realiza los pagos de la
 resolución por su canal autorizado.
+Ante el supuesto de la fracción I detectado por Profeco, coteja el recibo
+con el día de la detección antes de hacer efectiva la bonificación.
 [LFPC, art. 92 Ter, párrs. 1 y 3](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf#page=38).

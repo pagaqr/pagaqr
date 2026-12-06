@@ -4372,13 +4372,13 @@
     {
       "framework": "lfpc",
       "id": "LFPC:art.92.fr.I",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-52"]
     },
     {
       "framework": "lfpc",
       "id": "LFPC:art.92.fr.II",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-52"]
     },
     {
@@ -4390,7 +4390,7 @@
     {
       "framework": "lfpc",
       "id": "LFPC:art.92.fr.IV",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": ["pq-52"]
     },
     {
@@ -4408,7 +4408,7 @@
     {
       "framework": "lfpc",
       "id": "LFPC:art.92-ter.p.3",
-      "result": "habilita-parcial",
+      "result": "habilita",
       "risks": []
     },
     {
