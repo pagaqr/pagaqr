@@ -1,6 +1,6 @@
 {
   "name": "@pagaqr/dynamodb",
-  "version": "0.0.0",
+  "version": "0.7.0",
   "description": "DynamoDB persistence adapter for pagaqr",
   "type": "module",
   "license": "Apache-2.0",

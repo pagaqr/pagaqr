@@ -130,11 +130,28 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
-### Added
+---
 
+## [0.7.0] - 2026-12-05 - 📌 Adaptadores, despliegue e instalación asistida
+
+### 🎯 Resumen
+
+El primer corte coordinado de paquetes para npm reúne el SDK, los adaptadores, el checkout, Check y el MCP. El instalador guía a la persona desde la cuenta de cobro hasta la comprobación de la tienda desplegada.
+
+### ✨ Added
+
+- **Persistencia en MySQL, MongoDB y DynamoDB.** Agregar `@pagaqr/mysql`, `@pagaqr/mongodb` y `@pagaqr/dynamodb` con la misma suite de contrato que PostgreSQL. [Contratos de la arquitectura](docs/architecture.md).
+- **Integración con Express.** Agregar `@pagaqr/express` y una tienda de ejemplo que traslada las rutas de pago al SDK y conserva los bytes del aviso para verificar su firma. [Ejemplo Express](examples/express/README.md).
+- **Despliegue de referencia.** Incluir recetas para Docker Compose, Netlify y Cloud Run. El verificador de despliegue comprueba la salud, las cabeceras, la sesión del pedido y las guardas del pago desde una URL pública. [Inicio rápido](docs/inicio-rapido.md).
+- **Asistente de instalación en terminal.** Agregar `pagaqr-setup` con captura oculta, confirmación de cada cambio y modo de revisión. La persona configura pey, el rol de la tienda en PostgreSQL y las variables de Production en Vercel. El MCP la dirige a la terminal. [README del MCP](packages/mcp/README.md).
 - La demo conserva la aceptación del pedido y la autorización para usar el celular con sus versiones. El operador puede rectificar o bloquear una asociación, registrar el trámite y contrastar las decisiones en el expediente privado.
 - El SDK ofrece una entrada autenticada para integraciones con cola durable. El trabajador conserva la deduplicación, registra casos pendientes y confirma con el mismo cotejo de pago.
 - La demo clasifica resultados del aviso y detecta reentregas o consultas pendientes repetidas mediante referencias opacas.
+
+### 🔄 Changed
+
+- **Check en la plantilla `next-postgres`.** El build ejecuta la verificación antes de compilar Next y se detiene si falla un control de la tienda. [Inicio rápido](docs/inicio-rapido.md#tienda-nueva-con-el-instalador-mcp).
+- **Residuo del pedido de diagnóstico.** El verificador reutiliza el pedido después de recibir su comprobante completo. Si se trunca el cuerpo del `201`, el reintento puede dejar un pedido adicional sin cobro. [R-158](docs/residuos-de-auditoria.md#abiertos).
 
 ---
 

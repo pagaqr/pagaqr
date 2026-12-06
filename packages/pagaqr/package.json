@@ -1,6 +1,6 @@
 {
   "name": "pagaqr",
-  "version": "0.0.0",
+  "version": "0.7.0",
   "description": "Verifiable CoDi checkout SDK for online stores, built on the pey API",
   "type": "module",
   "license": "Apache-2.0",
