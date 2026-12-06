@@ -277,7 +277,7 @@ export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
       if (account.kind === "found" && account.status === "ACTIVE" && !context.recall(KEY_ID_KEY)) {
         const keyId = (
           await context.ask(
-            "Copia el identificador de tu llave en el Portal de pey (API Keys, columna ID; no es la llave) y pégalo aquí.",
+            "Pega el identificador de tu llave de pey: 26 letras y números, no la llave. El Portal no lo muestra en pantalla; en un navegador de computadora abre las herramientas de desarrollador en la pestaña Red, recarga API Keys en el Portal y copia el campo id de esta llave en la respuesta que lista tus llaves.",
           )
         ).trim();
         if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(keyId)) context.remember(KEY_ID_KEY, keyId.toUpperCase());

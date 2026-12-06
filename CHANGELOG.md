@@ -136,11 +136,12 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🎯 Resumen
 
-Parche de `@pagaqr/mcp` para comprobar el esquema de pago antes de compilar la tienda.
+Parche de `@pagaqr/mcp` para comprobar el esquema de pago antes de compilar la tienda y para indicar de dónde sale el identificador de la llave de pey.
 
 ### 🐛 Fixed
 
 - El Check de la tienda generada coteja el SQL que aplica el adaptador PostgreSQL instalado, así que detiene el build si una migración pierde la restricción de confirmación única.
+- El instalador y el [inicio rápido](docs/inicio-rapido.md) explican de dónde sacar el identificador de la llave de pey. Antes remitían a una columna del Portal que no existe; en la prueba cronometrada eso costó unos 10 minutos.
 
 ---
 
