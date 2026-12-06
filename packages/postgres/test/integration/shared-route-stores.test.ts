@@ -89,30 +89,36 @@ async function waitingOnSession(n: number): Promise<boolean> {
 }
 
 test("detects the fourth phone of a session across instances once", async () => {
-  // Eight instances see eight distinct phones of one session, all held at the session's lock.
+  const sessionId = "session-1";
+  const first = createPostgresPhoneCounter(app, SECRET);
+  const second = createPostgresPhoneCounter(app, SECRET);
+  expect(await first.observe({ sessionId, phone: "5511111100", observedAtMs: nowMs })).toBe(false);
+  expect(await second.observe({ sessionId, phone: "5511111101", observedAtMs: nowMs })).toBe(false);
+
+  // The third and fourth numbers arrive on different instances before the same session lock opens.
   const sessionKey = createHmac("sha256", SECRET)
     .update("session")
     .update("\0")
-    .update("session-1")
+    .update(sessionId)
     .digest("hex");
   const barrier = await db.pool.connect();
   try {
     await barrier.query("BEGIN");
     await barrier.query("SELECT pg_advisory_xact_lock(4718205, hashtext($1))", [sessionKey]);
-    const pending = Promise.all(
-      Array.from({ length: 8 }, (_, i) =>
-        Promise.resolve(
-          createPostgresPhoneCounter(app, SECRET).observe({
-            sessionId: "session-1",
-            phone: `55111111${String(i).padStart(2, "0")}`,
-            observedAtMs: nowMs,
-          }),
-        ),
-      ),
-    );
-    expect(await waitingOnSession(8)).toBe(true);
+    const pending = Promise.allSettled([
+      first.observe({ sessionId, phone: "5511111102", observedAtMs: nowMs }),
+      second.observe({ sessionId, phone: "5511111103", observedAtMs: nowMs }),
+    ]);
+    const bothWaiting = await waitingOnSession(2);
     await barrier.query("COMMIT");
-    expect((await pending).filter(Boolean)).toHaveLength(1);
+    const results = await pending;
+    expect(bothWaiting, "both numbers wait at the same session lock").toBe(true);
+    expect(results).toEqual(
+      expect.arrayContaining([
+        { status: "fulfilled", value: false },
+        { status: "fulfilled", value: true },
+      ]),
+    );
   } finally {
     await barrier.query("ROLLBACK").catch(() => undefined);
     barrier.release();
@@ -123,7 +129,7 @@ test("detects the fourth phone of a session across instances once", async () => 
   for (let i = 0; i < 4; i++) {
     after.push(
       await later.observe({
-        sessionId: "session-1",
+        sessionId,
         phone: `55222222${String(i)}0`,
         observedAtMs: nowMs + 3_600_001,
       }),

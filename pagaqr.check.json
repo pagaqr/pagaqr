@@ -50,7 +50,7 @@
         "path": "packages/postgres/test/integration/start-charge.test.ts",
         "name": "charges the server snapshot amount",
         "project": "postgres-integracion",
-        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+        "sha256": "c144ff812b32e43b8579a5f436b58c821e1fb651631ceab16f7f81fafd51ad31"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-04.json",
@@ -64,7 +64,7 @@
         "path": "packages/postgres/test/integration/start-charge.test.ts",
         "name": "refuses an order it cannot charge without calling the gateway",
         "project": "postgres-integracion",
-        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+        "sha256": "c144ff812b32e43b8579a5f436b58c821e1fb651631ceab16f7f81fafd51ad31"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-05.json",
@@ -162,7 +162,7 @@
         "path": "packages/postgres/test/integration/start-charge.test.ts",
         "name": "two simultaneous starts of one order send a single charge",
         "project": "postgres-integracion",
-        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+        "sha256": "c144ff812b32e43b8579a5f436b58c821e1fb651631ceab16f7f81fafd51ad31"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-12.json",
@@ -176,7 +176,7 @@
         "path": "packages/postgres/test/integration/start-charge.test.ts",
         "name": "an uncertain creation blocks a new charge until it expires",
         "project": "postgres-integracion",
-        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+        "sha256": "c144ff812b32e43b8579a5f436b58c821e1fb651631ceab16f7f81fafd51ad31"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-13.json",
@@ -218,7 +218,7 @@
         "path": "packages/postgres/test/integration/fetch-routes.test.ts",
         "name": "keeps unauthorized orders indistinguishable from missing orders",
         "project": "postgres-integracion",
-        "sha256": "a5f410701916b3bfcf58626f37c89102bfb624090840b2d082161e20ddce4c86"
+        "sha256": "0018271dad3e2405aa502ff733d062484d00694a5d4e1716671ed1efc78c238c"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-16.json",
@@ -232,7 +232,7 @@
         "path": "packages/postgres/test/integration/start-charge.test.ts",
         "name": "limits pushes to a phone and charges per store, and honours the switch",
         "project": "postgres-integracion",
-        "sha256": "b4566f1f9928a216580b1e86cb4367c623a333a64cbd5c4dab56008cf4ad4a79"
+        "sha256": "c144ff812b32e43b8579a5f436b58c821e1fb651631ceab16f7f81fafd51ad31"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-17.json",
@@ -246,7 +246,7 @@
         "path": "packages/postgres/test/integration/shared-route-stores.test.ts",
         "name": "detects the fourth phone of a session across instances once",
         "project": "postgres-integracion",
-        "sha256": "311c1f1d4cb9b4c7a5211d56c1ffa1c61c61564cd86459410f1593c666744859"
+        "sha256": "3221d6dadc2e595aff9589ef74bed8ccf12e3a5fc23efcbe58e1f8b93e982309"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-19.json",
@@ -260,7 +260,7 @@
         "path": "apps/demo/test/integration/security-headers.test.ts",
         "name": "gives each document a strict policy whose nonce also reaches the render",
         "project": "demo-integracion",
-        "sha256": "469846f259a8527afc7e82f6fa35bd0d12e8667f985150732015c5ed4aef4007"
+        "sha256": "5c4571d373bf36eadb2800ede3320ca3b96a4301aef0212b77d633e70453afe9"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-20.json",
@@ -288,7 +288,7 @@
         "path": "packages/postgres/test/integration/fetch-routes.test.ts",
         "name": "accepts only POST from the exact store origin",
         "project": "postgres-integracion",
-        "sha256": "a5f410701916b3bfcf58626f37c89102bfb624090840b2d082161e20ddce4c86"
+        "sha256": "0018271dad3e2405aa502ff733d062484d00694a5d4e1716671ed1efc78c238c"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-22.json",
@@ -443,7 +443,7 @@
         "path": "packages/check/test/integration/check-cli.test.ts",
         "name": "identifies a disabled test modifier in text and JSON",
         "project": "check-verification",
-        "sha256": "61caa59d2beda0b0914300b7aee18d66595d71197637df0ab23ee588cfa5c72a"
+        "sha256": "bacb85666a0a2d7dd2fbbfdc5f7ac9841bb76ff997f2ff7febfc01ec4d0ce856"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-32.json",
@@ -592,7 +592,7 @@
         "path": "packages/postgres/test/integration/retention.test.ts",
         "name": "purges only expired phone hashes without reopening a confirmed payment",
         "project": "postgres-integracion",
-        "sha256": "e1145a2e8e0346018c4f37a4e37456be5ab943d5386a0168be1bbe28c4235aed"
+        "sha256": "9cfb3465bc06f139e240084c55d50957c0fc70c2fa765ba7cd8983278f456d75"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-43.json",
@@ -658,7 +658,7 @@
         "path": "packages/postgres/test/integration/fetch-routes.test.ts",
         "name": "marks successful and unsuccessful responses private and uncached",
         "project": "postgres-integracion",
-        "sha256": "a5f410701916b3bfcf58626f37c89102bfb624090840b2d082161e20ddce4c86"
+        "sha256": "0018271dad3e2405aa502ff733d062484d00694a5d4e1716671ed1efc78c238c"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-47.json",

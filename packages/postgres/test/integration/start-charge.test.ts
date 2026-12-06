@@ -74,22 +74,27 @@ function deps(
 const posts = () => mock.requests().filter((r) => r.method === "POST").length;
 
 test("charges the server snapshot amount", async () => {
-  const pagaqr = await createPagaqr(deps([order("ord-a")]));
+  const pagaqr = await createPagaqr(deps([order("ord-a", { total: centavosSinValidar(15037) })]));
   // A caller that slips an amount in by any route is ignored: the snapshot decides.
   const input = { orderId: "ord-a" as OrderId, channel: "qr" as const, amount: centavosSinValidar(100) };
   const result = await pagaqr.startCharge(input);
   expect(result).toMatchObject({ kind: "qr" });
-  expect(mock.requests().at(-1)).toMatchObject({ method: "POST", path: "/codi/qr", amountLiteral: "150.00" });
+  expect(mock.requests().at(-1)).toMatchObject({ method: "POST", path: "/codi/qr", amountLiteral: "150.37" });
 });
 
 test("refuses an order it cannot charge without calling the gateway", async () => {
   const pagaqr = await createPagaqr(
-    deps([order("ord-cancelled", { cancelled: true }), order("ord-zero", { total: centavosSinValidar(0) })]),
+    deps([
+      order("ord-cancelled", { cancelled: true }),
+      order("ord-zero", { total: centavosSinValidar(0) }),
+      order("ord-unsafe", { total: centavosSinValidar(Number.MAX_SAFE_INTEGER + 1) }),
+    ]),
   );
   const start = (id: string) => pagaqr.startCharge({ orderId: id as OrderId, channel: "qr" });
   expect(await start("ord-missing")).toEqual({ kind: "rejected", reason: "order_not_found" });
   expect(await start("ord-cancelled")).toEqual({ kind: "rejected", reason: "order_cancelled" });
   expect(await start("ord-zero")).toEqual({ kind: "rejected", reason: "invalid_total" });
+  await expect(start("ord-unsafe")).resolves.toEqual({ kind: "rejected", reason: "invalid_total" });
   expect(posts()).toBe(0);
 });
 

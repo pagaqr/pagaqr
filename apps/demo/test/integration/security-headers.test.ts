@@ -38,6 +38,13 @@ test("gives each document a strict policy whose nonce also reaches the render", 
   });
   // Next renders with the request's policy: the same one, nonce included, goes into the request it forwards.
   expect(response.headers.get("x-middleware-request-content-security-policy")).toBe(policy);
+
+  const nextResponse = page();
+  const nextPolicy = policyOf(nextResponse);
+  const nextNonce = /'nonce-([^']+)'/.exec(nextPolicy)?.[1];
+  expect(nextNonce).toBeDefined();
+  expect(nextNonce).not.toBe(nonce);
+  expect(nextResponse.headers.get("x-middleware-request-content-security-policy")).toBe(nextPolicy);
 });
 
 describe("the security headers of the store", () => {

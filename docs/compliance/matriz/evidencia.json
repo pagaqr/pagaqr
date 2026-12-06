@@ -4243,7 +4243,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 44,
+    "línea": 51,
     "test_name": "never allows inline scripts without the nonce",
     "requisitos": [
       {
@@ -4258,7 +4258,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 55,
+    "línea": 62,
     "test_name": "allows evaluated code only on the development server",
     "requisitos": [
       {
@@ -4277,7 +4277,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 60,
+    "línea": 67,
     "test_name": "sends the same-origin referrer policy, nosniff and the permissions policy everywhere",
     "requisitos": [
       {
@@ -4300,7 +4300,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 74,
+    "línea": 81,
     "test_name": "asks for HTTPS only on an HTTPS store",
     "requisitos": [
       {
@@ -4311,7 +4311,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 95,
+    "línea": 102,
     "test_name": "covers documents, API routes and prefetches, and only skips Next's static files",
     "requisitos": [
       {
@@ -4322,7 +4322,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 107,
+    "línea": 114,
     "test_name": "gives API responses a framing policy without a document nonce",
     "requisitos": [
       {
@@ -4333,7 +4333,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/security-headers.test.ts",
-    "línea": 113,
+    "línea": 120,
     "test_name": "announces the same-origin endpoint for browser policy reports",
     "requisitos": [
       {
@@ -5590,17 +5590,6 @@
       {
         "marco": "reglamento-lfpdppp",
         "id": "RLFPDPPP-2011:art.66"
-      }
-    ]
-  },
-  {
-    "archivo": "apps/demo/test/postgres/two-instances.test.ts",
-    "línea": 82,
-    "test_name": "counts the phones of a session in the shared database",
-    "requisitos": [
-      {
-        "marco": "asvs-5.0.0",
-        "id": "15.4.1"
       }
     ]
   },
@@ -18029,6 +18018,10 @@
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
+        "id": "15.3.1"
+      },
+      {
+        "marco": "asvs-5.0.0",
         "id": "16.5.4"
       }
     ]
@@ -18040,10 +18033,6 @@
       {
         "marco": "asvs-5.0.0",
         "id": "8.2.3"
-      },
-      {
-        "marco": "asvs-5.0.0",
-        "id": "15.3.1"
       },
       {
         "marco": "owasp-api-top10-2023",
@@ -21728,7 +21717,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 917,
+    "línea": 918,
     "test_name": "reads the status without reaching the gateway",
     "requisitos": [
       {
@@ -21739,7 +21728,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 927,
+    "línea": 928,
     "test_name": "refuses a charge for a version the buyer did not see before the gateway",
     "requisitos": [
       {
@@ -21750,7 +21739,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 936,
+    "línea": 937,
     "test_name": "requires a positive safe integer version",
     "requisitos": [
       {
@@ -21761,7 +21750,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 957,
+    "línea": 958,
     "test_name": "checks the version against the snapshot it reserves",
     "requisitos": [
       {
@@ -21776,7 +21765,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 1098,
+    "línea": 1099,
     "test_name": "reports a charge past its expiry as expired, and lets the buyer charge again",
     "requisitos": [
       {
@@ -21787,7 +21776,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 1113,
+    "línea": 1114,
     "test_name": "reports the actual push limit and an opaque access denial",
     "requisitos": [
       {
@@ -21834,7 +21823,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/fetch-routes.test.ts",
-    "línea": 1136,
+    "línea": 1137,
     "test_name": "sets nosniff on successful and hidden orders",
     "requisitos": [
       {
@@ -22669,7 +22658,18 @@
   },
   {
     "archivo": "packages/postgres/test/integration/shared-route-stores.test.ts",
-    "línea": 135,
+    "línea": 91,
+    "test_name": "detects the fourth phone of a session across instances once",
+    "requisitos": [
+      {
+        "marco": "asvs-5.0.0",
+        "id": "15.4.1"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/postgres/test/integration/shared-route-stores.test.ts",
+    "línea": 141,
     "test_name": "forgets every session older than an hour",
     "requisitos": [
       {
@@ -22699,7 +22699,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/start-charge.test.ts",
-    "línea": 96,
+    "línea": 101,
     "test_name": "two simultaneous starts of one order send a single charge",
     "requisitos": [
       {
@@ -22718,7 +22718,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/start-charge.test.ts",
-    "línea": 115,
+    "línea": 120,
     "test_name": "preserves an uncertain attempt for a malformed gateway success",
     "requisitos": [
       {
@@ -22729,7 +22729,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/start-charge.test.ts",
-    "línea": 133,
+    "línea": 138,
     "test_name": "preserves the uncertain attempt even when the gateway throws",
     "requisitos": [
       {
@@ -22740,7 +22740,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/start-charge.test.ts",
-    "línea": 162,
+    "línea": 167,
     "test_name": "limits pushes to a phone and charges per store, and honours the switch",
     "requisitos": [
       {
@@ -22767,7 +22767,7 @@
   },
   {
     "archivo": "packages/postgres/test/integration/start-charge.test.ts",
-    "línea": 196,
+    "línea": 201,
     "test_name": "never stores the phone, only its keyed hash",
     "requisitos": [
       {

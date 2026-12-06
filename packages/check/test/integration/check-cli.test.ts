@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -135,13 +135,23 @@ test("identifies a hash mismatch in text and JSON", async () => {
 
 test("identifies a disabled test modifier in text and JSON", async () => {
   const canary = "private-case-content";
-  const fixture = createFixture(`import { test } from "vitest"; test.skip("${canary}", () => {});`);
-  await expectCheckDiagnostic(
-    fixture.root,
-    "verify",
-    `Disabled or dynamic test modifier skip in ${fixture.control.test.path}:1`,
-    canary,
-  );
+  for (const modifier of ["skip", "fails"]) {
+    const fixture = createFixture(
+      [
+        'import { writeFileSync } from "node:fs";',
+        'import { expect, test } from "vitest";',
+        'writeFileSync(new URL("./execution-marker", import.meta.url), "loaded");',
+        `test.${modifier}("accepts the approved value", () => expect("${canary}").toBe("approved"));`,
+      ].join("\n"),
+    );
+    await expectCheckDiagnostic(
+      fixture.root,
+      "verify",
+      `Disabled or dynamic test modifier ${modifier} in ${fixture.control.test.path}:4`,
+      canary,
+    );
+    expect(existsSync(join(fixture.root, "tests", "execution-marker"))).toBe(false);
+  }
 });
 
 test("identifies a mutation anchor that does not occur once in text and JSON", async () => {
