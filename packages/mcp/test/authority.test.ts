@@ -144,7 +144,7 @@ test("limits each production module to its declared authorities", () => {
       if (node.kind === ts.SyntaxKind.ImportKeyword) {
         const invocation = node.parent.getText(source).replace(/\s+/g, "");
         expect(file).toBe("setup-cli.ts");
-        expect(bootstrapImports).toContain(invocation);
+        expect(invocation).toBe('import(newURL("./setup/runtime.js",import.meta.url).href)');
       }
       const typeOnly = inType || ts.isTypeNode(node) || ts.isInterfaceDeclaration(node);
       if (!typeOnly && ts.isIdentifier(node) && forbidden.has(node.text))
@@ -159,10 +159,6 @@ test("limits each production module to its declared authorities", () => {
     expect(imported, file).toEqual(allowed);
   }
 });
-
-const bootstrapImports = ["runtime", "steps/pey", "steps/vercel"].map(
-  (name) => `import(newURL("./setup/${name}.js",import.meta.url).href)`,
-);
 
 function hasSetupAuthority(file: string, node: ts.Identifier): boolean {
   const parent = node.parent;
@@ -195,7 +191,8 @@ const setupAuthorities = {
     "./setup/database.js": ["databaseStep", "DatabaseSetup"],
     "./setup/run.js": ["runSetup"],
     "./setup/state.js": ["installationFile", "PRIVATE_FILE", "PROGRESS_FILE"],
-    "./setup/step.js": ["SetupStep"],
+    "./setup/steps/pey.js": ["peyStep"],
+    "./setup/steps/vercel.js": ["vercelStep"],
     "./setup/store-secrets.js": ["storeSecretsStep"],
     "./setup/verify.js": ["verifyStep", "VerifyDeployment"],
   },
@@ -227,6 +224,16 @@ const setupAuthorities = {
     "../capture-store.js": ["gitIgnores"],
   },
   "setup/step.ts": {},
+  "setup/steps/pey.ts": {
+    "../../webhook.js": ["canonicalWebhookUrl"],
+    "../step.js": ["SetupContext", "SetupStep", "StepStatus"],
+  },
+  "setup/steps/vercel.ts": {
+    "node:crypto": ["createHmac"],
+    "node:timers/promises": ["setTimeout"],
+    "../../webhook.js": ["canonicalWebhookUrl"],
+    "../step.js": ["EnvValue", "SetupContext", "SetupStep", "StepStatus"],
+  },
   "setup/store-secrets.ts": {
     "node:crypto": ["randomBytes"],
     "./step.js": ["SetupContext", "SetupStep"],
@@ -234,7 +241,8 @@ const setupAuthorities = {
   },
   "setup/terminal-guard.ts": { "./step.js": ["SecretName"] },
   "setup/verify.ts": {
+    "node:crypto": ["createHash"],
     "../diagnose.js": ["diagnoseInstallation"],
-    "./step.js": ["SetupStep"],
+    "./step.js": ["SetupContext", "SetupStep"],
   },
 } satisfies Record<string, Record<string, string[]>>;

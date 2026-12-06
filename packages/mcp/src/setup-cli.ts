@@ -7,42 +7,11 @@ import { databaseStep } from "./setup/database.js";
 import type { DatabaseSetup } from "./setup/database.js";
 import { runSetup } from "./setup/run.js";
 import { installationFile, PRIVATE_FILE, PROGRESS_FILE } from "./setup/state.js";
-import type { SetupStep } from "./setup/step.js";
+import { peyStep } from "./setup/steps/pey.js";
+import { vercelStep } from "./setup/steps/vercel.js";
 import { storeSecretsStep } from "./setup/store-secrets.js";
 import { verifyStep } from "./setup/verify.js";
 import type { VerifyDeployment } from "./setup/verify.js";
-
-async function loadStep(name: "pey" | "vercel"): Promise<SetupStep> {
-  try {
-    const loaded: unknown =
-      name === "pey"
-        ? await import(new URL("./setup/steps/pey.js", import.meta.url).href)
-        : await import(new URL("./setup/steps/vercel.js", import.meta.url).href);
-    const step = Object.values(loaded as Record<string, unknown>).find((item): item is SetupStep => {
-      if (!item || typeof item !== "object") return false;
-      const candidate = item as Partial<SetupStep>;
-      return (
-        candidate.id === name &&
-        typeof candidate.inspect === "function" &&
-        typeof candidate.apply === "function"
-      );
-    });
-    if (!step) throw new Error("Invalid installation step");
-    return step;
-  } catch {
-    const awaiting = {
-      kind: "blocked",
-      reason: "El paso de " + name + " todavía no está disponible en este paquete.",
-      next: "Usa un paquete que incluya todos los pasos del instalador.",
-    } as const;
-    return {
-      id: name,
-      title: "Configurar " + name,
-      inspect: () => Promise.resolve(awaiting),
-      apply: () => Promise.resolve(awaiting),
-    };
-  }
-}
 
 async function start() {
   const abort = new AbortController();
@@ -83,10 +52,10 @@ async function start() {
         return {
           memory: installationFile(root, PROGRESS_FILE),
           steps: [
-            await loadStep("pey"),
+            peyStep,
             databaseStep(runtime, privateFile),
             storeSecretsStep(privateFile),
-            await loadStep("vercel"),
+            vercelStep,
             verifyStep(runtime.verifyDeployment),
           ],
         };
