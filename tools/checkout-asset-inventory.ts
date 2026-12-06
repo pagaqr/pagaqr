@@ -93,17 +93,71 @@ export function checkCheckoutAssets(response: CapturedCheckout, approved: Approv
   return findings;
 }
 
-if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+export async function monitorCheckoutAssets(
+  approved: ApprovedCheckout,
+  fetchPage: typeof fetch,
+): Promise<string[]> {
+  const page = new URL(approved.page);
+  if (page.protocol !== "https:" || page.username || page.password || page.search || page.hash) {
+    throw new Error("Expected a public HTTPS checkout URL");
+  }
+  if (!Object.hasOwn(approved.headers, "content-security-policy")) {
+    throw new Error("Expected an approved content security policy");
+  }
+  const response = await fetchPage(page, {
+    method: "GET",
+    credentials: "omit",
+    redirect: "error",
+    headers: { accept: "text/html" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (
+    !response.ok ||
+    !/^text\/html(?:\s*;|$)/i.test(response.headers.get("content-type") ?? "") ||
+    !response.body
+  ) {
+    await response.body?.cancel();
+    throw new Error("Expected a successful HTML checkout response");
+  }
+  const reader: ReadableStreamDefaultReader<unknown> = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    const [, , baseline, capture] = process.argv;
-    if (!baseline || !capture) throw new Error("Missing inputs");
-    const approved = JSON.parse(readFileSync(baseline, "utf8")) as ApprovedCheckout;
-    const response = JSON.parse(readFileSync(capture, "utf8")) as CapturedCheckout;
-    const findings = checkCheckoutAssets(response, approved);
-    console.log(JSON.stringify({ observedAt: new Date().toISOString(), findings }));
-    process.exitCode = findings.length > 0 ? 1 : 0;
-  } catch {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) throw new Error("Expected byte chunks from the checkout");
+      size += value.byteLength;
+      if (size > 1024 * 1024) {
+        await reader.cancel();
+        throw new Error("Checkout response exceeds the monitoring limit");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const html = Buffer.concat(chunks).toString("utf8");
+  return checkCheckoutAssets(
+    { page: approved.page, headers: Object.fromEntries(response.headers.entries()), html },
+    approved,
+  );
+}
+
+async function main(first: string | undefined, second: string | undefined): Promise<void> {
+  if (!first || !second) throw new Error("Missing inputs");
+  const approved = JSON.parse(readFileSync(first === "monitor" ? second : first, "utf8")) as ApprovedCheckout;
+  const findings =
+    first === "monitor"
+      ? await monitorCheckoutAssets(approved, fetch)
+      : checkCheckoutAssets(JSON.parse(readFileSync(second, "utf8")) as CapturedCheckout, approved);
+  console.log(JSON.stringify({ observedAt: new Date().toISOString(), findings }));
+  process.exitCode = findings.length > 0 ? 1 : 0;
+}
+
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  void main(process.argv[2], process.argv[3]).catch(() => {
     console.error("Could not compare the approved inventory and captured checkout response");
     process.exitCode = 2;
-  }
+  });
 }

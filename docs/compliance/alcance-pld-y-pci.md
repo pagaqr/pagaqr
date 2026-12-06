@@ -82,3 +82,22 @@ su canal autorizado.
 El perfil del cotejo admite scripts con digests SHA-256, SHA-384 o SHA-512 y
 URLs relativas a la página o absolutas. Captura una página sin reescritura de
 la base HTML ni valores dinámicos sin normalizar.
+
+### Verificación en el monitor periódico
+
+En una tienda mixta, prepara una página HTTPS pública y estable que represente
+el tramo que vas a vigilar. Usa un inventario revisado en
+`checkout-asset-inventory.json` y registra los encabezados de seguridad,
+incluida la CSP. Mantén esta aprobación en Git, bajo revisión de cambios.
+Con el workflow `production-monitor.yml` en la rama predeterminada, activa
+`PAGAQR_CHECKOUT_ASSET_MONITOR=true` en las variables del repositorio.
+
+Cada seis horas, el monitor compara la respuesta HTML y sus encabezados con el
+inventario. La solicitud evita cookies, credenciales y redirecciones. La
+salida contiene la hora y los códigos de hallazgo. Si hay diferencias o la
+captura falla, el workflow abre un issue y enlaza la corrida. Confirma que
+el responsable de la tienda recibe el aviso antes de depender de este canal.
+
+La captura observa la respuesta HTTP de la página aprobada. En páginas con
+contenido dinámico o scripts cargados después del HTML, el comercio necesita
+cotejar también el contenido que finalmente recibe y ejecuta el navegador.

@@ -143,3 +143,20 @@ test("publishes failures from scheduled demo monitoring without granting the mon
   expect(monitor.jobs?.["report"]?.if).toContain("failure()");
   expect(monitor.jobs?.["report"]?.permissions).toEqual({ issues: "write" });
 });
+
+test("checks the approved checkout on the monitor schedule and reports a failure separately", () => {
+  const monitor = workflow("production-monitor.yml");
+  const checkout = monitor.jobs?.["checkout-assets"];
+  const report = monitor.jobs?.["report"];
+  expect(monitor.on?.["schedule"]).toEqual([{ cron: "17 */6 * * *" }]);
+  expect(checkout?.if).toContain("vars.PAGAQR_CHECKOUT_ASSET_MONITOR == 'true'");
+  expect(checkout?.permissions).toEqual({ contents: "read" });
+  expect(checkout?.steps).toContainEqual(
+    expect.objectContaining({
+      run: "node tools/checkout-asset-inventory.ts monitor checkout-asset-inventory.json",
+    }),
+  );
+  expect(checkout?.steps?.every((step) => !step.env)).toBe(true);
+  expect(report?.if).toContain("needs.checkout-assets.result == 'failure'");
+  expect(report?.steps?.some((step) => step.run?.includes("gh issue create"))).toBe(true);
+});
