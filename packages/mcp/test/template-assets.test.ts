@@ -1,8 +1,16 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempDisposableSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "vitest";
+import { runCheck } from "../../check/src/cli/index.js";
 import { loadManifest } from "../../check/src/manifest/index.js";
 import { build, PACKAGE, writeJson } from "./support.js";
 
@@ -88,6 +96,7 @@ test("packages the human-only bin and runs Check before Next in the generated st
   expect(loadManifest(join(PACKAGE, "../..")).controls.map(({ id }) => id)).toContain("pq-26-terminal");
   expect(assets["AGENTS.md"]).toContain("Pídele a la persona");
   expect(assets["AGENTS.md"]).toContain("npx -y -p @pagaqr/mcp pagaqr-setup");
+  expect(assets["README.md"]).toContain("npx -y -p @pagaqr/mcp pagaqr-setup");
   const child = spawnSync(process.execPath, [join(PACKAGE, "dist/setup-cli.js")], {
     input: "",
     encoding: "utf8",
@@ -96,3 +105,30 @@ test("packages the human-only bin and runs Check before Next in the generated st
   expect(child.status).toBe(2);
   expect(child.stdout).toContain("terminal local interactiva");
 });
+
+test("the generated store Check rejects a change to the reviewed route sources", async () => {
+  build();
+  const assets = JSON.parse(readFileSync(join(PACKAGE, "dist/next-postgres.json"), "utf8")) as Record<
+    string,
+    string
+  >;
+  using generated = mkdtempDisposableSync(join(tmpdir(), "pagaqr-store-control-"));
+  for (const [path, content] of Object.entries(assets)) {
+    const target = join(generated.path, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
+  }
+  symlinkSync(join(PACKAGE, "../../node_modules"), join(generated.path, "node_modules"), "junction");
+  const args = ["verify", "--root", generated.path, "--json"];
+  const reports: string[] = [];
+  const output = { write: (line: string) => reports.push(line) };
+  expect(await runCheck(args, output)).toBe(0);
+
+  const route = join(generated.path, "src/proxy.ts");
+  writeFileSync(route, readFileSync(route, "utf8") + "\n// local storefront edit\n");
+  expect(await runCheck(args, output)).toBe(1);
+  expect(JSON.parse(reports.at(-1) ?? "")).toMatchObject({
+    ok: false,
+    controls: [{ id: "reviewed-payment-routes", status: "assertion", executedTests: 1 }],
+  });
+}, 30_000);

@@ -14,7 +14,7 @@ import type { VerifyDeployment } from "./setup/verify.js";
 
 async function loadStep(name: "pey" | "vercel"): Promise<SetupStep> {
   try {
-    const loaded =
+    const loaded: unknown =
       name === "pey"
         ? await import(new URL("./setup/steps/pey.js", import.meta.url).href)
         : await import(new URL("./setup/steps/vercel.js", import.meta.url).href);

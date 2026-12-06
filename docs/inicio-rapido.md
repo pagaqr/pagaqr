@@ -21,8 +21,8 @@
 
 ## Antes de cualquier receta
 
-Cada receta se corrió tal cual, desde un clon limpio, antes de publicarse. La
-fecha y el resultado están al final de cada una.
+Cada receta con comprobación documentada incluye al final su fecha y resultado
+desde un clon limpio.
 
 Lo que piden todas:
 
