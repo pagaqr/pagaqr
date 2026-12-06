@@ -69,7 +69,7 @@ los expedientes de staging sujetos a su caducidad. Las notas incluidas
 en los tarballs describen la preparación del corte y su empaquetado
 de forma general.
 
-La API de Scorecard no tenía una ficha pública del repositorio. La
-publicación en npm se verificó por separado del detector de empaquetado
-y de las firmas de GitHub Releases.
-[Alcance de las comprobaciones de Scorecard](https://github.com/ossf/scorecard/blob/main/docs/checks.md#packaging).
+La corrida dirigida de Scorecard v5.7.0 sobre el mismo SHA dio 10/10
+en `Packaging`. Detectó el job `stage` en `.github/workflows/release.yml:69`.
+`Signed-Releases` devolvió -1, con el motivo `no releases found`.
+[Alcance de las comprobaciones de Scorecard](https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/docs/checks.md#packaging).

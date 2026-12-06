@@ -14328,6 +14328,20 @@
     ]
   },
   {
+    "archivo": "docs/security/evidencia/publicacion-0.7.0.md",
+    "línea": 72,
+    "requisitos": [
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Packaging"
+      },
+      {
+        "marco": "openssf-scorecard-v5",
+        "id": "Signed-Releases"
+      }
+    ]
+  },
+  {
     "archivo": "docs/security/gestion-de-riesgos.md",
     "línea": 3,
     "requisitos": [

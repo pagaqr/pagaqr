@@ -4,7 +4,7 @@
 >
 > **Última actualización** · 2026-12-06 · Generado a partir del registro de auditoría.
 
-Cumplimiento propio: 747 de 849 (87,99 %). De ese total, 505 cumplen y 242 habilitan. 74 requisitos corresponden a evidencia o límites de terceros y 496 están fuera de la ecuación.
+Cumplimiento propio: 748 de 849 (88,10 %). De ese total, 506 cumplen y 242 habilitan. 74 requisitos corresponden a evidencia o límites de terceros y 496 están fuera de la ecuación.
 
 La tabla conserva el inventario completo por marco. Consulta el [cotejo público de operación](evidencia-operativa/evidencia-publica-operacion.md) y el [índice de atestación de la demo](evidencia-operativa/atestacion-operativa-demo.md).
 
@@ -19,7 +19,7 @@ Consulta los [requisitos por archivo](por-archivo.md) o el [alcance de la medici
 | Marco | Requisitos | Cumple o habilita | En parte | No cumple o no habilita | No verificable | No aplica | Hallazgos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [CWE Top 25 Most Dangerous Software Weaknesses (vista 1435) + 10 debilidades fuera de la lista Top 25 2025 sobre el catálogo CWE 5.0](cwe-top25-2025.md) | 35 | 27 | 0 | 0 | 0 | 8 | 0 |
-| [OpenSSF Scorecard v5.7.0 (2026-11-19)](openssf-scorecard-v5.md) | 20 | 13 | 3 | 4 | 0 | 0 | 7 |
+| [OpenSSF Scorecard v5.7.0 (2026-11-19)](openssf-scorecard-v5.md) | 20 | 14 | 2 | 4 | 0 | 0 | 6 |
 | [OWASP API Security Top 10 2023](owasp-api-top10-2023.md) | 10 | 10 | 0 | 0 | 0 | 0 | 0 |
 | [OWASP Application Security Verification Standard 5.0.0](asvs-5.0.0.md) | 263 | 130 | 4 | 1 | 5 | 123 | 5 |
 | [OWASP Cheat Sheet Series: Third Party Payment Gateway Integration y Webhook Security sin versión; CheatSheetSeries commit a35ce33e406f6e7fe9053ea95c9de56b2a7fbdbe (consulta 2026-12-03)](owasp-cheat-sheets.md) | 30 | 28 | 0 | 0 | 0 | 2 | 0 |
