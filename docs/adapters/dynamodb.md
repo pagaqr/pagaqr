@@ -57,5 +57,5 @@
 | Entorno | Estado |
 | --- | --- |
 | Node 26.14.0, macOS (local) | Celda `dynamodb` verde: 84 de 84 casos del contrato, la suite completa por cada fábrica; batería propia 8 de 8 y tarball 3 de 3 |
-| Node 24.18.0 | Pendiente del CI del PR |
-| CI en Linux | Pendiente del CI del PR |
+| Node 24.18.0, Linux | Celda `pagaqr-ci-contract-dynamodb-node-24.18.0` verde: 90 de 90 casos del contrato ([CI de `04aba65`](https://github.com/pagaqr/pagaqr/actions/runs/47550298723)) |
+| Node 26.14.0, Linux | Celda `pagaqr-ci-contract-dynamodb-node-26.14.0` verde: 90 de 90 casos del contrato ([CI de `04aba65`](https://github.com/pagaqr/pagaqr/actions/runs/47550298723)) |

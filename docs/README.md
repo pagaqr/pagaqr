@@ -14,6 +14,7 @@
 
 | Necesito...                         | Ir a                                                  |
 | ----------------------------------- | ----------------------------------------------------- |
+| Dejar una tienda cobrando          | [Inicio rápido](inicio-rapido.md)                     |
 | Ver la arquitectura del sistema     | [Arquitectura](architecture.md)                       |
 | Consultar una variable de entorno   | [Variables de entorno](env-reference.md)              |
 | Entender una decisión de diseño     | [Decisiones](decisions/README.md)                     |
@@ -29,6 +30,7 @@
 
 | Documento                            | Descripción                                   |
 | ------------------------------------ | --------------------------------------------- |
+| [inicio-rapido.md](inicio-rapido.md) | Una receta por escenario, corrida desde un clon limpio, con el comando que lo comprueba |
 | [architecture.md](architecture.md)   | Visión arquitectónica: hexagonal con núcleo funcional, paquetes y fronteras |
 | [Modelo de amenazas](security/modelo-de-amenazas.md) | Activos, fronteras, riesgos y controles |
 | [Inventario de registros](security/inventario-de-registros.md) | Capas, eventos, acceso, retención y alertas |

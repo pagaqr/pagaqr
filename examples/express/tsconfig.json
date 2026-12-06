@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "pagaqr": ["../../packages/pagaqr/src/index.ts"],
+      "pagaqr/app": ["../../packages/pagaqr/src/entry/app.ts"],
+      "pagaqr/fetch": ["../../packages/pagaqr/src/adapters/fetch/index.ts"],
+      "pagaqr/pey": ["../../packages/pagaqr/src/adapters/pey/index.ts"],
+      "@pagaqr/express": ["../../packages/express/src/index.ts"],
+      "@pagaqr/mysql": ["../../packages/mysql/src/index.ts"],
+      "@pagaqr/mongodb": ["../../packages/mongodb/src/index.ts"],
+      "@pagaqr/dynamodb": ["../../packages/dynamodb/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

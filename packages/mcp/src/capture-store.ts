@@ -40,13 +40,13 @@ const GIT_ENV = new Set([
   "LOCALAPPDATA",
 ]);
 
-function ignored(root: string): boolean {
+export function gitIgnores(root: string, path = DOTENV): boolean {
   const environment = Object.fromEntries(
     Object.entries(env).filter(([key]) => GIT_ENV.has(key.toUpperCase())),
   );
   // Tracked paths are excluded from ordinary check-ignore results.
   return (
-    spawnSync("git", ["--no-optional-locks", "check-ignore", "-q", "--", DOTENV], {
+    spawnSync("git", ["--no-optional-locks", "check-ignore", "-q", "--", path], {
       cwd: root,
       env: environment,
       stdio: "ignore",
@@ -59,7 +59,7 @@ function ignored(root: string): boolean {
 export function captureRoot(directory: string): string | undefined {
   try {
     const root = realpathSync(directory);
-    return ignored(root) ? root : undefined;
+    return gitIgnores(root) ? root : undefined;
   } catch {
     return undefined;
   }
@@ -116,7 +116,7 @@ function appendSetting(root: string, variable: SecretVariable, value: string): S
         parseEnv(previous + line)[variable] !== value
       )
         return "blocked";
-      if (!ignored(root)) return "blocked";
+      if (!gitIgnores(root)) return "blocked";
       const latest = lstatSync(path);
       if (!regular(latest) || !sameFile(opened, latest)) return "blocked";
       if (platform !== "win32") fchmodSync(fd, 0o600);
@@ -146,7 +146,7 @@ export function saveLocalSecret(root: string, variable: SecretVariable, secret: 
   const value = secret.toString("latin1");
   if (!accepted(variable, value)) return "blocked";
   try {
-    if (!ignored(root)) return "blocked";
+    if (!gitIgnores(root)) return "blocked";
     const lock = join(root, LOCK);
     mkdirSync(lock);
     try {

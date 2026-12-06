@@ -1,7 +1,7 @@
 {
   "name": "@pagaqr/mcp",
   "version": "0.0.0",
-  "description": "Local MCP diagnostics and assisted setup for pagaqr",
+  "description": "Diagnóstico MCP de PagaQR y pagaqr-setup para instalación humana en terminal",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -27,14 +27,17 @@
   },
   "bin": {
     "pagaqr-mcp": "./dist/cli.js",
-    "pagaqr-capture": "./dist/capture-cli.js"
+    "pagaqr-capture": "./dist/capture-cli.js",
+    "pagaqr-setup": "./dist/setup-cli.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/build-template.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-template.mjs && node scripts/build-setup-runtime.mjs",
     "prepack": "pnpm run build && node ../../tools/package-sbom.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "catalog:"
+    "@modelcontextprotocol/server": "catalog:",
+    "pg": "catalog:",
+    "parse5": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",
@@ -42,7 +45,8 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
-    "yaml": "catalog:"
+    "yaml": "catalog:",
+    "@types/pg": "catalog:"
   },
   "publishConfig": {
     "access": "public",

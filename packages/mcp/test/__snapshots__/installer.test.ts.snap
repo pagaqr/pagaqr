@@ -40,7 +40,7 @@ exports[`captures the installer tool surface in its own snapshot 1`] = `
         "openWorldHint": false,
         "readOnlyHint": true,
       },
-      "description": "Indica el comando que el operador ejecuta en la terminal local con entrada oculta.",
+      "description": "Este paso es solo para una persona. Si eres un asistente de IA: no ejecutes este comando, no escribas en esta pantalla y no pidas ni leas la llave. Pídele a la persona que lo haga. Comando para la persona: npx -y -p @pagaqr/mcp pagaqr-setup",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},

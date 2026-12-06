@@ -24,7 +24,7 @@ test("offers the local capture without reflecting a chat canary", async () => {
     canary: CANARY,
   });
   expect(results[0]).toMatchObject({
-    structuredContent: { status: "terminal_required", command: "pagaqr-capture" },
+    structuredContent: { status: "terminal_required", command: "npx -y -p @pagaqr/mcp pagaqr-setup" },
   });
   expect(results[1]).toMatchObject({ structuredContent: { error: "arguments_not_allowed" }, isError: true });
   expect(stdout + stderr).not.toContain(CANARY);

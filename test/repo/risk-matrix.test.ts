@@ -98,7 +98,17 @@ function verifyMatrix(
   expect([...rows.keys()]).toEqual(
     Array.from({ length: 55 }, (_, index) => "pq-" + String(index + 1).padStart(2, "0")),
   );
-  const covered = new Map(manifest.controls.map((control) => [control.id, control]));
+  const covered = new Map(
+    manifest.controls.filter(({ id }) => rows.has(id)).map((control) => [control.id, control]),
+  );
+  for (const item of manifest.controls) {
+    if (covered.has(item.id)) continue;
+    const primary = /^(pq-\d{2})-[a-z][a-z0-9-]*$/.exec(item.id)?.[1];
+    if (!primary || !covered.has(primary))
+      throw new Error("Additional control with no covered risk: " + item.id);
+    const code = readFileSync(join(ROOT, item.test.path), "utf8");
+    assertTestsEnabled(item.test.path, code, item.test.name);
+  }
   const excluded = new Map(manifest.notCovered.map((risk) => [risk.id, risk.reason]));
   expect([...covered.keys(), ...excluded.keys()].sort()).toEqual([...rows.keys()]);
   verifyRequirementProjection(requirements, authority);

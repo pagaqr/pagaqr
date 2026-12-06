@@ -352,6 +352,20 @@
       }
     },
     {
+      "id": "pq-26-terminal",
+      "references": ["LLM02:2025", "MCP01:2025", "v5.0.0-13.3.2"],
+      "test": {
+        "path": "packages/mcp/test/setup/framework.test.ts",
+        "name": "rejects installation when stdin has no terminal",
+        "project": "mcp",
+        "sha256": "3b9a4ec20ed76d7fe55b12945fa03cae42bdf1cbe200ba3d5dae4e540b0901b3"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-26-terminal.json",
+        "sha256": "cd01c68c0eecdf25980f9738f8a40403d4c31f3af002732fba0202cd6b54b749"
+      }
+    },
+    {
       "id": "pq-27",
       "references": ["SSDF PO.5.1", "v5.0.0-13.3.2", "CWE-653"],
       "test": {
