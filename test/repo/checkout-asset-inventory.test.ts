@@ -145,3 +145,15 @@ test("refuses an unreviewable URL or a response outside the monitoring contract"
     ),
   ).rejects.toThrow("Checkout response exceeds the monitoring limit");
 });
+
+test("emits a failure for the synthetic header change without fetching a page", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const result = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("../../tools/checkout-asset-inventory.ts", import.meta.url)), "exercise"],
+    { encoding: "utf8" },
+  );
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout)).toEqual({ findings: ["headers_changed"], synthetic: true });
+});

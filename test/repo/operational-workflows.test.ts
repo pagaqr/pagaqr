@@ -135,7 +135,12 @@ test("configures deployment events only through the main-branch operator workflo
 
 test("publishes failures from scheduled demo monitoring without granting the monitor issue access", () => {
   const monitor = workflow("production-monitor.yml");
-  expect(Object.keys(monitor.on ?? {})).toEqual(["schedule", "repository_dispatch"]);
+  expect(Object.keys(monitor.on ?? {})).toEqual([
+    "push",
+    "schedule",
+    "repository_dispatch",
+    "workflow_dispatch",
+  ]);
   expect(monitor.jobs?.["monitor"]?.permissions).toEqual({ contents: "read" });
   expect(monitor.jobs?.["monitor"]?.steps?.map(({ run }) => run)).toContain(
     "node tools/vercel-settings.ts monitor",
@@ -159,4 +164,22 @@ test("checks the approved checkout on the monitor schedule and reports a failure
   expect(checkout?.steps?.every((step) => !step.env)).toBe(true);
   expect(report?.if).toContain("needs.checkout-assets.result == 'failure'");
   expect(report?.steps?.some((step) => step.run?.includes("gh issue create"))).toBe(true);
+});
+
+test("routes the manual synthetic exercise to an isolated issue rather than the live monitor", () => {
+  const monitor = workflow("production-monitor.yml");
+  const exercise = monitor.jobs?.["exercise"];
+  for (const job of ["monitor", "checkout-assets"]) {
+    expect(monitor.jobs?.[job]?.if).toContain("github.event_name == 'schedule'");
+    expect(monitor.jobs?.[job]?.if).toContain("github.event_name == 'repository_dispatch'");
+    expect(monitor.jobs?.[job]?.if).not.toContain("workflow_dispatch");
+  }
+  expect(exercise?.if).toContain("github.event_name == 'workflow_dispatch'");
+  expect(exercise?.permissions).toEqual({ contents: "read" });
+  expect(exercise?.steps).toContainEqual(
+    expect.objectContaining({ run: "node tools/checkout-asset-inventory.ts exercise" }),
+  );
+  const report = monitor.jobs?.["report"];
+  expect(report?.if).toContain("needs.exercise.result == 'failure'");
+  expect(report?.steps?.map(({ run }) => run).join("\n")).toContain("label='monitor-prueba'");
 });

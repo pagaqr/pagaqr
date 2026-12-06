@@ -1,16 +1,20 @@
 name: production-monitor
 on:
+  push:
+    branches: [feat/filas-de-codigo]
+    paths: [.github/workflows/production-monitor.yml]
   schedule:
     - cron: "17 */6 * * *"
   repository_dispatch:
     types: [pagaqr.production.monitor]
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: production-monitor
   cancel-in-progress: false
 jobs:
   monitor:
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -30,7 +34,7 @@ jobs:
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
   checkout-assets:
-    if: ${{ github.ref == 'refs/heads/main' && vars.PAGAQR_CHECKOUT_ASSET_MONITOR == 'true' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && vars.PAGAQR_CHECKOUT_ASSET_MONITOR == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -47,9 +51,27 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Compare the approved checkout inventory with the served response
         run: node tools/checkout-asset-inventory.ts monitor checkout-asset-inventory.json
+  exercise:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Detect a change to the synthetic checkout
+        run: node tools/checkout-asset-inventory.ts exercise
   report:
-    needs: [monitor, checkout-assets]
-    if: ${{ failure() && (needs.monitor.result == 'failure' || needs.checkout-assets.result == 'failure') }}
+    needs: [monitor, checkout-assets, exercise]
+    if: ${{ failure() && (needs.monitor.result == 'failure' || needs.checkout-assets.result == 'failure' || needs.exercise.result == 'failure') }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -57,9 +79,21 @@ jobs:
       - name: Open one incident for the failed monitor
         env:
           GH_TOKEN: ${{ github.token }}
+          SYNTHETIC: ${{ needs.exercise.result == 'failure' }}
         run: |
           title='Verificación de producción fallida'
-          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search 'in:title "Verificación de producción fallida"' --json number,title --jq '[.[] | select(.title == "Verificación de producción fallida")] | length')
-          if [ "$open" = 0 ]; then
-            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "Revisa la corrida $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          label='monitor-produccion'
+          description='Verificación periódica de la demo'
+          if [ "$SYNTHETIC" = true ]; then
+            title='Prueba de alerta del monitor de la demo'
+            label='monitor-prueba'
+            description='Ejercicio con una página sintética'
+          fi
+          titles=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json title --jq '.[].title')
+          if ! grep -Fxq -- "$title" <<<"$titles"; then
+            labels=$(gh label list -R "$GITHUB_REPOSITORY" --search "$label" --json name --jq '.[].name')
+            if ! grep -Fxq -- "$label" <<<"$labels"; then
+              gh label create "$label" -R "$GITHUB_REPOSITORY" --color 0e8a16 --description "$description"
+            fi
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body "$description. Revisa la corrida $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
           fi

@@ -145,6 +145,21 @@ export async function monitorCheckoutAssets(
 }
 
 async function main(first: string | undefined, second: string | undefined): Promise<void> {
+  if (first === "exercise") {
+    const page = "https://checkout.example.test";
+    const html = "<main>Pedido de prueba</main>";
+    const headers = { "content-security-policy": "default-src 'self'" };
+    const approved = {
+      page,
+      headers,
+      scripts: [],
+      htmlSha256: createHash("sha256").update(html).digest("hex"),
+    };
+    const findings = checkCheckoutAssets({ page, html, headers: {} }, approved);
+    console.log(JSON.stringify({ findings, synthetic: true }));
+    process.exitCode = findings.includes("headers_changed") ? 1 : 2;
+    return;
+  }
   if (!first || !second) throw new Error("Missing inputs");
   const approved = JSON.parse(readFileSync(first === "monitor" ? second : first, "utf8")) as ApprovedCheckout;
   const findings =
