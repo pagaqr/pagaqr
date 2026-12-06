@@ -107,3 +107,34 @@ describe("creating an order through the route", () => {
     expect(((await response.json()) as { totalCentavos: number }).totalCentavos).toBe(17000);
   });
 });
+
+test("replays a concurrent keyed order only for the same buyer and creation input", async () => {
+  const repo = createInMemoryOrderRepository();
+  const { POST } = createOrderRoutes(createOrderService(repo, fixtureCatalog()));
+  const token = Buffer.alloc(32, 17).toString("base64url");
+  const cookie = "pagaqr_buyer=" + "a".repeat(22);
+  function post(quantity = 1, owner = cookie, key = token) {
+    return POST(
+      new Request("http://localhost/api/store/orders", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost",
+          cookie: owner,
+          "idempotency-key": key,
+        },
+        body: JSON.stringify({ items: [{ productId: "p-taza", quantity }] }),
+      }),
+    );
+  }
+  const responses = await Promise.all([post(), post()]);
+  expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+  const first = (await responses[0].json()) as { id: string };
+  expect(await responses[1].json()).toEqual(first);
+  expect((await post(2)).status).toBe(409);
+  const other = await post(1, "pagaqr_buyer=" + "b".repeat(22));
+  expect(other.status).toBe(201);
+  expect(((await other.json()) as { id: string }).id).not.toBe(first.id);
+  expect((await post(1, "")).status).toBe(400);
+  expect((await post(1, cookie, "short")).status).toBe(400);
+});

@@ -59,3 +59,34 @@ test("records only the exact accepted quote and retains it when the order change
     await db.dispose();
   }
 });
+
+test("shares a single accepted creation across two order handlers using Postgres", async () => {
+  const db = await isolatedDatabase();
+  try {
+    await migrateStore(db.pool);
+    const handler = () =>
+      createOrderRoutes(createOrderService(createPostgresOrderRepository(db.pool), fixtureCatalog()));
+    const request = () =>
+      new Request("http://localhost/api/store/orders", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost",
+          "content-type": "application/json",
+          "idempotency-key": Buffer.alloc(32, 23).toString("base64url"),
+          cookie: "pagaqr_buyer=" + "a".repeat(22),
+        },
+        body: JSON.stringify({
+          items: [{ productId: "p-taza", quantity: 1 }],
+          acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: 15000 },
+        }),
+      });
+    const [a, b] = await Promise.all([handler().POST(request()), handler().POST(request())]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(await a.json()).toEqual(await b.json());
+    expect((await db.pool.query("SELECT count(*)::int AS count FROM store_orders")).rows).toEqual([
+      { count: 1 },
+    ]);
+  } finally {
+    await db.dispose();
+  }
+});
