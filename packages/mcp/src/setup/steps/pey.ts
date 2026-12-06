@@ -14,7 +14,6 @@ const TEST_CLABE = "012180015826225713";
 const WEBHOOK_ROUTE = "/api/pagaqr/webhooks/pey";
 const ACCOUNT_KEY = "pey.bankAccountId";
 const KEY_ID_KEY = "pey.apiKeyId";
-const ORIGIN_KEY = "vercel.origin";
 const POLL_LIMIT_MS = 30_000;
 const POLL_EVERY_MS = 3_000;
 
@@ -98,7 +97,7 @@ function failure(status: number): StepStatus {
 }
 
 function storeOrigin(context: SetupContext): string | undefined {
-  return context.provided().get("PAGAQR_STORE_ORIGIN")?.value ?? context.recall(ORIGIN_KEY);
+  return context.provided().get("PAGAQR_STORE_ORIGIN")?.value;
 }
 
 /** The account is ready; what is left is the key id and the payment notice, which only the Portal shows. */
@@ -176,8 +175,22 @@ async function askClabe(context: SetupContext): Promise<string | undefined> {
     clabe = await context.ask("Escribe la CLABE de 18 dígitos de la cuenta donde quieres recibir los pagos.");
   }
   clabe = clabe.replace(/\s+/g, "");
-  return /^\d{18}$/.test(clabe) ? clabe : undefined;
+  return /^\d{18}$/.test(clabe) && (context.environment === "test" || clabe !== TEST_CLABE)
+    ? clabe
+    : undefined;
 }
+
+const invalidClabe = {
+  kind: "blocked",
+  reason: "La CLABE debe tener 18 dígitos. La CLABE de prueba solo se admite en modo de prueba.",
+  next: "Revisa la CLABE y el modo elegido antes de continuar.",
+} as const;
+
+const differentClabe = {
+  kind: "blocked",
+  reason: "La CLABE verificada por pey difiere de la que elegiste.",
+  next: "Confirma en el Portal de pey qué cuenta está ligada a esta llave antes de continuar.",
+} as const;
 
 async function register(context: SetupContext, clabe: string): Promise<StepStatus | string> {
   const name = (
@@ -206,7 +219,9 @@ async function register(context: SetupContext, clabe: string): Promise<StepStatu
     };
   }
   if (response.status !== 200 && response.status !== 201) return failure(response.status);
-  const id = (await readJson(response))["id"];
+  const registered = await readJson(response);
+  if (registered["clabe"] !== undefined && registered["clabe"] !== clabe) return differentClabe;
+  const id = registered["id"];
   if (typeof id !== "string" || !id) return failure(response.status);
   return id;
 }
@@ -214,6 +229,14 @@ async function register(context: SetupContext, clabe: string): Promise<StepStatu
 export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
   const sleep = options.sleep ?? wait;
   const now = options.now ?? Date.now;
+  const selections = new WeakMap<SetupContext, string>();
+  async function selected(context: SetupContext) {
+    const previous = selections.get(context);
+    if (previous) return previous;
+    const clabe = await askClabe(context);
+    if (clabe) selections.set(context, clabe);
+    return clabe;
+  }
   return {
     id: "pey",
     title: "Cuenta para cobrar con CoDi en pey",
@@ -221,22 +244,22 @@ export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
     async inspect(context) {
       const id = context.recall(ACCOUNT_KEY);
       if (!id) return { kind: "pending", changes: ["Registrar tu cuenta CLABE en pey para cobrar con CoDi"] };
-      return settle(context, id, await readAccount(context, id));
+      const account = await readAccount(context, id);
+      if (account.kind === "found") {
+        const expected = await selected(context);
+        if (!expected) return invalidClabe;
+        if (account.clabe !== expected) return differentClabe;
+      }
+      return settle(context, id, account);
     },
 
     async apply(context) {
       let id = context.recall(ACCOUNT_KEY);
       let account: Account = id ? await readAccount(context, id) : { kind: "missing" };
       if (account.kind === "failed") return failure(account.status);
+      const clabe = await selected(context);
+      if (!clabe) return invalidClabe;
       if (!id || account.kind === "missing") {
-        const clabe = await askClabe(context);
-        if (clabe === undefined) {
-          return {
-            kind: "blocked",
-            reason: "La CLABE debe tener 18 dígitos.",
-            next: "Vuelve a correr el asistente y escribe la CLABE completa, sin espacios ni guiones.",
-          };
-        }
         const registered = await register(context, clabe);
         if (typeof registered !== "string") return registered;
         id = registered;
@@ -246,9 +269,11 @@ export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
       }
       const deadline = now() + POLL_LIMIT_MS;
       while (account.kind === "found" && account.status !== "ACTIVE" && now() < deadline) {
+        if (account.clabe !== clabe) return differentClabe;
         await sleep(POLL_EVERY_MS, context.signal);
         account = await readAccount(context, id);
       }
+      if (account.kind === "found" && account.clabe !== clabe) return differentClabe;
       if (account.kind === "found" && account.status === "ACTIVE" && !context.recall(KEY_ID_KEY)) {
         const keyId = (
           await context.ask(

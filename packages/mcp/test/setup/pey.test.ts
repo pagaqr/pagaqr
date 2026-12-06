@@ -130,6 +130,25 @@ describe("pey step", () => {
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
   });
 
+  test("blocks an active account whose CLABE differs from the selected one", async () => {
+    const other = "002180000000000001";
+    const original = pey();
+    const { step, context, provided, memory } = harness((call) => {
+      const result = original(call);
+      return result && call.method === "GET"
+        ? { status: 200, body: { id: ACCOUNT, clabe: other, codiStatus: "ACTIVE" } }
+        : result;
+    }, person);
+    withWebhookSecret(provided);
+    const status = await step.apply(context);
+    expect(status.kind).toBe("blocked");
+    expect(status.kind === "blocked" ? status.reason : "").toContain("CLABE");
+    expect(provided.has("PEY_APPROVED_CLABE")).toBe(false);
+    expect(provided.has("PEY_API_KEY")).toBe(false);
+    memory.set("pey.bankAccountId", ACCOUNT);
+    expect(await step.inspect(context)).toMatchObject({ kind: "blocked" });
+  });
+
   test("an account pey keeps PENDING is blocked, with the test CLABE as the way to try now", async () => {
     const { step, context, calls, memory } = harness(pey("PENDING"), person);
     const applied = await step.apply(context);
