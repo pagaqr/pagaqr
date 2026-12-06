@@ -821,6 +821,7 @@ test("follows the buyer through the checkout contract", async () => {
   expect(operationRequests()).toEqual([]);
   const charged = await routes.charge(chargeRequest({ ...QR_CHARGE, orderVersion: 3 }));
   expect(charged.status).toBe(201);
+  expect(await charged.json()).toEqual({ kind: "qr", expiresAt: new Date(nowMs + 600_000).toISOString() });
   expect(await (await routes.status(query(), ORDER)).json()).toEqual({
     state: "charge_issued",
     channel: "qr",

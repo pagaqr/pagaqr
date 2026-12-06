@@ -33,12 +33,14 @@ test("purges only expired phone hashes without reopening a confirmed payment", a
       decidedAt: cutoff,
       decision: { kind: "confirm", amount, transactionId: "synthetic-transaction", alerts: [] },
     });
-    await db.pool.query("INSERT INTO pagaqr_session_phones VALUES ($1, $3, $4), ($2, $3, $5)", [
+    await db.pool.query("INSERT INTO pagaqr_session_phones VALUES ($1, $4, $5), ($2, $4, $6), ($3, $4, $7)", [
       "old-session",
       "fresh-session",
+      "retained-session",
       key,
       new Date(now.getTime() - 3_600_000),
       now,
+      new Date(now.getTime() - 30 * 60_000),
     ]);
     await db.pool.query(
       "INSERT INTO pagaqr_qr_material (order_id, charge_id, payload, expires_at) VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)",
@@ -62,8 +64,10 @@ test("purges only expired phone hashes without reopening a confirmed payment", a
       { order_id: fresh, phone_key: key },
       { order_id: old, phone_key: null },
     ]);
-    const sessions = await db.pool.query("SELECT session_key FROM pagaqr_session_phones");
-    expect(sessions.rows).toEqual([{ session_key: "fresh-session" }]);
+    const sessions = await db.pool.query(
+      "SELECT session_key FROM pagaqr_session_phones ORDER BY session_key",
+    );
+    expect(sessions.rows).toEqual([{ session_key: "fresh-session" }, { session_key: "retained-session" }]);
     expect((await db.pool.query("SELECT order_id FROM pagaqr_qr_material")).rows).toEqual([
       { order_id: fresh },
     ]);
