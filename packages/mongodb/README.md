@@ -20,6 +20,10 @@ repositorio, 7.9.1. El driver trae sus propios tipos.
 pnpm add @pagaqr/mongodb pagaqr mongodb
 ```
 
+> **Todavía no está en npm.** Mientras se publica, empácalo desde un clon del
+> repositorio con `pnpm --filter @pagaqr/mongodb pack` e instala en tu tienda el
+> `.tgz` que resulta, junto con `pagaqr` desde npm.
+
 ## Requisitos del despliegue
 
 El adaptador necesita transacciones de varios documentos: un *replica set*

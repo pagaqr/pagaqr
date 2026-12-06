@@ -19,6 +19,10 @@ catálogo del repositorio, 3.1183.0.
 pnpm add @pagaqr/dynamodb pagaqr @aws-sdk/client-dynamodb
 ```
 
+> **Todavía no está en npm.** Mientras se publica, empácalo desde un clon del
+> repositorio con `pnpm --filter @pagaqr/dynamodb pack` e instala en tu tienda el
+> `.tgz` que resulta, junto con `pagaqr` desde npm.
+
 ## Uso
 
 ### Prepara la tabla

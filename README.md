@@ -108,10 +108,10 @@ explica cómo cotejar las referencias y descargar el artefacto del SHA.
 | [`@pagaqr/checkout-react`](packages/checkout-react/README.md) | Checkout con QR y cobro al celular. Implementado en la demo. |
 | [`@pagaqr/check`](packages/check/README.md) | Verificador, simulador y mutaciones para desarrollo y CI. Implementado. |
 | [`@pagaqr/mcp`](packages/mcp/README.md) | Diagnóstico local e instalador asistido para Next.js y PostgreSQL. Implementado. |
-| [`@pagaqr/mysql`](packages/mysql/README.md) | Persistencia en MySQL. Pasa la suite de contrato. |
-| [`@pagaqr/mongodb`](packages/mongodb/README.md) | Persistencia en MongoDB. Pasa la suite de contrato. |
-| [`@pagaqr/dynamodb`](packages/dynamodb/README.md) | Persistencia en DynamoDB. Pasa la suite de contrato. |
-| [`@pagaqr/express`](packages/express/README.md) | Puente HTTP para montar el SDK en Express, también desde CommonJS. Implementado. |
+| [`@pagaqr/mysql`](packages/mysql/README.md) | Persistencia en MySQL. Pasa la suite de contrato. Todavía no está en npm. |
+| [`@pagaqr/mongodb`](packages/mongodb/README.md) | Persistencia en MongoDB. Pasa la suite de contrato. Todavía no está en npm. |
+| [`@pagaqr/dynamodb`](packages/dynamodb/README.md) | Persistencia en DynamoDB. Pasa la suite de contrato. Todavía no está en npm. |
+| [`@pagaqr/express`](packages/express/README.md) | Puente HTTP para montar el SDK en Express, también desde CommonJS. Implementado. Todavía no está en npm. |
 
 La demo también corre en Netlify, en Cloud Run y en Docker Compose, además de Vercel.
 
