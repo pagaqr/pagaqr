@@ -81,15 +81,10 @@ describe("order page", () => {
     const id = await newOrder();
     using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
     const html = await render(id);
-    expect(recordNotice.mock.calls).toEqual([
-      [id, "2026-12-04.1", expect.any(Date)],
-      [id, "resumen-de-pago.1", expect.any(Date)],
-    ]);
+    expect(recordNotice).toHaveBeenNthCalledWith(1, id, "2026-12-04.1", expect.any(Date));
     expect(html).toContain('data-privacy-notice-version="2026-12-04.1"');
     expect(html).toContain('<a href="/privacidad">Aviso de privacidad integral</a>');
     expect(html).not.toContain('type="tel"');
-    expect(html).toContain('data-payment-summary-notice-version="resumen-de-pago.1"');
-    expect(html).toContain('type="checkbox"');
   });
 
   test("identifies the project and the private rights channel in the demo privacy notices", async () => {
@@ -195,4 +190,14 @@ test("announces the revised notice and describes the previous version before pho
   expect(html).toContain("Aviso actualizado: ahora te pedimos autorización al elegir celular.");
   expect(notice).toContain("La versión anterior informaba el uso del celular para el cobro.");
   expect(notice).toContain("La versión vigente pide una autorización separada para ese uso.");
+});
+
+test("offers the payment summary with its own notice and an unchecked choice", async () => {
+  const id = await newOrder();
+  using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
+  const html = await render(id);
+  expect(recordNotice).toHaveBeenNthCalledWith(2, id, "resumen-de-pago.1", expect.any(Date));
+  expect(html).toContain('data-payment-summary-notice-version="resumen-de-pago.1"');
+  expect(html).toContain('type="checkbox"');
+  expect(html).not.toMatch(/<input[^>]+type="checkbox"[^>]+checked/);
 });
