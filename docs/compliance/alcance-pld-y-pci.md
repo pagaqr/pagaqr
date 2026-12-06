@@ -83,6 +83,23 @@ El perfil del cotejo admite scripts con digests SHA-256, SHA-384 o SHA-512 y
 URLs relativas a la página o absolutas. Captura una página sin reescritura de
 la base HTML ni valores dinámicos sin normalizar.
 
+### Selección y capacitación anual para PLD
+
+La persona responsable de una actividad vulnerable identifica los papeles
+aplicables y adopta el programa anual. Para un año calendario, registra la
+referencia del plan aprobado y la versión del manual interno. Por cada
+participante registra papeles, fecha y referencia de la revisión de
+selección, y fecha, temas y constancia de capacitación. Usa identificadores
+opacos y conserva los originales en tu expediente de personal.
+
+Ejecuta `node tools/pld-training.ts programa.json`. El cotejo señala papeles
+sin cubrir, constancias faltantes, fechas fuera del año y divergencias con
+el manual vigente. El registro incluye difusión de la Ley, su normativa
+secundaria y el manual. El responsable revisa y resuelve los resultados.
+Para el primer periodo de actividad revisa el cómputo especial y los
+plazos de las reglas generales aplicables.
+[LFPIORPI, art. 18, fr. IX, y transitorios segundo y tercero, reforma DOF 16-07-2025](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPIORPI.pdf#page=17).
+
 ### Verificación en el monitor periódico
 
 En una tienda mixta, prepara una página HTTPS pública y estable que represente

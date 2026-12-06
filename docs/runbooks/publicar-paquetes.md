@@ -108,6 +108,16 @@ Revisa ambos antes de aprobar. `server-only` sigue sin un repositorio
 verificable en los metadatos de su publicación. Una entrada sin evidencia
 de mantenimiento conserva ese estado en el reporte.
 
+### Firmas del registro antes de instalar
+
+El job de lint ejecuta `pnpm audit signatures` contra el lockfile antes de
+instalar. Una firma ausente, inválida o una auditoría incompleta detiene el
+job requerido. Consulta el artefacto `pagaqr-registry-signatures-<sha>` y
+coteja su decisión, el SHA de origen y la huella del lockfile antes de
+aprobar. Para validar el origen de un paquete publicado por PagaQR,
+consulta la atestación de su versión.
+[Firmas del registro de npm](https://docs.npmjs.com/about-registry-signatures/).
+
 Después de la aprobación de la versión en npm, ejecuta `gh workflow run release.yml --ref main -f operation=finalize -f package=<paquete> -f version=<versión> -f source_run=<corrida-de-stage>`. El job coteja el tarball revisado con la versión pública y la atestación verificada. La etiqueta lleva el nombre y versión del paquete y apunta al SHA original. El GitHub Release incluye notas de Changesets, tarball, huellas, SBOM, evidencia de gates y procedencia. Si falta aprobación, la versión pública o su evidencia, el job termina antes de crear la etiqueta.
 
 El SBOM lista el grafo de dependencias de producción resuelto para ese paquete. El manifiesto conserva los rangos de peers que debe resolver la tienda. Para documentar una vulnerabilidad que no afecta en el despliegue, emite un VEX con identificador del componente y versión, estado `not_affected`, justificación comprobable, responsable y fecha de revisión. Acompaña el VEX con el SBOM del artefacto al que aplica.

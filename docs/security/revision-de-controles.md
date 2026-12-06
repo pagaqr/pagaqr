@@ -43,3 +43,18 @@ en el punto de entrada normal. Coordinación vincula cada caso con su prueba
 negativa y sigue alertas abiertas, resultado del gate por SHA y controles sin
 ejercicio. Una nueva frontera de confianza, requisito o proveedor reabre la
 evaluación del [modelo de amenazas](modelo-de-amenazas.md).
+
+## VEX del SDK ante el aviso de KaTeX
+
+El [OpenVEX](evidencia/pagaqr-ghsa-238p-pmpm-9mq7.openvex.json) registra
+`not_affected` para el SDK de PagaQR del corte `50a5ca2`. El
+[SBOM CycloneDX 1.6](evidencia/pagaqr-50a5ca2.cdx.json) conserva el grafo de
+producción de ese artefacto con 34 componentes. KaTeX no está incluido.
+El aviso correspondía al linter de documentación.
+[Aviso de KaTeX](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
+
+SHA-256 del SBOM publicado:
+`104e5c51a5e879556fe03ee8722471030e360cf88735b0e98828e61914c7aa45`.
+Para cotejar el grafo desde ese commit, ejecuta `pnpm --filter pagaqr sbom
+--prod --lockfile-only --sbom-format cyclonedx --sbom-spec-version 1.6`.
+Comprueba la identidad del SDK y el inventario de componentes.
