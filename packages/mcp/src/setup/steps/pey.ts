@@ -155,6 +155,14 @@ function statusOf(context: SetupContext, id: string, account: Account): StepStat
   };
 }
 
+/** With the account active, the store gets the same key that registered it, published as sensitive. */
+async function settle(context: SetupContext, id: string, account: Account): Promise<StepStatus> {
+  if (account.kind === "found" && account.status === "ACTIVE") {
+    context.provide("PEY_API_KEY", { value: await context.secret("PEY_API_KEY"), sensitive: true });
+  }
+  return statusOf(context, id, account);
+}
+
 async function askClabe(context: SetupContext): Promise<string | undefined> {
   const custom = "Otra CLABE";
   let clabe: string;
@@ -213,7 +221,7 @@ export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
     async inspect(context) {
       const id = context.recall(ACCOUNT_KEY);
       if (!id) return { kind: "pending", changes: ["Registrar tu cuenta CLABE en pey para cobrar con CoDi"] };
-      return statusOf(context, id, await readAccount(context, id));
+      return settle(context, id, await readAccount(context, id));
     },
 
     async apply(context) {
@@ -249,7 +257,7 @@ export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
         ).trim();
         if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(keyId)) context.remember(KEY_ID_KEY, keyId.toUpperCase());
       }
-      return statusOf(context, id, account);
+      return settle(context, id, account);
     },
   };
 }
