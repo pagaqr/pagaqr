@@ -1,6 +1,6 @@
 # Acta de aprobación de seguridad y cumplimiento de PagaQR
 
-**Estado** · Propuesta para aprobación de Jorge Hernández Montero,
+**Estado** · Decisiones 1, 2, 3, 4 y 6 aprobadas el 2026-12-06 por Jorge Hernández Montero; la 5 queda pendiente de la comprobación en sesión. Propuesta original para aprobación de Jorge Hernández Montero,
 responsable del proyecto, con participación de Erasmo, integrante del
 equipo. Cada decisión surte efecto al registrarse su aprobación en Git.
 Marca la decisión como aprobada o pendiente. El SHA del commit con
@@ -39,7 +39,7 @@ identificados en esta decisión.
 `OSPS-GV-01.01` con la lista nominal de custodios aprobada, y
 [NIST CSF](../compliance/matriz/nist-csf.md) `GV.RR-01` y `GV.RR-03`.
 
-**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión __________ · Referencia al commit DCO __________
+**Firma** · Jorge, nombre Jorge Hernández Montero · Fecha 2026-12-06 · Decisión aprobada · Referencia al commit DCO: el commit con `Signed-off-by` que agrega esta firma
 
 ## 2. Funciones de privacidad y transmisiones
 
@@ -60,7 +60,7 @@ sustenta una excepción al consentimiento, cuando corresponda.
 **Filas que cierra** · [Reglamento de la LFPDPPP](../compliance/matriz/reglamento-lfpdppp.md)
 `RLFPDPPP-2011:art.59` y `RLFPDPPP-2011:art.61.fr.II`, con el acuse de Erasmo.
 
-**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión __________ · Referencia al commit DCO __________
+**Firma** · Jorge, nombre Jorge Hernández Montero · Fecha 2026-12-06 · Decisión aprobada · Referencia al commit DCO: el commit con `Signed-off-by` que agrega esta firma
 
 **Acuse** · Erasmo, nombre __________ · Fecha __________
 
@@ -97,7 +97,7 @@ control compensatorio, dueño, vencimiento y prueba de cierre.
 **Fila que cierra** · [NIST CSF](../compliance/matriz/nist-csf.md) `ID.RA-07`,
 con la excepción actual registrada y su seguimiento asignado.
 
-**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión __________ · Referencia al commit DCO __________
+**Firma** · Jorge, nombre Jorge Hernández Montero · Fecha 2026-12-06 · Decisión aprobada · Referencia al commit DCO: el commit con `Signed-off-by` que agrega esta firma
 
 ## 4. Objetivos e indicadores
 
@@ -116,7 +116,7 @@ indicadores y los resultados semanales. Jorge revisa y acuerda acciones.
 **Filas que cierra** · [NIST CSF](../compliance/matriz/nist-csf.md)
 `GV.RM-01` y `GV.RM-02`.
 
-**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión __________ · Referencia al commit DCO __________
+**Firma** · Jorge, nombre Jorge Hernández Montero · Fecha 2026-12-06 · Decisión aprobada · Referencia al commit DCO: el commit con `Signed-off-by` que agrega esta firma
 
 **Acuse de objetivos e indicadores** · Erasmo, nombre __________ · Fecha __________
 
@@ -144,7 +144,7 @@ decisión después de la comprobación. Usa escenarios sintéticos en la sesión
 [Reglamento de la LFPDPPP](../compliance/matriz/reglamento-lfpdppp.md)
 `RLFPDPPP-2011:art.61.fr.VIII`.
 
-**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión __________ · Referencia al commit DCO __________
+**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión pendiente de la comprobación en sesión · Referencia al commit DCO __________
 
 **Participante** · Erasmo, nombre __________ · Fecha __________
 
@@ -162,6 +162,6 @@ cada trimestre y después de un incidente o cambio de servicio.
 
 **Fila que cierra** · [NIST CSF](../compliance/matriz/nist-csf.md) `GV.SC-01`.
 
-**Firma** · Jorge, nombre __________ · Fecha __________ · Decisión __________ · Referencia al commit DCO __________
+**Firma** · Jorge, nombre Jorge Hernández Montero · Fecha 2026-12-06 · Decisión aprobada · Referencia al commit DCO: el commit con `Signed-off-by` que agrega esta firma
 
 **Acuse del programa** · Erasmo, nombre __________ · Fecha __________
