@@ -36,10 +36,12 @@ export async function assertApplicationDatabase(pool: Pool) {
       NOT (
         has_database_privilege(current_database(), 'CREATE') OR
         has_schema_privilege(current_schema(), 'CREATE') OR
-        EXISTS (SELECT 1 FROM unnest(ARRAY['store_privacy_blocks', 'store_evidence_read_audit', 'store_privacy_use_stops', 'store_privacy_corrections', 'store_security_reviews', 'store_security_followups', 'store_privacy_requests', 'store_refund_reviews', 'store_payment_ledger_refs']) AS private(name)
+        EXISTS (SELECT 1 FROM unnest(ARRAY['store_privacy_blocks', 'store_evidence_read_audit', 'store_privacy_use_stops', 'store_privacy_corrections', 'store_security_reviews', 'store_security_followups', 'store_privacy_requests', 'store_refund_reviews', 'store_payment_ledger_refs', 'store_consumer_claims']) AS private(name)
           WHERE has_table_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
              OR has_any_column_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,REFERENCES')) OR
-        EXISTS (SELECT 1 FROM unnest(ARRAY['public.store_request_refund(uuid,text,timestamptz,bigint)', 'public.store_approve_refund(uuid,timestamptz)', 'public.store_record_refund_result(uuid,timestamptz,text,uuid)']) AS private(signature)
+        EXISTS (SELECT 1 FROM unnest(ARRAY['public.store_request_refund(uuid,text,timestamptz,bigint)', 'public.store_approve_refund(uuid,timestamptz)', 'public.store_record_refund_result(uuid,timestamptz,text,uuid)',
+          'public.store_open_consumer_claim(uuid,text,text,text,uuid,uuid,timestamptz)', 'public.store_decide_consumer_claim(uuid,timestamptz,text,bigint)',
+          'public.store_resolve_consumer_claim(uuid,timestamptz,uuid)']) AS private(signature)
           WHERE has_function_privilege(to_regprocedure(private.signature), 'EXECUTE')) OR
         EXISTS (
           SELECT 1 FROM pg_roles WHERE pg_has_role(oid, 'MEMBER') AND (

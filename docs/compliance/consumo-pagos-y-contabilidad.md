@@ -142,3 +142,25 @@ escritura de identidad y fecha al valor por defecto de Postgres. Una petición
 posterior no sustituye la cuenta ni el comprobante ya ligados. Usa una
 referencia por egreso individual, con su conciliación externa si forma parte
 de un lote.
+
+### Expediente de reclamación
+
+Prepara el esquema con `db:prepare`. En la tienda de referencia,
+`createConsumerClaims(connection)` abre el expediente sobre un pedido
+pagado, con la oferta aceptada y la referencia contable de su comprobante.
+Registra el supuesto de cantidad insuficiente, producto distinto u otro
+caso legal. Para el último, conserva una referencia al fundamento en el
+expediente de la tienda. Vincula la evidencia con referencias opacas.
+[LFPC, art. 92, frs. I, II y IV, reforma DOF 12-12-2025](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf#page=38).
+
+Concede ejecución de `store_open_consumer_claim` a recepción y de
+`store_decide_consumer_claim` y `store_resolve_consumer_claim` a revisión.
+El dueño concede `SELECT` de `store_consumer_claims` a las identidades
+autorizadas para consultar el expediente. Usa sesiones nominales separadas
+del rol web. El expediente conserva la elección de reposición o devolución.
+Al aprobar la reclamación, exige al menos 20 % del precio pagado, redondeado
+hacia arriba al centavo. Registra el comprobante de resolución después de
+entregar la reposición o confirmar la devolución y la bonificación. La tienda
+conserva el recibo accesible por la referencia y realiza los pagos de la
+resolución por su canal autorizado.
+[LFPC, art. 92 Ter, párrs. 1 y 3](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf#page=38).
