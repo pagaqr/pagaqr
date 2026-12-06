@@ -21,6 +21,9 @@ La fuente de la matriz es `tools/ci-contract-inventory.json`. Un motor con
 
 ## Adaptadores con ficha
 
+Los adaptadores de MySQL, MongoDB, DynamoDB y Express todavía no están en npm.
+Se instalan empacándolos desde el repositorio con `pnpm --filter <paquete> pack`.
+
 | Adaptador | Tipo | Estado | Ficha |
 | --- | --- | --- | --- |
 | `@pagaqr/mysql` | Persistencia (MySQL con InnoDB) | Acreditado: 90 de 90 casos del contrato en Node 24 y 26 ([CI de `04aba65`](https://github.com/pagaqr/pagaqr/actions/runs/47550298723)) | [mysql.md](mysql.md) |

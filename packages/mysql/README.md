@@ -19,6 +19,10 @@ repositorio, 3.26.0. `mysql2` trae sus propios tipos.
 pnpm add @pagaqr/mysql pagaqr mysql2
 ```
 
+> **Todavía no está en npm.** Mientras se publica, empácalo desde un clon del
+> repositorio con `pnpm --filter @pagaqr/mysql pack` e instala en tu tienda el
+> `.tgz` que resulta, junto con `pagaqr` desde npm.
+
 ## Uso
 
 ### Prepara la base
