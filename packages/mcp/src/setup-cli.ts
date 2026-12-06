@@ -56,7 +56,7 @@ async function start() {
             databaseStep(runtime, privateFile),
             storeSecretsStep(privateFile),
             vercelStep,
-            verifyStep(runtime.verifyDeployment),
+            verifyStep(runtime.verifyDeployment, undefined, privateFile),
           ],
         };
       },

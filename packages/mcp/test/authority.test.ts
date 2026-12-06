@@ -244,5 +244,6 @@ const setupAuthorities = {
     "node:crypto": ["createHash"],
     "../diagnose.js": ["diagnoseInstallation"],
     "./step.js": ["SetupContext", "SetupStep"],
+    "./run.js": ["SetupMemory"],
   },
 } satisfies Record<string, Record<string, string[]>>;

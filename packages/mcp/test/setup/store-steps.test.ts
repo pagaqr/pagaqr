@@ -124,6 +124,8 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
     "referrer-policy": "same-origin",
     "strict-transport-security": "max-age=31536000",
   };
+  let orders = 0;
+  let checkoutUnavailable = false;
   const fake = vi.fn<typeof fetch>((input, init) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname;
     const requestHeaders = new Headers(init?.headers);
@@ -139,6 +141,7 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
     }
     if (path === "/api/store/orders") {
       if (requestHeaders.get("origin") !== store) return Promise.resolve(new Response(null, { status: 403 }));
+      orders++;
       expect(init?.body).toContain('"productId":"prueba-de-cobro"');
       expect(init?.body).toContain('"totalCentavos":1');
       return Promise.resolve(
@@ -152,7 +155,9 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
       );
     }
     if (path.startsWith("/pedido/") && own)
-      return Promise.resolve(new Response('<main class="pagaqr-checkout"></main>'));
+      return Promise.resolve(
+        new Response(checkoutUnavailable ? "<main></main>" : '<main class="pagaqr-checkout"></main>'),
+      );
     if (path.endsWith("/status") && own)
       return Promise.resolve(Response.json({ state: "pending" }, { headers }));
     if (path === "/api/pagaqr/webhooks/pey" || path === "/api/pagaqr/cron")
@@ -175,4 +180,21 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
       ),
     ),
   ).toBe(true);
+
+  const { ctx, file, memory, facts } = context();
+  ctx.provide("PAGAQR_STORE_ORIGIN", { value: store, sensitive: false });
+  const installation = { ...ctx, fetch: fake };
+  const before = orders;
+  checkoutUnavailable = true;
+  expect(await verifyStep(verifyDeployment, undefined, file).apply(installation)).toMatchObject({
+    kind: "blocked",
+  });
+  expect([...memory.values()].join(" ")).toContain(cookie);
+  expect([...facts.values()].join(" ")).not.toContain(cookie);
+  checkoutUnavailable = false;
+  expect(await verifyStep(verifyDeployment, undefined, file).apply(installation)).toMatchObject({
+    kind: "done",
+  });
+  expect(orders - before).toBe(1);
+  expect([...memory.values(), ...facts.values()].join(" ")).not.toContain(cookie);
 });

@@ -500,7 +500,7 @@
         "path": "packages/mcp/test/authority.test.ts",
         "name": "limits each production module to its declared authorities",
         "project": "mcp",
-        "sha256": "a5d96fc107383c725f65511dacb4a4d9dcece27d76ec3dfb4cfb36591bdab310"
+        "sha256": "7d0f953ef58304200b1c18dbf6869a9ea500d20dcba330f72fd59b3d2fd515f0"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-36.json",

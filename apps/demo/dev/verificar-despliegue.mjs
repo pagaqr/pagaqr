@@ -25,6 +25,7 @@ export async function verifyDeployment(target, options = {}) {
     report,
     signal,
     product = { id: "taza-barro", cents: 8500 },
+    diagnosticOrder,
   } = options;
   const origin = new URL(target);
   if (origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password)
@@ -91,24 +92,39 @@ export async function verifyDeployment(target, options = {}) {
   if (!apiOnly) check("nonce distinto por documento", Boolean(nonces[0]) && nonces[0] !== nonces[1]);
 
   // An order, created from the store's own origin, belongs to its session.
-  const created = await call("/api/store/orders", {
-    method: "POST",
-    headers: { "content-type": "application/json", Origin: ORIGIN },
-    body: JSON.stringify({
-      items: [{ productId: product.id, quantity: 1 }],
-      acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: product.cents },
-    }),
-  });
-  const setCookie = created.headers.get("set-cookie") ?? "";
-  const cookie = setCookie.split(";")[0];
-  const order = created.status === 201 ? await created.json() : {};
+  let order = diagnosticOrder?.read();
+  let createdStatus = 201;
+  if (!order) {
+    const created = await call("/api/store/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json", Origin: ORIGIN },
+      body: JSON.stringify({
+        items: [{ productId: product.id, quantity: 1 }],
+        acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: product.cents },
+      }),
+    });
+    createdStatus = created.status;
+    if (createdStatus === 201) {
+      const receipt = await created.json();
+      const setCookie = created.headers.get("set-cookie") ?? "";
+      const cookie = setCookie.split(";")[0];
+      order = {
+        id: receipt?.id,
+        cookie,
+        cookieVerified:
+          /(?:^|;\s*)HttpOnly(?:;|$)/i.test(setCookie) &&
+          /(?:^|;\s*)SameSite=Lax(?:;|$)/i.test(setCookie) &&
+          (!https || /(?:^|;\s*)Secure(?:;|$)/i.test(setCookie)),
+      };
+      if (typeof order.id === "string" && order.id && cookie) diagnosticOrder?.save(order);
+    }
+  }
+  order ??= { id: "", cookie: "", cookieVerified: false };
+  const { cookie } = order;
   check(
     "crear pedido → 201 con cookie HttpOnly y SameSite=Lax",
-    created.status === 201 &&
-      /HttpOnly/i.test(setCookie) &&
-      /SameSite=Lax/i.test(setCookie) &&
-      (!https || /Secure/i.test(setCookie)),
-    `HTTP ${String(created.status)}`,
+    createdStatus === 201 && Boolean(order.id && cookie && order.cookieVerified),
+    `HTTP ${String(createdStatus)}`,
   );
   const foreign = await call("/api/store/orders", {
     method: "POST",
