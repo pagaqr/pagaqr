@@ -116,6 +116,7 @@ describe("pey step", () => {
     expect(provided.get("PEY_BANK_ACCOUNT_ID")).toEqual({ value: ACCOUNT, sensitive: false });
     expect(provided.get("PEY_APPROVED_CLABE")).toEqual({ value: TEST_CLABE, sensitive: true });
     expect(provided.get("PEY_API_KEY_ID")).toEqual({ value: KEY_ID, sensitive: false });
+    expect(provided.get("PEY_API_KEY")).toEqual({ value: PEY_CANARY, sensitive: true });
     expect(provided.get("PEY_BASE_URL")).toEqual({ value: "https://api.pey.mx", sensitive: false });
     expect([...memory.values()].join(" ")).not.toContain(TEST_CLABE);
     expect(await step.inspect(context)).toEqual(status);
@@ -135,6 +136,7 @@ describe("pey step", () => {
     expect(applied.kind).toBe("blocked");
     expect(texts(applied)).toContain("5 días hábiles");
     expect(texts(applied)).toContain(TEST_CLABE);
+    expect(context.provided().has("PEY_API_KEY")).toBe(false);
     // It polled for 30 seconds and then stopped.
     const reads = calls.filter((call) => call.method === "GET").length;
     expect(reads).toBeGreaterThan(2);
