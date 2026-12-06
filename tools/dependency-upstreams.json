@@ -7,6 +7,7 @@
   "mongodb": "mongodb/node-mongodb-native",
   "mysql2": "sidorares/node-mysql2",
   "next": "vercel/next.js",
+  "parse5": "inikulin/parse5",
   "pg": "brianc/node-postgres",
   "qrcode": "soldair/node-qrcode",
   "react": "react/react",

@@ -1,3 +1,4 @@
+import { escapeIdentifier } from "pg";
 import type { Pool } from "pg";
 
 // The store's own table, apart from the SDK's: the store owns its orders, the SDK only reads their snapshot.
@@ -345,3 +346,15 @@ CREATE TABLE IF NOT EXISTS store_privacy_cancellation_reviews (
   PRIMARY KEY (case_id, checked_at)
 );
 REVOKE ALL ON store_privacy_cancellation_reviews FROM PUBLIC`;
+
+/** Grants only the storefront permissions used by the generated application. */
+export async function grantStoreApplicationRole(pool: Pool, role: string): Promise<void> {
+  const to = escapeIdentifier(role);
+  await pool.query(`GRANT USAGE ON SCHEMA public TO ${to}`);
+  await pool.query(
+    `GRANT SELECT, INSERT ON store_orders, store_privacy_notices, store_privacy_consents, store_order_support TO ${to}`,
+  );
+  await pool.query(
+    `GRANT UPDATE (version, lines, total_centavos, cancelled, fulfilled_at) ON store_orders TO ${to}`,
+  );
+}

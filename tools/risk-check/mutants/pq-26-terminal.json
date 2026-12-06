@@ -1,0 +1,11 @@
+{
+  "workspace": true,
+  "files": ["packages/mcp/test/setup/framework.test.ts", "packages/mcp/src/setup/terminal-guard.ts"],
+  "edits": [
+    {
+      "path": "packages/mcp/src/setup/terminal-guard.ts",
+      "before": "if (!input.stdinTTY || !input.stdoutTTY)",
+      "after": "if (!input.stdoutTTY)"
+    }
+  ]
+}

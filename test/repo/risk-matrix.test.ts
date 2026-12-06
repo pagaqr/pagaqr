@@ -98,7 +98,7 @@ function verifyMatrix(
   expect([...rows.keys()]).toEqual(
     Array.from({ length: 55 }, (_, index) => "pq-" + String(index + 1).padStart(2, "0")),
   );
-  const covered = new Map(manifest.controls.map((control) => [control.id, control]));
+  const covered = new Map(manifest.controls.flatMap((item) => (rows.has(item.id) ? [[item.id, item]] : [])));
   const excluded = new Map(manifest.notCovered.map((risk) => [risk.id, risk.reason]));
   expect([...covered.keys(), ...excluded.keys()].sort()).toEqual([...rows.keys()]);
   verifyRequirementProjection(requirements, authority);
@@ -125,7 +125,17 @@ function verifyMatrix(
 }
 
 test("maps all published risks to their coverage decision and executable proof", () => {
-  verifyMatrix(readFileSync(join(ROOT, MATRIX), "utf8"), loadManifest(ROOT), publishedRequirements());
+  const manifest = loadManifest(ROOT);
+  verifyMatrix(readFileSync(join(ROOT, MATRIX), "utf8"), manifest, publishedRequirements());
+  const primaryIds = new Set(manifest.controls.map(({ id }) => id).filter((id) => /^pq-\d{2}$/.test(id)));
+  for (const item of manifest.controls) {
+    if (primaryIds.has(item.id)) continue;
+    const primary = /^(pq-\d{2})-[a-z][a-z0-9-]*$/.exec(item.id)?.[1];
+    if (!primary || !primaryIds.has(primary))
+      throw new Error("Additional control with no covered risk: " + item.id);
+    const code = readFileSync(join(ROOT, item.test.path), "utf8");
+    assertTestsEnabled(item.test.path, code, item.test.name);
+  }
 });
 
 test("rejects an omitted control even when the remaining controls match the inventory", () => {

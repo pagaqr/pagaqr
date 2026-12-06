@@ -5,10 +5,12 @@ La tienda incluye catálogo de ejemplo, carrito, pedido con checkout CoDi y cron
 ## Instalación local
 
 1. Usa la versión de Node de `.node-version`. Las versiones exactas están en `package.json` y `compatibility.json`.
-2. Desde la raíz de un checkout de PagaQR con dependencias instaladas, empaca `pagaqr`, `@pagaqr/postgres` y `@pagaqr/checkout-react` con `pnpm --filter <paquete> pack --pack-destination <directorio-absoluto>` por cada paquete. Usa los tres tarballs de la misma revisión.
-3. En esta tienda ejecuta `pnpm --ignore-workspace add --save-exact <tarball-pagaqr> <tarball-postgres> <tarball-checkout-react>`, con la ruta de cada archivo. Los pins de preparación local corresponden a esos artefactos. Consulta `installation_catalog` para identificar una combinación publicada cuando exista.
-4. Configura PostgreSQL y crea un `.env.local` privado. Consulta `.env.example` para los nombres. Para usar la captura humana, ejecuta primero `pagaqr-capture` y `pagaqr-capture --webhook` en esta carpeta dentro de un repositorio que ignore `.env.local`. Agrega las demás variables al archivo sin copiar las líneas vacías del ejemplo.
-5. Usa `PAGAQR_ENVIRONMENT=test`, la URL y cuenta del [simulador de Check](https://github.com/pagaqr/pagaqr/tree/main/packages/check), el nombre del comercio y el origen exacto. Omite `PEY_WEBHOOK_SECRETS` cuando uses el secreto singular capturado. Ejecuta `pnpm run dev` o bien `pnpm run build` y `pnpm start`. El SDK y la tienda preparan sus tablas en PostgreSQL.
+2. Desde la raíz de un checkout de PagaQR con dependencias instaladas, empaca `pagaqr`, `@pagaqr/postgres`, `@pagaqr/checkout-react` y `@pagaqr/check` con `pnpm --filter <paquete> pack --pack-destination <directorio-absoluto>` por cada paquete. Usa los cuatro tarballs de la misma revisión.
+3. En esta tienda ejecuta `pnpm --ignore-workspace add --save-exact <tarball-pagaqr> <tarball-postgres> <tarball-checkout-react> <tarball-check>`, con la ruta de cada archivo. Los pins de preparación local corresponden a esos artefactos. Consulta `installation_catalog` para identificar una combinación publicada cuando exista.
+4. Vincula la tienda a su proyecto de Vercel e identifica el dominio HTTPS de Production. Ten a la mano la URL directa del dueño de PostgreSQL con `sslmode=verify-full`, la llave de pey y un token limitado al equipo del proyecto.
+5. Desde la carpeta de la tienda, la persona corre `npx -y -p @pagaqr/mcp pagaqr-setup` en una terminal interactiva. El instalador prepara el esquema y el rol de aplicación, pide las credenciales con entrada oculta y confirma los cambios antes de aplicarlos. Mientras el MCP esté pendiente de publicación, usa su tarball con `npx -y -p ./pagaqr-mcp-0.0.0.tgz pagaqr-setup`.
+
+`pnpm run build` ejecuta el Check de la tienda antes de compilar Next. Si falla un control, detiene la publicación. Para desarrollo local, `pnpm run dev` usa los nombres de `.env.example` y admite el simulador de `@pagaqr/check`.
 
 ## Aviso de privacidad del integrador
 
@@ -34,6 +36,6 @@ y el servidor rechaza el push si falta la manifestación vigente.
 ## Operación
 
 - El pedido muestra el total del servidor y el nombre del comercio. El checkout ofrece QR o envío al celular. La sesión del comprador autoriza el estado, la imagen y la cronología.
-- Registra en pey la URL HTTPS de la tienda con la ruta `/api/pagaqr/webhooks/pey`. Configura `PAGAQR_ENVIRONMENT=production`, `PEY_BASE_URL=https://api.pey.mx` y el origen HTTPS exacto. El operador carga `PEY_API_KEY`, `PEY_WEBHOOK_SECRETS` y las demás variables privadas en el desplegador.
+- Registra en el Portal de pey la URL HTTPS de la tienda con la ruta `/api/pagaqr/webhooks/pey`. En el instalador elige el modo que corresponde a tu cuenta. Captura las credenciales solo en su terminal y confirma el proyecto de Vercel. Las variables de pago se cargan en Production.
 - Programa `GET /api/pagaqr/cron` con `Authorization: Bearer` y el valor de `CRON_SECRET`. El ejemplo registra la entrega en PostgreSQL. Conecta la entrega física o digital de tu tienda a este paso de forma idempotente.
 - Conserva el proxy y el renderizado dinámico. Next lee el nonce de la CSP de la solicitud e incorpora ese mismo valor en los scripts.

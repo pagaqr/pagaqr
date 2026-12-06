@@ -27,6 +27,8 @@ export const catalogue = {
     },
     devDependencies: {
       typescript: "6.0.3",
+      vitest: "5.1.2",
+      "@pagaqr/check": firstParty["@pagaqr/check"],
       "@types/node": "26.6.11",
       "@types/pg": "8.23.1",
       "@types/react": "19.3.3",

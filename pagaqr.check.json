@@ -352,6 +352,20 @@
       }
     },
     {
+      "id": "pq-26-terminal",
+      "references": ["LLM02:2025", "MCP01:2025", "v5.0.0-13.3.2"],
+      "test": {
+        "path": "packages/mcp/test/setup/framework.test.ts",
+        "name": "rejects installation when stdin has no terminal",
+        "project": "mcp",
+        "sha256": "559956fc67ca459916495ed7b45188cdca3f6709ce09a0f088e743d5ae3549a9"
+      },
+      "mutant": {
+        "path": "tools/risk-check/mutants/pq-26-terminal.json",
+        "sha256": "cd01c68c0eecdf25980f9738f8a40403d4c31f3af002732fba0202cd6b54b749"
+      }
+    },
+    {
       "id": "pq-27",
       "references": ["SSDF PO.5.1", "v5.0.0-13.3.2", "CWE-653"],
       "test": {
@@ -486,7 +500,7 @@
         "path": "packages/mcp/test/authority.test.ts",
         "name": "limits each production module to its declared authorities",
         "project": "mcp",
-        "sha256": "ec5f2f8efd4d52366b1df073d7eea1d46063176327a58cc9aa53f9b43ff17ff6"
+        "sha256": "7d0f953ef58304200b1c18dbf6869a9ea500d20dcba330f72fd59b3d2fd515f0"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-36.json",

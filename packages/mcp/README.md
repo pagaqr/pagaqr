@@ -79,3 +79,22 @@ Agrega `--audit-log` cuando autorices escribir en la raíz del proyecto. Esto re
 ## Aviso de la tienda instalada
 
 El catálogo marca `privacyNotice: merchant_configuration_required`. Completa las cinco variables `PAGAQR_PRIVACY_*` de la tienda generada y revisa el aviso con la [guía del checkout](https://github.com/pagaqr/pagaqr/blob/main/docs/compliance/privacidad-del-checkout.md). La tienda publica su propio aviso y exige su versión para el push.
+
+## Asistente de instalación para personas
+
+Cuando se publique `pagaqr-setup`, [verifica la procedencia](../../docs/runbooks/publicar-paquetes.md#verificar-y-completar-una-versión) de esa versión.
+En la raíz de la tienda, ejecuta en tu terminal
+
+```sh
+npx -y -p @pagaqr/mcp pagaqr-setup
+```
+
+Captura con entrada oculta la llave de pey, el token de Vercel y la URL de
+dueño. Con tu confirmación, registra la cuenta bancaria, prepara el rol de
+aplicación, migra, carga en Vercel las variables de la tienda y verifica.
+El alta de la cuenta puede quedar pendiente de activación por pey.
+
+El asistente de IA debe pedirte que hagas este paso. La IA se abstiene de
+ejecutar el comando, escribir en la terminal y leer o pedir los secretos.
+La URL de dueño y el token de Vercel se quedan en la sesión local.
+Usa `--revisar` en tu terminal para consultar el estado sin aplicar cambios.

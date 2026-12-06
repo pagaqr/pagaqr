@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { catalogue } from "../dist/catalogue.js";
+import { SETUP_COMMAND, SETUP_NOTICE } from "../dist/setup/notice.js";
 
 const demo = new URL("../../../apps/demo/", import.meta.url);
 const root = new URL("../../../", import.meta.url);
@@ -74,7 +76,7 @@ const manifest = {
   engines: { node: ">=24" },
   scripts: {
     dev: "next dev",
-    build: "next build",
+    build: "pagaqr-check verify --root . && next build",
     start: "next start",
     "db:prepare": "node --conditions=react-server dev/prepare-database.mjs",
   },
@@ -82,12 +84,81 @@ const manifest = {
   devDependencies: profile.devDependencies,
 };
 
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const normalized = (text) => text.replaceAll("\r\n", "\n");
+const protectedFiles = Object.entries(assets).filter(
+  ([path]) =>
+    path !== "src/store/catalog.ts" &&
+    (["src/pagaqr/", "src/store/", "src/app/api/", "src/app/pedido/"].some((prefix) =>
+      path.startsWith(prefix),
+    ) ||
+      path === "src/proxy.ts" ||
+      path === "dev/prepare-database.mjs"),
+);
+const expectedFiles = Object.fromEntries(
+  protectedFiles.map(([path, content]) => [path, sha256(normalized(content))]),
+);
+const checkPath = "checks/payment-security.test.mjs";
+const checkName = "keeps the reviewed payment and access controls in the generated store";
+const testSource = [
+  'import { createHash } from "node:crypto";',
+  'import { readFileSync } from "node:fs";',
+  'import { expect, test } from "vitest";',
+  "",
+  "const expected = " + JSON.stringify(expectedFiles, null, 2) + ";",
+  "",
+  "test(" + JSON.stringify(checkName) + ", () => {",
+  "  expect(Object.keys(expected).length).toBeGreaterThan(0);",
+  "  for (const [path, digest] of Object.entries(expected)) {",
+  '    const source = readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\\r\\n", "\\n");',
+  '    expect(createHash("sha256").update(source).digest("hex"), path).toBe(digest);',
+  "  }",
+  "});",
+  "",
+].join("\n");
+const [mutatedFile, originalSource] = protectedFiles[0] ?? [];
+if (!mutatedFile || !originalSource) throw new Error("Expected a tracked payment control in the template");
+const mutantPath = "checks/payment-change.json";
+const mutant = json({
+  files: [checkPath, ...Object.keys(expectedFiles)],
+  edits: [
+    {
+      path: mutatedFile,
+      before: originalSource,
+      after: originalSource + "\n// storefront verification contrast\n",
+    },
+  ],
+});
+const controlId = "reviewed-payment-routes";
+const check = json({
+  version: 1,
+  controls: [
+    {
+      id: controlId,
+      references: ["CWE-353"],
+      test: { path: checkPath, name: checkName, sha256: sha256(testSource) },
+      mutant: { path: mutantPath, sha256: sha256(mutant) },
+    },
+  ],
+});
 mkdirSync(new URL("../dist/", import.meta.url), { recursive: true });
 writeFileSync(
   output,
   json({
     ...assets,
     "package.json": json(manifest),
+    "AGENTS.md":
+      "# Instalar PagaQR\n\n" +
+      SETUP_NOTICE +
+      "\n\nPídele a la persona que corra este comando en la raíz de la tienda:\n\n" +
+      "```sh\n" +
+      SETUP_COMMAND +
+      "\n```\n\nConserva el Check del build y los controles de pago revisados.\n",
+    ".gitattributes": "*.mjs text eol=lf\n*.json text eol=lf\n",
+    "pagaqr.check.json": check,
+    "pagaqr.inventory.json": json({ requiredControls: [controlId], artifacts: [checkPath, mutantPath] }),
+    [checkPath]: testSource,
+    [mutantPath]: mutant,
     "tsconfig.json": json({
       ...base,
       compilerOptions: { ...base.compilerOptions, ...next.compilerOptions },
@@ -96,7 +167,7 @@ writeFileSync(
     }),
     "next.config.ts":
       'import type { NextConfig } from "next";\n\nconst config: NextConfig = { poweredByHeader: false, reactStrictMode: true };\n\nexport default config;\n',
-    ".gitignore": "/node_modules/\n/.next/\n/.env*\n!/.env.example\n/next-env.d.ts\n",
+    ".gitignore": "/node_modules/\n/.next/\n/.env*\n!/.env.example\n/next-env.d.ts\n/.pagaqr-setup.json*\n",
     ".env.example": [
       "DATABASE_URL",
       "PAGAQR_MIGRATOR_DATABASE_URL",

@@ -169,7 +169,7 @@ test("compares the catalogue pins to the workspace and installs no dependencies"
   };
   for (const [name, version] of Object.entries({ ...preview.dependencies, ...preview.devDependencies })) {
     expect(version, name).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(workspace.catalog[name]).toBe(version);
+    expect(workspace.catalog[name] ?? firstParty[name], name).toBe(version);
   }
   expect(preview.node).toBe(readFileSync(join(ROOT, ".node-version"), "utf8").trim());
   for (const [name, version] of Object.entries(firstParty)) {
