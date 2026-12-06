@@ -330,7 +330,7 @@
         "path": "test/repo/repository-security.test.ts",
         "name": "runs a commit-pinned scanner over the full history as a required job",
         "project": "repo",
-        "sha256": "71d926938a83b55a402bec236955bae6e2bc88a0c297e6f249c59c55199ab407"
+        "sha256": "ce14f775f71d32e3a75138f8d1f5cb1f8aa74b5475572e34170b2e9364dc0fe4"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-25.json",
