@@ -114,6 +114,7 @@ mecanismo del proveedor o se recibe evidencia nueva.
 | R-84 | La versión de un pedido se guarda como `integer` de 32 bits (`pagaqr_attempts.order_version`). La ruta de cobro admite versiones hasta `Number.MAX_SAFE_INTEGER`, pero una foto con versión mayor a 2,147,483,647 falla en la persistencia y el cobro responde `503` | Coordinación | Un pedido que cambia una vez por segundo tardaría 68 años en llegar al límite |
 | R-83 | Una base de la 0.3.0 que ya registró dos veces la misma transacción como incidencia impide crear el índice único de la migración 007 | Coordinación | No hay ninguna base en producción anterior a la 007 |
 | R-82 | Dos guardias de cierre de Codex no corrieron sobre el árbol commiteado (el import de `startup.test.ts` y el alias de `tsconfig`) | Carril B | **Resuelto (2026-12-02).** El cierre ejecuta `pnpm verify` sobre el índice congelado. `git write-tree` antes y después de las pruebas y `git rev-parse HEAD^{tree}` después del commit comprueban que se trata del mismo árbol |
+| R-158 | Si la tienda crea el pedido de diagnóstico y el cuerpo de la respuesta `201` llega truncado, el instalador no puede guardar su referencia. Ese reintento puede dejar, a lo más, un pedido de diagnóstico adicional que caduca por sí solo, sin cobro ni datos personales. | Coordinación | Se cierra cuando la creación de pedidos de la tienda admite una llave de idempotencia y devuelve el mismo pedido al repetir la solicitud con esa llave. |
 
 ## Dependencias de terceros
 
