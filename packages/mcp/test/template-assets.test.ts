@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFile
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "vitest";
+import { loadManifest } from "../../check/src/manifest/index.js";
 import { build, PACKAGE, writeJson } from "./support.js";
 
 test("assembles tracked storefront sources without bundling local files or tests", () => {
@@ -71,7 +72,20 @@ test("packages the human-only bin and runs Check before Next in the generated st
   };
   expect(manifest.scripts["build"]).toBe("pagaqr-check verify --root . && next build");
   expect(manifest.devDependencies["@pagaqr/check"]).toBeDefined();
-  expect(assets["pagaqr.check.json"]).toContain("reviewed-payment-routes");
+  using generated = mkdtempDisposableSync(join(tmpdir(), "pagaqr-template-check-"));
+  for (const path of [
+    "pagaqr.check.json",
+    "pagaqr.inventory.json",
+    "checks/payment-security.test.mjs",
+    "checks/payment-change.json",
+  ]) {
+    const content = assets[path];
+    expect(content, path).toBeDefined();
+    mkdirSync(dirname(join(generated.path, path)), { recursive: true });
+    writeFileSync(join(generated.path, path), content ?? "");
+  }
+  expect(loadManifest(generated.path).controls.map(({ id }) => id)).toEqual(["reviewed-payment-routes"]);
+  expect(loadManifest(join(PACKAGE, "../..")).controls.map(({ id }) => id)).toContain("pq-26-terminal");
   expect(assets["AGENTS.md"]).toContain("Pídele a la persona");
   expect(assets["AGENTS.md"]).toContain("npx -y -p @pagaqr/mcp pagaqr-setup");
   const child = spawnSync(process.execPath, [join(PACKAGE, "dist/setup-cli.js")], {

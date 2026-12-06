@@ -129,11 +129,12 @@ const mutant = json({
     },
   ],
 });
+const controlId = "reviewed-payment-routes";
 const check = json({
   version: 1,
   controls: [
     {
-      id: "reviewed-payment-routes",
+      id: controlId,
       references: ["CWE-353"],
       test: { path: checkPath, name: checkName, sha256: sha256(testSource) },
       mutant: { path: mutantPath, sha256: sha256(mutant) },
@@ -155,6 +156,7 @@ writeFileSync(
       "\n```\n\nConserva el Check del build y los controles de pago revisados.\n",
     ".gitattributes": "*.mjs text eol=lf\n*.json text eol=lf\n",
     "pagaqr.check.json": check,
+    "pagaqr.inventory.json": json({ requiredControls: [controlId], artifacts: [checkPath, mutantPath] }),
     [checkPath]: testSource,
     [mutantPath]: mutant,
     "tsconfig.json": json({
