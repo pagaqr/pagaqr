@@ -7,7 +7,7 @@ import {
 } from "./buyer-session";
 import { badRequest, forbidden, fromStore, isHttps, notFound, toResponse } from "./http";
 import { parseChangeBody, parseCreateBody, readJson } from "./order-input";
-import { toOrderId } from "./order-id";
+import { isCreationKey, toOrderId } from "./order-id";
 import type { OrderService } from "./order-service";
 
 export interface OrderRoutes {
@@ -23,14 +23,18 @@ export function createOrderRoutes(service: OrderService, readBody = readJson): O
       const input = parseCreateBody(await readBody(request));
       if (!input) return badRequest();
       // The order belongs to the buyer's session; a buyer without one gets it with this order.
-      const known = readBuyerSession(request.headers.get("cookie"), isHttps(request));
+      const secure = isHttps(request);
+      const known = readBuyerSession(request.headers.get("cookie"), secure);
+      const key = request.headers.get("idempotency-key") ?? undefined;
+      if (key !== undefined && (!known || !isCreationKey(key))) return badRequest();
       const session = known ?? newBuyerSession();
       const response = toResponse(
-        await service.create(input.items, buyerSessionHash(session), input.acceptedOffer),
+        await service.create(input.items, buyerSessionHash(session), input.acceptedOffer, key),
         201,
       );
-      if (!known && response.status === 201)
-        response.headers.append("Set-Cookie", buyerSessionCookie(session, isHttps(request)));
+      if (key !== undefined) response.headers.set("Cache-Control", "private, no-store");
+      if ((!known || key !== undefined) && response.status === 201)
+        response.headers.append("Set-Cookie", buyerSessionCookie(session, secure));
       return response;
     },
     async PATCH(request, context) {

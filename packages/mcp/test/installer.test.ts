@@ -206,7 +206,7 @@ test("rejects a payment dependency outside the catalogue", async () => {
     expect(stdout).not.toContain("@foreign/pagaqr-addon");
     expect(existsSync(join(scratch.path, "pagaqr-installation"))).toBe(false);
   }
-  using pinned = project({ dependencies: { pagaqr: "workspace:0.0.0" } });
+  using pinned = project({ dependencies: { pagaqr: "workspace:" + catalogue.firstParty["pagaqr"] } });
   expect((await call(pinned.path, [APPLY])).results[0]).toMatchObject({
     structuredContent: { status: "prepared" },
   });

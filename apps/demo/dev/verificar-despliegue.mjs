@@ -5,9 +5,12 @@
 // `--origen` checks a candidate on its own URL (a Cloud Run tag) as the store it will become: the requests carry the
 // canonical origin the store was configured with.
 import { writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { documentScriptNonces } from "../../../test/setup/document-scripts.ts";
+import { buyerCookieName, newBuyerSession } from "../src/store/buyer-session.ts";
+import { ORDER_IDEMPOTENCY } from "../src/store/order-id.ts";
 
 /** True when the header carries exactly private and no-store, however the platform spaces them. */
 const privateNoStore = (headers) =>
@@ -95,9 +98,24 @@ export async function verifyDeployment(target, options = {}) {
   let order = diagnosticOrder?.read();
   let createdStatus = 201;
   if (!order) {
+    if (
+      diagnosticOrder &&
+      (health.status !== 200 || health.headers.get(ORDER_IDEMPOTENCY.header) !== ORDER_IDEMPOTENCY.version)
+    ) {
+      check("la tienda anuncia creación idempotente de pedidos", false);
+      return { store: STORE, origin: ORIGIN, verifiedAt: new Date().toISOString(), passed: false, results };
+    }
+    const attempt = diagnosticOrder?.attempt(() => ({
+      key: randomBytes(32).toString("base64url"),
+      cookie: buyerCookieName(https) + "=" + newBuyerSession(),
+    }));
     const created = await call("/api/store/orders", {
       method: "POST",
-      headers: { "content-type": "application/json", Origin: ORIGIN },
+      headers: {
+        "content-type": "application/json",
+        Origin: ORIGIN,
+        ...(attempt && { Cookie: attempt.cookie, "Idempotency-Key": attempt.key }),
+      },
       body: JSON.stringify({
         items: [{ productId: product.id, quantity: 1 }],
         acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: product.cents },
@@ -112,6 +130,7 @@ export async function verifyDeployment(target, options = {}) {
         id: receipt?.id,
         cookie,
         cookieVerified:
+          (!attempt || cookie === attempt.cookie) &&
           /(?:^|;\s*)HttpOnly(?:;|$)/i.test(setCookie) &&
           /(?:^|;\s*)SameSite=Lax(?:;|$)/i.test(setCookie) &&
           (!https || /(?:^|;\s*)Secure(?:;|$)/i.test(setCookie)),

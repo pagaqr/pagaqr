@@ -14,18 +14,28 @@ interface DiagnosticOrder {
   readonly cookieVerified: boolean;
 }
 
+interface DiagnosticAttempt {
+  readonly key: string;
+  readonly cookie: string;
+}
+
 export type VerifyDeployment = (
   origin: string,
   options: {
     fetcher: typeof globalThis.fetch;
     signal: AbortSignal;
     product?: { id: string; cents: number };
-    diagnosticOrder?: { read(): DiagnosticOrder | undefined; save(order: DiagnosticOrder): void };
+    diagnosticOrder?: {
+      read(): DiagnosticOrder | undefined;
+      attempt(create: () => DiagnosticAttempt): DiagnosticAttempt;
+      save(order: DiagnosticOrder): void;
+    };
   },
 ) => Promise<Result>;
 
 const VERIFIED = "verificar.deployment";
 const CHECKPOINT = "verificar.order";
+type Checkpoint = { complete?: true; order?: DiagnosticOrder; attempt?: DiagnosticAttempt };
 
 function verificationId(context: SetupContext, origin: string) {
   return createHash("sha256")
@@ -50,12 +60,24 @@ export function verifyStep(
       local = facts;
     },
   };
-  function checkpoint(scope: string): Readonly<{ complete?: boolean; order?: DiagnosticOrder }> {
+  function checkpoint(scope: string): Readonly<Checkpoint> {
     const data = memory.read().get(CHECKPOINT);
     if (!data) return {};
     const value: unknown = JSON.parse(data);
     if (!value || typeof value !== "object" || !("scope" in value) || value.scope !== scope) return {};
     if ("complete" in value && value.complete === true) return { complete: true };
+    const attempt = "attempt" in value ? value.attempt : undefined;
+    if (
+      attempt &&
+      typeof attempt === "object" &&
+      "key" in attempt &&
+      typeof attempt.key === "string" &&
+      /^[A-Za-z0-9_-]{43}$/.test(attempt.key) &&
+      "cookie" in attempt &&
+      typeof attempt.cookie === "string" &&
+      /^(?:__Host-)?pagaqr_buyer=[A-Za-z0-9_-]{22}$/.test(attempt.cookie)
+    )
+      return { attempt: { key: attempt.key, cookie: attempt.cookie } };
     const order = "order" in value ? value.order : undefined;
     if (
       order &&
@@ -73,7 +95,7 @@ export function verifyStep(
     throw new Error("Invalid diagnostic order checkpoint");
   }
 
-  function saveCheckpoint(scope: string, result: { complete: true } | { order: DiagnosticOrder }) {
+  function saveCheckpoint(scope: string, result: Checkpoint) {
     const facts = new Map(memory.read());
     facts.set(CHECKPOINT, JSON.stringify({ scope, ...result }));
     memory.save(facts);
@@ -116,6 +138,13 @@ export function verifyStep(
         signal: context.signal,
         diagnosticOrder: {
           read: () => checkpoint(id).order,
+          attempt: (create) => {
+            const saved = checkpoint(id).attempt;
+            if (saved) return saved;
+            const attempt = create();
+            saveCheckpoint(id, { attempt });
+            return attempt;
+          },
           save: (order) => saveCheckpoint(id, { order }),
         },
         ...(mode ? { product: { id: "prueba-de-cobro", cents: 1 } } : {}),
