@@ -40,20 +40,40 @@ const GIT_ENV = new Set([
   "LOCALAPPDATA",
 ]);
 
-export function gitIgnores(root: string, path = DOTENV): boolean {
+function runGit(root: string, args: string[]) {
   const environment = Object.fromEntries(
     Object.entries(env).filter(([key]) => GIT_ENV.has(key.toUpperCase())),
   );
+  return spawnSync("git", ["--no-optional-locks", ...args], {
+    cwd: root,
+    env: { ...environment, LC_ALL: "C" },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+    timeout: 5000,
+  });
+}
+
+export function gitIgnores(root: string, path = DOTENV): boolean {
   // Tracked paths are excluded from ordinary check-ignore results.
-  return (
-    spawnSync("git", ["--no-optional-locks", "check-ignore", "-q", "--", path], {
-      cwd: root,
-      env: environment,
-      stdio: "ignore",
-      windowsHide: true,
-      timeout: 5000,
-    }).status === 0
-  );
+  return runGit(root, ["check-ignore", "-q", "--", path]).status === 0;
+}
+
+export function gitWorkingTree(root: string): boolean {
+  const result = runGit(root, ["rev-parse", "--is-inside-work-tree"]);
+  if (result.status === 0) return result.stdout.trim() === "true";
+  if (result.status === 128 && result.stderr.startsWith("fatal: not a git repository")) return false;
+  throw new Error("Git could not inspect the working tree");
+}
+
+export function gitFileProtection(root: string, path: string): "ignored" | "tracked" | "unprotected" {
+  const ignored = runGit(root, ["check-ignore", "-q", "--", path]);
+  if (ignored.status === 0) return "ignored";
+  if (ignored.status !== 1) throw new Error("Git could not inspect the ignore rules");
+  const tracked = runGit(root, ["ls-files", "--error-unmatch", "--", path]);
+  if (tracked.status === 0) return "tracked";
+  if (tracked.status === 1) return "unprotected";
+  throw new Error("Git could not inspect the index");
 }
 
 export function captureRoot(directory: string): string | undefined {
