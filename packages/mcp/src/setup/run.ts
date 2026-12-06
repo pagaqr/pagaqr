@@ -21,6 +21,9 @@ const FACTS = new Set([
   "vercel.projectId",
   "vercel.teamId",
   "vercel.redeployId",
+  "vercel.redeployConfig",
+  "vercel.publishedId",
+  "verificar.deployment",
 ]);
 const VALID_FACT = /^[a-zA-Z0-9_-]{1,96}$/;
 
@@ -78,7 +81,16 @@ export async function runSetup(options: SetupOptions): Promise<number> {
     return answer.trim();
   }
   async function ask(question: string, choices?: readonly string[]): Promise<string> {
-    if (!choices) return input(question, "text");
+    if (!choices) {
+      const answer = await input(question, "text");
+      if (out.redact(answer) !== answer) {
+        out.write(
+          "Ese dato público contiene una credencial. Vuelve a ejecutar el instalador con el dato correcto.",
+        );
+        throw new Error("A credential was entered in a public field");
+      }
+      return answer;
+    }
     const selections = choices.map((choice, i) => String(i + 1) + ". " + choice);
     for (const label of selections) out.write(label);
     const answer = await input(question + " Escribe el número de la opción.", "text");
@@ -147,6 +159,7 @@ export async function runSetup(options: SetupOptions): Promise<number> {
           name === "PEY_API_KEY" ||
           name === "DATABASE_URL" ||
           out.redact(field.value) !== field.value;
+        if (sensitive && !field.sensitive) throw new Error("A credential cannot be provided as public data");
         if (sensitive) out.hide(field.value);
         values.set(name, { value: field.value, sensitive });
       },

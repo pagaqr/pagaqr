@@ -1,12 +1,18 @@
 // The Vercel step, the last one: publishes in Production every variable the earlier steps provided and redeploys the
 // latest production deployment so the store reads them. Values never leave the requests; the person only sees names.
+import { createHmac } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
+import { canonicalWebhookUrl } from "../../webhook.js";
 import type { EnvValue, SetupContext, SetupStep, StepStatus } from "../step.js";
 
 const API = "https://api.vercel.com";
 const PROJECT_KEY = "vercel.projectId";
 const TEAM_KEY = "vercel.teamId";
-const ORIGIN_KEY = "vercel.origin";
 const REDEPLOY_KEY = "vercel.redeployId";
+const CONFIG_KEY = "vercel.redeployConfig";
+const PUBLISHED_KEY = "vercel.publishedId";
+const WAIT_MS = 25 * 60_000;
+const POLL_MS = 3_000;
 const PERSONAL = "Mi cuenta personal";
 
 interface Project {
@@ -27,6 +33,7 @@ class HttpFailure extends Error {
 
 /** The account has no project yet: the store must be published once before this step. */
 class NoProject extends Error {}
+class WrongDomain extends Error {}
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -60,7 +67,8 @@ async function call(
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: context.signal,
+    signal: AbortSignal.any([context.signal, AbortSignal.timeout(20_000)]),
+    redirect: "error",
   });
   if (response.status < 200 || response.status > 299) throw new HttpFailure(response.status);
   try {
@@ -72,6 +80,13 @@ async function call(
 
 /** Only the status code reaches the person: Vercel's error bodies may echo what was sent. */
 function failure(cause: unknown): StepStatus {
+  if (cause instanceof WrongDomain) {
+    return {
+      kind: "blocked",
+      reason: "El dominio indicado no está verificado para Production en el proyecto elegido.",
+      next: "En Vercel abre el proyecto de tu tienda y comprueba su dominio en Settings → Domains.",
+    };
+  }
   if (!(cause instanceof HttpFailure)) throw cause;
   if (cause.status === 401) {
     return {
@@ -124,7 +139,6 @@ async function chooseProject(context: SetupContext): Promise<Project> {
           projects.map((project) => project.name),
         );
   const project = projects.find((candidate) => candidate.name === name) ?? first;
-  context.remember(PROJECT_KEY, project.id);
   return project;
 }
 
@@ -136,21 +150,40 @@ function noProject(): StepStatus {
   };
 }
 
-/** The production origin: the first verified domain that serves the production branch itself. */
-async function productionOrigin(context: SetupContext, project: Project): Promise<string | undefined> {
-  const domains = list(
-    (await call(context, "GET", `/v9/projects/${encodeURIComponent(project.id)}/domains?production=true`))[
-      "domains"
-    ],
-  );
-  const domain = domains.find(
-    (candidate) =>
-      typeof candidate["name"] === "string" &&
-      candidate["verified"] !== false &&
-      !candidate["redirect"] &&
-      !candidate["gitBranch"],
-  );
-  return domain ? `https://${domain["name"] as string}` : undefined;
+function eligibleOrigin(domain: Record<string, unknown>, project: Project): string | undefined {
+  const name = domain["name"];
+  if (
+    typeof name !== "string" ||
+    domain["projectId"] !== project.id ||
+    domain["verified"] !== true ||
+    domain["redirect"] ||
+    domain["gitBranch"] ||
+    domain["customEnvironmentId"]
+  )
+    return undefined;
+  const origin = "https://" + name;
+  return canonicalWebhookUrl(origin + "/api/pagaqr/webhooks/pey") ? origin : undefined;
+}
+
+async function productionOrigin(context: SetupContext, project: Project): Promise<string> {
+  const path = `/v9/projects/${encodeURIComponent(project.id)}/domains`;
+  const expected = context.provided().get("PAGAQR_STORE_ORIGIN")?.value;
+  if (expected) {
+    const host = new URL(expected).hostname;
+    try {
+      const domain = await call(context, "GET", path + "/" + encodeURIComponent(host));
+      if (eligibleOrigin(domain, project) === expected) return expected;
+    } catch (cause) {
+      if (!(cause instanceof HttpFailure) || cause.status !== 404) throw cause;
+    }
+  } else {
+    const domains = list((await call(context, "GET", path))["domains"]);
+    const origin = domains
+      .map((domain) => eligibleOrigin(domain, project))
+      .find((item) => item !== undefined);
+    if (origin) return origin;
+  }
+  throw new WrongDomain();
 }
 
 async function storedVariables(
@@ -191,15 +224,16 @@ function toWrite(
 
 async function survey(context: SetupContext) {
   const project = await chooseProject(context);
-  if (!context.provided().has("PAGAQR_STORE_ORIGIN")) {
-    const origin = context.recall(ORIGIN_KEY) ?? (await productionOrigin(context, project));
-    if (origin) {
-      context.remember(ORIGIN_KEY, origin);
-      context.provide("PAGAQR_STORE_ORIGIN", { value: origin, sensitive: false });
-    }
-  }
+  const origin = await productionOrigin(context, project);
+  context.remember(PROJECT_KEY, project.id);
+  context.provide("PAGAQR_STORE_ORIGIN", { value: origin, sensitive: false });
+  const provided = [...context.provided()].sort(([a], [b]) => a.localeCompare(b));
+  // The saved fingerprint is keyed with the token so it does not disclose or allow guessing a variable.
+  const config = createHmac("sha256", await context.secret("VERCEL_TOKEN"))
+    .update(JSON.stringify([project.id, provided.map(([key, field]) => [key, field.value, field.sensitive])]))
+    .digest("hex");
   const stored = await storedVariables(context, project);
-  return { project, ...toWrite(context.provided(), stored) };
+  return { project, origin, provided, config, ...toWrite(new Map(provided), stored) };
 }
 
 function pendingOf(create: readonly string[], update: readonly string[], project: Project): StepStatus {
@@ -213,83 +247,182 @@ function pendingOf(create: readonly string[], update: readonly string[], project
   };
 }
 
-export const vercelStep: SetupStep = {
-  id: "vercel",
-  title: "Publicar los datos de cobro en tu tienda de Vercel",
+async function deployment(context: SetupContext, idOrHost: string) {
+  try {
+    return await call(context, "GET", "/v13/deployments/" + encodeURIComponent(idOrHost));
+  } catch (cause) {
+    if (cause instanceof HttpFailure && cause.status === 404) return undefined;
+    throw cause;
+  }
+}
 
-  async inspect(context) {
-    try {
-      const { project, create, update } = await survey(context);
-      if (create.length === 0 && update.length === 0) {
-        return {
-          kind: "done",
-          summary: `Tu tienda ${project.name} en Vercel ya tiene todos sus datos de cobro.`,
-        };
-      }
-      return pendingOf(create, update, project);
-    } catch (cause) {
-      if (cause instanceof NoProject) return noProject();
-      return failure(cause);
+async function publishedDeployment(context: SetupContext, projectId: string, host: string) {
+  try {
+    const alias = await call(context, "GET", "/v4/aliases/" + encodeURIComponent(host));
+    if (
+      alias["alias"] === host &&
+      alias["projectId"] === projectId &&
+      !alias["redirect"] &&
+      !alias["deletedAt"] &&
+      typeof alias["deploymentId"] === "string"
+    )
+      return alias["deploymentId"];
+  } catch (cause) {
+    if (!(cause instanceof HttpFailure) || cause.status !== 404) throw cause;
+  }
+  return undefined;
+}
+
+async function publication(context: SetupContext, projectId: string, host: string, id: string) {
+  const build = await deployment(context, id);
+  if (!build || build["id"] !== id) return "missing";
+  if (build["readyState"] === "ERROR" || build["readyState"] === "CANCELED" || build["aliasError"])
+    return "failed";
+  if (
+    build["readyState"] === "READY" &&
+    build["aliasAssigned"] === true &&
+    (build["readySubstate"] === undefined || build["readySubstate"] === "PROMOTED") &&
+    (await publishedDeployment(context, projectId, host)) === id
+  )
+    return "published";
+  return "waiting";
+}
+
+function published(origin: string): StepStatus {
+  return { kind: "done", summary: `Tu tienda ya está publicada con sus datos de cobro en ${origin}` };
+}
+
+async function previousPublication(context: SetupContext, projectId: string, host: string, id: string) {
+  const state = await publication(context, projectId, host, id);
+  return state === "waiting" && context.recall(PUBLISHED_KEY) === id ? "superseded" : state;
+}
+
+type Pause = (signal: AbortSignal) => Promise<void>;
+
+async function waitForPublication(
+  context: SetupContext,
+  projectId: string,
+  origin: string,
+  id: string,
+  pause: Pause,
+): Promise<StepStatus> {
+  const host = new URL(origin).hostname;
+  const deadline = Date.now() + WAIT_MS;
+  do {
+    const status = await publication(context, projectId, host, id);
+    if (status === "published") {
+      context.remember(PUBLISHED_KEY, id);
+      return published(origin);
     }
-  },
+    if (status === "failed") {
+      return {
+        kind: "blocked",
+        reason: "Vercel no pudo publicar el nuevo despliegue.",
+        next: "Revisa el despliegue en Vercel y vuelve a correr el asistente.",
+      };
+    }
+    await pause(context.signal);
+  } while (Date.now() < deadline);
+  return {
+    kind: "blocked",
+    reason: "Vercel todavía no publicó el nuevo despliegue en el dominio de tu tienda.",
+    next: "Revisa el estado en Vercel. Vuelve a correr el asistente para continuar la verificación.",
+  };
+}
 
-  async apply(context) {
-    try {
-      const { project, create, update } = await survey(context);
-      const names = new Set([...create, ...update]);
-      const variables = [...context.provided()]
-        .filter(([name]) => names.has(name))
-        .map(([key, { value, sensitive }]) => ({
-          key,
-          value,
-          type: sensitive ? "sensitive" : "encrypted",
-          target: ["production"],
-        }));
-      if (variables.length > 0) {
-        await call(
-          context,
-          "POST",
-          `/v10/projects/${encodeURIComponent(project.id)}/env?upsert=true`,
-          variables,
-        );
+export function createVercelStep(
+  pause: Pause = (signal) => setTimeout(POLL_MS, undefined, { signal }),
+): SetupStep {
+  return {
+    id: "vercel",
+    title: "Publicar los datos de cobro en tu tienda de Vercel",
+
+    async inspect(context) {
+      try {
+        const { project, origin, config, create, update } = await survey(context);
+        const previous = context.recall(REDEPLOY_KEY);
+        if (previous && context.recall(CONFIG_KEY) === config && create.length === 0) {
+          const status = await previousPublication(context, project.id, new URL(origin).hostname, previous);
+          if (status === "published") {
+            context.remember(PUBLISHED_KEY, previous);
+            return published(origin);
+          }
+          if (status === "waiting")
+            return {
+              kind: "pending",
+              changes: ["Esperar a que Vercel publique el despliegue en el dominio confirmado"],
+            };
+        }
+        return pendingOf(create, update, project);
+      } catch (cause) {
+        if (cause instanceof NoProject) return noProject();
+        return failure(cause);
       }
-      const deployments = list(
-        (
+    },
+
+    async apply(context) {
+      try {
+        const { project, origin, provided, config, create, update } = await survey(context);
+        const host = new URL(origin).hostname;
+        const previous = context.recall(REDEPLOY_KEY);
+        if (previous) {
+          const state = await previousPublication(context, project.id, host, previous);
+          const sameConfig = context.recall(CONFIG_KEY) === config && create.length === 0;
+          if (sameConfig && state === "published") {
+            context.remember(PUBLISHED_KEY, previous);
+            return published(origin);
+          }
+          if (sameConfig && state === "waiting")
+            return waitForPublication(context, project.id, origin, previous, pause);
+          if (state === "waiting")
+            return {
+              kind: "blocked",
+              reason: "Vercel está publicando una configuración anterior.",
+              next: "Espera a que termine su despliegue antes de aplicar cambios adicionales.",
+            };
+        }
+        const source = await publishedDeployment(context, project.id, host);
+        if (!source) {
+          return {
+            kind: "blocked",
+            reason: `Tu proyecto ${project.name} todavía no tiene una versión publicada en el dominio confirmado.`,
+            next: "Publica la tienda una vez en Vercel y vuelve a correr el asistente.",
+          };
+        }
+        const names = new Set([...create, ...update]);
+        const variables = provided
+          .filter(([name]) => names.has(name))
+          .map(([key, { value, sensitive }]) => ({
+            key,
+            value,
+            type: sensitive ? "sensitive" : "encrypted",
+            target: ["production"],
+          }));
+        if (variables.length > 0) {
           await call(
             context,
-            "GET",
-            `/v6/deployments?projectId=${encodeURIComponent(project.id)}&target=production&state=READY&limit=1`,
-          )
-        )["deployments"],
-      );
-      const latest = deployments[0]?.["uid"];
-      if (typeof latest !== "string") {
-        return {
-          kind: "blocked",
-          reason: `Tu proyecto ${project.name} todavía no tiene una versión publicada en producción.`,
-          next: "Publica la tienda una vez en Vercel y vuelve a correr el asistente.",
-        };
-      }
-      // A rerun right after a redeploy finds that redeploy as the latest one and does not publish a third time.
-      if (latest !== context.recall(REDEPLOY_KEY)) {
-        const deployment = await call(context, "POST", "/v13/deployments", {
+            "POST",
+            `/v10/projects/${encodeURIComponent(project.id)}/env?upsert=true`,
+            variables,
+          );
+        }
+        const result = await call(context, "POST", "/v13/deployments", {
           name: project.name,
-          deploymentId: latest,
+          deploymentId: source,
           target: "production",
         });
-        const id = deployment["id"];
-        if (typeof id === "string") context.remember(REDEPLOY_KEY, id);
+        const id = result["id"];
+        if (typeof id !== "string" || !/^dpl_[A-Za-z0-9_-]+$/.test(id) || id === source)
+          throw new Error("Vercel did not return a new deployment ID");
+        context.remember(REDEPLOY_KEY, id);
+        context.remember(CONFIG_KEY, config);
+        return waitForPublication(context, project.id, origin, id, pause);
+      } catch (cause) {
+        if (cause instanceof NoProject) return noProject();
+        return failure(cause);
       }
-      const origin = context.provided().get("PAGAQR_STORE_ORIGIN")?.value;
-      return {
-        kind: "done",
-        summary: origin
-          ? `Tu tienda está publicándose con sus datos de cobro en ${origin}`
-          : `Tu tienda ${project.name} está publicándose con sus datos de cobro.`,
-      };
-    } catch (cause) {
-      if (cause instanceof NoProject) return noProject();
-      return failure(cause);
-    }
-  },
-};
+    },
+  };
+}
+
+export const vercelStep = createVercelStep();

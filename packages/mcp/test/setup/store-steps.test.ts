@@ -8,6 +8,7 @@ import type { VerifyDeployment } from "../../src/setup/verify.js";
 function context(environment: SetupContext["environment"] = "test") {
   const env = new Map<string, EnvValue>();
   const memory = new Map<string, string>();
+  const facts = new Map<string, string>();
   const save = vi.fn((values: ReadonlyMap<string, string>) => {
     for (const [key, value] of values) memory.set(key, value);
   });
@@ -25,11 +26,11 @@ function context(environment: SetupContext["environment"] = "test") {
       env.set(name, value);
     },
     provided: () => env,
-    remember: vi.fn(),
-    recall: vi.fn(),
+    remember: (key, value) => void facts.set(key, value),
+    recall: (key) => facts.get(key),
     ask,
   };
-  return { ctx, env, memory, file: { read: () => memory, save }, databaseUrl, ask };
+  return { ctx, env, memory, facts, file: { read: () => memory, save }, databaseUrl, ask };
 }
 
 test("prepares a separate database role once and provides only the private app URL", async () => {
@@ -90,7 +91,7 @@ test("reuses deployment verification after confirmation and offers a test charge
     packages: packages.map((name) => ({ name, declaredIn: ["dependencies" as const], installed: "present" })),
   });
   for (const mode of ["test", "production"] as const) {
-    const { ctx, ask } = context(mode);
+    const { ctx, ask, facts } = context(mode);
     ctx.provide("PAGAQR_STORE_ORIGIN", { value: "https://store.example", sensitive: false });
     const check = vi.fn(() => Promise.resolve({ passed: true, results: [{ name: "health", ok: true }] }));
     const step = verifyStep(check, diagnose);
@@ -102,6 +103,13 @@ test("reuses deployment verification after confirmation and offers a test charge
       expect.objectContaining({ fetcher: ctx.fetch, signal: ctx.signal }),
     );
     expect(ask).toHaveBeenCalledTimes(mode === "test" ? 1 : 0);
+    expect(await step.inspect(ctx)).toMatchObject({ kind: "done" });
+    expect(await step.apply(ctx)).toMatchObject({ kind: "done" });
+    expect(check).toHaveBeenCalledTimes(1);
+    facts.set("vercel.redeployId", "dpl_new");
+    expect(await step.inspect(ctx)).toMatchObject({ kind: "pending" });
+    expect(await step.apply(ctx)).toMatchObject({ kind: "done" });
+    expect(check).toHaveBeenCalledTimes(2);
   }
 });
 

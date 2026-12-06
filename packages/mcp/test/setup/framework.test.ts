@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { SETUP_NOTICE } from "../../src/setup/notice.js";
 import { runSetup } from "../../src/setup/run.js";
 import type { SetupStep } from "../../src/setup/step.js";
+import { storeSecretsStep } from "../../src/setup/store-secrets.js";
 
 const ids = ["pey", "database", "store-secrets", "vercel", "verificar"];
 
@@ -129,6 +130,40 @@ test("captures the Portal notice secret masked and passes it only as sensitive r
   expect(f.read.mock.calls.filter(([, kind]) => kind === "secret")).toHaveLength(1);
   expect(f.output.join("\n")).not.toContain(webhook);
   expect(f.save).not.toHaveBeenCalled();
+});
+
+test("keeps a captured credential out of locally stored public configuration", async () => {
+  const credential = "synthetic-" + "provider-credential";
+  const f = fixture([
+    "2",
+    "https://store.example",
+    "2",
+    credential,
+    "s",
+    "s",
+    "s",
+    credential,
+    "Responsible",
+    "Address",
+    "privacy@example.test",
+    "notice-1",
+    "Notice",
+    "n",
+  ]);
+  const provider = f.steps[0];
+  if (!provider) throw new Error("Missing provider fixture");
+  f.steps[0] = {
+    ...provider,
+    async inspect(context) {
+      await context.secret("PEY_API_KEY");
+      return provider.inspect(context);
+    },
+  };
+  const privateSave = vi.fn<(values: ReadonlyMap<string, string>) => void>();
+  f.steps[2] = storeSecretsStep({ read: () => new Map(), save: privateSave });
+  expect(await runSetup(f.options)).toBe(1);
+  expect(privateSave.mock.calls.flatMap(([values]) => [...values.values()])).not.toContain(credential);
+  expect(f.output.join("\n")).not.toContain(credential);
 });
 
 test("continues the read-only review after a blocked step and preserves its verdict", async () => {

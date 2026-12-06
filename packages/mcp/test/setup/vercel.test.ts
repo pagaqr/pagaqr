@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { EnvValue, SetupContext, StepStatus } from "../../src/setup/step.js";
-import { vercelStep } from "../../src/setup/steps/vercel.js";
+import { createVercelStep, vercelStep } from "../../src/setup/steps/vercel.js";
 
 const VERCEL_CANARY = "canary-vercel-0001";
 const PROJECT = { id: "prj_tienda", name: "mi-tienda" };
@@ -54,6 +54,8 @@ function harness(
 
 /** A Vercel account with one project, its production domain and whatever variables were upserted. */
 function vercel() {
+  const host = "mi-tienda.vercel.app";
+  const domain = { name: host, projectId: PROJECT.id, verified: true };
   const envs = new Map<string, { key: string; type: string; target: string[]; value?: string }>();
   let deployments = [{ uid: "dpl_original" }];
   let created = 0;
@@ -68,13 +70,12 @@ function vercel() {
       return {
         status: 200,
         body: {
-          domains: [
-            { name: "www.mi-tienda.mx", verified: true, redirect: "mi-tienda.mx" },
-            { name: "mi-tienda.vercel.app", verified: true },
-          ],
+          domains: [{ ...domain, name: "www.mi-tienda.mx", redirect: "mi-tienda.mx" }, domain],
         },
       };
     }
+    if (call.method === "GET" && url.pathname === `/v9/projects/${PROJECT.id}/domains/${host}`)
+      return { status: 200, body: domain };
     if (url.pathname === `/v10/projects/${PROJECT.id}/env`) {
       if (call.method === "GET") return { status: 200, body: { envs: [...envs.values()] } };
       for (const variable of JSON.parse(call.body ?? "[]") as {
@@ -91,8 +92,18 @@ function vercel() {
       }
       return { status: 201, body: { created: [] } };
     }
-    if (call.method === "GET" && url.pathname === "/v6/deployments")
-      return { status: 200, body: { deployments } };
+    if (call.method === "GET" && url.pathname === `/v4/aliases/${host}`)
+      return { status: 200, body: { alias: host, projectId: PROJECT.id, deploymentId: deployments[0]?.uid } };
+    if (call.method === "GET" && url.pathname.startsWith("/v13/deployments/"))
+      return {
+        status: 200,
+        body: {
+          id: url.pathname.split("/").at(-1),
+          readyState: "READY",
+          readySubstate: "PROMOTED",
+          aliasAssigned: true,
+        },
+      };
     if (call.method === "POST" && url.pathname === "/v13/deployments") {
       created += 1;
       deployments = [{ uid: `dpl_redeploy_${created}` }];
@@ -131,21 +142,21 @@ describe("vercel step", () => {
     const applied = await vercelStep.apply(context);
     expect(applied).toEqual({
       kind: "done",
-      summary: "Tu tienda está publicándose con sus datos de cobro en https://mi-tienda.vercel.app",
+      summary: "Tu tienda ya está publicada con sus datos de cobro en https://mi-tienda.vercel.app",
     });
     const upsert = calls.find((call) => call.method === "POST" && call.url.includes("/env"));
     expect(new URL(upsert?.url ?? "https://x").searchParams.get("upsert")).toBe("true");
     expect(JSON.parse(upsert?.body ?? "[]")).toEqual([
+      {
+        key: "PAGAQR_STORE_ORIGIN",
+        value: "https://mi-tienda.vercel.app",
+        type: "encrypted",
+        target: ["production"],
+      },
       { key: "PEY_API_KEY", value: STORE_CANARY, type: "sensitive", target: ["production"] },
       {
         key: "PEY_BANK_ACCOUNT_ID",
         value: "01M94500V7SMKHDX69QEMP2ERF",
-        type: "encrypted",
-        target: ["production"],
-      },
-      {
-        key: "PAGAQR_STORE_ORIGIN",
-        value: "https://mi-tienda.vercel.app",
         type: "encrypted",
         target: ["production"],
       },
@@ -173,6 +184,62 @@ describe("vercel step", () => {
     }
   });
 
+  test("redeploys again when a provided credential is intentionally changed", async () => {
+    const { route } = vercel();
+    const { context, calls, memory } = harness(route);
+    expect(await vercelStep.apply(context)).toMatchObject({ kind: "done" });
+    context.provide("PEY_API_KEY", { value: STORE_CANARY + "-new", sensitive: true });
+    expect(await vercelStep.inspect(context)).toMatchObject({ kind: "pending" });
+    expect(await vercelStep.apply(context)).toMatchObject({ kind: "done" });
+    expect(
+      calls.filter((call) => call.method === "POST" && call.url.endsWith("/v13/deployments")),
+    ).toHaveLength(2);
+    expect(memory.get("vercel.publishedId")).toBe("dpl_redeploy_2");
+    expect([...memory.values()].join(" ")).not.toContain(STORE_CANARY);
+  });
+
+  test("rejects a project that does not own the configured Production domain before uploading secrets", async () => {
+    const { route } = vercel();
+    const { context, calls } = harness(route);
+    context.provide("PAGAQR_STORE_ORIGIN", { value: "https://another-shop.example", sensitive: false });
+    expect(await vercelStep.inspect(context)).toMatchObject({ kind: "blocked" });
+    expect(await vercelStep.apply(context)).toMatchObject({ kind: "blocked" });
+    expect(calls.every((call) => call.method === "GET")).toBe(true);
+  });
+
+  test("waits for the exact new deployment to own the production alias", async () => {
+    const { route } = vercel();
+    let aliasReads = 0;
+    let pauses = 0;
+    const step = createVercelStep(() => {
+      expect(++pauses).toBeLessThanOrEqual(2);
+      return Promise.resolve();
+    });
+    const { context, calls } = harness((call) => {
+      const path = new URL(call.url).pathname;
+      if (path === "/v13/deployments/dpl_redeploy_1")
+        return { status: 200, body: { id: "dpl_redeploy_1", readyState: "READY", aliasAssigned: true } };
+      if (path === "/v4/aliases/mi-tienda.vercel.app") {
+        aliasReads++;
+        return {
+          status: 200,
+          body: {
+            alias: "mi-tienda.vercel.app",
+            projectId: PROJECT.id,
+            deploymentId: aliasReads < 3 ? "dpl_original" : "dpl_redeploy_1",
+          },
+        };
+      }
+      return route(call);
+    });
+    expect(await step.apply(context)).toMatchObject({ kind: "done" });
+    expect(aliasReads).toBe(3);
+    expect(pauses).toBe(1);
+    expect(
+      calls.filter((call) => call.method === "POST" && call.url.endsWith("/v13/deployments")),
+    ).toHaveLength(1);
+  });
+
   test("asks which project when there are several, and the team when the token sees teams", async () => {
     const asked: string[] = [];
     const route: Route = (call) => {
@@ -184,7 +251,11 @@ describe("vercel step", () => {
         return { status: 200, body: { projects: [{ id: "prj_a", name: "blog" }, PROJECT] } };
       }
       if (url.pathname.endsWith("/env")) return { status: 200, body: { envs: [] } };
-      if (url.pathname.endsWith("/domains")) return { status: 200, body: { domains: [] } };
+      if (url.pathname.endsWith("/domains"))
+        return {
+          status: 200,
+          body: { domains: [{ name: "mi-tienda.vercel.app", projectId: PROJECT.id, verified: true }] },
+        };
       return undefined;
     };
     const { context, memory } = harness(route, (question, options) => {
@@ -233,7 +304,7 @@ describe("vercel step", () => {
     await vercelStep.inspect(context);
     await vercelStep.apply(context);
     calls.length = 0;
-    expect((await vercelStep.inspect(context)).kind).toBe("pending");
+    expect((await vercelStep.inspect(context)).kind).toBe("done");
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });

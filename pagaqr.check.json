@@ -358,7 +358,7 @@
         "path": "packages/mcp/test/setup/framework.test.ts",
         "name": "rejects installation when stdin has no terminal",
         "project": "mcp",
-        "sha256": "d118a50ed56729b87fbd91e0454cacaacc996e3fc4edb72d216bbe9001a39f28"
+        "sha256": "559956fc67ca459916495ed7b45188cdca3f6709ce09a0f088e743d5ae3549a9"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-26-terminal.json",
@@ -500,7 +500,7 @@
         "path": "packages/mcp/test/authority.test.ts",
         "name": "limits each production module to its declared authorities",
         "project": "mcp",
-        "sha256": "f07fa09fc74d2fb6995897ad7a3a426a5a9619f8b88625dbc5f376cb79074b49"
+        "sha256": "a5d96fc107383c725f65511dacb4a4d9dcece27d76ec3dfb4cfb36591bdab310"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-36.json",

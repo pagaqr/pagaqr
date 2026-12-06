@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { diagnoseInstallation } from "../diagnose.js";
-import type { SetupStep } from "./step.js";
+import type { SetupContext, SetupStep } from "./step.js";
 
 interface Result {
   readonly passed: boolean;
@@ -14,6 +15,19 @@ export type VerifyDeployment = (
     product?: { id: string; cents: number };
   },
 ) => Promise<Result>;
+
+const VERIFIED = "verificar.deployment";
+
+function verificationId(context: SetupContext, origin: string) {
+  return createHash("sha256")
+    .update(JSON.stringify([origin, context.environment, context.recall("vercel.redeployId")]))
+    .digest("hex");
+}
+
+const alreadyVerified = {
+  kind: "done",
+  summary: "Este despliegue de la tienda ya pasó las comprobaciones.",
+} as const;
 
 export function verifyStep(check: VerifyDeployment, diagnose = diagnoseInstallation): SetupStep {
   return {
@@ -30,6 +44,9 @@ export function verifyStep(check: VerifyDeployment, diagnose = diagnoseInstallat
           reason: "Faltan paquetes de PagaQR en la tienda local.",
           next: "Instala las dependencias de la plantilla y vuelve a ejecutar el instalador desde su carpeta.",
         });
+      const origin = context.provided().get("PAGAQR_STORE_ORIGIN")?.value;
+      if (origin && context.recall(VERIFIED) === verificationId(context, origin))
+        return Promise.resolve(alreadyVerified);
       return Promise.resolve({
         kind: "pending",
         changes: [
@@ -41,6 +58,8 @@ export function verifyStep(check: VerifyDeployment, diagnose = diagnoseInstallat
       const origin = context.provided().get("PAGAQR_STORE_ORIGIN")?.value;
       const mode = context.environment === "test";
       if (!origin) throw new Error("Store origin is missing");
+      const id = verificationId(context, origin);
+      if (context.recall(VERIFIED) === id) return alreadyVerified;
       const result = await check(origin, {
         fetcher: context.fetch,
         signal: context.signal,
@@ -57,6 +76,7 @@ export function verifyStep(check: VerifyDeployment, diagnose = diagnoseInstallat
               .join(", "),
           next: "Espera a que Production termine de desplegar. Revisa la configuración y vuelve a ejecutar el instalador.",
         };
+      context.remember(VERIFIED, id);
       if (mode) {
         const wantsTest = await context.ask("¿Quieres comprobar un pago de un centavo con tu banco?", [
           "sí",
