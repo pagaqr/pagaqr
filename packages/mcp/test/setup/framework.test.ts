@@ -80,7 +80,7 @@ test("stops on a negative answer and never applies in review mode", async () => 
   const declined = fixture(["1", "https://store.example", "2", "n"]);
   expect(await runSetup(declined.options)).toBe(1);
   expect(declined.events).toEqual(["inspect:pey"]);
-  const review = fixture(["2", "https://store.example"]);
+  const review = fixture(["2", "https://store.example", "2"]);
   expect(await runSetup({ ...review.options, args: ["--revisar"] })).toBe(0);
   expect(review.events).toEqual(ids.map((id) => "inspect:" + id));
   expect(review.save).not.toHaveBeenCalled();
@@ -128,5 +128,25 @@ test("captures the Portal notice secret masked and passes it only as sensitive r
   expect(await runSetup(f.options)).toBe(1);
   expect(f.read.mock.calls.filter(([, kind]) => kind === "secret")).toHaveLength(1);
   expect(f.output.join("\n")).not.toContain(webhook);
+  expect(f.save).not.toHaveBeenCalled();
+});
+
+test("continues the read-only review after a blocked step and preserves its verdict", async () => {
+  const f = fixture(["1", "https://store.example", "2"]);
+  const step = f.steps[0];
+  if (!step) throw new Error("Missing provider fixture");
+  f.steps[0] = {
+    ...step,
+    inspect() {
+      f.events.push("inspect:pey");
+      return Promise.resolve({
+        kind: "blocked",
+        reason: "Falta una cuenta.",
+        next: "Revisa la cuenta en pey.",
+      });
+    },
+  };
+  expect(await runSetup({ ...f.options, args: ["--revisar"] })).toBe(1);
+  expect(f.events).toEqual(ids.map((id) => "inspect:" + id));
   expect(f.save).not.toHaveBeenCalled();
 });

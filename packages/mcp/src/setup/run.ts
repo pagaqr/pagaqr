@@ -161,32 +161,35 @@ export async function runSetup(options: SetupOptions): Promise<number> {
     };
     context.provide("PAGAQR_STORE_ORIGIN", { value: origin.origin, sensitive: false });
     context.provide("PAGAQR_ENVIRONMENT", { value: environment, sensitive: false });
-    if (!review) {
-      out.write(
-        "Configura el aviso en el Portal de pey con esta URL: " + origin.origin + "/api/pagaqr/webhooks/pey",
+    out.write(
+      "Configura el aviso en el Portal de pey con esta URL: " + origin.origin + "/api/pagaqr/webhooks/pey",
+    );
+    const configured = await ask("¿Ya tienes el secreto del aviso del Portal?", ["sí", "todavía no"]);
+    if (configured === "sí") {
+      const webhook = await input(
+        "Pega el secreto del aviso de pey (whsec_) con entrada oculta y pulsa Enter.",
+        "secret",
       );
-      const configured = await ask("¿Ya tienes el secreto del aviso del Portal?", ["sí", "todavía no"]);
-      if (configured === "sí") {
-        const webhook = await input(
-          "Pega el secreto del aviso de pey (whsec_) con entrada oculta y pulsa Enter.",
-          "secret",
-        );
-        out.hide(webhook);
-        if (!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(webhook)) {
-          out.write("El secreto del aviso no tiene el formato de pey. Verifica el valor en el Portal.");
-          return 1;
-        }
-        context.provide("PEY_WEBHOOK_SECRETS", { value: webhook, sensitive: true });
+      out.hide(webhook);
+      if (!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(webhook)) {
+        out.write("El secreto del aviso no tiene el formato de pey. Verifica el valor en el Portal.");
+        return 1;
       }
+      context.provide("PEY_WEBHOOK_SECRETS", { value: webhook, sensitive: true });
     }
 
+    let blocked = false;
     for (const step of steps) {
       options.signal.throwIfAborted();
       out.write(step.title);
       const status = await step.inspect(context);
       show(status);
+      if (review) {
+        blocked ||= status.kind === "blocked";
+        continue;
+      }
       if (status.kind === "blocked") return 1;
-      if (review || status.kind === "done") continue;
+      if (status.kind === "done") continue;
       const answer = await input("¿Aplicar estos cambios? (s/n)", "text");
       if (answer.toLowerCase() !== "s") {
         out.write("Instalación detenida antes de aplicar este paso.");
@@ -197,7 +200,7 @@ export async function runSetup(options: SetupOptions): Promise<number> {
       show(result);
       if (result.kind !== "done") return 1;
     }
-    return 0;
+    return blocked ? 1 : 0;
   }
   let code: number;
   try {

@@ -358,7 +358,7 @@
         "path": "packages/mcp/test/setup/framework.test.ts",
         "name": "rejects installation when stdin has no terminal",
         "project": "mcp",
-        "sha256": "3b9a4ec20ed76d7fe55b12945fa03cae42bdf1cbe200ba3d5dae4e540b0901b3"
+        "sha256": "d118a50ed56729b87fbd91e0454cacaacc996e3fc4edb72d216bbe9001a39f28"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-26-terminal.json",
