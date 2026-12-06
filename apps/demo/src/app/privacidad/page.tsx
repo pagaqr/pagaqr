@@ -13,6 +13,14 @@ export default function PrivacyPage() {
         ingresar el número. Para usar tu celular, el checkout te pide autorización por separado.
       </p>
       <p>{notice.details}</p>
+      <section>
+        <h2>Resumen opcional de pago</h2>
+        <p>
+          Si lo pides desde tu pedido, usamos la fecha y el importe que confirmó pey para generar un archivo
+          para tu uso personal. Pedimos tu autorización para esta finalidad en el pedido. Puedes usar CoDi y
+          consultar tu pedido aunque decidas omitir el resumen.
+        </p>
+      </section>
       <p>
         Para conocer el tratamiento de tus datos o ejercer tus derechos, escribe a{" "}
         <a href={`mailto:${notice.contact}`}>{notice.contact}</a>.

@@ -155,3 +155,19 @@ prueba de presentación acredita la versión del aviso y la ausencia del
 campo de celular antes de elegir canal
 (`apps/demo/test/integration/order-page.test.ts:80`).
 [LFPDPPP, arts. 5, 7 y 9, fr. IV](responsabilidad-compartida.md#textos-de-referencia).
+
+## Resumen opcional de un pago
+
+En la tienda de referencia, la página del pedido presenta un aviso separado
+para generar un resumen personal con la fecha y el importe confirmados por
+pey. La opción se ofrece sin marcar. Cada descarga exige una acción
+afirmativa, la sesión propietaria y la versión vigente del aviso disponible
+para ese pedido. El servidor guarda la constancia de esta finalidad y
+devuelve el resumen sin caché. El consentimiento telefónico no la autoriza.
+
+Actualiza la versión del aviso de resumen cuando cambie esa finalidad, sus
+datos o sus destinatarios. Presenta el aviso actualizado antes del nuevo
+uso. Conserva el flujo CoDi disponible si la persona omite la descarga.
+Mantén la operación dentro del aviso publicado por tu tienda.
+[LFPDPPP, arts. 7, párr. 5, 11 y 58, fr. IX, reforma DOF 14-11-2025](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf).
+[Reglamento de la LFPDPPP, art. 29, fr. II](responsabilidad-compartida.md#textos-de-referencia).

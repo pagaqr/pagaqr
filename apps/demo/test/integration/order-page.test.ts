@@ -81,10 +81,15 @@ describe("order page", () => {
     const id = await newOrder();
     using recordNotice = vi.spyOn(orderRepository, "recordPrivacyNotice");
     const html = await render(id);
-    expect(recordNotice).toHaveBeenCalledExactlyOnceWith(id, "2026-12-04.1", expect.any(Date));
+    expect(recordNotice.mock.calls).toEqual([
+      [id, "2026-12-04.1", expect.any(Date)],
+      [id, "resumen-de-pago.1", expect.any(Date)],
+    ]);
     expect(html).toContain('data-privacy-notice-version="2026-12-04.1"');
     expect(html).toContain('<a href="/privacidad">Aviso de privacidad integral</a>');
     expect(html).not.toContain('type="tel"');
+    expect(html).toContain('data-payment-summary-notice-version="resumen-de-pago.1"');
+    expect(html).toContain('type="checkbox"');
   });
 
   test("identifies the project and the private rights channel in the demo privacy notices", async () => {

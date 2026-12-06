@@ -1,6 +1,11 @@
 import type { OrderId } from "pagaqr";
 import type { Order } from "./orders";
 
+export interface PaymentSummary {
+  readonly paidAt: string;
+  readonly totalCentavos: number;
+}
+
 export interface OrderRepository {
   get(id: OrderId): Promise<Order | undefined>;
   /** Stores a new order, with the digest of the buyer session that owns it when there is one. */
@@ -14,6 +19,12 @@ export interface OrderRepository {
   requestSupport(id: OrderId, owner: string, requestedAt: Date): Promise<boolean | "unavailable">;
   /** Records first availability of a notice version to the owner of this order. */
   recordPrivacyNotice(id: OrderId, version: string, availableAt: Date): Promise<boolean>;
+  paymentSummary?(
+    id: OrderId,
+    owner: string,
+    notice: string,
+    consentedAt: Date,
+  ): Promise<PaymentSummary | undefined>;
 }
 
 export function createInMemoryOrderRepository(): OrderRepository {

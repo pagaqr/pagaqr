@@ -51,6 +51,8 @@ function lazyRepository(choose: () => OrderRepository): OrderRepository {
     requestSupport: (id, owner, at) => repository().requestSupport(id, owner, at),
     recordPrivacyNotice: (id, version, availableAt) =>
       repository().recordPrivacyNotice(id, version, availableAt),
+    paymentSummary: (id, owner, notice, consentedAt) =>
+      repository().paymentSummary?.(id, owner, notice, consentedAt) ?? Promise.resolve(undefined),
   };
 }
 

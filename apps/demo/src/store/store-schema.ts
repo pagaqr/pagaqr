@@ -213,7 +213,7 @@ export async function migrateStore(pool: Pool): Promise<void> {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock($1)", [STORE_SCHEMA_LOCK]);
-    await client.query(SCHEMA + ";\n" + CONSUMER_CLAIMS_SCHEMA);
+    await client.query([SCHEMA, CONSUMER_CLAIMS_SCHEMA, PAYMENT_SUMMARY_SCHEMA].join(";\n"));
     await client.query("COMMIT");
   } catch (cause) {
     await client.query("ROLLBACK").catch(() => undefined);
@@ -255,9 +255,11 @@ const CONSUMER_CLAIMS_SCHEMA = `CREATE TABLE IF NOT EXISTS store_consumer_claims
 REVOKE ALL ON store_consumer_claims FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION store_open_consumer_claim(uuid, text, text, text, uuid, uuid, timestamptz)
-RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $claim$
-  WITH saved AS (
+DECLARE
+  inserted integer;
+BEGIN
     INSERT INTO public.store_consumer_claims
       (case_id, order_id, kind, requested, offer, offer_lines, paid_centavos, sale_receipt_ref,
        evidence_ref, basis_ref, requested_by, requested_at)
@@ -272,10 +274,10 @@ AS $claim$
       AND orders.acceptance->>'totalCentavos' = payment.amount::text
       AND $3 IN ('short_quantity', 'product_mismatch', 'other_statutory_case')
       AND ($3 = 'other_statutory_case') = ($6 IS NOT NULL) AND $4 IN ('replacement', 'refund')
-    ON CONFLICT DO NOTHING
-    RETURNING 1
-  )
-  SELECT EXISTS (SELECT 1 FROM saved)
+    ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS inserted = ROW_COUNT;
+  RETURN inserted = 1;
+END;
 $claim$;
 CREATE OR REPLACE FUNCTION store_decide_consumer_claim(uuid, timestamptz, text, bigint)
 RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -302,3 +304,8 @@ $claim$;
 REVOKE ALL ON FUNCTION store_open_consumer_claim(uuid, text, text, text, uuid, uuid, timestamptz) FROM PUBLIC;
 REVOKE ALL ON FUNCTION store_decide_consumer_claim(uuid, timestamptz, text, bigint) FROM PUBLIC;
 REVOKE ALL ON FUNCTION store_resolve_consumer_claim(uuid, timestamptz, uuid) FROM PUBLIC`;
+
+const PAYMENT_SUMMARY_SCHEMA = `
+ALTER TABLE store_privacy_consents DROP CONSTRAINT IF EXISTS store_privacy_consents_purpose_check;
+ALTER TABLE store_privacy_consents ADD CONSTRAINT store_privacy_consents_purpose_check
+  CHECK (purpose IN ('send_order_charge', 'optional_payment_summary'))`;
