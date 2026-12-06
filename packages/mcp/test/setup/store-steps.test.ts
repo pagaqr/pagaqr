@@ -126,11 +126,24 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
   };
   let orders = 0;
   let checkoutUnavailable = false;
+  let truncateReceipt = false;
+  let supportsReplay = true;
+  const syntheticSessions = new Set([cookie]);
+  const keyedOrders = new Map<string, string>();
   const fake = vi.fn<typeof fetch>((input, init) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname;
     const requestHeaders = new Headers(init?.headers);
-    const own = requestHeaders.get("cookie") === cookie;
-    if (path === "/api/health") return Promise.resolve(Response.json({ status: "ok" }, { headers }));
+    const own = syntheticSessions.has(requestHeaders.get("cookie") ?? "");
+    if (path === "/api/health") {
+      return Promise.resolve(
+        Response.json(
+          { status: "ok" },
+          {
+            headers: supportsReplay ? { ...headers, "pagaqr-order-idempotency": "buyer-key-v1" } : headers,
+          },
+        ),
+      );
+    }
     if (path === "/" || path === "/carrito") {
       const nonce = "fixture-" + (path === "/" ? "home" : "cart");
       return Promise.resolve(
@@ -141,18 +154,19 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
     }
     if (path === "/api/store/orders") {
       if (requestHeaders.get("origin") !== store) return Promise.resolve(new Response(null, { status: 403 }));
-      orders++;
       expect(init?.body).toContain('"productId":"prueba-de-cobro"');
       expect(init?.body).toContain('"totalCentavos":1');
-      return Promise.resolve(
-        Response.json(
-          { id: "example-order" },
-          {
-            status: 201,
-            headers: { "set-cookie": cookie + "; HttpOnly; SameSite=Lax; Secure" },
-          },
-        ),
-      );
+      const key = requestHeaders.get("idempotency-key");
+      const session = requestHeaders.get("cookie") ?? cookie;
+      syntheticSessions.add(session);
+      const lookup = key ? JSON.stringify([key, session]) : undefined;
+      const old = lookup && keyedOrders.get(lookup);
+      const id = old || "example-order-" + String(++orders);
+      if (lookup) keyedOrders.set(lookup, id);
+      const receiptHeaders = { "set-cookie": session + "; HttpOnly; SameSite=Lax; Secure" };
+      if (truncateReceipt)
+        return Promise.resolve(new Response('{"id":', { status: 201, headers: receiptHeaders }));
+      return Promise.resolve(Response.json({ id }, { status: 201, headers: receiptHeaders }));
     }
     if (path.startsWith("/pedido/") && own)
       return Promise.resolve(
@@ -189,12 +203,36 @@ test("uses the existing 17 deployment checks with a fake fetch and the one-cent 
   expect(await verifyStep(verifyDeployment, undefined, file).apply(installation)).toMatchObject({
     kind: "blocked",
   });
-  expect([...memory.values()].join(" ")).toContain(cookie);
-  expect([...facts.values()].join(" ")).not.toContain(cookie);
+  const retryCookie = [...syntheticSessions].at(-1) ?? cookie;
+  expect([...memory.values()].join(" ")).toContain(retryCookie);
+  expect([...facts.values()].join(" ")).not.toContain(retryCookie);
   checkoutUnavailable = false;
   expect(await verifyStep(verifyDeployment, undefined, file).apply(installation)).toMatchObject({
     kind: "done",
   });
   expect(orders - before).toBe(1);
-  expect([...memory.values(), ...facts.values()].join(" ")).not.toContain(cookie);
+  expect([...memory.values(), ...facts.values()].join(" ")).not.toContain(retryCookie);
+
+  facts.set("vercel.redeployId", "dpl_lost_receipt");
+  const beforeTruncated = orders;
+  truncateReceipt = true;
+  await expect(verifyStep(verifyDeployment, undefined, file).apply(installation)).rejects.toThrow(
+    SyntaxError,
+  );
+  truncateReceipt = false;
+  expect(await verifyStep(verifyDeployment, undefined, file).apply(installation)).toMatchObject({
+    kind: "done",
+  });
+  expect(orders - beforeTruncated).toBe(1);
+  const attempt = JSON.parse([...keyedOrders.keys()].at(-1) ?? "[]") as string[];
+  expect(attempt).toHaveLength(2);
+  for (const value of attempt) expect([...memory.values(), ...facts.values()].join(" ")).not.toContain(value);
+
+  facts.set("vercel.redeployId", "dpl_legacy_store");
+  const beforeLegacy = orders;
+  supportsReplay = false;
+  expect(await verifyStep(verifyDeployment, undefined, file).apply(installation)).toMatchObject({
+    kind: "blocked",
+  });
+  expect(orders).toBe(beforeLegacy);
 });

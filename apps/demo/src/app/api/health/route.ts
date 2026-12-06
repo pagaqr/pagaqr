@@ -1,6 +1,7 @@
 import { methodNotAllowed } from "../../../pagaqr/handlers";
 import { unavailableResponse } from "../../../pagaqr/loader";
 import { payments } from "../../../pagaqr/payments";
+import { ORDER_IDEMPOTENCY } from "../../../store/order-id";
 
 // A container platform asks this before sending traffic: never cached, never prerendered.
 export const runtime = "nodejs";
@@ -14,7 +15,15 @@ export async function GET(): Promise<Response> {
   } catch (cause) {
     return unavailableResponse(cause);
   }
-  return Response.json({ status: "ok" }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(
+    { status: "ok" },
+    {
+      headers: {
+        "Cache-Control": "private, no-store",
+        [ORDER_IDEMPOTENCY.header]: ORDER_IDEMPOTENCY.version,
+      },
+    },
+  );
 }
 
 const refuse = methodNotAllowed("GET");

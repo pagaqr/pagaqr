@@ -151,7 +151,9 @@ El primer corte coordinado de paquetes para npm reúne el SDK, los adaptadores, 
 ### 🔄 Changed
 
 - **Check en la plantilla `next-postgres`.** El build ejecuta la verificación antes de compilar Next y se detiene si falla un control de la tienda. [Inicio rápido](docs/inicio-rapido.md#tienda-nueva-con-el-instalador-mcp).
-- **Residuo del pedido de diagnóstico.** El verificador reutiliza el pedido después de recibir su comprobante completo. Si se trunca el cuerpo del `201`, el reintento puede dejar un pedido adicional sin cobro. [R-158](docs/residuos-de-auditoria.md#abiertos).
+### 🐛 Fixed
+
+- **Pedido de diagnóstico idempotente.** La tienda asocia la llave de idempotencia con la sesión del comprador. El verificador conserva ambos datos antes de enviar la solicitud y reutiliza el pedido aunque se trunque el cuerpo del `201`. Esto resuelve R-158.
 
 ---
 
