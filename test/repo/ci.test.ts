@@ -162,6 +162,7 @@ test("runs the Compose journey as its own job, apart from the container smoke", 
     'docker build --target mock --tag "$PAGAQR_COMPOSE_PEY_IMAGE" .',
     "pnpm -C apps/demo exec playwright install --with-deps chromium",
     "pnpm -C apps/demo e2e:compose",
+    expect.stringContaining("node apps/demo/dev/verificar-despliegue.mjs http://127.0.0.1:3000"),
   ]);
 });
 
