@@ -479,20 +479,22 @@ Ten a la mano la URL directa del dueño de PostgreSQL con `sslmode=verify-full`,
    pnpm install
    ```
 
-3. Publica la tienda en Vercel, aunque los pagos sigan sin configurar. Usa el dominio HTTPS de Production para registrar el aviso de pago en el Portal de pey. En **API Keys**, copia también el ID de la llave de esta tienda.
+3. Publica la tienda en Vercel, aunque los pagos sigan sin configurar. Usa el dominio HTTPS de Production para registrar el aviso de pago en el Portal de pey.
 
-4. La persona corre el instalador en una terminal interactiva y confirma cada paso. Cuando el instalador le pida el identificador de la llave, pega el ID que copió del Portal.
+4. Copia el identificador de la llave de esta tienda. El Portal de pey no lo muestra en pantalla ni lo devuelve su API pública. En un navegador de computadora, abre las herramientas de desarrollador en la pestaña **Red** y recarga **API Keys** en el Portal. En la respuesta que lista tus llaves, copia el campo `id` de esta llave: 26 letras y números. No es la llave.
+
+5. La persona corre el instalador en una terminal interactiva y confirma cada paso. Cuando el instalador le pida el identificador de la llave, pega el que copió en el paso anterior.
 
    ```sh
    npx -y -p @pagaqr/mcp pagaqr-setup
    ```
 
-5. Para revisar el estado, usa el mismo comando en modo de lectura.
+6. Para revisar el estado, usa el mismo comando en modo de lectura.
 
    ```sh
    npx -y -p @pagaqr/mcp pagaqr-setup --revisar
    ```
 
-Mientras los paquetes de PagaQR estén pendientes de publicación, instala los cuatro tarballs de la misma revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 4 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-0.7.0.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
+Mientras los paquetes de PagaQR estén pendientes de publicación, instala los cuatro tarballs de la misma revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 5 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-0.7.0.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
 
 El verificador crea un pedido de diagnóstico y comprueba la salud, las cabeceras y los límites del flujo de pago. Si elegiste modo de prueba, el instalador también te ofrece comprobar un cobro de un centavo desde tu navegador y la app de tu banco. Mantén las credenciales en la terminal cuando se te pidan con entrada oculta.
