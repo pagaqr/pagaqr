@@ -132,6 +132,18 @@ El proyecto llegará a `1.0.0` cuando:
 
 ---
 
+## [0.7.1] - 2026-12-06 - 📌 Verificación del esquema de la tienda generada
+
+### 🎯 Resumen
+
+Parche de `@pagaqr/mcp` para comprobar el esquema de pago antes de compilar la tienda.
+
+### 🐛 Fixed
+
+- El Check de la tienda generada coteja el SQL que aplica el adaptador PostgreSQL instalado, así que detiene el build si una migración pierde la restricción de confirmación única.
+
+---
+
 ## [0.7.0] - 2026-12-05 - 📌 Adaptadores, despliegue e instalación asistida
 
 ### 🎯 Resumen
