@@ -67,3 +67,31 @@ necesita construir la imagen PNG. Un cambio de esta dependencia requiere
 comprobar que la imagen conserva esa carga, que solo corresponde al intento
 actual y que se retira al vencer. `packages/pagaqr/src/adapters/fetch/routes.ts:2`
 y `packages/pagaqr/src/adapters/fetch/routes.ts:230`.
+
+## Asistente de instalación
+
+El puesto del operador es una frontera nueva. La persona autoriza los cambios
+en una terminal que controla. El asistente local administra el recorrido. pey,
+PostgreSQL y Vercel conservan su propia autorización. Las respuestas de los
+servicios, el contenido de la tienda y los datos que el MCP describe se tratan
+como datos sin autoridad para pedir credenciales u operar la terminal.
+
+| Frontera | Tratamiento previsto |
+| --- | --- |
+| Persona → terminal local | Aviso para la IA, TTY de entrada y salida, rechazo de CI, argumentos inesperados y credenciales del asistente en el entorno. Cada acción externa requiere aprobación. La captura oculta mantiene los valores en memoria durante la sesión. |
+| Marco → pasos → servicios | El marco muestra cambios redactados. `inspect` consulta estado sin escribir en servicios y `apply` se ejecuta después de confirmar. Un reintento comprueba el estado actual para evitar duplicados. |
+| Conexión de dueño → PostgreSQL | Uso local acotado a preparar el rol y aplicar migraciones. Solo la URL del rol de aplicación se destina a la tienda. |
+| Asistente → Vercel | La persona confirma proyecto y entorno. El token autoriza las llamadas a Vercel y se conserva en la sesión local. Los valores de la tienda se cargan como sensibles cuando corresponde. |
+| Plantilla → build | Check debe fallar antes de compilar si deja de sostenerse un control cubierto de la tienda. La construcción y el paquete distribuido requieren su propia evidencia. |
+
+Una llamada sin TTY no llega a capturar credenciales ni a operar servicios.
+TTY acredita la clase de canal. Su presencia no autentica a una persona ni
+protege contra automatización que controle una terminal, grabadores de
+sesión o un equipo comprometido. La persona mantiene la sesión fuera de las
+herramientas de la IA y revisa el destino antes de confirmar.
+
+El [contrato de los pasos](../../packages/mcp/src/setup/step.ts#L29-L53)
+define captura, inspección y escritura. La
+[matriz del asistente](matriz-de-riesgos.md#asistente-de-instalación)
+distingue los controles ya comprobados en el MCP de los que faltan
+acreditar en el ejecutable nuevo.
