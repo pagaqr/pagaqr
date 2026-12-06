@@ -1,0 +1,35 @@
+name: monitor-notify
+on:
+  workflow_call:
+    inputs:
+      synthetic:
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  publish-monitor-issue:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open one incident for the failed monitor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNTHETIC: ${{ inputs.synthetic }}
+        run: |
+          title='Verificación de producción fallida'
+          label='monitor-produccion'
+          description='Verificación periódica de la demo'
+          if [ "$SYNTHETIC" = true ]; then
+            title='Prueba de alerta del monitor de la demo'
+            label='monitor-prueba'
+            description='Ejercicio con una página sintética'
+          fi
+          titles=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json title --jq '.[].title')
+          if ! grep -Fxq -- "$title" <<<"$titles"; then
+            labels=$(gh label list -R "$GITHUB_REPOSITORY" --search "$label" --json name --jq '.[].name')
+            if ! grep -Fxq -- "$label" <<<"$labels"; then
+              gh label create "$label" -R "$GITHUB_REPOSITORY" --color 0e8a16 --description "$description"
+            fi
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body "$description. Revisa la corrida $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          fi
