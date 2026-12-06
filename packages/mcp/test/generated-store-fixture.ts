@@ -28,23 +28,25 @@ const APPLY = {
   params: { name: "apply_installation_template", arguments: { profile: "next-postgres" } },
 };
 
-function pnpm(cwd: string, args: string[]): void {
+function pnpm(cwd: string, args: string[], env?: NodeJS.ProcessEnv): string {
   const executable = process.env["npm_execpath"];
   if (!executable) throw new Error("Run the template test through pnpm");
   const nodeScript = /\.[cm]?js$/i.test(executable);
-  execFileSync(nodeScript ? process.execPath : executable, nodeScript ? [executable, ...args] : args, {
+  return execFileSync(nodeScript ? process.execPath : executable, nodeScript ? [executable, ...args] : args, {
     cwd,
+    encoding: "utf8",
+    env,
     stdio: "pipe",
     timeout: 90_000,
   });
 }
 
 function installStore(root: string, store: string): void {
-  for (const name of ["pagaqr", "postgres", "checkout-react"]) {
+  for (const name of ["pagaqr", "postgres", "checkout-react", "check"]) {
     pnpm(join(ROOT, "packages", name), ["pack", "--pack-destination", root]);
   }
   const archives = readdirSync(root).filter((name) => name.endsWith(".tgz"));
-  if (archives.length !== 3) throw new Error("Expected three storefront tarballs");
+  if (archives.length !== 4) throw new Error("Expected four storefront tarballs");
   pnpm(store, [
     "--ignore-workspace",
     "add",
@@ -81,13 +83,7 @@ export async function withGeneratedStore(run: (store: GeneratedStore) => Promise
     throw new Error("The MCP tarball did not generate an application");
   installStore(project, store);
   const next = createRequire(join(store, "package.json")).resolve("next/dist/bin/next");
-  const built = execFileSync(process.execPath, [next, "build"], {
-    cwd: store,
-    stdio: "pipe",
-    encoding: "utf8",
-    timeout: 100_000,
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
-  });
+  const built = pnpm(store, ["run", "build"], { ...process.env, NEXT_TELEMETRY_DISABLED: "1" });
   if (!built.includes("/api/pagaqr/webhooks/pey")) throw new Error("Generated build lost the webhook route");
 
   const database = await isolatedDatabase();

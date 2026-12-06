@@ -26,11 +26,10 @@ interface CheckReport {
 
 export function summarizeRiskReport(report: CheckReport) {
   const controls = report.controls ?? [];
+  const risk = ({ id }: ReportControl) => id.replace(/^(pq-\d{2})-.*$/, "$1");
   return {
-    coveredRisks: new Set(controls.map(({ id }) => id)).size,
-    partiallyCoveredRisks: new Set(
-      controls.filter(({ externalReason }) => externalReason).map(({ id }) => id),
-    ).size,
+    coveredRisks: new Set(controls.map(risk)).size,
+    partiallyCoveredRisks: new Set(controls.filter(({ externalReason }) => externalReason).map(risk)).size,
     controls: controls.length,
     detectedMutants: controls.filter((item) => item.status === "detected" && item.restored).length,
     uncoveredRisks: report.notCovered?.length ?? 0,

@@ -5,29 +5,9 @@
 // `--origen` checks a candidate on its own URL (a Cloud Run tag) as the store it will become: the requests carry the
 // canonical origin the store was configured with.
 import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { documentScriptNonces } from "../../../test/setup/document-scripts.ts";
-
-const args = process.argv.slice(2);
-const option = (name) => {
-  const at = args.indexOf(name);
-  return at >= 0 ? args[at + 1] : undefined;
-};
-const evidencePath = option("--evidencia");
-const canonical = option("--origen");
-const apiOnly = args.includes("--api");
-const VALUED = new Set(["--evidencia", "--origen"]);
-const target = args.find((arg, index) => !arg.startsWith("--") && !VALUED.has(args[index - 1] ?? ""));
-
-const results = [];
-const check = (name, ok, detail = "") => {
-  results.push({ name, ok, ...(detail ? { detail } : {}) });
-  process.stdout.write(`${ok ? "OK  " : "FAIL"} ${name}${detail ? ` · ${detail}` : ""}\n`);
-};
-const call = (path, init = {}) =>
-  fetch(STORE + path, { redirect: "manual", signal: AbortSignal.timeout(20_000), ...init });
-
-let STORE = "";
-let ORIGIN = "";
 
 /** True when the header carries exactly private and no-store, however the platform spaces them. */
 const privateNoStore = (headers) =>
@@ -37,14 +17,36 @@ const privateNoStore = (headers) =>
     .sort()
     .join(",") === "no-store,private";
 
-async function main() {
-  if (!target) throw new Error("Pass the store's public origin, for example https://tienda.example");
+export async function verifyDeployment(target, options = {}) {
+  const {
+    canonical,
+    apiOnly,
+    fetcher = fetch,
+    report,
+    signal,
+    product = { id: "taza-barro", cents: 8500 },
+    diagnosticOrder,
+  } = options;
   const origin = new URL(target);
   if (origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password)
     throw new Error("Pass only the origin: scheme, host and port, without a path");
-  STORE = origin.origin;
-  ORIGIN = canonical ? new URL(canonical).origin : STORE;
+  const STORE = origin.origin;
+  const ORIGIN = canonical ? new URL(canonical).origin : STORE;
   const https = origin.protocol === "https:";
+  const results = [];
+  const check = (name, ok, detail = "") => {
+    const result = { name, ok, ...(detail ? { detail } : {}) };
+    results.push(result);
+    report?.(result);
+  };
+  const call = (path, init = {}) => {
+    const timeout = AbortSignal.timeout(20_000);
+    return fetcher(STORE + path, {
+      ...init,
+      redirect: "manual",
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  };
 
   // Health: the payments composed and their database answered.
   const health = await call("/api/health");
@@ -90,29 +92,44 @@ async function main() {
   if (!apiOnly) check("nonce distinto por documento", Boolean(nonces[0]) && nonces[0] !== nonces[1]);
 
   // An order, created from the store's own origin, belongs to its session.
-  const created = await call("/api/store/orders", {
-    method: "POST",
-    headers: { "content-type": "application/json", Origin: ORIGIN },
-    body: JSON.stringify({
-      items: [{ productId: "taza-barro", quantity: 1 }],
-      acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: 8500 },
-    }),
-  });
-  const setCookie = created.headers.get("set-cookie") ?? "";
-  const cookie = setCookie.split(";")[0];
-  const order = created.status === 201 ? await created.json() : {};
+  let order = diagnosticOrder?.read();
+  let createdStatus = 201;
+  if (!order) {
+    const created = await call("/api/store/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json", Origin: ORIGIN },
+      body: JSON.stringify({
+        items: [{ productId: product.id, quantity: 1 }],
+        acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: product.cents },
+      }),
+    });
+    createdStatus = created.status;
+    if (createdStatus === 201) {
+      const receipt = await created.json();
+      const setCookie = created.headers.get("set-cookie") ?? "";
+      const cookie = setCookie.split(";")[0];
+      order = {
+        id: receipt?.id,
+        cookie,
+        cookieVerified:
+          /(?:^|;\s*)HttpOnly(?:;|$)/i.test(setCookie) &&
+          /(?:^|;\s*)SameSite=Lax(?:;|$)/i.test(setCookie) &&
+          (!https || /(?:^|;\s*)Secure(?:;|$)/i.test(setCookie)),
+      };
+      if (typeof order.id === "string" && order.id && cookie) diagnosticOrder?.save(order);
+    }
+  }
+  order ??= { id: "", cookie: "", cookieVerified: false };
+  const { cookie } = order;
   check(
     "crear pedido → 201 con cookie HttpOnly y SameSite=Lax",
-    created.status === 201 &&
-      /HttpOnly/i.test(setCookie) &&
-      /SameSite=Lax/i.test(setCookie) &&
-      (!https || /Secure/i.test(setCookie)),
-    `HTTP ${String(created.status)}`,
+    createdStatus === 201 && Boolean(order.id && cookie && order.cookieVerified),
+    `HTTP ${String(createdStatus)}`,
   );
   const foreign = await call("/api/store/orders", {
     method: "POST",
     headers: { "content-type": "application/json", Origin: "https://evil.example" },
-    body: JSON.stringify({ items: [{ productId: "taza-barro", quantity: 1 }] }),
+    body: JSON.stringify({ items: [{ productId: product.id, quantity: 1 }] }),
   });
   check("crear pedido desde otro origen → 403", foreign.status === 403, `HTTP ${String(foreign.status)}`);
 
@@ -179,24 +196,45 @@ async function main() {
     `HTTP ${String(server.status)}`,
   );
 
-  const failed = results.filter((r) => !r.ok).length;
-  process.stdout.write(
-    `\n${String(results.length - failed)} de ${String(results.length)} comprobaciones en verde\n`,
-  );
-  if (evidencePath) {
-    const evidence = {
-      store: STORE,
-      origin: ORIGIN,
-      verifiedAt: new Date().toISOString(),
-      passed: failed === 0,
-      results,
-    };
-    writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n");
-  }
-  process.exitCode = failed === 0 ? 0 : 1;
+  return {
+    store: STORE,
+    origin: ORIGIN,
+    verifiedAt: new Date().toISOString(),
+    passed: results.every((result) => result.ok),
+    results,
+  };
 }
 
-void main().catch((cause) => {
-  process.stderr.write(`The deployment check could not run: ${String(cause)}\n`);
-  process.exitCode = 1;
-});
+async function main() {
+  const args = process.argv.slice(2);
+  const option = (name) => {
+    const at = args.indexOf(name);
+    return at >= 0 ? args[at + 1] : undefined;
+  };
+  const evidencePath = option("--evidencia");
+  const canonical = option("--origen");
+  const apiOnly = args.includes("--api");
+  const VALUED = new Set(["--evidencia", "--origen"]);
+  const target = args.find((arg, index) => !arg.startsWith("--") && !VALUED.has(args[index - 1] ?? ""));
+  if (!target) throw new Error("Pass the store's public origin, for example https://tienda.example");
+  const evidence = await verifyDeployment(target, {
+    canonical,
+    apiOnly,
+    report: ({ name, ok, detail }) => {
+      process.stdout.write((ok ? "OK  " : "FAIL") + " " + name + (detail ? " · " + detail : "") + "\n");
+    },
+  });
+  const passed = evidence.results.filter((result) => result.ok).length;
+  process.stdout.write(
+    "\n" + String(passed) + " de " + String(evidence.results.length) + " comprobaciones en verde\n",
+  );
+  if (evidencePath) writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + "\n");
+  process.exitCode = evidence.passed ? 0 : 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  void main().catch(() => {
+    process.stderr.write("No se pudo completar la verificación del despliegue.\n");
+    process.exitCode = 1;
+  });
+}
