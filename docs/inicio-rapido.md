@@ -465,7 +465,7 @@ comandos tal como están escritos, con la rama del PR en el `git clone`:
 
 La plantilla Next con PostgreSQL incluye catálogo, carrito, checkout, cronología y el Check de la tienda antes de compilar. Desde tu cliente MCP pide a tu asistente que genere `next-postgres` con `apply_installation_template`. Los comandos se corren en la carpeta `pagaqr-installation` que devuelve el MCP.
 
-Antes de configurar pagos, vincula la tienda a un proyecto de Vercel, identifica su dominio HTTPS y consigue la URL directa del dueño de PostgreSQL con `sslmode=verify-full`. Ten a la mano la llave de pey y un token de Vercel limitado al equipo del proyecto. Registra el aviso en el Portal de pey si el instalador te lo indica.
+Ten a la mano la URL directa del dueño de PostgreSQL con `sslmode=verify-full`, la llave de pey y un token de Vercel limitado al equipo del proyecto.
 
 1. Inicializa Git si la tienda aún no pertenece a un repositorio.
 
@@ -479,18 +479,20 @@ Antes de configurar pagos, vincula la tienda a un proyecto de Vercel, identifica
    pnpm install
    ```
 
-3. La persona corre el instalador en una terminal interactiva y confirma cada paso.
+3. Publica la tienda en Vercel, aunque los pagos sigan sin configurar. Usa el dominio HTTPS de Production para registrar el aviso de pago en el Portal de pey. En **API Keys**, copia también el ID de la llave de esta tienda.
+
+4. La persona corre el instalador en una terminal interactiva y confirma cada paso. Cuando el instalador le pida el identificador de la llave, pega el ID que copió del Portal.
 
    ```sh
    npx -y -p @pagaqr/mcp pagaqr-setup
    ```
 
-4. Para revisar el estado, usa el mismo comando en modo de lectura.
+5. Para revisar el estado, usa el mismo comando en modo de lectura.
 
    ```sh
    npx -y -p @pagaqr/mcp pagaqr-setup --revisar
    ```
 
-Mientras los paquetes de PagaQR estén pendientes de publicación, instala los cuatro tarballs de la misma revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 3 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-0.7.0.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
+Mientras los paquetes de PagaQR estén pendientes de publicación, instala los cuatro tarballs de la misma revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 4 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-0.7.0.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
 
 El verificador crea un pedido de diagnóstico y comprueba la salud, las cabeceras y los límites del flujo de pago. Si elegiste modo de prueba, el instalador también te ofrece comprobar un cobro de un centavo desde tu navegador y la app de tu banco. Mantén las credenciales en la terminal cuando se te pidan con entrada oculta.

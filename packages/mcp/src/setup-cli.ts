@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 import { argv, cwd, env, stdin, stdout } from "node:process";
-import { gitIgnores } from "./capture-store.js";
 import { resolveProjectDirectory } from "./diagnose.js";
 import { readMasked } from "./masked-terminal.js";
 import { databaseStep } from "./setup/database.js";
 import type { DatabaseSetup } from "./setup/database.js";
 import { runSetup } from "./setup/run.js";
-import { installationFile, PRIVATE_FILE, PROGRESS_FILE } from "./setup/state.js";
+import { installationFile, installationRefusal, PRIVATE_FILE, PROGRESS_FILE } from "./setup/state.js";
 import { peyStep } from "./setup/steps/pey.js";
 import { vercelStep } from "./setup/steps/vercel.js";
 import { storeSecretsStep } from "./setup/store-secrets.js";
@@ -41,8 +40,9 @@ async function start() {
       },
       async open() {
         const root = resolveProjectDirectory(projectDir);
-        if (!root || !gitIgnores(root, PROGRESS_FILE) || !gitIgnores(root, PRIVATE_FILE))
-          throw new Error("Initialize Git in the generated storefront");
+        if (!root) throw new Error("Cannot resolve the storefront directory");
+        const refusal = installationRefusal(root);
+        if (refusal) return { refusal };
         const privateFile = installationFile(root, PRIVATE_FILE);
         const runtime = (await import(
           new URL("./setup/runtime.js", import.meta.url).href

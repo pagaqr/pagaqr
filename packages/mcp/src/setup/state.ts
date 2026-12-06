@@ -10,11 +10,29 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { gitIgnores } from "../capture-store.js";
+import { gitFileProtection, gitIgnores, gitWorkingTree } from "../capture-store.js";
 
 export const PROGRESS_FILE = ".pagaqr-setup.json";
 export const PRIVATE_FILE = ".env.pagaqr-setup.json";
 const MAX_BYTES = 64 * 1024;
+
+export function installationRefusal(root: string): string | undefined {
+  if (!gitWorkingTree(root))
+    return "Esta carpeta no es un repositorio Git. Corre `git init` aquí y vuelve a ejecutar el asistente.";
+
+  for (const [file, description] of [
+    [PRIVATE_FILE, "el archivo local de secretos"],
+    [PROGRESS_FILE, "el archivo de estado"],
+  ] as const) {
+    const protection = gitFileProtection(root, file);
+    if (protection === "ignored") continue;
+    const ignore = `Corre \`node -e "require('node:fs').appendFileSync('.gitignore','\\n/${file}*\\n')"\` aquí para agregar la regla y vuelve a ejecutar el asistente.`;
+    if (protection === "tracked")
+      return `Git ya rastrea ${description} (${file}). Corre \`git rm --cached -- ${file}\` para conservar el archivo fuera del índice. ${ignore}`;
+    return `Git debe ignorar ${description} (${file}). ${ignore}`;
+  }
+  return undefined;
+}
 
 function missing(cause: unknown): boolean {
   return cause instanceof Error && "code" in cause && cause.code === "ENOENT";

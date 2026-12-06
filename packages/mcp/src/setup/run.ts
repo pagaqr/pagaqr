@@ -53,14 +53,15 @@ function output(terminal: SetupTerminal) {
   return { hide, redact, write: (line: string) => terminal.write(redact(line)) };
 }
 
+type SetupOpening =
+  { readonly refusal: string } | { readonly steps: readonly SetupStep[]; readonly memory: SetupMemory };
+
 interface SetupOptions extends SetupInvocation {
   readonly projectDir: string;
   readonly terminal: SetupTerminal;
   readonly fetch: typeof globalThis.fetch;
   readonly signal: AbortSignal;
-  open():
-    | Promise<{ readonly steps: readonly SetupStep[]; readonly memory: SetupMemory }>
-    | { readonly steps: readonly SetupStep[]; readonly memory: SetupMemory };
+  open(): Promise<SetupOpening> | SetupOpening;
 }
 
 export async function runSetup(options: SetupOptions): Promise<number> {
@@ -113,7 +114,12 @@ export async function runSetup(options: SetupOptions): Promise<number> {
     }
   }
   async function execute() {
-    const { memory, steps } = await options.open();
+    const opening = await options.open();
+    if ("refusal" in opening) {
+      out.write(opening.refusal);
+      return 1;
+    }
+    const { memory, steps } = opening;
     if (steps.length !== ORDER.length || steps.some((step, i) => step.id !== ORDER[i]))
       throw new Error("Invalid setup sequence");
     const facts = new Map(
