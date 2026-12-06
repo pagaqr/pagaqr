@@ -213,7 +213,15 @@ export async function migrateStore(pool: Pool): Promise<void> {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock($1)", [STORE_SCHEMA_LOCK]);
-    await client.query([SCHEMA, CONSUMER_CLAIMS_SCHEMA, PAYMENT_SUMMARY_SCHEMA].join(";\n"));
+    await client.query(
+      [
+        SCHEMA,
+        CONSUMER_CLAIMS_SCHEMA,
+        PAYMENT_SUMMARY_SCHEMA,
+        CONTRACT_DEFAULTS_SCHEMA,
+        CANCELLATION_TERMS_SCHEMA,
+      ].join(";\n"),
+    );
     await client.query("COMMIT");
   } catch (cause) {
     await client.query("ROLLBACK").catch(() => undefined);
@@ -309,3 +317,31 @@ const PAYMENT_SUMMARY_SCHEMA = `
 ALTER TABLE store_privacy_consents DROP CONSTRAINT IF EXISTS store_privacy_consents_purpose_check;
 ALTER TABLE store_privacy_consents ADD CONSTRAINT store_privacy_consents_purpose_check
   CHECK (purpose IN ('send_order_charge', 'optional_payment_summary'))`;
+
+const CONTRACT_DEFAULTS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS store_contract_defaults (
+  case_id uuid PRIMARY KEY,
+  order_id text NOT NULL REFERENCES store_orders(order_id),
+  occurred_on date NOT NULL,
+  purge_on date GENERATED ALWAYS AS ((occurred_on + INTERVAL '72 months')::date) STORED
+);
+CREATE INDEX IF NOT EXISTS store_contract_defaults_due ON store_contract_defaults (purge_on, case_id);
+REVOKE ALL ON store_contract_defaults FROM PUBLIC`;
+
+const CANCELLATION_TERMS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS store_privacy_cancellation_terms (
+  case_id uuid PRIMARY KEY REFERENCES store_privacy_requests(case_id),
+  basis_ref uuid NOT NULL,
+  period_from date NOT NULL,
+  period_value integer NOT NULL CHECK (period_value > 0),
+  period_unit text NOT NULL CHECK (period_unit IN ('days', 'months')),
+  blocked_until timestamptz NOT NULL
+);
+REVOKE ALL ON store_privacy_cancellation_terms FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS store_privacy_cancellation_reviews (
+  case_id uuid NOT NULL REFERENCES store_privacy_requests(case_id),
+  checked_at timestamptz NOT NULL,
+  datasets jsonb NOT NULL CHECK (jsonb_typeof(datasets) = 'array'),
+  PRIMARY KEY (case_id, checked_at)
+);
+REVOKE ALL ON store_privacy_cancellation_reviews FROM PUBLIC`;

@@ -36,7 +36,7 @@ export async function assertApplicationDatabase(pool: Pool) {
       NOT (
         has_database_privilege(current_database(), 'CREATE') OR
         has_schema_privilege(current_schema(), 'CREATE') OR
-        EXISTS (SELECT 1 FROM unnest(ARRAY['store_privacy_blocks', 'store_evidence_read_audit', 'store_privacy_use_stops', 'store_privacy_corrections', 'store_security_reviews', 'store_security_followups', 'store_privacy_requests', 'store_refund_reviews', 'store_payment_ledger_refs', 'store_consumer_claims']) AS private(name)
+        EXISTS (SELECT 1 FROM unnest(ARRAY['store_privacy_blocks', 'store_evidence_read_audit', 'store_privacy_use_stops', 'store_privacy_corrections', 'store_security_reviews', 'store_security_followups', 'store_privacy_requests', 'store_refund_reviews', 'store_payment_ledger_refs', 'store_consumer_claims', 'store_contract_defaults', 'store_privacy_cancellation_terms', 'store_privacy_cancellation_reviews']) AS private(name)
           WHERE has_table_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
              OR has_any_column_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,REFERENCES')) OR
         EXISTS (SELECT 1 FROM unnest(ARRAY['public.store_request_refund(uuid,text,timestamptz,bigint)', 'public.store_approve_refund(uuid,timestamptz)', 'public.store_record_refund_result(uuid,timestamptz,text,uuid)',
