@@ -14,11 +14,11 @@ import type { VerifyDeployment } from "./setup/verify.js";
 
 async function loadStep(name: "pey" | "vercel"): Promise<SetupStep> {
   try {
-    const module = (await import(new URL("./setup/steps/" + name + ".js", import.meta.url).href)) as Record<
-      string,
-      unknown
-    >;
-    const step = Object.values(module).find((item): item is SetupStep => {
+    const loaded =
+      name === "pey"
+        ? await import(new URL("./setup/steps/pey.js", import.meta.url).href)
+        : await import(new URL("./setup/steps/vercel.js", import.meta.url).href);
+    const step = Object.values(loaded as Record<string, unknown>).find((item): item is SetupStep => {
       if (!item || typeof item !== "object") return false;
       const candidate = item as Partial<SetupStep>;
       return (

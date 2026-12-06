@@ -278,5 +278,9 @@ test("declares a standalone package without payment dependencies", () => {
   const { dependencies, peerDependencies, optionalDependencies } = manifest(PACKAGE);
   expect(peerDependencies).toBeUndefined();
   expect(optionalDependencies).toBeUndefined();
-  expect(dependencies).toEqual({ "@modelcontextprotocol/server": "catalog:" });
+  expect(dependencies).toEqual({
+    "@modelcontextprotocol/server": "catalog:",
+    pg: "catalog:",
+    parse5: "catalog:",
+  });
 });

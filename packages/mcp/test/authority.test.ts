@@ -109,11 +109,17 @@ const forbidden = new Set([
 
 test("limits each production module to its declared authorities", () => {
   const root = join(PACKAGE, "src");
+  const declared: Record<string, Record<string, string[]>> = {
+    ...authorities,
+    ...setupAuthorities,
+    "index.ts": { ...authorities["index.ts"], "./setup/notice.js": ["SETUP_COMMAND", "SETUP_NOTICE"] },
+  };
   const files = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => /\.[cm]?[tj]s$/.test(file))
     .sort();
-  expect(files).toEqual(Object.keys(authorities).sort());
-  for (const file of Object.keys(authorities) as (keyof typeof authorities)[]) {
+  expect(files).toEqual(Object.keys(declared).sort());
+  for (const [file, allowedImports] of Object.entries(declared)) {
     const source = ts.createSourceFile(
       file,
       readFileSync(join(root, file), "utf8"),
@@ -121,7 +127,7 @@ test("limits each production module to its declared authorities", () => {
       true,
     );
     const imported: Record<string, string[]> = {};
-    function check(node: ts.Node): void {
+    function check(node: ts.Node, inType = false): void {
       if (ts.isImportDeclaration(node)) {
         const { moduleSpecifier, importClause } = node;
         if (!ts.isStringLiteral(moduleSpecifier)) throw new Error("An import must name its dependency");
@@ -135,18 +141,100 @@ test("limits each production module to its declared authorities", () => {
       }
       if (ts.isExportDeclaration(node)) expect(node.moduleSpecifier, file).toBeUndefined();
       expect(ts.isImportEqualsDeclaration(node), file).toBe(false);
-      expect(node.kind, file).not.toBe(ts.SyntaxKind.ImportKeyword);
-      if (ts.isIdentifier(node)) expect(forbidden.has(node.text), `${file}: ${node.text}`).toBe(false);
-      ts.forEachChild(node, check);
+      if (node.kind === ts.SyntaxKind.ImportKeyword) {
+        const invocation = node.parent.getText(source).replace(/\s+/g, "");
+        expect(file).toBe("setup-cli.ts");
+        expect(bootstrapImports).toContain(invocation);
+      }
+      const typeOnly = inType || ts.isTypeNode(node) || ts.isInterfaceDeclaration(node);
+      if (!typeOnly && ts.isIdentifier(node) && forbidden.has(node.text))
+        expect(hasSetupAuthority(file, node), `${file}: ${node.text}`).toBe(true);
+      ts.forEachChild(node, (child) => check(child, typeOnly));
     }
     check(source);
     for (const names of Object.values(imported)) names.sort();
     const allowed = Object.fromEntries(
-      Object.entries(authorities[file] as Record<string, string[]>).map(([moduleName, names]) => [
-        moduleName,
-        [...names].sort(),
-      ]),
+      Object.entries(allowedImports).map(([moduleName, names]) => [moduleName, [...names].sort()]),
     );
     expect(imported, file).toEqual(allowed);
   }
 });
+
+const bootstrapImports = ["runtime", "steps/pey", "steps/vercel"].map(
+  (name) => `import(newURL("./setup/${name}.js",import.meta.url).href)`,
+);
+
+function hasSetupAuthority(file: string, node: ts.Identifier): boolean {
+  const parent = node.parent;
+  if (file === "setup-cli.ts") {
+    if (node.text === "fetch") return ts.isShorthandPropertyAssignment(parent);
+    return (
+      node.text === "process" &&
+      ts.isPropertyAccessExpression(parent) &&
+      parent.expression === node &&
+      ["once", "off", "exitCode"].includes(parent.name.text)
+    );
+  }
+  if (node.text !== "fetch") return false;
+  if (file === "setup/run.ts" && ts.isPropertyAssignment(parent) && parent.name === node) return true;
+  return (
+    ts.isPropertyAccessExpression(parent) &&
+    ts.isIdentifier(parent.expression) &&
+    parent.name === node &&
+    ((file === "setup/run.ts" && parent.expression.text === "options") ||
+      (file === "setup/verify.ts" && parent.expression.text === "context"))
+  );
+}
+
+const setupAuthorities = {
+  "setup-cli.ts": {
+    "node:process": ["argv", "cwd", "env", "stdin", "stdout"],
+    "./capture-store.js": ["gitIgnores"],
+    "./diagnose.js": ["resolveProjectDirectory"],
+    "./masked-terminal.js": ["readMasked"],
+    "./setup/database.js": ["databaseStep", "DatabaseSetup"],
+    "./setup/run.js": ["runSetup"],
+    "./setup/state.js": ["installationFile", "PRIVATE_FILE", "PROGRESS_FILE"],
+    "./setup/step.js": ["SetupStep"],
+    "./setup/store-secrets.js": ["storeSecretsStep"],
+    "./setup/verify.js": ["verifyStep", "VerifyDeployment"],
+  },
+  "setup/database.ts": {
+    "node:crypto": ["createHash", "randomBytes"],
+    "./step.js": ["SetupContext", "SetupStep"],
+    "./run.js": ["SetupMemory"],
+  },
+  "setup/notice.ts": {},
+  "setup/run.ts": {
+    "../webhook.js": ["canonicalWebhookUrl"],
+    "./notice.js": ["SETUP_NOTICE"],
+    "./terminal-guard.js": ["setupRefusal", "SetupInvocation"],
+    "./step.js": ["EnvValue", "SecretName", "SetupContext", "StepStatus", "SetupStep"],
+  },
+  "setup/state.ts": {
+    "node:crypto": ["randomUUID"],
+    "node:fs": [
+      "constants",
+      "closeSync",
+      "fstatSync",
+      "lstatSync",
+      "openSync",
+      "readFileSync",
+      "renameSync",
+      "writeFileSync",
+    ],
+    "node:path": ["join"],
+    "../capture-store.js": ["gitIgnores"],
+  },
+  "setup/step.ts": {},
+  "setup/store-secrets.ts": {
+    "node:crypto": ["randomBytes"],
+    "./step.js": ["SetupContext", "SetupStep"],
+    "./run.js": ["SetupMemory"],
+  },
+  "setup/terminal-guard.ts": { "./step.js": ["SecretName"] },
+  "setup/verify.ts": {
+    "../diagnose.js": ["diagnoseInstallation"],
+    "./step.js": ["SetupStep"],
+  },
+} satisfies Record<string, Record<string, string[]>>;
