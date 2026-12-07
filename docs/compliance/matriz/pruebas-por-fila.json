@@ -2,1235 +2,1235 @@
   "cwe-top25-2025.md": {
     "CWE-79": {
       "resultado": "Cumple",
-      "pruebas": [682, 184, 247, 138]
+      "pruebas": [686, 186, 249, 138]
     },
     "CWE-89": {
       "resultado": "Cumple",
-      "pruebas": [1025]
+      "pruebas": [1029]
     },
     "CWE-352": {
       "resultado": "Cumple",
-      "pruebas": [1002, 194, 139]
+      "pruebas": [1006, 196, 139]
     },
     "CWE-862": {
       "resultado": "Cumple",
-      "pruebas": [1006, 1005]
+      "pruebas": [1010, 1009]
     },
     "CWE-22": {
       "resultado": "Cumple",
-      "pruebas": [751, 753]
+      "pruebas": [755, 757]
     },
     "CWE-94": {
       "resultado": "Cumple",
-      "pruebas": [217]
+      "pruebas": [219]
     },
     "CWE-863": {
       "resultado": "Cumple",
-      "pruebas": [193, 191]
+      "pruebas": [195, 193]
     },
     "CWE-20": {
       "resultado": "Cumple",
-      "pruebas": [1004, 955, 936]
+      "pruebas": [1008, 959, 940]
     },
     "CWE-284": {
       "resultado": "Cumple",
-      "pruebas": [1024, 1005]
+      "pruebas": [1028, 1009]
     },
     "CWE-200": {
       "resultado": "Cumple",
-      "pruebas": [921, 209, 140]
+      "pruebas": [925, 211, 140]
     },
     "CWE-306": {
       "resultado": "Cumple",
-      "pruebas": [1064, 237]
+      "pruebas": [1068, 239]
     },
     "CWE-918": {
       "resultado": "Cumple",
-      "pruebas": [930, 910]
+      "pruebas": [934, 914]
     },
     "CWE-639": {
       "resultado": "Cumple",
-      "pruebas": [278, 185]
+      "pruebas": [280, 187]
     },
     "CWE-770": {
       "resultado": "Cumple",
-      "pruebas": [1009, 1013, 888, 889, 891, 211, 198, 196, 890]
+      "pruebas": [1013, 1017, 892, 893, 895, 213, 200, 198, 894]
     },
     "CWE-502": {
       "resultado": "Cumple",
-      "pruebas": [902]
+      "pruebas": [906]
     },
     "CWE-347": {
       "resultado": "Cumple",
-      "pruebas": [896, 897, 901]
+      "pruebas": [900, 901, 905]
     },
     "CWE-345": {
       "resultado": "Cumple",
-      "pruebas": [1035, 1036, 893]
+      "pruebas": [1039, 1040, 897]
     },
     "CWE-294": {
       "resultado": "Cumple",
-      "pruebas": [900, 993]
+      "pruebas": [904, 997]
     },
     "CWE-208": {
       "resultado": "Cumple",
-      "pruebas": [240]
+      "pruebas": [242]
     },
     "CWE-362": {
       "resultado": "Cumple",
-      "pruebas": [992, 1059, 1048]
+      "pruebas": [996, 1063, 1052]
     },
     "CWE-367": {
       "resultado": "Cumple",
-      "pruebas": [258, 1020, 259]
+      "pruebas": [260, 1024, 261]
     },
     "CWE-532": {
       "resultado": "Cumple",
-      "pruebas": [951, 953, 238]
+      "pruebas": [955, 957, 240]
     },
     "CWE-829": {
       "resultado": "Cumple",
-      "pruebas": [184, 216]
+      "pruebas": [186, 218]
     }
   },
   "openssf-scorecard-v5.md": {
     "Pinned-Dependencies": {
       "resultado": "Cumple",
-      "pruebas": [1129]
+      "pruebas": [1133]
     },
     "SAST": {
       "resultado": "Cumple",
-      "pruebas": [1132]
+      "pruebas": [1136]
     },
     "Vulnerabilities": {
       "resultado": "Cumple",
-      "pruebas": [1138]
+      "pruebas": [1142]
     }
   },
   "owasp-api-top10-2023.md": {
     "API1:2023": {
       "resultado": "Cumple",
-      "pruebas": [1005, 193, 244]
+      "pruebas": [1009, 195, 246]
     },
     "API2:2023": {
       "resultado": "Cumple",
-      "pruebas": [186, 188, 237, 1029]
+      "pruebas": [188, 190, 239, 1033]
     },
     "API3:2023": {
       "resultado": "Cumple",
-      "pruebas": [1004, 1016]
+      "pruebas": [1008, 1020]
     },
     "API4:2023": {
       "resultado": "Cumple",
-      "pruebas": [1009, 1013, 1050, 888, 889, 891, 211, 198, 196, 890]
+      "pruebas": [1013, 1017, 1054, 892, 893, 895, 213, 200, 198, 894]
     },
     "API5:2023": {
       "resultado": "Habilita",
-      "pruebas": [237, 240, 241, 1005]
+      "pruebas": [239, 242, 243, 1009]
     },
     "API6:2023": {
       "resultado": "Cumple",
-      "pruebas": [1062, 1008, 1010]
+      "pruebas": [1066, 1012, 1014]
     },
     "API7:2023": {
       "resultado": "Cumple",
-      "pruebas": [930, 910, 911]
+      "pruebas": [934, 914, 915]
     },
     "API8:2023": {
       "resultado": "Cumple",
-      "pruebas": [1007, 218, 1023]
+      "pruebas": [1011, 220, 1027]
     },
     "API9:2023": {
       "resultado": "Cumple",
-      "pruebas": [212, 214]
+      "pruebas": [214, 216]
     },
     "API10:2023": {
       "resultado": "Cumple",
-      "pruebas": [907, 908, 909, 1011, 910, 911, 915, 916, 912, 1060, 1061, 926, 913, 914, 256]
+      "pruebas": [911, 912, 913, 1015, 914, 915, 919, 920, 916, 1064, 1065, 930, 917, 918, 258]
     }
   },
   "asvs-5.0.0.md": {
     "1.1.2": {
       "resultado": "Cumple",
-      "pruebas": [682, 247]
+      "pruebas": [686, 249]
     },
     "1.2.1": {
       "resultado": "Cumple",
-      "pruebas": [184, 247]
+      "pruebas": [186, 249]
     },
     "1.2.2": {
       "resultado": "Cumple",
-      "pruebas": [684]
+      "pruebas": [688]
     },
     "1.2.3": {
       "resultado": "Cumple",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "1.3.2": {
       "resultado": "Cumple",
-      "pruebas": [217]
+      "pruebas": [219]
     },
     "1.3.3": {
       "resultado": "Cumple",
-      "pruebas": [1004]
+      "pruebas": [1008]
     },
     "1.3.6": {
       "resultado": "Cumple",
-      "pruebas": [930, 910, 914, 915, 916, 926, 913]
+      "pruebas": [934, 914, 918, 919, 920, 930, 917]
     },
     "1.4.2": {
       "resultado": "Cumple",
-      "pruebas": [956, 957, 948]
+      "pruebas": [960, 961, 952]
     },
     "2.2.1": {
       "resultado": "Cumple",
-      "pruebas": [1004, 207]
+      "pruebas": [1008, 209]
     },
     "2.2.2": {
       "resultado": "Cumple",
-      "pruebas": [1058, 280]
+      "pruebas": [1062, 282]
     },
     "2.2.3": {
       "resultado": "Cumple",
-      "pruebas": [944, 943]
+      "pruebas": [948, 947]
     },
     "2.3.1": {
       "resultado": "Cumple",
-      "pruebas": [958, 995]
+      "pruebas": [962, 999]
     },
     "2.3.2": {
       "resultado": "Cumple",
-      "pruebas": [1062]
+      "pruebas": [1066]
     },
     "2.3.3": {
       "resultado": "Cumple",
-      "pruebas": [994, 1026]
+      "pruebas": [998, 1030]
     },
     "2.3.4": {
       "resultado": "Cumple",
-      "pruebas": [1059, 992]
+      "pruebas": [1063, 996]
     },
     "2.3.5": {
       "resultado": "Habilita",
-      "pruebas": [272]
+      "pruebas": [274]
     },
     "2.4.1": {
       "resultado": "Cumple",
-      "pruebas": [1062, 1008]
+      "pruebas": [1066, 1012]
     },
     "3.2.1": {
       "resultado": "Cumple",
-      "pruebas": [218, 220]
+      "pruebas": [220, 222]
     },
     "3.2.2": {
       "resultado": "Cumple",
-      "pruebas": [682, 184]
+      "pruebas": [686, 186]
     },
     "3.3.1": {
       "resultado": "Cumple",
-      "pruebas": [187, 188]
+      "pruebas": [189, 190]
     },
     "3.3.2": {
       "resultado": "Cumple",
-      "pruebas": [186]
+      "pruebas": [188]
     },
     "3.3.3": {
       "resultado": "Cumple",
-      "pruebas": [188]
+      "pruebas": [190]
     },
     "3.3.4": {
       "resultado": "Cumple",
-      "pruebas": [186]
+      "pruebas": [188]
     },
     "3.4.1": {
       "resultado": "Cumple",
-      "pruebas": [219]
+      "pruebas": [221]
     },
     "3.4.3": {
       "resultado": "Cumple",
-      "pruebas": [215, 138]
+      "pruebas": [217, 138]
     },
     "3.4.4": {
       "resultado": "Cumple",
-      "pruebas": [218, 1023]
+      "pruebas": [220, 1027]
     },
     "3.4.5": {
       "resultado": "Cumple",
-      "pruebas": [218]
+      "pruebas": [220]
     },
     "3.4.6": {
       "resultado": "Cumple",
-      "pruebas": [221]
+      "pruebas": [223]
     },
     "3.4.7": {
       "resultado": "Cumple",
-      "pruebas": [222, 197]
+      "pruebas": [224, 199]
     },
     "3.5.1": {
       "resultado": "Cumple",
-      "pruebas": [1003, 194]
+      "pruebas": [1007, 196]
     },
     "3.5.3": {
       "resultado": "Cumple",
-      "pruebas": [214, 239]
+      "pruebas": [216, 241]
     },
     "3.6.1": {
       "resultado": "Cumple",
-      "pruebas": [184]
+      "pruebas": [186]
     },
     "3.7.2": {
       "resultado": "Cumple",
-      "pruebas": [683, 685]
+      "pruebas": [687, 689]
     },
     "4.1.3": {
       "resultado": "Cumple",
-      "pruebas": [195, 1156]
+      "pruebas": [197, 1160]
     },
     "4.1.5": {
       "resultado": "Cumple",
-      "pruebas": [893, 900]
+      "pruebas": [897, 904]
     },
     "7.2.1": {
       "resultado": "Habilita",
-      "pruebas": [1006, 193]
+      "pruebas": [1010, 195]
     },
     "7.2.2": {
       "resultado": "Habilita",
-      "pruebas": [189]
+      "pruebas": [191]
     },
     "7.2.3": {
       "resultado": "Habilita",
-      "pruebas": [190]
+      "pruebas": [192]
     },
     "8.2.1": {
       "resultado": "Cumple",
-      "pruebas": [1006, 237]
+      "pruebas": [1010, 239]
     },
     "8.2.2": {
       "resultado": "Cumple",
-      "pruebas": [1005, 193]
+      "pruebas": [1009, 195]
     },
     "8.2.3": {
       "resultado": "Cumple",
-      "pruebas": [1016]
+      "pruebas": [1020]
     },
     "8.3.1": {
       "resultado": "Cumple",
-      "pruebas": [193, 1058]
+      "pruebas": [195, 1062]
     },
     "9.1.1": {
       "resultado": "Cumple",
-      "pruebas": [896]
+      "pruebas": [900]
     },
     "9.2.1": {
       "resultado": "Cumple",
-      "pruebas": [900]
+      "pruebas": [904]
     },
     "9.2.2": {
       "resultado": "Cumple",
-      "pruebas": [903]
+      "pruebas": [907]
     },
     "9.2.3": {
       "resultado": "Cumple",
-      "pruebas": [939]
+      "pruebas": [943]
     },
     "11.2.2": {
       "resultado": "No verificable",
-      "pruebas": [894, 1054, 904]
+      "pruebas": [898, 1058, 908]
     },
     "11.2.3": {
       "resultado": "Cumple",
-      "pruebas": [928]
+      "pruebas": [932]
     },
     "11.2.4": {
       "resultado": "Cumple",
-      "pruebas": [240]
+      "pruebas": [242]
     },
     "11.5.1": {
       "resultado": "Cumple",
-      "pruebas": [278]
+      "pruebas": [280]
     },
     "12.2.1": {
       "resultado": "Cumple",
-      "pruebas": [930, 208]
+      "pruebas": [934, 210]
     },
     "12.3.1": {
       "resultado": "Cumple",
-      "pruebas": [210, 234]
+      "pruebas": [212, 236]
     },
     "13.2.1": {
       "resultado": "Cumple",
-      "pruebas": [918, 237]
+      "pruebas": [922, 239]
     },
     "13.2.2": {
       "resultado": "Cumple",
-      "pruebas": [1024, 227]
+      "pruebas": [1028, 229]
     },
     "13.2.4": {
       "resultado": "Cumple",
-      "pruebas": [930]
+      "pruebas": [934]
     },
     "13.2.5": {
       "resultado": "Cumple",
-      "pruebas": [930]
+      "pruebas": [934]
     },
     "13.4.2": {
       "resultado": "Cumple",
-      "pruebas": [212, 217]
+      "pruebas": [214, 219]
     },
     "13.4.5": {
       "resultado": "Cumple",
-      "pruebas": [212, 214]
+      "pruebas": [214, 216]
     },
     "14.1.1": {
       "resultado": "Cumple",
-      "pruebas": [229, 1027]
+      "pruebas": [231, 1031]
     },
     "14.2.1": {
       "resultado": "Cumple",
-      "pruebas": [677]
+      "pruebas": [681]
     },
     "14.2.2": {
       "resultado": "Cumple",
-      "pruebas": [1007, 213]
+      "pruebas": [1011, 215]
     },
     "14.2.3": {
       "resultado": "Cumple",
-      "pruebas": [184]
+      "pruebas": [186]
     },
     "14.2.4": {
       "resultado": "Cumple",
-      "pruebas": [227, 951, 1044, 1055]
+      "pruebas": [229, 955, 1048, 1059]
     },
     "14.2.6": {
       "resultado": "Cumple",
-      "pruebas": [953, 1063]
+      "pruebas": [957, 1067]
     },
     "14.2.7": {
       "resultado": "Cumple",
-      "pruebas": [1057, 1055, 229, 1027]
+      "pruebas": [1061, 1059, 231, 1031]
     },
     "14.3.1": {
       "resultado": "Cumple",
-      "pruebas": [678, 687]
+      "pruebas": [682, 691]
     },
     "14.3.2": {
       "resultado": "Cumple",
-      "pruebas": [1007]
+      "pruebas": [1011]
     },
     "14.3.3": {
       "resultado": "Cumple",
-      "pruebas": [277, 686]
+      "pruebas": [279, 690]
     },
     "15.1.1": {
       "resultado": "Cumple",
-      "pruebas": [1138]
+      "pruebas": [1142]
     },
     "15.1.2": {
       "resultado": "Parcial",
-      "pruebas": [1109, 1155, 1100]
+      "pruebas": [1113, 1159, 1104]
     },
     "15.2.2": {
       "resultado": "Cumple",
-      "pruebas": [909, 1013, 198, 890]
+      "pruebas": [913, 1017, 200, 894]
     },
     "15.2.3": {
       "resultado": "Cumple",
-      "pruebas": [212, 1110]
+      "pruebas": [214, 1114]
     },
     "15.3.1": {
       "resultado": "Cumple",
-      "pruebas": [1016]
+      "pruebas": [1020]
     },
     "15.3.2": {
       "resultado": "Cumple",
-      "pruebas": [910, 914, 915, 916, 926, 913]
+      "pruebas": [914, 918, 919, 920, 930, 917]
     },
     "15.3.3": {
       "resultado": "Cumple",
-      "pruebas": [1004, 281]
+      "pruebas": [1008, 283]
     },
     "15.3.5": {
       "resultado": "Cumple",
-      "pruebas": [935]
+      "pruebas": [939]
     },
     "15.3.7": {
       "resultado": "Cumple",
-      "pruebas": [1004]
+      "pruebas": [1008]
     },
     "15.4.1": {
       "resultado": "Cumple",
-      "pruebas": [992, 1056]
+      "pruebas": [996, 1060]
     },
     "15.4.2": {
       "resultado": "Cumple",
-      "pruebas": [258, 1020]
+      "pruebas": [260, 1024]
     },
     "15.4.4": {
       "resultado": "Cumple",
-      "pruebas": [996]
+      "pruebas": [1000]
     },
     "16.1.1": {
       "resultado": "Cumple",
-      "pruebas": [954, 951, 1022, 241, 1043]
+      "pruebas": [958, 955, 1026, 243, 1047]
     },
     "16.2.1": {
       "resultado": "Cumple",
-      "pruebas": [954, 951, 1022, 241, 1043, 1154, 248, 1153]
+      "pruebas": [958, 955, 1026, 243, 1047, 1158, 250, 1157]
     },
     "16.2.3": {
       "resultado": "Cumple",
-      "pruebas": [954, 951, 1022, 241, 1043, 1127]
+      "pruebas": [958, 955, 1026, 243, 1047, 1131]
     },
     "16.2.5": {
       "resultado": "Cumple",
-      "pruebas": [953, 951]
+      "pruebas": [957, 955]
     },
     "16.3.1": {
       "resultado": "Cumple",
-      "pruebas": [1029, 954, 951, 1022, 241, 1043, 248, 1153, 1032]
+      "pruebas": [1033, 958, 955, 1026, 243, 1047, 250, 1157, 1036]
     },
     "16.3.2": {
       "resultado": "Cumple",
-      "pruebas": [954, 951, 1022, 241, 1043]
+      "pruebas": [958, 955, 1026, 243, 1047]
     },
     "16.3.3": {
       "resultado": "Cumple",
-      "pruebas": [954, 951, 1022, 241, 1043, 248, 1153, 1127]
+      "pruebas": [958, 955, 1026, 243, 1047, 250, 1157, 1131]
     },
     "16.3.4": {
       "resultado": "Cumple",
-      "pruebas": [1014, 238]
+      "pruebas": [1018, 240]
     },
     "16.4.1": {
       "resultado": "Cumple",
-      "pruebas": [950]
+      "pruebas": [954]
     },
     "16.4.2": {
       "resultado": "Parcial",
-      "pruebas": [1024, 227]
+      "pruebas": [1028, 229]
     },
     "16.5.1": {
       "resultado": "Cumple",
-      "pruebas": [921, 140]
+      "pruebas": [925, 140]
     },
     "16.5.2": {
       "resultado": "Cumple",
-      "pruebas": [906, 1037]
+      "pruebas": [910, 1041]
     },
     "16.5.3": {
       "resultado": "Cumple",
-      "pruebas": [947, 994]
+      "pruebas": [951, 998]
     }
   },
   "owasp-cheat-sheets.md": {
     "PG-1.1": {
       "resultado": "Habilita",
-      "pruebas": [280]
+      "pruebas": [282]
     },
     "PG-1.2": {
       "resultado": "Cumple",
-      "pruebas": [1058, 1004, 279]
+      "pruebas": [1062, 1008, 281]
     },
     "PG-2.2": {
       "resultado": "Cumple",
-      "pruebas": [1035]
+      "pruebas": [1039]
     },
     "PG-2.3": {
       "resultado": "Cumple",
-      "pruebas": [938, 940, 945, 946]
+      "pruebas": [942, 944, 949, 950]
     },
     "PG-2.4": {
       "resultado": "Cumple",
-      "pruebas": [897, 1029, 690]
+      "pruebas": [901, 1033, 694]
     },
     "PG-2.5": {
       "resultado": "Cumple",
-      "pruebas": [997, 993]
+      "pruebas": [1001, 997]
     },
     "PG-2.6": {
       "resultado": "Cumple",
-      "pruebas": [1051, 1047]
+      "pruebas": [1055, 1051]
     },
     "PG-2.7": {
       "resultado": "Cumple",
-      "pruebas": [688, 1017]
+      "pruebas": [692, 1021]
     },
     "PG-2.8": {
       "resultado": "Cumple",
-      "pruebas": [892, 1028]
+      "pruebas": [896, 1032]
     },
     "PG-L1": {
       "resultado": "Habilita",
-      "pruebas": [243, 248, 1127]
+      "pruebas": [245, 250, 1131]
     },
     "PG-L2a": {
       "resultado": "Cumple",
-      "pruebas": [1052, 1053]
+      "pruebas": [1056, 1057]
     },
     "PG-L2b": {
       "resultado": "Cumple",
-      "pruebas": [224]
+      "pruebas": [226]
     },
     "PG-L2c": {
       "resultado": "Cumple",
-      "pruebas": [1062, 224]
+      "pruebas": [1066, 226]
     },
     "PG-L3": {
       "resultado": "Cumple",
-      "pruebas": [950, 951, 952, 271]
+      "pruebas": [954, 955, 956, 273]
     },
     "PG-L5": {
       "resultado": "Habilita",
-      "pruebas": [1008, 257]
+      "pruebas": [1012, 259]
     },
     "WH-02": {
       "resultado": "Cumple",
-      "pruebas": [893, 896]
+      "pruebas": [897, 900]
     },
     "WH-03": {
       "resultado": "Habilita",
-      "pruebas": [920, 183]
+      "pruebas": [924, 185]
     },
     "WH-04": {
       "resultado": "Cumple",
-      "pruebas": [894]
+      "pruebas": [898]
     },
     "WH-05": {
       "resultado": "Cumple",
-      "pruebas": [897, 904]
+      "pruebas": [901, 908]
     },
     "WH-06": {
       "resultado": "Cumple",
-      "pruebas": [900, 1000]
+      "pruebas": [904, 1004]
     },
     "WH-07": {
       "resultado": "Cumple",
-      "pruebas": [1033]
+      "pruebas": [1037]
     },
     "WH-08": {
       "resultado": "Cumple",
-      "pruebas": [997, 998, 1039, 658]
+      "pruebas": [1001, 1002, 1043, 662]
     },
     "WH-09": {
       "resultado": "Habilita",
-      "pruebas": [1030, 1029, 1034]
+      "pruebas": [1034, 1033, 1038]
     },
     "WH-10": {
       "resultado": "Cumple",
-      "pruebas": [899, 902, 888, 889]
+      "pruebas": [903, 906, 892, 893]
     },
     "WH-11": {
       "resultado": "Cumple",
-      "pruebas": [1001, 214]
+      "pruebas": [1005, 216]
     },
     "WH-12": {
       "resultado": "Cumple",
-      "pruebas": [1029, 1031, 892, 1028]
+      "pruebas": [1033, 1035, 896, 1032]
     },
     "WH-13": {
       "resultado": "Cumple",
-      "pruebas": [951]
+      "pruebas": [955]
     }
   },
   "owasp-top10-2025.md": {
     "A01:2025": {
       "resultado": "Cumple",
-      "pruebas": [1005, 1003, 194, 139]
+      "pruebas": [1009, 1007, 196, 139]
     },
     "A02:2025": {
       "resultado": "Cumple",
-      "pruebas": [216, 212, 936, 1023]
+      "pruebas": [218, 214, 940, 1027]
     },
     "A04:2025": {
       "resultado": "Cumple",
-      "pruebas": [1063, 210]
+      "pruebas": [1067, 212]
     },
     "A05:2025": {
       "resultado": "Cumple",
-      "pruebas": [184, 682, 247]
+      "pruebas": [186, 686, 249]
     },
     "A06:2025": {
       "resultado": "Cumple",
-      "pruebas": [949, 1040, 1041, 659, 660]
+      "pruebas": [953, 1044, 1045, 663, 664]
     },
     "A07:2025": {
       "resultado": "Cumple",
-      "pruebas": [189, 240, 900]
+      "pruebas": [191, 242, 904]
     },
     "A08:2025": {
       "resultado": "Cumple",
-      "pruebas": [893]
+      "pruebas": [897]
     },
     "A09:2025": {
       "resultado": "Cumple",
-      "pruebas": [951, 1042, 954, 1022, 241, 1043, 223, 248, 1153]
+      "pruebas": [955, 1046, 958, 1026, 243, 1047, 225, 250, 1157]
     },
     "A10:2025": {
       "resultado": "Cumple",
-      "pruebas": [947, 906, 994, 1015]
+      "pruebas": [951, 910, 998, 1019]
     }
   },
   "wstg-busl.md": {
     "WSTG-BUSL-01": {
       "resultado": "Cumple",
-      "pruebas": [1004, 1019, 207]
+      "pruebas": [1008, 1023, 209]
     },
     "WSTG-BUSL-02": {
       "resultado": "Cumple",
-      "pruebas": [1018, 1002, 1005, 280]
+      "pruebas": [1022, 1006, 1009, 282]
     },
     "WSTG-BUSL-03": {
       "resultado": "Cumple",
-      "pruebas": [1024, 1046, 260]
+      "pruebas": [1028, 1050, 262]
     },
     "WSTG-BUSL-04": {
       "resultado": "Cumple",
-      "pruebas": [941, 1021, 1012, 932, 200, 191, 251]
+      "pruebas": [945, 1025, 1016, 936, 202, 193, 253]
     },
     "WSTG-BUSL-05": {
       "resultado": "Cumple",
-      "pruebas": [1062, 1059, 992]
+      "pruebas": [1066, 1063, 996]
     },
     "WSTG-BUSL-06": {
       "resultado": "Cumple",
-      "pruebas": [958, 995, 1035, 1038]
+      "pruebas": [962, 999, 1039, 1042]
     },
     "WSTG-BUSL-07": {
       "resultado": "Cumple",
-      "pruebas": [1008, 1022]
+      "pruebas": [1012, 1026]
     },
     "WSTG-BUSL-10": {
       "resultado": "Cumple",
-      "pruebas": [997, 999, 946, 139]
+      "pruebas": [1001, 1003, 950, 139]
     }
   },
   "slsa-1.2.md": {
     "Build: Follow a consistent build process": {
       "resultado": "Cumple",
-      "pruebas": [1104, 1113]
+      "pruebas": [1108, 1117]
     },
     "Source: Continuous technical controls": {
       "resultado": "Parcial",
-      "pruebas": [1116]
+      "pruebas": [1120]
     }
   },
   "standard-webhooks-1.0.0.md": {
     "Payload structure": {
       "resultado": "Habilita",
-      "pruebas": [898, 902]
+      "pruebas": [902, 906]
     },
     "Payload size": {
       "resultado": "Cumple",
-      "pruebas": [899, 888]
+      "pruebas": [903, 892]
     },
     "Webhook metadata": {
       "resultado": "Cumple",
-      "pruebas": [901, 900]
+      "pruebas": [905, 904]
     },
     "Signature scheme": {
       "resultado": "Cumple",
-      "pruebas": [928, 893, 896]
+      "pruebas": [932, 897, 900]
     },
     "Webhook headers": {
       "resultado": "Cumple",
-      "pruebas": [895, 894]
+      "pruebas": [899, 898]
     },
     "Verifying signatures": {
       "resultado": "Cumple",
-      "pruebas": [900, 993, 1000]
+      "pruebas": [904, 997, 1004]
     },
     "Event types": {
       "resultado": "Cumple",
-      "pruebas": [903, 1031]
+      "pruebas": [907, 1035]
     },
     "Deliverability and reliability": {
       "resultado": "Cumple",
-      "pruebas": [1037, 1049]
+      "pruebas": [1041, 1053]
     },
     "Request timeouts": {
       "resultado": "No verificable",
-      "pruebas": [909, 891, 211]
+      "pruebas": [913, 895, 213]
     }
   },
   "cisa-secure-by-design.md": {
     "CISA-SbD-2": {
       "resultado": "Cumple",
-      "pruebas": [922, 923, 1128, 924, 925, 915, 916, 913, 914]
+      "pruebas": [926, 927, 1132, 928, 929, 919, 920, 917, 918]
     },
     "CISA-SbD-3": {
       "resultado": "Cumple",
-      "pruebas": [1163, 1126, 1124]
+      "pruebas": [1167, 1130, 1128]
     },
     "CISA-SbD-7": {
       "resultado": "Habilita",
-      "pruebas": [248, 223]
+      "pruebas": [250, 225]
     }
   },
   "nist-ssdf-1.1.md": {
     "PO.1.1": {
       "resultado": "Cumple",
-      "pruebas": [1120]
+      "pruebas": [1124]
     },
     "PO.3.2": {
       "resultado": "Cumple",
-      "pruebas": [1105, 1129, 1130]
+      "pruebas": [1109, 1133, 1134]
     },
     "PO.3.3": {
       "resultado": "Cumple",
-      "pruebas": [1092, 1093]
+      "pruebas": [1096, 1097]
     },
     "PO.4.1": {
       "resultado": "Cumple",
-      "pruebas": [1093]
+      "pruebas": [1097]
     },
     "PO.4.2": {
       "resultado": "Parcial",
-      "pruebas": [1092, 1125, 1115]
+      "pruebas": [1096, 1129, 1119]
     },
     "PO.5.1": {
       "resultado": "Parcial",
-      "pruebas": [1099]
+      "pruebas": [1103]
     },
     "PS.2.1": {
       "resultado": "Cumple",
-      "pruebas": [1104]
+      "pruebas": [1108]
     },
     "PW.1.3": {
       "resultado": "Cumple",
-      "pruebas": [893, 894]
+      "pruebas": [897, 898]
     },
     "PW.2.1": {
       "resultado": "Parcial",
-      "pruebas": [1145]
+      "pruebas": [1149]
     },
     "PW.4.1": {
       "resultado": "Cumple",
-      "pruebas": [1135, 1136]
+      "pruebas": [1139, 1140]
     },
     "PW.4.4": {
       "resultado": "Cumple",
-      "pruebas": [1138, 1130]
+      "pruebas": [1142, 1134]
     },
     "PW.5.1": {
       "resultado": "Cumple",
-      "pruebas": [1143]
+      "pruebas": [1147]
     },
     "PW.6.1": {
       "resultado": "Cumple",
-      "pruebas": [1144]
+      "pruebas": [1148]
     },
     "PW.6.2": {
       "resultado": "Cumple",
-      "pruebas": [1096, 1098]
+      "pruebas": [1100, 1102]
     },
     "PW.8.2": {
       "resultado": "Cumple",
-      "pruebas": [1093, 1094, 1126, 1123, 1095]
+      "pruebas": [1097, 1098, 1130, 1127, 1099]
     },
     "PW.9.1": {
       "resultado": "Cumple",
-      "pruebas": [936, 930]
+      "pruebas": [940, 934]
     },
     "PW.9.2": {
       "resultado": "Cumple",
-      "pruebas": [933]
+      "pruebas": [937]
     },
     "RV.1.3": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RV.3.3": {
       "resultado": "Cumple",
-      "pruebas": [1143, 1146]
+      "pruebas": [1147, 1150]
     }
   },
   "openssf-best-practices.md": {
     "vulnerability_report_process": {
       "resultado": "Cumple",
-      "pruebas": [1122]
+      "pruebas": [1126]
     },
     "vulnerability_report_private": {
       "resultado": "Cumple",
-      "pruebas": [1122]
+      "pruebas": [1126]
     },
     "build": {
       "resultado": "Cumple",
-      "pruebas": [1104]
+      "pruebas": [1108]
     },
     "test": {
       "resultado": "Cumple",
-      "pruebas": [1098]
+      "pruebas": [1102]
     },
     "test_most": {
       "resultado": "Cumple",
-      "pruebas": [1133, 942, 937]
+      "pruebas": [1137, 946, 941]
     },
     "test_continuous_integration": {
       "resultado": "Cumple",
-      "pruebas": [1097]
+      "pruebas": [1101]
     },
     "warnings": {
       "resultado": "Cumple",
-      "pruebas": [1096]
+      "pruebas": [1100]
     },
     "crypto_published": {
       "resultado": "Cumple",
-      "pruebas": [893]
+      "pruebas": [897]
     },
     "crypto_keylength": {
       "resultado": "Cumple",
-      "pruebas": [928]
+      "pruebas": [932]
     },
     "no_leaked_credentials": {
       "resultado": "Cumple",
-      "pruebas": [1116]
+      "pruebas": [1120]
     },
     "static_analysis": {
       "resultado": "Cumple",
-      "pruebas": [1096]
+      "pruebas": [1100]
     },
     "static_analysis_common_vulnerabilities": {
       "resultado": "Cumple",
-      "pruebas": [1132]
+      "pruebas": [1136]
     },
     "static_analysis_often": {
       "resultado": "Cumple",
-      "pruebas": [1097]
+      "pruebas": [1101]
     },
     "dynamic_analysis": {
       "resultado": "Cumple",
-      "pruebas": [951, 662]
+      "pruebas": [955, 666]
     },
     "dynamic_analysis_enable_assertions": {
       "resultado": "Cumple",
-      "pruebas": [951, 928]
+      "pruebas": [955, 932]
     }
   },
   "openssf-osps-baseline.md": {
     "OSPS-AC-04.01": {
       "resultado": "Cumple",
-      "pruebas": [1120]
+      "pruebas": [1124]
     },
     "OSPS-AC-04.02": {
       "resultado": "Cumple",
-      "pruebas": [1120]
+      "pruebas": [1124]
     },
     "OSPS-BR-01.01": {
       "resultado": "Cumple",
-      "pruebas": [1121]
+      "pruebas": [1125]
     },
     "OSPS-BR-01.03": {
       "resultado": "Cumple",
-      "pruebas": [1121, 1103]
+      "pruebas": [1125, 1107]
     },
     "OSPS-BR-06.01": {
       "resultado": "Cumple",
-      "pruebas": [1104]
+      "pruebas": [1108]
     },
     "OSPS-BR-07.01": {
       "resultado": "Cumple",
-      "pruebas": [1116, 1117, 1119]
+      "pruebas": [1120, 1121, 1123]
     },
     "OSPS-DO-03.01": {
       "resultado": "Cumple",
-      "pruebas": [1114]
+      "pruebas": [1118]
     },
     "OSPS-DO-03.02": {
       "resultado": "Cumple",
-      "pruebas": [1114]
+      "pruebas": [1118]
     },
     "OSPS-LE-01.01": {
       "resultado": "Cumple",
-      "pruebas": [1131]
+      "pruebas": [1135]
     },
     "OSPS-QA-02.02": {
       "resultado": "Parcial",
-      "pruebas": [1162]
+      "pruebas": [1166]
     },
     "OSPS-VM-02.01": {
       "resultado": "Cumple",
-      "pruebas": [1122]
+      "pruebas": [1126]
     },
     "OSPS-VM-05.01": {
       "resultado": "Cumple",
-      "pruebas": [1130]
+      "pruebas": [1134]
     },
     "OSPS-VM-05.02": {
       "resultado": "Cumple",
-      "pruebas": [1130]
+      "pruebas": [1134]
     },
     "OSPS-VM-05.03": {
       "resultado": "No verificable",
-      "pruebas": [1136, 1135, 1138, 1130]
+      "pruebas": [1140, 1139, 1142, 1134]
     },
     "OSPS-VM-06.02": {
       "resultado": "No verificable",
-      "pruebas": [1132]
+      "pruebas": [1136]
     }
   },
   "owasp-mcp-top10.md": {
     "MCP01:2025": {
       "resultado": "Cumple",
-      "pruebas": [735, 736, 758, 759, 760, 761, 743]
+      "pruebas": [739, 740, 762, 763, 764, 765, 747]
     },
     "MCP02:2025": {
       "resultado": "Cumple",
-      "pruebas": [742, 752, 734]
+      "pruebas": [746, 756, 738]
     },
     "MCP03:2025": {
       "resultado": "Cumple",
-      "pruebas": [742, 752]
+      "pruebas": [746, 756]
     },
     "MCP04:2025": {
       "resultado": "Cumple",
-      "pruebas": [744]
+      "pruebas": [748]
     },
     "MCP05:2025": {
       "resultado": "Cumple",
-      "pruebas": [734, 751, 753]
+      "pruebas": [738, 755, 757]
     },
     "MCP06:2025": {
       "resultado": "Cumple",
-      "pruebas": [737, 743, 739]
+      "pruebas": [741, 747, 743]
     },
     "MCP07:2025": {
       "resultado": "Habilita",
-      "pruebas": [734]
+      "pruebas": [738]
     },
     "MCP08:2025": {
       "resultado": "Cumple",
-      "pruebas": [743, 755]
+      "pruebas": [747, 759]
     },
     "MCP10:2025": {
       "resultado": "Cumple",
-      "pruebas": [743, 737, 740, 748]
+      "pruebas": [747, 741, 744, 752]
     }
   },
   "owasp-agentic-2026.md": {
     "ASI01": {
       "resultado": "Parcial",
-      "pruebas": [737, 743]
+      "pruebas": [741, 747]
     },
     "ASI02": {
       "resultado": "Cumple",
-      "pruebas": [742, 752, 751, 748, 743]
+      "pruebas": [746, 756, 755, 752, 747]
     },
     "ASI03": {
       "resultado": "Parcial",
-      "pruebas": [735]
+      "pruebas": [739]
     },
     "ASI05": {
       "resultado": "Parcial",
-      "pruebas": [734, 751, 745, 746]
+      "pruebas": [738, 755, 749, 750]
     },
     "ASI08": {
       "resultado": "Cumple",
-      "pruebas": [746, 738]
+      "pruebas": [750, 742]
     },
     "ASI09": {
       "resultado": "Cumple",
-      "pruebas": [736, 758, 747]
+      "pruebas": [740, 762, 751]
     }
   },
   "owasp-llm-2026.md": {
     "LLM01:2026": {
       "resultado": "Parcial",
-      "pruebas": [737, 743, 736]
+      "pruebas": [741, 747, 740]
     },
     "LLM02:2026": {
       "resultado": "Cumple",
-      "pruebas": [736, 758, 759, 743, 1118]
+      "pruebas": [740, 762, 763, 747, 1122]
     },
     "LLM03:2026": {
       "resultado": "Parcial",
-      "pruebas": [742, 752, 751, 734, 756]
+      "pruebas": [746, 756, 755, 738, 760]
     },
     "LLM04:2026": {
       "resultado": "Cumple",
-      "pruebas": [744]
+      "pruebas": [748]
     },
     "LLM06:2026": {
       "resultado": "Habilita",
-      "pruebas": [737, 738, 734]
+      "pruebas": [741, 742, 738]
     },
     "LLM07:2026": {
       "resultado": "Cumple",
-      "pruebas": [747, 749, 750, 754]
+      "pruebas": [751, 753, 754, 758]
     },
     "LLM08:2026": {
       "resultado": "Habilita",
-      "pruebas": [742, 752, 751]
+      "pruebas": [746, 756, 755]
     },
     "LLM10:2026": {
       "resultado": "Cumple",
-      "pruebas": [737, 740, 741, 745]
+      "pruebas": [741, 744, 745, 749]
     }
   },
   "banxico-13-2017.md": {
     "BANXICO-13-2017:regla.2a.fr.II-ter": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "BANXICO-13-2017:regla.2a.fr.IX-bis": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     }
   },
   "banxico-14-2017.md": {
     "BANXICO-14-2017:regla.2a.fr.XXX-bis": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "BANXICO-14-2017:regla.9a-bis.fr.III.inc.e": {
       "resultado": "No verificable",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "BANXICO-14-2017:regla.9a-bis.fr.IV.inc.e": {
       "resultado": "No verificable",
-      "pruebas": [246]
+      "pruebas": [248]
     },
     "BANXICO-14-2017:regla.9a-bis.fr.V.inc.i": {
       "resultado": "No verificable",
-      "pruebas": [246]
+      "pruebas": [248]
     }
   },
   "codigo-comercio.md": {
     "CCOM:art.33.inc.a": {
       "resultado": "Habilita",
-      "pruebas": [243, 1044]
+      "pruebas": [245, 1048]
     },
     "CCOM:art.33.inc.c": {
       "resultado": "Habilita",
-      "pruebas": [273, 274]
+      "pruebas": [275, 276]
     },
     "CCOM:art.33.inc.e": {
       "resultado": "Habilita",
-      "pruebas": [1065]
+      "pruebas": [1069]
     },
     "CCOM:art.38": {
       "resultado": "Habilita",
-      "pruebas": [242, 1044]
+      "pruebas": [244, 1048]
     },
     "CCOM:art.49.p.1": {
       "resultado": "Habilita",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.49.p.2": {
       "resultado": "Habilita",
-      "pruebas": [1024, 242, 1044]
+      "pruebas": [1028, 244, 1048]
     },
     "CCOM:art.89-bis": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.90.fr.I": {
       "resultado": "No verificable",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.90.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.90-bis.p.1.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.90-bis.p.2.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.91.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.92.fr.I.inc.a": {
       "resultado": "Habilita",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.92.fr.I.inc.b": {
       "resultado": "No verificable",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.92.fr.III.inc.b": {
       "resultado": "No verificable",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.92.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.93.p.1": {
       "resultado": "Habilita",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.93.p.2": {
       "resultado": "No verificable",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.93-bis.fr.I": {
       "resultado": "No verificable",
-      "pruebas": [1024, 1044]
+      "pruebas": [1028, 1048]
     },
     "CCOM:art.93-bis.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [244, 1005]
+      "pruebas": [246, 1009]
     },
     "CCOM:art.95.p.1": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.95.p.2": {
       "resultado": "Habilita",
-      "pruebas": [243]
+      "pruebas": [245]
     },
     "CCOM:art.95-bis-2": {
       "resultado": "Habilita",
-      "pruebas": [1044]
+      "pruebas": [1048]
     },
     "CCOM:art.97.fr.III": {
       "resultado": "No verificable",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "CCOM:art.97.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [242, 1028, 1029, 1044]
+      "pruebas": [244, 1032, 1033, 1048]
     },
     "CCOM:art.90-bis.p.3": {
       "resultado": "No verificable",
-      "pruebas": [242]
+      "pruebas": [244]
     }
   },
   "cff.md": {
     "CFF:art.28.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [243]
+      "pruebas": [245]
     },
     "CFF:art.29.p.1": {
       "resultado": "Habilita",
-      "pruebas": [243]
+      "pruebas": [245]
     },
     "CFF:art.29.fr.V": {
       "resultado": "Habilita en parte",
-      "pruebas": [244]
+      "pruebas": [246]
     },
     "CFF:art.30.p.2": {
       "resultado": "Habilita",
-      "pruebas": [1044]
+      "pruebas": [1048]
     }
   },
   "codigo-penal-federal.md": {
     "CPF:art.211-bis-1.p.1": {
       "resultado": "Habilita",
-      "pruebas": [1024, 759, 951]
+      "pruebas": [1028, 763, 955]
     },
     "CPF:art.211-bis-1.p.2": {
       "resultado": "Habilita",
-      "pruebas": [244, 739, 951]
+      "pruebas": [246, 743, 955]
     },
     "CPF:art.211-bis-4.p.1": {
       "resultado": "Habilita",
-      "pruebas": [919]
+      "pruebas": [923]
     },
     "CPF:art.211-bis-4.p.2": {
       "resultado": "No verificable",
@@ -1248,77 +1248,77 @@
     },
     "IFPE-2021:art.16.p.2": {
       "resultado": "No verificable",
-      "pruebas": [1066]
+      "pruebas": [1070]
     },
     "IFPE-2021:art.24.fr.I": {
       "resultado": "No verificable",
-      "pruebas": [1024]
+      "pruebas": [1028]
     }
   },
   "iso-iec-27002.md": {
     "5.7": {
       "resultado": "Habilita",
-      "pruebas": [1130]
+      "pruebas": [1134]
     },
     "5.17": {
       "resultado": "Habilita",
-      "pruebas": [759]
+      "pruebas": [763]
     },
     "5.21": {
       "resultado": "Habilita",
-      "pruebas": [1162, 1134]
+      "pruebas": [1166, 1138]
     },
     "5.24": {
       "resultado": "Habilita",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "5.34": {
       "resultado": "Habilita",
-      "pruebas": [1066, 202]
+      "pruebas": [1070, 204]
     },
     "8.8": {
       "resultado": "Habilita",
-      "pruebas": [1117, 1130]
+      "pruebas": [1121, 1134]
     },
     "8.11": {
       "resultado": "Habilita",
-      "pruebas": [953, 951]
+      "pruebas": [957, 955]
     },
     "8.12": {
       "resultado": "Habilita",
-      "pruebas": [140, 951]
+      "pruebas": [140, 955]
     },
     "8.15": {
       "resultado": "Habilita",
-      "pruebas": [954, 951, 1022, 241, 1043]
+      "pruebas": [958, 955, 1026, 243, 1047]
     },
     "8.16": {
       "resultado": "Habilita",
-      "pruebas": [665, 1101, 1106, 1107]
+      "pruebas": [669, 1105, 1110, 1111]
     },
     "8.25": {
       "resultado": "Habilita",
-      "pruebas": [1129, 1134, 248]
+      "pruebas": [1133, 1138, 250]
     },
     "8.26": {
       "resultado": "Habilita",
-      "pruebas": [919]
+      "pruebas": [923]
     },
     "8.27": {
       "resultado": "Habilita",
-      "pruebas": [1024]
+      "pruebas": [1028]
     },
     "8.28": {
       "resultado": "Habilita",
-      "pruebas": [1066, 242, 1129, 1134, 248]
+      "pruebas": [1070, 244, 1133, 1138, 250]
     },
     "8.29": {
       "resultado": "Habilita",
-      "pruebas": [665]
+      "pruebas": [669]
     },
     "8.32": {
       "resultado": "Habilita",
-      "pruebas": [1129, 1134, 248]
+      "pruebas": [1133, 1138, 250]
     },
     "8.33": {
       "resultado": "Habilita",
@@ -1328,339 +1328,339 @@
   "ley-instituciones-credito.md": {
     "LIC:art.142.p.1": {
       "resultado": "No verificable",
-      "pruebas": [140, 1066, 244]
+      "pruebas": [140, 1070, 246]
     }
   },
   "ley-sistemas-pagos.md": {
     "LSP:art.1": {
       "resultado": "Habilita",
-      "pruebas": [1052]
+      "pruebas": [1056]
     },
     "LSP:art.11": {
       "resultado": "Habilita",
-      "pruebas": [246, 1052, 1039]
+      "pruebas": [248, 1056, 1043]
     }
   },
   "lfpc.md": {
     "LFPC:art.1.fr.VIII": {
       "resultado": "Habilita",
-      "pruebas": [244, 140, 202, 951]
+      "pruebas": [246, 140, 204, 955]
     },
     "LFPC:art.7.p.1": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "LFPC:art.7-bis.p.1": {
       "resultado": "Habilita",
-      "pruebas": [201, 204]
+      "pruebas": [203, 206]
     },
     "LFPC:art.7-bis.p.2": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "LFPC:art.10.p.2": {
       "resultado": "Habilita",
-      "pruebas": [243, 905, 1039]
+      "pruebas": [245, 909, 1043]
     },
     "LFPC:art.12": {
       "resultado": "Habilita",
-      "pruebas": [243]
+      "pruebas": [245]
     },
     "LFPC:art.32.p.1": {
       "resultado": "Habilita",
-      "pruebas": [252, 205]
+      "pruebas": [254, 207]
     },
     "LFPC:art.76-bis.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [140, 244, 235]
+      "pruebas": [140, 246, 237]
     },
     "LFPC:art.76-bis.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [137, 235]
+      "pruebas": [137, 237]
     },
     "LFPC:art.76-bis.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [252, 205]
+      "pruebas": [254, 207]
     },
     "LFPC:art.76-bis.fr.V": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "LFPC:art.76-bis.fr.VI": {
       "resultado": "Habilita",
-      "pruebas": [252, 205]
+      "pruebas": [254, 207]
     },
     "LFPC:art.76-bis.fr.VII": {
       "resultado": "Habilita",
-      "pruebas": [252, 205]
+      "pruebas": [254, 207]
     },
     "LFPC:art.76-bis-1.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [252, 205]
+      "pruebas": [254, 207]
     },
     "LFPC:art.76-bis-1.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [201, 204]
+      "pruebas": [203, 206]
     },
     "LFPC:art.76-bis-1.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [231, 255, 245]
+      "pruebas": [233, 257, 247]
     },
     "LFPC:art.76-bis-1.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [243]
+      "pruebas": [245]
     },
     "LFPC:art.76-bis-1.fr.V": {
       "resultado": "Habilita",
-      "pruebas": [140, 244, 919]
+      "pruebas": [140, 246, 923]
     },
     "LFPC:art.76-bis-1.fr.VI": {
       "resultado": "Habilita",
-      "pruebas": [236]
+      "pruebas": [238]
     },
     "LFPC:art.76-bis-1.fr.VII": {
       "resultado": "Habilita",
-      "pruebas": [243, 1005]
+      "pruebas": [245, 1009]
     },
     "LFPC:art.92.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [225]
+      "pruebas": [227]
     },
     "LFPC:art.92.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [225]
+      "pruebas": [227]
     },
     "LFPC:art.92.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [225]
+      "pruebas": [227]
     },
     "LFPC:art.92-ter.p.1": {
       "resultado": "Habilita",
-      "pruebas": [905]
+      "pruebas": [909]
     },
     "LFPC:art.92-ter.p.3": {
       "resultado": "Habilita",
-      "pruebas": [225]
+      "pruebas": [227]
     }
   },
   "lfpdppp.md": {
     "LFPDPPP-2025:art.2.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [1066, 262, 263, 232, 233]
+      "pruebas": [1070, 264, 265, 234, 235]
     },
     "LFPDPPP-2025:art.5": {
       "resultado": "Habilita",
-      "pruebas": [1066, 235]
+      "pruebas": [1070, 237]
     },
     "LFPDPPP-2025:art.7.p.1": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "LFPDPPP-2025:art.7.p.2": {
       "resultado": "Habilita",
-      "pruebas": [681, 253]
+      "pruebas": [685, 255]
     },
     "LFPDPPP-2025:art.7.p.3": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "LFPDPPP-2025:art.7.p.4": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "LFPDPPP-2025:art.7.p.5": {
       "resultado": "Habilita",
-      "pruebas": [261, 202]
+      "pruebas": [263, 204]
     },
     "LFPDPPP-2025:art.7.p.6": {
       "resultado": "Habilita",
-      "pruebas": [254]
+      "pruebas": [256]
     },
     "LFPDPPP-2025:art.9.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [242, 202]
+      "pruebas": [244, 204]
     },
     "LFPDPPP-2025:art.10.p.1": {
       "resultado": "Habilita",
-      "pruebas": [264, 262]
+      "pruebas": [266, 264]
     },
     "LFPDPPP-2025:art.10.p.2": {
       "resultado": "Habilita",
-      "pruebas": [266, 265]
+      "pruebas": [268, 267]
     },
     "LFPDPPP-2025:art.10.p.3": {
       "resultado": "Habilita",
-      "pruebas": [226]
+      "pruebas": [228]
     },
     "LFPDPPP-2025:art.11": {
       "resultado": "Habilita",
-      "pruebas": [270, 253, 261, 202]
+      "pruebas": [272, 255, 263, 204]
     },
     "LFPDPPP-2025:art.12": {
       "resultado": "Habilita",
-      "pruebas": [1066, 1055, 951]
+      "pruebas": [1070, 1059, 955]
     },
     "LFPDPPP-2025:art.14": {
       "resultado": "Habilita",
-      "pruebas": [679, 680]
+      "pruebas": [683, 684]
     },
     "LFPDPPP-2025:art.15.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "LFPDPPP-2025:art.15.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [1066, 235]
+      "pruebas": [1070, 237]
     },
     "LFPDPPP-2025:art.15.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [679, 680]
+      "pruebas": [683, 684]
     },
     "LFPDPPP-2025:art.15.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [203, 202]
+      "pruebas": [205, 204]
     },
     "LFPDPPP-2025:art.15.fr.V": {
       "resultado": "Habilita",
-      "pruebas": [203, 202]
+      "pruebas": [205, 204]
     },
     "LFPDPPP-2025:art.15.fr.VI": {
       "resultado": "Habilita",
-      "pruebas": [206, 253]
+      "pruebas": [208, 255]
     },
     "LFPDPPP-2025:art.16.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [679, 680, 203]
+      "pruebas": [683, 684, 205]
     },
     "LFPDPPP-2025:art.18.p.1": {
       "resultado": "Habilita",
-      "pruebas": [140, 244, 202]
+      "pruebas": [140, 246, 204]
     },
     "LFPDPPP-2025:art.18.p.2": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "LFPDPPP-2025:art.20": {
       "resultado": "Habilita",
-      "pruebas": [140, 759, 951]
+      "pruebas": [140, 763, 955]
     },
     "LFPDPPP-2025:art.21": {
       "resultado": "Habilita",
-      "pruebas": [244, 269]
+      "pruebas": [246, 271]
     },
     "LFPDPPP-2025:art.22": {
       "resultado": "Habilita",
-      "pruebas": [244, 1005]
+      "pruebas": [246, 1009]
     },
     "LFPDPPP-2025:art.23": {
       "resultado": "Habilita",
-      "pruebas": [264, 262, 232, 233]
+      "pruebas": [266, 264, 234, 235]
     },
     "LFPDPPP-2025:art.24.p.1": {
       "resultado": "Habilita",
-      "pruebas": [268]
+      "pruebas": [270]
     },
     "LFPDPPP-2025:art.24.p.2": {
       "resultado": "Habilita",
-      "pruebas": [262, 263, 232, 233]
+      "pruebas": [264, 265, 234, 235]
     },
     "LFPDPPP-2025:art.24.p.3": {
       "resultado": "Habilita",
-      "pruebas": [267]
+      "pruebas": [269]
     },
     "LFPDPPP-2025:art.25.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [266, 265]
+      "pruebas": [268, 267]
     },
     "LFPDPPP-2025:art.25.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [266, 265]
+      "pruebas": [268, 267]
     },
     "LFPDPPP-2025:art.26.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [269]
+      "pruebas": [271]
     },
     "LFPDPPP-2025:art.26.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [269]
+      "pruebas": [271]
     },
     "LFPDPPP-2025:art.58.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [269]
+      "pruebas": [271]
     },
     "LFPDPPP-2025:art.58.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [269]
+      "pruebas": [271]
     },
     "LFPDPPP-2025:art.58.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [1066, 202]
+      "pruebas": [1070, 204]
     },
     "LFPDPPP-2025:art.58.fr.V": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "LFPDPPP-2025:art.58.fr.VI": {
       "resultado": "Habilita",
-      "pruebas": [264, 262, 232, 233]
+      "pruebas": [266, 264, 234, 235]
     },
     "LFPDPPP-2025:art.58.fr.VIII": {
       "resultado": "Habilita",
-      "pruebas": [140, 244, 951]
+      "pruebas": [140, 246, 955]
     },
     "LFPDPPP-2025:art.58.fr.IX": {
       "resultado": "Habilita",
-      "pruebas": [270, 253, 261, 202]
+      "pruebas": [272, 255, 263, 204]
     },
     "LFPDPPP-2025:art.58.fr.XI": {
       "resultado": "Habilita",
-      "pruebas": [1024, 202]
+      "pruebas": [1028, 204]
     },
     "LFPDPPP-2025:art.58.fr.XIII": {
       "resultado": "Habilita",
-      "pruebas": [681, 253]
+      "pruebas": [685, 255]
     },
     "LFPDPPP-2025:art.58.fr.XV": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "LFPDPPP-2025:art.58.fr.XVI": {
       "resultado": "Habilita",
-      "pruebas": [254]
+      "pruebas": [256]
     },
     "LFPDPPP-2025:art.58.fr.XVII": {
       "resultado": "Habilita",
-      "pruebas": [244, 269]
+      "pruebas": [246, 271]
     }
   },
   "lfpiorpi.md": {
     "LFPIORPI:art.18.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [230]
+      "pruebas": [232]
     },
     "LFPIORPI:art.18.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [230]
+      "pruebas": [232]
     },
     "LFPIORPI:art.18.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [230]
+      "pruebas": [232]
     },
     "LFPIORPI:art.18.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [1024]
+      "pruebas": [1028]
     },
     "LFPIORPI:art.18.fr.VI": {
       "resultado": "Habilita",
-      "pruebas": [230]
+      "pruebas": [232]
     },
     "LFPIORPI:art.18.fr.IX": {
       "resultado": "Habilita",
-      "pruebas": [1108]
+      "pruebas": [1112]
     },
     "LFPIORPI:art.18.fr.X": {
       "resultado": "Habilita",
-      "pruebas": [230]
+      "pruebas": [232]
     }
   },
   "ley-fintech.md": {
@@ -1670,357 +1670,357 @@
     },
     "LRITF:art.73.p.1": {
       "resultado": "No verificable",
-      "pruebas": [140, 244]
+      "pruebas": [140, 246]
     }
   },
   "nist-csf.md": {
     "GV.OC-02": {
       "resultado": "Cumple",
-      "pruebas": [1040]
+      "pruebas": [1044]
     },
     "GV.OC-03": {
       "resultado": "Habilita",
-      "pruebas": [202, 1024]
+      "pruebas": [204, 1028]
     },
     "GV.SC-07": {
       "resultado": "Cumple",
-      "pruebas": [1101]
+      "pruebas": [1105]
     },
     "GV.SC-10": {
       "resultado": "Habilita",
-      "pruebas": [904]
+      "pruebas": [908]
     },
     "ID.AM-04": {
       "resultado": "Habilita",
-      "pruebas": [210, 248]
+      "pruebas": [212, 250]
     },
     "ID.AM-07": {
       "resultado": "Habilita",
-      "pruebas": [1066, 229, 1027]
+      "pruebas": [1070, 231, 1031]
     },
     "ID.RA-01": {
       "resultado": "Cumple",
-      "pruebas": [1117, 665]
+      "pruebas": [1121, 669]
     },
     "ID.RA-06": {
       "resultado": "Cumple",
-      "pruebas": [1040, 1054]
+      "pruebas": [1044, 1058]
     },
     "ID.RA-09": {
       "resultado": "Cumple",
-      "pruebas": [1112, 1111]
+      "pruebas": [1116, 1115]
     },
     "ID.IM-04": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "PR.AA-01": {
       "resultado": "Parcial",
-      "pruebas": [759]
+      "pruebas": [763]
     },
     "PR.AA-03": {
-      "resultado": "No verificable",
-      "pruebas": [242]
+      "resultado": "Parcial",
+      "pruebas": [244]
     },
     "PR.AA-04": {
       "resultado": "Cumple",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "PR.AA-05": {
       "resultado": "Cumple",
-      "pruebas": [1024, 227]
+      "pruebas": [1028, 229]
     },
     "PR.DS-02": {
       "resultado": "No verificable",
-      "pruebas": [210, 234]
+      "pruebas": [212, 236]
     },
     "PR.DS-10": {
       "resultado": "Parcial",
-      "pruebas": [1066, 140, 223]
+      "pruebas": [1070, 140, 225]
     },
     "PR.PS-04": {
       "resultado": "Cumple",
-      "pruebas": [248, 223]
+      "pruebas": [250, 225]
     },
     "PR.PS-06": {
       "resultado": "Cumple",
-      "pruebas": [665]
+      "pruebas": [669]
     },
     "PR.IR-01": {
       "resultado": "Parcial",
-      "pruebas": [739, 227]
+      "pruebas": [743, 229]
     },
     "PR.IR-03": {
       "resultado": "Cumple",
-      "pruebas": [246, 1065, 1054]
+      "pruebas": [248, 1069, 1058]
     },
     "PR.IR-04": {
       "resultado": "No verificable",
-      "pruebas": [1102]
+      "pruebas": [1106]
     },
     "DE.CM-03": {
       "resultado": "No verificable",
-      "pruebas": [241, 757]
+      "pruebas": [243, 761]
     },
     "DE.CM-06": {
       "resultado": "No verificable",
-      "pruebas": [1101]
+      "pruebas": [1105]
     },
     "DE.CM-09": {
       "resultado": "Parcial",
-      "pruebas": [1117, 665, 1101, 1107]
+      "pruebas": [1121, 669, 1105, 1111]
     },
     "DE.AE-02": {
       "resultado": "Habilita",
-      "pruebas": [223]
+      "pruebas": [225]
     },
     "DE.AE-03": {
       "resultado": "Cumple",
-      "pruebas": [943, 939]
+      "pruebas": [947, 943]
     },
     "DE.AE-06": {
       "resultado": "Habilita",
-      "pruebas": [223]
+      "pruebas": [225]
     },
     "DE.AE-08": {
       "resultado": "Habilita",
-      "pruebas": [275]
+      "pruebas": [277]
     },
     "RS.MA-04": {
       "resultado": "Cumple",
-      "pruebas": [223]
+      "pruebas": [225]
     },
     "RS.MA-05": {
       "resultado": "Cumple",
-      "pruebas": [1054, 904]
+      "pruebas": [1058, 908]
     },
     "RS.AN-06": {
       "resultado": "Cumple",
-      "pruebas": [1024, 1054, 1054]
+      "pruebas": [1028, 1058, 1058]
     },
     "RS.AN-07": {
       "resultado": "Habilita",
-      "pruebas": [242, 1044, 1045]
+      "pruebas": [244, 1048, 1049]
     },
     "RS.AN-08": {
       "resultado": "Cumple",
-      "pruebas": [1054, 1054]
+      "pruebas": [1058, 1058]
     },
     "RS.MI-01": {
       "resultado": "Cumple",
-      "pruebas": [1054, 904]
+      "pruebas": [1058, 908]
     },
     "RS.MI-02": {
       "resultado": "Cumple",
-      "pruebas": [1054, 904]
+      "pruebas": [1058, 908]
     },
     "RC.RP-01": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RC.RP-02": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RC.RP-05": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RC.RP-06": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RC.CO-03": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RC.CO-04": {
       "resultado": "Cumple",
-      "pruebas": [1054]
+      "pruebas": [1058]
     }
   },
   "nom-151.md": {
     "NOM-151-SCFI-2016:num.5.1": {
       "resultado": "Habilita en parte",
-      "pruebas": [1024]
+      "pruebas": [1028]
     },
     "NOM-151-SCFI-2016:ap.A.2.2": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "NOM-151-SCFI-2016:ap.A.2.3": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     },
     "NOM-151-SCFI-2016:ap.A.2.4": {
       "resultado": "Habilita",
-      "pruebas": [1066]
+      "pruebas": [1070]
     },
     "NOM-151-SCFI-2016:ap.A.5.1.inc.c": {
       "resultado": "Habilita",
-      "pruebas": [242]
+      "pruebas": [244]
     }
   },
   "reglamento-lfpdppp.md": {
     "RLFPDPPP-2011:art.23": {
       "resultado": "Habilita",
-      "pruebas": [679, 680, 235]
+      "pruebas": [683, 684, 237]
     },
     "RLFPDPPP-2011:art.24": {
       "resultado": "Habilita",
-      "pruebas": [679, 680]
+      "pruebas": [683, 684]
     },
     "RLFPDPPP-2011:art.25": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "RLFPDPPP-2011:art.26": {
       "resultado": "Habilita",
-      "pruebas": [235]
+      "pruebas": [237]
     },
     "RLFPDPPP-2011:art.27.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [679, 680, 203]
+      "pruebas": [683, 684, 205]
     },
     "RLFPDPPP-2011:art.27.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [679, 680]
+      "pruebas": [683, 684]
     },
     "RLFPDPPP-2011:art.27.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [679, 680]
+      "pruebas": [683, 684]
     },
     "RLFPDPPP-2011:art.29.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [261, 202]
+      "pruebas": [263, 204]
     },
     "RLFPDPPP-2011:art.30": {
       "resultado": "Habilita",
-      "pruebas": [235, 679]
+      "pruebas": [237, 683]
     },
     "RLFPDPPP-2011:art.31": {
       "resultado": "Habilita",
-      "pruebas": [235, 202]
+      "pruebas": [237, 204]
     },
     "RLFPDPPP-2011:art.37": {
       "resultado": "Habilita",
-      "pruebas": [1055]
+      "pruebas": [1059]
     },
     "RLFPDPPP-2011:art.38": {
       "resultado": "Habilita",
-      "pruebas": [266, 265]
+      "pruebas": [268, 267]
     },
     "RLFPDPPP-2011:art.57": {
       "resultado": "Habilita",
-      "pruebas": [140, 1024, 202]
+      "pruebas": [140, 1028, 204]
     },
     "RLFPDPPP-2011:art.60.p.1.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [1066, 202]
+      "pruebas": [1070, 204]
     },
     "RLFPDPPP-2011:art.60.p.1.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "RLFPDPPP-2011:art.60.p.1.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "RLFPDPPP-2011:art.60.p.2.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "RLFPDPPP-2011:art.60.p.2.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "RLFPDPPP-2011:art.60.p.2.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [1066]
+      "pruebas": [1070]
     },
     "RLFPDPPP-2011:art.60.p.2.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [202]
+      "pruebas": [204]
     },
     "RLFPDPPP-2011:art.61.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [1066, 229, 1027]
+      "pruebas": [1070, 231, 1031]
     },
     "RLFPDPPP-2011:art.61.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [1027, 1040, 1054]
+      "pruebas": [1031, 1044, 1058]
     },
     "RLFPDPPP-2011:art.61.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [1024, 140, 951]
+      "pruebas": [1028, 140, 955]
     },
     "RLFPDPPP-2011:art.61.fr.V": {
       "resultado": "Habilita",
-      "pruebas": [1027, 1040, 1054]
+      "pruebas": [1031, 1044, 1058]
     },
     "RLFPDPPP-2011:art.61.fr.VI": {
       "resultado": "Habilita",
-      "pruebas": [1027, 1040, 1054]
+      "pruebas": [1031, 1044, 1058]
     },
     "RLFPDPPP-2011:art.61.fr.VII": {
       "resultado": "Habilita",
-      "pruebas": [1027, 1040, 1054]
+      "pruebas": [1031, 1044, 1058]
     },
     "RLFPDPPP-2011:art.62.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [1027, 1044]
+      "pruebas": [1031, 1048]
     },
     "RLFPDPPP-2011:art.62.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [1027, 1044]
+      "pruebas": [1031, 1048]
     },
     "RLFPDPPP-2011:art.62.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RLFPDPPP-2011:art.62.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [1054]
+      "pruebas": [1058]
     },
     "RLFPDPPP-2011:art.63.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [1024, 1054, 1029, 1044]
+      "pruebas": [1028, 1058, 1033, 1048]
     },
     "RLFPDPPP-2011:art.63.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [140, 276]
+      "pruebas": [140, 278]
     },
     "RLFPDPPP-2011:art.63.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [244, 1022]
+      "pruebas": [246, 1026]
     },
     "RLFPDPPP-2011:art.63.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [1065, 1024, 1054, 1029, 1044]
+      "pruebas": [1069, 1028, 1058, 1033, 1048]
     },
     "RLFPDPPP-2011:art.65.fr.I": {
       "resultado": "Habilita",
-      "pruebas": [1054, 203]
+      "pruebas": [1058, 205]
     },
     "RLFPDPPP-2011:art.65.fr.II": {
       "resultado": "Habilita",
-      "pruebas": [1066]
+      "pruebas": [1070]
     },
     "RLFPDPPP-2011:art.65.fr.III": {
       "resultado": "Habilita",
-      "pruebas": [276]
+      "pruebas": [278]
     },
     "RLFPDPPP-2011:art.65.fr.IV": {
       "resultado": "Habilita",
-      "pruebas": [1054, 203]
+      "pruebas": [1058, 205]
     },
     "RLFPDPPP-2011:art.65.fr.V": {
       "resultado": "Habilita",
-      "pruebas": [1054, 203]
+      "pruebas": [1058, 205]
     },
     "RLFPDPPP-2011:art.66": {
       "resultado": "Habilita",
-      "pruebas": [276]
+      "pruebas": [278]
     }
   }
 }

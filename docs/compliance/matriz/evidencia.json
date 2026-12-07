@@ -3115,7 +3115,13 @@
       {
         "marco": "owasp-cheat-sheets",
         "id": "WH-01"
-      },
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/src/pagaqr/config.ts",
+    "línea": 77,
+    "requisitos": [
       {
         "marco": "standard-webhooks-1.0.0",
         "id": "Enforcing HTTPS"
@@ -3245,7 +3251,13 @@
       {
         "marco": "asvs-5.0.0",
         "id": "13.2.5"
-      },
+      }
+    ]
+  },
+  {
+    "archivo": "apps/demo/src/proxy.ts",
+    "línea": 20,
+    "requisitos": [
       {
         "marco": "standard-webhooks-1.0.0",
         "id": "Enforcing HTTPS"
@@ -8538,6 +8550,16 @@
   },
   {
     "archivo": "docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md",
+    "línea": 7,
+    "requisitos": [
+      {
+        "marco": "standard-webhooks-1.0.0",
+        "id": "Enforcing HTTPS"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/compliance/matriz/evidencia-operativa/atestacion-operativa-demo.md",
     "línea": 11,
     "requisitos": [
       {
@@ -10173,6 +10195,16 @@
       {
         "marco": "openssf-osps-baseline",
         "id": "OSPS-GV-04.01"
+      }
+    ]
+  },
+  {
+    "archivo": "docs/development/accesos-y-cuentas.md",
+    "línea": 26,
+    "requisitos": [
+      {
+        "marco": "nist-csf",
+        "id": "ID.AM-08"
       }
     ]
   },
@@ -17298,15 +17330,21 @@
   },
   {
     "archivo": "packages/pagaqr/README.md",
+    "línea": 146,
+    "requisitos": [
+      {
+        "marco": "standard-webhooks-1.0.0",
+        "id": "Enforcing HTTPS"
+      }
+    ]
+  },
+  {
+    "archivo": "packages/pagaqr/README.md",
     "línea": 148,
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
         "id": "4.1.2"
-      },
-      {
-        "marco": "standard-webhooks-1.0.0",
-        "id": "Enforcing HTTPS"
       }
     ]
   },
@@ -17949,16 +17987,6 @@
       {
         "marco": "banxico-14-2017",
         "id": "BANXICO-14-2017:regla.2a.fr.XXX-bis"
-      }
-    ]
-  },
-  {
-    "archivo": "packages/pagaqr/src/adapters/fetch/routes.ts",
-    "línea": 149,
-    "requisitos": [
-      {
-        "marco": "standard-webhooks-1.0.0",
-        "id": "Enforcing HTTPS"
       }
     ]
   },

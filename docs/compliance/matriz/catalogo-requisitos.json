@@ -1258,7 +1258,7 @@
     {
       "framework": "asvs-5.0.0",
       "id": "13.3.4",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -2242,7 +2242,7 @@
     {
       "framework": "cis-controls-8.1.2",
       "id": "6.5",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -5392,7 +5392,7 @@
     {
       "framework": "nist-csf",
       "id": "ID.AM-08",
-      "result": "parcial",
+      "result": "cumple",
       "risks": []
     },
     {
@@ -5488,7 +5488,7 @@
     {
       "framework": "nist-csf",
       "id": "PR.AA-03",
-      "result": "no-verificable",
+      "result": "parcial",
       "risks": []
     },
     {
@@ -8404,7 +8404,7 @@
     {
       "framework": "standard-webhooks-1.0.0",
       "id": "Enforcing HTTPS",
-      "result": "no-verificable",
+      "result": "cumple",
       "risks": []
     },
     {
