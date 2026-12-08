@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 30
     if: ${{ github.event.action == 'vercel.deployment.ready' }}
     runs-on: ubuntu-latest
+    environment: vercel
     permissions:
       actions: read
       contents: read
@@ -52,6 +53,7 @@ jobs:
     name: pagaqr-configure-vercel-events
     if: ${{ github.event.action == 'pagaqr.vercel.configure' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    environment: vercel
     timeout-minutes: 5
     permissions:
       contents: read
