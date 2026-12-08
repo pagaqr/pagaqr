@@ -49,6 +49,13 @@ URL de base sin verificación en el entorno aislado
 `packages/postgres/test/integration/fetch-routes.test.ts:1136`,
 `apps/demo/test/integration/payment-config.test.ts:172`).
 
+La demo pública pone su propio perímetro: una regla del Firewall de Vercel
+limita a cada IP a 20 peticiones POST de pedido o cobro cada 10 minutos, y el
+cupo global de 600 cobros por hora queda como respaldo
+(`apps/demo/src/pagaqr/compose.ts`). El SDK deja ese límite a la tienda
+([matriz de riesgos, PQ-17](../security/matriz-de-riesgos.md)). Repite una
+ráfaga de peticiones inválidas y comprueba el 429 del borde.
+
 Los sucesos del aviso, del cobro, del cron y del filtro de acceso se
 recolectan en el montaje. Por ejemplo, el rechazo de entrada y la
 autenticación del aviso se comprueban en

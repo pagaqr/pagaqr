@@ -33,6 +33,7 @@ con su prueba y su mutante, e identifica los riesgos bajo responsabilidad extern
 | Pérdida de confirmaciones, rastro o acuses al restaurar | Alto | Media | Rol dedicado y [recuperación aislada](../runbooks/recuperar-pagos.md). Coteja el intervalo posterior al respaldo antes de reabrir. |
 | Exposición de llaves o datos en navegador, logs o herramientas | Alto | Media | Custodia, lista permitida de logs y permisos mínimos. Revisa [revocación](../runbooks/politica-de-llaves.md). |
 | Dependencia, workflow o paquete alterados | Alto | Media | Revisión, escaneo, CI por SHA y [procedencia de la versión](../runbooks/publicar-paquetes.md). |
+| Agotamiento del cupo de cobros o creación masiva de pedidos | Medio | Alta | Límite por IP en el borde de la tienda, cupo global como respaldo e interruptor de cobros. En la demo, una regla del Firewall de Vercel limita a 20 peticiones POST de pedido o cobro por IP cada 10 minutos, y el cupo es de 600 cobros por hora. Comprueba que el borde responde 429 antes que el SDK. |
 | Efecto de entrega repetido tras reintento | Alto | Media | Concesión con vencimiento y deduplicación en la tienda. Comprueba el efecto externo y el acuse durable. |
 
 Revisa al cambiar una frontera, antes de publicar y después de un incidente.
