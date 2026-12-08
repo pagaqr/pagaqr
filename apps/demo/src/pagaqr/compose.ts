@@ -46,6 +46,13 @@ export interface StoreSide {
   ) => Promise<boolean>;
 }
 
+/**
+ * The public demo is the store, so the perimeter is its own: the edge firewall allows each IP 20 order and
+ * charge requests per 10 minutes. The store-wide cap is the backstop, sized so that one IP cannot use it up and
+ * leave every other buyer without a charge.
+ */
+const DEMO_LIMITS = { store: { max: 600, windowMs: 60 * 60_000 } } as const;
+
 /** Composes the SDK for this instance: Postgres for every store that must be shared between instances. */
 export async function startPayments(config: PaymentConfig, store: StoreSide) {
   const clock = store.clock ?? systemClock;
@@ -106,6 +113,7 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
       store: { bankAccountId: config.bankAccountId, apiKeyId: config.peyApiKeyId },
       clock,
       phoneKeySecret: config.phoneKeySecret,
+      limits: DEMO_LIMITS,
     });
     const routes = createFetchRoutes(sdk, {
       storeOrigin: config.storeOrigin,
