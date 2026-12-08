@@ -28,6 +28,20 @@ prueba que pey autorizó para la demo: el dinero es real. El
 pedido mostró **Pagado** y la cronología registró la reserva, la emisión y la
 confirmación.
 
+## Canales de CoDi
+
+PagaQR cobra por **QR** y por **notificación push** al celular del comprador.
+No agrega comisión. Confirma en cuanto llega el aviso firmado de pey y lo
+coteja con su API; si el aviso no llega, la tienda consulta los movimientos de
+su cuenta cada minuto.
+
+El **enlace de pago** de pey queda fuera de este corte. Según su API, un pago
+por enlace puede hacerse con tarjeta o con CoDi, admite propina y comisión al
+pagador, y la creación del enlace no permite limitarlo a CoDi. PagaQR solo
+confirma pagos CoDi por el monto exacto del pedido, así que un pago por
+enlace con tarjeta o con propina quedaría como incidencia en lugar de
+confirmarse. [Decisión de pago](packages/pagaqr/src/core/decision.ts).
+
 ## Seguridad verificable
 
 [@pagaqr/check](packages/check/README.md) ejecuta pruebas nombradas, les
