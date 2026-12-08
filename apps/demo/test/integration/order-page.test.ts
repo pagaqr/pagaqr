@@ -67,7 +67,8 @@ describe("order page", () => {
   test("displays the test account notice only in the test environment", async () => {
     const id = await newOrder();
     vi.stubEnv("PAGAQR_ENVIRONMENT", "test");
-    const notice = "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
+    const notice =
+      "Es un cobro real en el ambiente productivo de pey. Tu banco mostrará al titular de la cuenta de prueba de pey.";
     const html = await render(id);
     const recipient = html.match(/<dt>Pagarás a:<\/dt>(.*?)<\/div>/)?.[1];
     expect(recipient).toContain(notice);

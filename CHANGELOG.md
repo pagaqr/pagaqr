@@ -130,6 +130,24 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+### 🔄 Changed
+
+- **README para quien llega por primera vez.** Arriba van los tres pasos para probar PagaQR: la demo en vivo, el comando `npx -y -p @pagaqr/mcp pagaqr-setup` y el código abierto. Debajo, las cifras vigentes del Check (52 controles con 52 mutaciones detectadas en `46b747c`) y del cumplimiento propio (755 de 849 requisitos). La instalación parte de npm; el clon queda para desarrollar y para los adaptadores que todavía no se publican. [README](README.md).
+- **La demo dice que el cobro de un centavo es real.** El producto, el aviso del checkout y la [guía del pago](docs/jurado.md) explican que la demo cobra en el ambiente productivo de pey con la cuenta de prueba que pey autorizó. Antes decían «modo de prueba», que se podía leer como una integración simulada.
+- Los README de `pagaqr`, `@pagaqr/postgres` y `@pagaqr/checkout-react` y el [inicio rápido](docs/inicio-rapido.md) instalan desde npm y ya no dicen que la publicación está pendiente.
+- La documentación de los adaptadores aclara que MySQL, MongoDB, DynamoDB y Express todavía no están en npm (PR #32).
+- La matriz de cumplimiento acredita el cotejo de las consolas de Vercel, Neon, GitHub, npm y pey del 6 de diciembre (PR #33).
+
+### 🐛 Fixed
+
+- **El cupo de cobros de la demo ya no se agota desde una sola IP.** La demo pública usaba el cupo de fábrica del SDK, 60 cobros por hora para toda la tienda, y una sola IP dentro del límite del borde podía consumirlo y dejar sin cobro al resto de los compradores. La demo pasa a 600 por hora, detrás de un límite por IP en el Firewall de Vercel (PR #35).
+- R-113 y R-114 del [registro de residuos](docs/residuos-de-auditoria.md) muestran a su responsable en lugar de `undefined`.
+
+### 🔒 Security
+
+- **`main` sin excepciones de administrador.** La regla de la rama ya no tiene bypass y exige que la última subida de cada PR la apruebe una persona distinta de quien la hizo.
+- **Secretos de Vercel solo para `main`.** `VERCEL_TOKEN` y los secretos de bypass se leen desde el ambiente `vercel`, limitado a la rama predeterminada, y no desde el repositorio (PR #34).
+
 ---
 
 ## [0.7.1] - 2026-12-06 - 📌 Verificación del esquema de la tienda generada

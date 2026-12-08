@@ -36,7 +36,7 @@ export function loadCatalog(products: readonly Product[]): Catalog {
 export const TEST_CHARGE_PRODUCT: Product = Object.freeze({
   id: "prueba-de-cobro",
   name: "Prueba de cobro",
-  description: "Un centavo para probar un cobro real de punta a punta. Solo existe en modo de prueba.",
+  description: "Un centavo real con CoDi, de punta a punta. Solo se ofrece con la cuenta de prueba de pey.",
   priceCentavos: 1,
   image: "/products/taza-barro.svg",
 });

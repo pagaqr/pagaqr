@@ -1,10 +1,12 @@
 # Cómo hacer el pago de demostración
 
-> **BORRADOR · pendiente de revisión.** El contacto para el jurado se define antes de la entrega del 12 de diciembre.
+La demo cobra con el API de pey en su ambiente productivo, con la cuenta de
+prueba que pey autorizó para la demo. El cobro es real: mueve **$0.01 MXN** y
+corresponde a una demostración sin envío. Tu banco mostrará como titular a la
+cuenta de prueba de pey.
 
 Ten a la mano un celular con la app de tu banco y la opción de pagar con
 CoDi. Abre la demo en una computadora u otra pantalla para escanear el QR.
-El cobro mueve **$0.01 MXN** y corresponde a una demostración sin envío.
 
 1. Abre la [demo de PagaQR](https://pagaqr-demo.vercel.app/). Busca **Prueba
    de cobro**, el producto de un centavo, y selecciona **Agregar**.
@@ -17,7 +19,10 @@ El cobro mueve **$0.01 MXN** y corresponde a una demostración sin envío.
    **Cobro emitido** y **Pago confirmado**.
 
 Si el banco confirmó la operación y el pedido sigue pendiente, conserva la
-página abierta y evita pagar otra vez. Si el producto, el QR o la confirmación
-no aparecen, avisa a **[contacto por definir]**, responsable de atender al jurado.
-Indica la etapa en la que falló y el mensaje en pantalla, sin adjuntar datos
-bancarios ni capturas con información personal.
+página abierta y evita pagar otra vez. Si el aviso de pey no llega, la tienda
+consulta los movimientos de su cuenta cada minuto y marca el pedido cuando
+encuentra el pago.
+
+Si el producto, el QR o la confirmación no aparecen, escribe a
+`pagarqr@gmail.com`. Indica la etapa en la que falló y el mensaje en
+pantalla, sin adjuntar datos bancarios ni capturas con información personal.

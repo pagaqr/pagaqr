@@ -75,16 +75,16 @@ export const productDetails: Readonly<Record<string, ProductDetails>> = {
     ],
   },
   "prueba-de-cobro": {
-    origin: "Modo de prueba",
+    origin: "Cobro real de un centavo",
     specs: [
       { label: "Uso", value: "Prueba de cobro" },
-      { label: "Ambiente", value: "Prueba" },
+      { label: "Ambiente", value: "Productivo de pey" },
     ],
     notes:
-      "Paga un centavo con CoDi para comprobar el cobro de punta a punta. No aparece fuera del modo de prueba.",
+      "Paga un centavo real con CoDi en el ambiente productivo de pey, con la cuenta de prueba que pey autorizó para la demo. Solo se ofrece mientras la tienda usa esa cuenta.",
     characteristics: [
       { label: "Uso", value: "Prueba de cobro" },
-      { label: "Ambiente", value: "Prueba" },
+      { label: "Ambiente", value: "Productivo de pey" },
     ],
   },
   "prensa-francesa": {

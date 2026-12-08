@@ -118,7 +118,7 @@ test("pays an order by QR and sees it paid without reloading", async ({ page, sh
   await expect(order.checkout.getByText("Pagarás a:", { exact: true })).toBeVisible();
   await expect(
     order.checkout.getByText(
-      "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.",
+      "Es un cobro real en el ambiente productivo de pey. Tu banco mostrará al titular de la cuenta de prueba de pey.",
       { exact: true },
     ),
   ).toBeVisible();

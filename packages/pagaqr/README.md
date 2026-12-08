@@ -15,9 +15,8 @@ tienda. La tienda aporta el pedido, su cuenta de pey y la persistencia.
 ## Instalación
 
 Instala el SDK en un servidor Node.js 24 o posterior. El ejemplo usa PostgreSQL
-y Fetch. En este corte, instala los tarballs locales de `pagaqr` y
-`@pagaqr/postgres` de la misma revisión, junto con `pg`.
-[Instalación desde el repositorio](../../README.md#a-mano).
+y Fetch: instala `pagaqr`, `@pagaqr/postgres` y `pg` desde npm.
+[Instalación](../../README.md#a-mano).
 
 Si tu tienda usa TypeScript, instala también `@types/pg` como dependencia de
 desarrollo.

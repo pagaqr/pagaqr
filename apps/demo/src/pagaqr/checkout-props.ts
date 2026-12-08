@@ -14,7 +14,7 @@ export interface CheckoutProps {
 }
 
 const TEST_MERCHANT_NOTICE =
-  "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
+  "Es un cobro real en el ambiente productivo de pey. Tu banco mostrará al titular de la cuenta de prueba de pey.";
 
 type Env = Readonly<Record<string, string | undefined>>;
 

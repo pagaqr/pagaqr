@@ -10,9 +10,8 @@ no en la memoria del proceso (ver
 
 ## Instalación
 
-La tienda instala `pg` y los tarballs locales de `pagaqr` y
-`@pagaqr/postgres` de la misma revisión. Consulta las versiones y el
-empaquetado en la [instalación desde el repositorio](../../README.md#a-mano).
+La tienda instala `pagaqr`, `@pagaqr/postgres` y `pg` desde npm, con el SDK
+y el adaptador en la misma versión. [Instalación](../../README.md#a-mano).
 
 En TypeScript, instala también `@types/pg` como dependencia de desarrollo.
 
