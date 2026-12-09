@@ -221,6 +221,7 @@ export async function migrateStore(pool: Pool): Promise<void> {
         PAYMENT_SUMMARY_SCHEMA,
         CONTRACT_DEFAULTS_SCHEMA,
         CANCELLATION_TERMS_SCHEMA,
+        PAID_ORDER_SCHEMA,
       ].join(";\n"),
     );
     await client.query("COMMIT");
@@ -346,6 +347,31 @@ CREATE TABLE IF NOT EXISTS store_privacy_cancellation_reviews (
   PRIMARY KEY (case_id, checked_at)
 );
 REVOKE ALL ON store_privacy_cancellation_reviews FROM PUBLIC`;
+
+// A confirmed order is the record of what the buyer paid for: the application may still mark it delivered, once,
+// but never rewrite its lines, total, version, acceptance or cancellation. Tables are qualified so a temporary
+// table of the same name cannot stand in for the confirmations.
+const PAID_ORDER_SCHEMA = `
+CREATE OR REPLACE FUNCTION store_order_stays_as_paid() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $paid$
+BEGIN
+  IF OLD.fulfilled_at IS NOT NULL AND NEW.fulfilled_at IS DISTINCT FROM OLD.fulfilled_at THEN
+    RAISE EXCEPTION 'store_orders: a delivery is final' USING ERRCODE = 'check_violation';
+  END IF;
+  -- The store schema can exist before the SDK's; the nested IF plans the lookup only once the table is there.
+  IF (NEW.version, NEW.lines, NEW.total_centavos, NEW.cancelled, NEW.acceptance)
+       IS DISTINCT FROM (OLD.version, OLD.lines, OLD.total_centavos, OLD.cancelled, OLD.acceptance)
+     AND to_regclass('public.pagaqr_confirmations') IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM public.pagaqr_confirmations WHERE order_id = OLD.order_id) THEN
+      RAISE EXCEPTION 'store_orders: a confirmed order cannot change' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$paid$;
+CREATE OR REPLACE TRIGGER store_orders_stay_as_paid BEFORE UPDATE ON store_orders
+  FOR EACH ROW EXECUTE FUNCTION store_order_stays_as_paid()`;
 
 /** Grants only the storefront permissions used by the generated application. */
 export async function grantStoreApplicationRole(pool: Pool, role: string): Promise<void> {
