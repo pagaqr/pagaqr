@@ -1,6 +1,6 @@
 {
   "name": "@pagaqr/check",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Development-only verification for pagaqr integrations: risk tests, pey mock, mutants and manifest",
   "type": "module",
   "license": "Apache-2.0",

@@ -1,5 +1,17 @@
 # @pagaqr/express
 
+## 0.8.0
+
+### Minor Changes
+
+- Alinear con la 0.8.0 del SDK. El instalador instala la 0.8.0 de los paquetes
+  de PagaQR.
+
+### Patch Changes
+
+- Updated dependencies
+  - pagaqr@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

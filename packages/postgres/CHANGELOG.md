@@ -1,5 +1,20 @@
 # @pagaqr/postgres
 
+## 0.8.0
+
+### Minor Changes
+
+- La migración 011 impide que el historial de un cobro retroceda, también con
+  SQL directo: el estado del intento solo avanza, una cancelación y un
+  `charge_id` no se deshacen, y el acuse de una entrega se escribe una sola
+  vez. El README recomienda `query_timeout` en el pool, porque el servidor no
+  acota una consulta enviada a una base que dejó de responder.
+
+### Patch Changes
+
+- Updated dependencies
+  - pagaqr@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
