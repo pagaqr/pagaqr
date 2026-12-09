@@ -13,8 +13,7 @@ export interface CheckoutProps {
   readonly phonePrivacyNotice: CheckoutPhonePrivacyNotice;
 }
 
-const TEST_MERCHANT_NOTICE =
-  "En modo de prueba, tu banco mostrará al titular de la cuenta de pruebas de pey.";
+const TEST_MERCHANT_NOTICE = "Es un cobro real. Tu banco mostrará como titular a la cuenta de prueba de pey.";
 
 type Env = Readonly<Record<string, string | undefined>>;
 

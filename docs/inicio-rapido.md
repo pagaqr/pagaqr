@@ -495,6 +495,6 @@ Ten a la mano la URL directa del dueño de PostgreSQL con `sslmode=verify-full`,
    npx -y -p @pagaqr/mcp pagaqr-setup --revisar
    ```
 
-Mientras los paquetes de PagaQR estén pendientes de publicación, instala los cuatro tarballs de la misma revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 5 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-0.7.0.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
+Los paquetes de PagaQR se instalan desde npm. Para probar una revisión que todavía no se publica, instala los cuatro tarballs de esa revisión (`pagaqr`, PostgreSQL, Checkout y Check) en lugar del paso 2. El paso 5 acepta el tarball local del MCP con `npx -y -p ./pagaqr-mcp-<versión>.tgz pagaqr-setup`. Para construir en Vercel, deja accesibles al proyecto las versiones de los paquetes que instala la tienda.
 
 El verificador crea un pedido de diagnóstico y comprueba la salud, las cabeceras y los límites del flujo de pago. Si elegiste modo de prueba, el instalador también te ofrece comprobar un cobro de un centavo desde tu navegador y la app de tu banco. Mantén las credenciales en la terminal cuando se te pidan con entrada oculta.

@@ -91,7 +91,7 @@ describe("charge errors", () => {
       expect(payByQr()).toBeTruthy();
       expect(screen.getByRole("button", { name: "Recibir el cobro en mi celular" })).toBeTruthy();
       expect(screen.getByRole("status").textContent).toBe(
-        "No se creó ningún cobro. Puedes intentarlo de nuevo",
+        "No se creó ningún cobro. Puedes intentarlo de nuevo.",
       );
       await settle(30_000);
       expect(posts(double)).toHaveLength(1);
@@ -163,7 +163,7 @@ describe("charge errors", () => {
         expect(gets(double)).toHaveLength(before + 1);
         expect(payByQr()).toBeTruthy();
         expect(screen.getByRole("status").textContent).toBe(
-          "No se creó ningún cobro. Puedes intentarlo de nuevo",
+          "No se creó ningún cobro. Puedes intentarlo de nuevo.",
         );
       } finally {
         Object.defineProperty(document, "hidden", { configurable: true, value: false });

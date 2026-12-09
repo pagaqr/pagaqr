@@ -1,86 +1,46 @@
 # PagaQR
 
-PagaQR es un SDK para cobrar con CoDi en una tienda en línea mediante pey.\
+PagaQR es un SDK de código abierto para cobrar con CoDi en una tienda en línea mediante pey.\
 La tienda usa su propia cuenta de pey, servidor y base de datos.\
 El SDK coteja el pago con el pedido y registra una sola confirmación.
 
-> Borrador de entrega para revisión.
+## Pruébalo tú mismo
 
-## Instalación
+1. **Abre la demo en vivo:** [pagaqr-demo.vercel.app](https://pagaqr-demo.vercel.app/).
+   [Cómo hacer el pago de un centavo](docs/jurado.md).
+2. **Agrégalo a tu tienda con un comando.** Lo corre una persona en su
+   terminal: captura las llaves de pey con entrada oculta, prepara la base y
+   publica en Vercel. [Tienda nueva con el instalador](docs/inicio-rapido.md#tienda-nueva-con-el-instalador-mcp).
 
-Para dejar una tienda cobrando y comprobar que quedó protegida, sigue el
-[inicio rápido](docs/inicio-rapido.md): una receta por escenario, cada una
-corrida desde un clon limpio.
+   ```sh
+   npx -y -p @pagaqr/mcp pagaqr-setup
+   ```
 
-La integración implementada en este corte usa Node.js, Fetch y PostgreSQL.
-La plantilla asistida usa Next.js y React. Prepara un entorno de pruebas con
-Node.js 26.14.0 y pnpm 12.25.1, según `.node-version` y `package.json`.
-
-Los comandos usan el código del repositorio. La publicación en npm de los
-paquetes de la entrega está pendiente. La versión histórica `pagaqr@0.0.1`
-corresponde a un corte anterior.
-
-```bash
-git clone https://github.com/pagaqr/pagaqr.git
-cd pagaqr
-pnpm install --frozen-lockfile
-```
-
-### Con el MCP
-
-Compila el [servidor MCP](packages/mcp/README.md) desde el clon.
-
-```bash
-pnpm --filter @pagaqr/mcp build
-```
-
-En tu cliente MCP configura un servidor local por `stdio` con `node` como
-comando y estos argumentos. Sustituye ambas rutas por las de tu equipo.
-
-```bash
-node /ruta/a/pagaqr/packages/mcp/dist/cli.js --install --project /ruta/a/tienda
-```
-
-Consulta `installation_catalog` y ejecuta `apply_installation_template`
-con `{"profile":"next-postgres"}`. Abre el README de la carpeta generada
-`pagaqr-installation/` para instalar los tarballs de esa misma revisión,
-preparar la base y configurar el aviso de privacidad. Si usas credenciales
-propias de pey, captúralas en la terminal local según la
-[guía del MCP](packages/mcp/README.md#captura-humana-en-desarrollo).
-
-### A mano
-
-Empaca el SDK y PostgreSQL desde la raíz del clon. Empaca también el checkout
-si tu tienda usa React. Cada comando imprime el archivo `.tgz` generado.
-
-```bash
-paquetes="$(mktemp -d)"
-pnpm --filter pagaqr pack --pack-destination "$paquetes"
-pnpm --filter @pagaqr/postgres pack --pack-destination "$paquetes"
-pnpm --filter @pagaqr/checkout-react pack --pack-destination "$paquetes"
-```
-
-Desde la tienda, instala los tarballs del SDK y del adaptador junto con
-`pg`. Asigna a `sdk_tgz` y `postgres_tgz` las rutas que imprimió `pack`.
-
-```bash
-pnpm add --save-exact "$sdk_tgz" "$postgres_tgz" pg@8.23.1
-```
-
-Si usas React, agrega el tarball del checkout. Aplica las migraciones con
-el rol dueño y usa un rol de aplicación para atender solicitudes. Monta
-las rutas Fetch y prueba primero con el simulador de pey.
-[Composición del SDK](packages/pagaqr/README.md#composición) ·
-[PostgreSQL](packages/postgres/README.md#prepara-la-base) ·
-[Simulador](packages/check/README.md#simulador-de-pey).
+3. **Revisa el código abierto:** este repositorio, con licencia
+   [Apache-2.0](LICENSE).
 
 ## Cobro real de la demo
 
-El **4 de diciembre de 2026** se completó un cobro CoDi por QR de
-**$0.01 MXN** de punta a punta. La demo, en modo de prueba, creó el cobro
-con el API real de pey. Tras autorizarlo en una app bancaria, el pedido
-mostró **Pagado** y la cronología registró la reserva, la emisión y la
-confirmación. [Instrucciones para el jurado](docs/jurado.md).
+La demo cobra con el API de pey en su ambiente productivo, con la cuenta de
+prueba que pey autorizó para la demo: el dinero es real. El
+**4 de diciembre de 2026** se completó un cobro CoDi por QR de
+**$0.01 MXN** de punta a punta. Tras autorizarlo en una app bancaria, el
+pedido mostró **Pagado** y la cronología registró la reserva, la emisión y la
+confirmación.
+
+## Canales de CoDi
+
+PagaQR cobra por **QR** y por **notificación push** al celular del comprador.
+No agrega comisión. Confirma en cuanto llega el aviso firmado de pey y lo
+coteja con su API; si el aviso no llega, la tienda consulta los movimientos de
+su cuenta cada minuto.
+
+El **enlace de pago** de pey queda fuera de este corte. Según su API, un pago
+por enlace puede hacerse con tarjeta o con CoDi, admite propina y comisión al
+pagador, y la creación del enlace no permite limitarlo a CoDi. PagaQR solo
+confirma pagos CoDi por el monto exacto del pedido, así que un pago por
+enlace con tarjeta o con propina quedaría como incidencia en lugar de
+confirmarse. [Decisión de pago](packages/pagaqr/src/core/decision.ts).
 
 ## Seguridad verificable
 
@@ -90,14 +50,63 @@ restauración. El CI guarda el JSON y el texto del corte en
 `pagaqr-risk-check-<SHA>`. El informe indica el SHA inspeccionado, la huella
 del manifiesto y el resultado de cada control.
 
-El informe de `4b3539a` registra 51 controles y 51 mutaciones detectadas.
-Cuatro controles tienen alcance parcial y cuatro riesgos quedan fuera de
-cobertura. [Corrida del corte](https://github.com/pagaqr/pagaqr/actions/runs/47468610981).
+El informe de `46b747c` registra 52 controles y 52 mutaciones detectadas.
+Cubre 51 riesgos, cuatro de ellos con una parte externa, y deja cuatro fuera
+de cobertura. [Corrida del corte](https://github.com/pagaqr/pagaqr/actions/runs/47727570828).
 
-La [matriz de 34 marcos](docs/compliance/matriz/README.md) describe el
-resultado y la evidencia por requisito. [Cómo auditar PagaQR](docs/compliance/como-auditar.md)
+**Cumplimiento propio: 755 de 849 requisitos (88.9 %).** De ellos, 511 se
+cumplen y 244 se habilitan para la tienda, cada uno con el archivo, la prueba
+o el comando que lo demuestra. La [matriz de 34 marcos](docs/compliance/matriz/README.md)
+publica también lo que falta. [Cómo auditar PagaQR](docs/compliance/como-auditar.md)
 explica cómo cotejar las referencias y descargar el artefacto del SHA.
 
+## Instalación
+
+Los paquetes están en npm con procedencia verificable: `pagaqr`,
+`@pagaqr/postgres`, `@pagaqr/checkout-react` y `@pagaqr/check` en la 0.7.0, y
+`@pagaqr/mcp` en la 0.7.1. [Evidencia de la publicación](docs/security/evidencia/publicacion-0.7.0.md).
+Los adaptadores de MySQL, MongoDB, DynamoDB y Express todavía no están en
+npm y se instalan desde el repositorio.
+
+### Con el instalador
+
+La plantilla asistida usa Next.js, React y PostgreSQL. Sigue
+[Tienda nueva con el instalador](docs/inicio-rapido.md#tienda-nueva-con-el-instalador-mcp).
+
+### A mano
+
+Instala el SDK y el adaptador de PostgreSQL en un servidor Node.js 24 o
+posterior. Si tu tienda usa React, agrega el checkout.
+
+```sh
+pnpm add pagaqr @pagaqr/postgres pg
+pnpm add @pagaqr/checkout-react
+```
+
+Aplica las migraciones con el rol dueño y usa un rol de aplicación para
+atender solicitudes. Monta las rutas Fetch y prueba primero con el simulador
+de pey. [Composición del SDK](packages/pagaqr/README.md#composición) ·
+[PostgreSQL](packages/postgres/README.md#prepara-la-base) ·
+[Simulador](packages/check/README.md#simulador-de-pey).
+
+El [inicio rápido](docs/inicio-rapido.md) tiene una receta por escenario
+(Vercel, Docker Compose, Cloud Run, Netlify y Express), cada una corrida
+desde un clon limpio.
+
+### Desde el repositorio
+
+Para desarrollar o usar los adaptadores que aún no están en npm, prepara
+Node.js 26.14.0 y pnpm 12.25.1, según `.node-version` y `package.json`.
+
+```bash
+git clone https://github.com/pagaqr/pagaqr.git
+cd pagaqr
+pnpm install --frozen-lockfile
+```
+
+Para instalar un paquete del clon en tu tienda, empácalo con
+`pnpm --filter <paquete> pack --pack-destination <carpeta>` e instala el
+`.tgz` que imprime.
 
 ## Paquetes
 

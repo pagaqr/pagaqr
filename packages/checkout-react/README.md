@@ -13,8 +13,8 @@ Componente de React para el checkout del comprador. Muestra a quién le paga y c
 
 ## Instalación
 
-Instala el tarball local de `@pagaqr/checkout-react` de la misma revisión
-que el SDK. [Instalación desde el repositorio](../../README.md#a-mano).
+Instala `@pagaqr/checkout-react` desde npm, en la misma versión que el SDK.
+[Instalación](../../README.md#a-mano).
 La app aporta `react` y `react-dom` 19. El componente usa las rutas HTTP
 que la tienda monta con el SDK.
 

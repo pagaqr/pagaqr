@@ -177,8 +177,8 @@ del entorno externo.
 | R-110 | OpenSSF OSPS Baseline · OSPS-VM-06.02 | GitHub y coordinación | GitHub y los administradores deben acreditar que el análisis del SHA integrado bloquea cambios no conformes. |
 | R-111 | CIS Critical Security Controls · 3.10 | Operadores de Neon, Vercel y pey | Operador de Neon y Vercel debe acreditar TLS verificable de los pools desplegados. |
 | R-112 | NIST CSF · PR.DS-02 | Operadores de Neon, Vercel y pey | Operadores de los entornos y pey deben acreditar protección efectiva del tránsito, además de la guarda TLS del SDK. |
-| R-113 | NIST CSF · PR.DS-01 | undefined | Neon y el operador deben acreditar cifrado, acceso y conservación de base y respaldos efectivos. |
-| R-114 | NIST CSF · PR.DS-10 | undefined | Operadores de alojamiento y terceros deben acreditar manejo efectivo de memoria, trazas y respaldos. |
+| R-113 | NIST CSF · PR.DS-01 | Operador de Neon | Neon y el operador deben acreditar cifrado, acceso y conservación de base y respaldos efectivos. |
+| R-114 | NIST CSF · PR.DS-10 | Operadores de los servicios | Operadores de alojamiento y terceros deben acreditar manejo efectivo de memoria, trazas y respaldos. |
 | R-115 | Ley Federal de Protección al Consumidor · LFPC:art.92.p.forma-de-pago | Banco participante y tienda | El banco debe acreditar la vía de reintegro CoDi y la tienda conserva aceptación de otra forma cuando corresponda. |
 | R-116 | CIS Critical Security Controls · 6.5 | Operadores de los servicios | Administradores de Vercel, Neon y pey deben presentar evidencia efectiva de MFA o del mecanismo disponible. |
 | R-117 | NIST CSF · PR.AA-03 | Operadores de los servicios | Operadores de GitHub, npm, Vercel, Neon y pey deben acreditar autenticación de sus identidades efectivas. |

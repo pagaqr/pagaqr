@@ -11,7 +11,7 @@
     "prepare": "node tools/install-git-hooks.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --workspace-concurrency=4 exec tsc --noEmit -p tsconfig.json",
-    "lint": "eslint .",
+    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js .",
     "lint:arch": "depcruise packages --config .dependency-cruiser.cjs && tsc --noEmit -p packages/pagaqr/tsconfig.core.json",
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "format": "prettier --check .",
