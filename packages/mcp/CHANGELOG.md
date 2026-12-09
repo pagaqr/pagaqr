@@ -1,5 +1,12 @@
 # @pagaqr/mcp
 
+## 0.8.0
+
+### Minor Changes
+
+- Alinear con la 0.8.0 del SDK. El instalador instala la 0.8.0 de los paquetes
+  de PagaQR.
+
 ## 0.7.1
 
 ### Fixed

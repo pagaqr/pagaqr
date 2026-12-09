@@ -1,13 +1,13 @@
 const firstParty: Readonly<Record<string, string>> = {
-  pagaqr: "0.7.0",
-  "@pagaqr/postgres": "0.7.0",
-  "@pagaqr/checkout-react": "0.7.0",
-  "@pagaqr/check": "0.7.0",
-  "@pagaqr/mcp": "0.7.1",
-  "@pagaqr/express": "0.7.0",
-  "@pagaqr/mysql": "0.7.0",
-  "@pagaqr/mongodb": "0.7.0",
-  "@pagaqr/dynamodb": "0.7.0",
+  pagaqr: "0.8.0",
+  "@pagaqr/postgres": "0.8.0",
+  "@pagaqr/checkout-react": "0.8.0",
+  "@pagaqr/check": "0.8.0",
+  "@pagaqr/mcp": "0.8.0",
+  "@pagaqr/express": "0.8.0",
+  "@pagaqr/mysql": "0.8.0",
+  "@pagaqr/mongodb": "0.8.0",
+  "@pagaqr/dynamodb": "0.8.0",
 };
 
 export const catalogue = {

@@ -1,5 +1,12 @@
 # @pagaqr/checkout-react
 
+## 0.8.0
+
+### Minor Changes
+
+- El aviso «No se creó ningún cobro. Puedes intentarlo de nuevo.» lleva su punto
+  final, como los demás. El README instala desde npm.
+
 ## 0.7.0
 
 ### Minor Changes

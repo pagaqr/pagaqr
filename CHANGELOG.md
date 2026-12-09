@@ -130,6 +130,14 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+---
+
+## [0.8.0] - 2026-12-09 - 📌 Defensa en profundidad tras el pentest local
+
+### 🎯 Resumen
+
+Corte de los nueve paquetes con lo que dejó el pentest local del 8 y 9 de diciembre. En npm cambian `pagaqr`, que no arranca con la verificación TLS apagada; `@pagaqr/postgres`, cuya migración 011 impide que el historial de un cobro retroceda; y `@pagaqr/checkout-react`, con un aviso corregido. Los demás suben a 0.8.0 para alinearse: `@pagaqr/postgres` y `@pagaqr/check` declaran `pagaqr` como peer, y el instalador de `@pagaqr/mcp` instala la 0.8.0. La demo agrega el tope de lo compensado por pedido, límites a una base que deja de responder y el informe del pentest.
+
 ### ✨ Added
 
 - **Informe del pentest local.** Recoge la prueba de intrusión del 8 y 9 de diciembre contra la demo montada con Compose, con más de 130 intentos reales: alcance, resultados por superficie, hallazgos con su arreglo o residuo, y límites del método. No incluye recetas. Una segunda ronda sobre `315be58` probó la lógica de negocio, las carreras, la disponibilidad y el lado del navegador, y registró tres residuos más (R-161 a R-163). [Pentest local](docs/security/pentest-local.md).
