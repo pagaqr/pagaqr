@@ -81,3 +81,5 @@ export async function assertApplicationDatabase(pool: Pool) {
   if (!status.restricted) throw new StoreDatabaseNotReady("database_role_overprivileged");
   if (!status.operable) throw new StoreDatabaseNotReady("database_schema_unprepared");
 }
+
+export { STORE_POOL_LIMITS } from "./database-limits";
