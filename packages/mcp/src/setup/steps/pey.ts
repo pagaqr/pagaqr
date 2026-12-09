@@ -14,6 +14,10 @@ const TEST_CLABE = "012180015826225713";
 const WEBHOOK_ROUTE = "/api/pagaqr/webhooks/pey";
 const ACCOUNT_KEY = "pey.bankAccountId";
 const KEY_ID_KEY = "pey.apiKeyId";
+/** pey key ids are ULIDs: 26 Crockford base32 characters. */
+const KEY_ID_FORMAT = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
+const KEY_ID_QUESTION =
+  "Pega el identificador de tu llave de pey: 26 letras y números, no la llave. El Portal no lo muestra en pantalla; en un navegador de computadora abre las herramientas de desarrollador en la pestaña Red, recarga API Keys en el Portal y copia el campo id de esta llave en la respuesta que lista tus llaves.";
 const POLL_LIMIT_MS = 30_000;
 const POLL_EVERY_MS = 3_000;
 
@@ -275,12 +279,16 @@ export function createPeyStep(options: PeyStepOptions = {}): SetupStep {
       }
       if (account.kind === "found" && account.clabe !== clabe) return differentClabe;
       if (account.kind === "found" && account.status === "ACTIVE" && !context.recall(KEY_ID_KEY)) {
-        const keyId = (
-          await context.ask(
-            "Pega el identificador de tu llave de pey: 26 letras y números, no la llave. El Portal no lo muestra en pantalla; en un navegador de computadora abre las herramientas de desarrollador en la pestaña Red, recarga API Keys en el Portal y copia el campo id de esta llave en la respuesta que lista tus llaves.",
-          )
-        ).trim();
-        if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(keyId)) context.remember(KEY_ID_KEY, keyId.toUpperCase());
+        let keyId = (await context.ask(KEY_ID_QUESTION)).trim();
+        // One retry that says why: a malformed id used to vanish and leave only a pending step.
+        if (keyId && !KEY_ID_FORMAT.test(keyId)) {
+          keyId = (
+            await context.ask(
+              `Eso no tiene el formato del identificador: son 26 letras y números, sin I, L, O ni U, y no es la llave. ${KEY_ID_QUESTION}`,
+            )
+          ).trim();
+        }
+        if (KEY_ID_FORMAT.test(keyId)) context.remember(KEY_ID_KEY, keyId.toUpperCase());
       }
       return settle(context, id, account);
     },
