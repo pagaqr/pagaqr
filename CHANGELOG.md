@@ -130,6 +130,17 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **Evidencia de la publicación 0.8.0.** Los cinco paquetes de npm coinciden byte por byte con su staging, con procedencia ligada a `550acc6`, la aprobación de dos personas y 103 firmas y 33 atestaciones verificadas al instalar. El README y el [inicio rápido](docs/inicio-rapido.md) dicen qué paquetes están en npm. [Evidencia](docs/security/evidencia/publicacion-0.8.0.md).
+
+### 🐛 Fixed
+
+- **La finalización de `release.yml` ya crea la etiqueta y el GitHub Release.** Al buscar una etiqueta que no existía, `gh api` escribía el cuerpo del 404 en la salida y el flujo lo tomaba como una etiqueta con otro SHA, así que fallaba sin mensaje. Por eso la 0.7.0 no tuvo etiquetas ni Releases. La consulta usa `git/matching-refs` y ya no oculta los errores.
+- El instalador de `@pagaqr/mcp` vuelve a pedir el identificador de la llave de pey si el pegado no tiene su formato, y dice por qué. Antes lo descartaba sin aviso y el paso quedaba pendiente.
+- La guía de la tienda generada explica que los paquetes de PagaQR se actualizan juntos, generando la tienda con el MCP de la versión nueva, porque el Check guarda las huellas de su versión.
+- El aviso de incidente del monitor tiene tope de 5 minutos, y el mantenimiento de dependencias ya no corre dos veces en cada PR.
+
 ---
 
 ## [0.8.0] - 2026-12-09 - 📌 Defensa en profundidad tras el pentest local
