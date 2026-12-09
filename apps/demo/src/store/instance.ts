@@ -1,6 +1,7 @@
 import { Pool } from "pg";
 import { operationalEntry, writeDemoTelemetry } from "../pagaqr/telemetry";
 import { catalog } from "./catalog";
+import { STORE_POOL_LIMITS } from "./database-limits";
 import { databaseProfile } from "./database-profile";
 import { assertApplicationDatabase } from "./database-role";
 import { createInMemoryOrderRepository, type OrderRepository } from "./order-repository";
@@ -22,9 +23,7 @@ export function chooseOrderRepository(env: Env): OrderRepository {
     const pool = new Pool({
       connectionString: url,
       max: 5,
-      connectionTimeoutMillis: 5_000,
-      statement_timeout: 10_000,
-      lock_timeout: 5_000,
+      ...STORE_POOL_LIMITS,
     });
     // An idle connection the database closes (a restart, a failover) must not bring the store down.
     pool.on("error", () => writeDemoTelemetry(operationalEntry("orders_database_error", "orders")));

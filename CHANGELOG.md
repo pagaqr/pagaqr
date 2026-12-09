@@ -132,7 +132,7 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
-- **Informe del pentest local.** Recoge la prueba de intrusión del 8 y 9 de diciembre contra la demo montada con Compose, con más de 130 intentos reales: alcance, resultados por superficie, hallazgos con su arreglo o residuo, y límites del método. No incluye recetas. [Pentest local](docs/security/pentest-local.md).
+- **Informe del pentest local.** Recoge la prueba de intrusión del 8 y 9 de diciembre contra la demo montada con Compose, con más de 130 intentos reales: alcance, resultados por superficie, hallazgos con su arreglo o residuo, y límites del método. No incluye recetas. Una segunda ronda sobre `315be58` probó la lógica de negocio, las carreras, la disponibilidad y el lado del navegador, y registró tres residuos más (R-161 a R-163). [Pentest local](docs/security/pentest-local.md).
 
 ### 🔄 Changed
 
@@ -145,6 +145,8 @@ El proyecto llegará a `1.0.0` cuando:
 ### 🐛 Fixed
 
 - **El cupo de cobros de la demo ya no se agota desde una sola IP.** La demo pública usaba el cupo de fábrica del SDK, 60 cobros por hora para toda la tienda, y una sola IP dentro del límite del borde podía consumirlo y dejar sin cobro al resto de los compradores. La demo pasa a 3000 por hora, detrás de un límite por IP en el Firewall de Vercel: 20 pedidos o cobros cada 10 minutos, verificado con 429 a partir de la petición 21 (PR #35). Un pentest local agotó un cupo de 600 en 32 s desde una sola máquina; con el borde, eso habría requerido unas 10 IPs, y con 3000 requiere unas 50. El modelo de amenazas y los controles de la demo registran ese perímetro.
+- **Los reportes CSP ya no inundan la bitácora.** El receptor de la demo aceptaba cualquier ritmo de reportes, y cada uno con una directiva conocida escribía una línea: 500 en 3 s en el pentest local. Ahora registra cada directiva a lo más una vez por minuto; los límites de cuerpo, tipo y cantidad por petición no cambian (R-162).
+- **Una base que deja de responder ya no cuelga la tienda.** El servidor es el que aplica `statement_timeout`, así que una base que dejaba de contestar en una conexión ya abierta (red atorada o cómputo detenido) dejaba esperando sin fin al estado del pedido y al aviso de pago. En Vercel, eso son funciones colgadas hasta su tope y un pool lleno. Las dos pools de la demo comparten ahora sus límites con `query_timeout` de 15 s, y la sonda usa 12 s. Lo encontró la segunda ronda del pentest local. La prueba con un relevo TCP que congela la conexión se vio colgada 60 s antes del arreglo. [README de `@pagaqr/postgres`](packages/postgres/README.md).
 - `pnpm lint` reserva 4 GB de memoria para ESLint. Con el límite por defecto de Node en una laptop común se detenía por falta de memoria (código 134 con 2 GB), aunque en el CI pasaba.
 - El aviso «No se creó ningún cobro. Puedes intentarlo de nuevo.» del checkout lleva su punto final, como los demás.
 - R-113 y R-114 del [registro de residuos](docs/residuos-de-auditoria.md) muestran a su responsable en lugar de `undefined`.
