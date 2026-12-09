@@ -148,7 +148,6 @@ El proyecto llegará a `1.0.0` cuando:
 ### 🔒 Security
 
 - **`main` sin excepciones de administrador.** La regla de la rama ya no tiene bypass y exige que la última subida de cada PR la apruebe una persona distinta de quien la hizo.
-- **Secretos de Vercel solo para `main`.** `VERCEL_TOKEN` y los secretos de bypass se leen desde el ambiente `vercel`, limitado a la rama predeterminada, y no desde el repositorio (PR #34).
 
 ---
 
