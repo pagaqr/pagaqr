@@ -130,6 +130,10 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **Informe del pentest local.** Recoge la prueba de intrusión del 8 y 9 de diciembre contra la demo montada con Compose, con más de 130 intentos reales: alcance, resultados por superficie, hallazgos con su arreglo o residuo, y límites del método. No incluye recetas. [Pentest local](docs/security/pentest-local.md).
+
 ### 🔄 Changed
 
 - **README para quien llega por primera vez.** Arriba van los tres pasos para probar PagaQR: la demo en vivo, el comando `npx -y -p @pagaqr/mcp pagaqr-setup` y el código abierto. Debajo, las cifras vigentes del Check (52 controles con 52 mutaciones detectadas en `46b747c`) y del cumplimiento propio (755 de 849 requisitos). La instalación parte de npm; el clon queda para desarrollar y para los adaptadores que todavía no se publican. [README](README.md).

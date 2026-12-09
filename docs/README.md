@@ -35,6 +35,7 @@
 | [Modelo de amenazas](security/modelo-de-amenazas.md) | Activos, fronteras, riesgos y controles |
 | [Inventario de registros](security/inventario-de-registros.md) | Capas, eventos, acceso, retención y alertas |
 | [Revisión de controles](security/revision-de-controles.md) | Evidencia y límites de los controles del corte |
+| [Pentest local](security/pentest-local.md) | Prueba de intrusión contra la demo en ejecución: resultados, hallazgos y límites |
 | [Gestión de riesgos](security/gestion-de-riesgos.md) | Aceptación, revisión y cadena de suministro |
 | [Cuentas y accesos](development/accesos-y-cuentas.md) | Roles, identidad y permisos del proyecto |
 | [Cumplimiento](compliance/README.md) | Obligaciones y evidencia de la tienda, el SDK y sus proveedores |
