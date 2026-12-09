@@ -9,11 +9,12 @@
 
 ## SDK
 
-Al arrancar, `createPagaqr` inspecciona esta familia de `process.env`.
+Al arrancar, `createPagaqr` inspecciona estas variables de `process.env`.
 
 | Variable | Valores | Por defecto | Qué comprueba |
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_*` | Cadena o ausente | Ausente | El SDK rechaza el arranque con `public_secret` si el nombre contiene `PEY` y también `KEY` o `SECRET`. También lo rechaza si el valor contiene la llave de la pasarela o cualquiera de los secretos de aviso que recibió la fábrica |
+| `NODE_TLS_REJECT_UNAUTHORIZED` | Cadena o ausente | Ausente | Con `0`, el SDK rechaza el arranque con `insecure_tls`, en cualquier ambiente y antes de consultar la cuenta. Así la llave nunca viaja por una conexión con la verificación de certificados apagada |
 
 El prefijo y el nombre se comparan sin distinguir mayúsculas. La coincidencia
 con un secreto distingue mayúsculas. La tienda elige cómo cargar y nombrar sus

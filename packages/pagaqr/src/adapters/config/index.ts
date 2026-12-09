@@ -27,7 +27,8 @@ export interface StartupViolation {
     | "store_account_mismatch"
     | "gateway_account_mismatch"
     | "gateway_credential_mismatch"
-    | "gateway_url_mismatch";
+    | "gateway_url_mismatch"
+    | "insecure_tls";
 }
 
 function publicSecretViolations(
@@ -63,6 +64,8 @@ export async function validateStartup(input: StartupValidationInput): Promise<re
   const checked = validateConfig(config, profile);
   const violations: StartupViolation[] = checked.ok ? [] : checked.violations.map(({ code }) => ({ code }));
   violations.push(...publicSecretViolations(env, apiKey, config["webhookSecrets"]));
+  // With certificate checks off for the whole process, the account request would hand the key to any responder.
+  if (env["NODE_TLS_REJECT_UNAUTHORIZED"] === "0") violations.push({ code: "insecure_tls" });
   if (runtime.edgeRuntime !== undefined || !runtime.nodeVersion?.trim()) {
     violations.push({ code: "unsupported_runtime" });
   }
