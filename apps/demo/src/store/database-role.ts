@@ -41,7 +41,7 @@ export async function assertApplicationDatabase(pool: Pool) {
              OR has_any_column_privilege(to_regclass(private.name), 'SELECT,INSERT,UPDATE,REFERENCES')) OR
         EXISTS (SELECT 1 FROM unnest(ARRAY['public.store_request_refund(uuid,text,timestamptz,bigint)', 'public.store_approve_refund(uuid,timestamptz)', 'public.store_record_refund_result(uuid,timestamptz,text,uuid)',
           'public.store_open_consumer_claim(uuid,text,text,text,uuid,uuid,timestamptz)', 'public.store_decide_consumer_claim(uuid,timestamptz,text,bigint)',
-          'public.store_resolve_consumer_claim(uuid,timestamptz,uuid)']) AS private(signature)
+          'public.store_resolve_consumer_claim(uuid,timestamptz,uuid)', 'public.store_compensation_fits(text,bigint,bigint)']) AS private(signature)
           WHERE has_function_privilege(to_regprocedure(private.signature), 'EXECUTE')) OR
         EXISTS (
           SELECT 1 FROM pg_roles WHERE pg_has_role(oid, 'MEMBER') AND (
