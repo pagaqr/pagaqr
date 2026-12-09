@@ -147,7 +147,9 @@ test("a confirmed order keeps what was paid, and its delivery is written once", 
        VALUES ('ord-paid', 'att-paid', 'tx-1', 100, now())`,
     );
     // An order nobody paid yet still changes.
-    await db.pool.query("UPDATE store_orders SET version = 2, total_centavos = 300 WHERE order_id = 'ord-open'");
+    await db.pool.query(
+      "UPDATE store_orders SET version = 2, total_centavos = 300 WHERE order_id = 'ord-open'",
+    );
     for (const sql of [
       "UPDATE store_orders SET total_centavos = 1 WHERE order_id = 'ord-paid'",
       "UPDATE store_orders SET cancelled = true WHERE order_id = 'ord-paid'",
@@ -161,10 +163,12 @@ test("a confirmed order keeps what was paid, and its delivery is written once", 
       expect(refused, sql).toMatchObject({ code: "23514" });
     }
     await db.pool.query("UPDATE store_orders SET fulfilled_at = now() WHERE order_id = 'ord-paid'");
-    const reopened = await db.pool.query("UPDATE store_orders SET fulfilled_at = NULL WHERE order_id = 'ord-paid'").then(
-      () => null,
-      (error: unknown) => error,
-    );
+    const reopened = await db.pool
+      .query("UPDATE store_orders SET fulfilled_at = NULL WHERE order_id = 'ord-paid'")
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
     expect(reopened).toMatchObject({ code: "23514" });
   } finally {
     await db.dispose();

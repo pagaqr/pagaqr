@@ -619,9 +619,9 @@ test("refuses a redirected account reply in test mode", async () => {
 test("refuses to start with TLS verification disabled, before the key leaves the process", async () => {
   const getBankAccount = vi.fn(input().getBankAccount);
   for (const config of [production, { ...production, environment: "test" }]) {
-    await expect(validate({ config, env: { NODE_TLS_REJECT_UNAUTHORIZED: "0" }, getBankAccount })).resolves.toEqual([
-      { code: "insecure_tls" },
-    ]);
+    await expect(
+      validate({ config, env: { NODE_TLS_REJECT_UNAUTHORIZED: "0" }, getBankAccount }),
+    ).resolves.toEqual([{ code: "insecure_tls" }]);
   }
   expect(getBankAccount).not.toHaveBeenCalled();
   await expect(validate({ env: { NODE_TLS_REJECT_UNAUTHORIZED: "1" } })).resolves.toEqual([]);

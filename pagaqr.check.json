@@ -316,7 +316,7 @@
         "path": "packages/pagaqr/test/integration/startup.test.ts",
         "name": "rejects secrets exposed by the actual process environment",
         "project": "pagaqr-integracion",
-        "sha256": "2632aa02ced5e168e965c9771acc0ffc6484ebc47e81b3ce5e907a7ea1886b2a"
+        "sha256": "ed708c7d95a3b187dad7944e5a818dc3db29754f2b688f0e92d2573d4283c538"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-24.json",
@@ -386,7 +386,7 @@
         "path": "packages/pagaqr/test/integration/startup.test.ts",
         "name": "rejects documented test identities in production without store-provided lists",
         "project": "pagaqr-integracion",
-        "sha256": "2632aa02ced5e168e965c9771acc0ffc6484ebc47e81b3ce5e907a7ea1886b2a"
+        "sha256": "ed708c7d95a3b187dad7944e5a818dc3db29754f2b688f0e92d2573d4283c538"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-28.json",
@@ -400,7 +400,7 @@
         "path": "packages/pagaqr/test/integration/startup.test.ts",
         "name": "refuses to start with an unexpected CLABE",
         "project": "pagaqr-integracion",
-        "sha256": "2632aa02ced5e168e965c9771acc0ffc6484ebc47e81b3ce5e907a7ea1886b2a"
+        "sha256": "ed708c7d95a3b187dad7944e5a818dc3db29754f2b688f0e92d2573d4283c538"
       },
       "mutant": {
         "path": "tools/risk-check/mutants/pq-29.json",
