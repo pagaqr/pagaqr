@@ -175,3 +175,15 @@ test("links installed SDK and MCP readmes to the public provenance guide", () =>
     "## Verificar y completar una versión",
   );
 });
+
+test("looks up the release tag without reading an API error as an existing tag", () => {
+  // On a missing ref, `gh api` prints the 404 body to stdout, so a swallowed error looked like a tag.
+  const steps = readWorkflow("release.yml").jobs["finalize"]?.steps ?? [];
+  const lookup = steps
+    .find(({ run }) => run?.includes("gh release create"))
+    ?.run?.split("\n")
+    .find((line) => line.trimStart().startsWith("existing="));
+  expect(lookup).toContain("/git/matching-refs/tags/");
+  expect(lookup).toContain("select(.ref == env.TAG_REF)");
+  expect(lookup).not.toMatch(/2>\/dev\/null|\|\|\s*true/);
+});
