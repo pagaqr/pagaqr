@@ -132,7 +132,7 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
-- **Informe del pentest local.** Recoge la prueba de intrusión del 8 y 9 de diciembre contra la demo montada con Compose, con más de 130 intentos reales: alcance, resultados por superficie, hallazgos con su arreglo o residuo, y límites del método. No incluye recetas. [Pentest local](docs/security/pentest-local.md).
+- **Informe del pentest local.** Recoge la prueba de intrusión del 8 y 9 de diciembre contra la demo montada con Compose, con más de 130 intentos reales: alcance, resultados por superficie, hallazgos con su arreglo o residuo, y límites del método. No incluye recetas. Una segunda ronda sobre `315be58` probó la lógica de negocio, las carreras, la disponibilidad y el lado del navegador, y registró tres residuos más (R-161 a R-163). [Pentest local](docs/security/pentest-local.md).
 
 ### 🔄 Changed
 
