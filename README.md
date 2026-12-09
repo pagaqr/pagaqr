@@ -54,6 +54,12 @@ El informe de `46b747c` registra 52 controles y 52 mutaciones detectadas.
 Cubre 51 riesgos, cuatro de ellos con una parte externa, y deja cuatro fuera
 de cobertura. [Corrida del corte](https://github.com/pagaqr/pagaqr/actions/runs/47727570828).
 
+Además, la demo se atacó en ejecución, montada en local, con más de 130 intentos
+reales: pedidos ajenos, avisos falsos (incluso firmados con el secreto),
+carreras, privilegios de la base y arranque con configuración peligrosa. Lo
+que se encontró ya está corregido o registrado como residuo.
+[Pentest local](docs/security/pentest-local.md).
+
 **Cumplimiento propio: 755 de 849 requisitos (88.9 %).** De ellos, 511 se
 cumplen y 244 se habilitan para la tienda, cada uno con el archivo, la prueba
 o el comando que lo demuestra. La [matriz de 34 marcos](docs/compliance/matriz/README.md)
