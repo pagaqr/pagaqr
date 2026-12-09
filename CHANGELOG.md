@@ -140,7 +140,7 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🐛 Fixed
 
-- **El cupo de cobros de la demo ya no se agota desde una sola IP.** La demo pública usaba el cupo de fábrica del SDK, 60 cobros por hora para toda la tienda, y una sola IP dentro del límite del borde podía consumirlo y dejar sin cobro al resto de los compradores. La demo pasa a 600 por hora, detrás de un límite por IP en el Firewall de Vercel (PR #35).
+- **El cupo de cobros de la demo ya no se agota desde una sola IP.** La demo pública usaba el cupo de fábrica del SDK, 60 cobros por hora para toda la tienda, y una sola IP dentro del límite del borde podía consumirlo y dejar sin cobro al resto de los compradores. La demo pasa a 600 por hora, detrás de un límite por IP en el Firewall de Vercel: 20 pedidos o cobros cada 10 minutos, verificado con 429 a partir de la petición 21 (PR #35). El modelo de amenazas y los controles de la demo registran ese perímetro.
 - `pnpm lint` reserva 4 GB de memoria para ESLint. Con el límite por defecto de Node en una laptop común se detenía por falta de memoria (código 134 con 2 GB), aunque en el CI pasaba.
 - El aviso «No se creó ningún cobro. Puedes intentarlo de nuevo.» del checkout lleva su punto final, como los demás.
 - R-113 y R-114 del [registro de residuos](docs/residuos-de-auditoria.md) muestran a su responsable en lugar de `undefined`.
