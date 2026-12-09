@@ -180,15 +180,22 @@ BEGIN
 END;
 $refund$;
 CREATE OR REPLACE FUNCTION store_approve_refund(uuid, timestamptz) RETURNS boolean
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $refund$
-  WITH saved AS (
-    UPDATE public.store_refund_reviews SET approved_by = session_user, approved_at = $2
-    WHERE case_id = $1 AND approved_at IS NULL AND requested_at <= $2
-      AND requested_by <> session_user
-    RETURNING 1
-  )
-  SELECT EXISTS (SELECT 1 FROM saved)
+DECLARE
+  review record;
+  saved integer;
+BEGIN
+  SELECT order_id, amount INTO review FROM public.store_refund_reviews
+  WHERE case_id = $1 AND approved_at IS NULL AND requested_at <= $2 AND requested_by <> session_user;
+  IF NOT FOUND OR NOT public.store_compensation_fits(review.order_id, review.amount, 0) THEN
+    RETURN false;
+  END IF;
+  UPDATE public.store_refund_reviews SET approved_by = session_user, approved_at = $2
+  WHERE case_id = $1 AND approved_at IS NULL;
+  GET DIAGNOSTICS saved = ROW_COUNT;
+  RETURN saved = 1;
+END;
 $refund$;
 CREATE OR REPLACE FUNCTION store_record_refund_result(uuid, timestamptz, text, uuid) RETURNS boolean
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -289,17 +296,55 @@ BEGIN
   RETURN inserted = 1;
 END;
 $claim$;
+-- Per order, approved refunds stay within the amount charged, and refunds plus bonuses within
+-- 120 % of it, rounded up like the 20 % minimum bonus. While every claim refund carries that
+-- minimum, the second limit implies the first; the first keeps the rule if the minimum changes.
+-- Locking the order makes concurrent approvals wait for each other; repeatable read would hide
+-- the approval it waited for.
+CREATE OR REPLACE FUNCTION store_compensation_fits(text, bigint, bigint) RETURNS boolean
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp
+AS $cap$
+DECLARE
+  paid bigint;
+  refunded bigint;
+  bonus bigint;
+BEGIN
+  IF current_setting('transaction_isolation') = 'repeatable read' THEN
+    RAISE EXCEPTION 'compensation approvals need read committed or serializable isolation'
+      USING ERRCODE = 'invalid_transaction_state';
+  END IF;
+  PERFORM 1 FROM public.store_orders WHERE order_id = $1 FOR UPDATE;
+  SELECT amount INTO paid FROM public.pagaqr_confirmations WHERE order_id = $1;
+  SELECT COALESCE(sum(amount), 0) INTO refunded FROM public.store_refund_reviews
+  WHERE order_id = $1 AND approved_at IS NOT NULL AND outcome IS DISTINCT FROM 'declined';
+  SELECT refunded + COALESCE(sum(paid_centavos) FILTER (WHERE decision = 'refund'), 0),
+    COALESCE(sum(bonus_centavos), 0)
+  INTO refunded, bonus FROM public.store_consumer_claims WHERE order_id = $1 AND decision IS NOT NULL;
+  RETURN paid IS NOT NULL AND refunded + $2 <= paid
+    AND refunded + $2 + bonus + $3 <= paid + (paid + 4) / 5;
+END;
+$cap$;
+REVOKE ALL ON FUNCTION store_compensation_fits(text, bigint, bigint) FROM PUBLIC;
 CREATE OR REPLACE FUNCTION store_decide_consumer_claim(uuid, timestamptz, text, bigint)
-RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $claim$
-  WITH saved AS (
-    UPDATE public.store_consumer_claims SET decision = $3, decided_by = session_user,
-      decided_at = $2, bonus_centavos = $4
-    WHERE case_id = $1 AND decided_at IS NULL AND requested_by <> session_user AND requested_at <= $2
-      AND (($3 = 'declined' AND $4 = 0) OR ($3 = requested AND $4 >= (paid_centavos + 4) / 5))
-    RETURNING 1
-  )
-  SELECT EXISTS (SELECT 1 FROM saved)
+DECLARE
+  claim record;
+  saved integer;
+BEGIN
+  SELECT order_id, paid_centavos INTO claim FROM public.store_consumer_claims
+  WHERE case_id = $1 AND decided_at IS NULL AND requested_by <> session_user AND requested_at <= $2
+    AND (($3 = 'declined' AND $4 = 0) OR ($3 = requested AND $4 >= (paid_centavos + 4) / 5));
+  IF NOT FOUND OR ($3 <> 'declined' AND NOT public.store_compensation_fits(
+    claim.order_id, CASE WHEN $3 = 'refund' THEN claim.paid_centavos ELSE 0 END, $4)) THEN
+    RETURN false;
+  END IF;
+  UPDATE public.store_consumer_claims SET decision = $3, decided_by = session_user,
+    decided_at = $2, bonus_centavos = $4
+  WHERE case_id = $1 AND decided_at IS NULL;
+  GET DIAGNOSTICS saved = ROW_COUNT;
+  RETURN saved = 1;
+END;
 $claim$;
 CREATE OR REPLACE FUNCTION store_resolve_consumer_claim(uuid, timestamptz, uuid)
 RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp

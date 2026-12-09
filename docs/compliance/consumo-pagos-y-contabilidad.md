@@ -159,7 +159,17 @@ El dueño concede `SELECT` de `store_consumer_claims` a las identidades
 autorizadas para consultar el expediente. Usa sesiones nominales separadas
 del rol web. El expediente conserva la elección de reposición o devolución.
 Al aprobar la reclamación, exige al menos 20 % del precio pagado, redondeado
-hacia arriba al centavo. Registra el comprobante de resolución después de
+hacia arriba al centavo.
+
+La base pone un tope a lo compensado por pedido. Al aprobar una reclamación o
+un reembolso ordinario, los reembolsos no pasan de lo cobrado. Reembolsos y
+bonificaciones juntos no pasan del 120 %, redondeado igual que el mínimo. Bloquea
+el pedido para que dos aprobaciones simultáneas no se salten el tope, y rechaza
+el aislamiento `REPEATABLE READ`, que ocultaría la aprobación que esperó.
+Rechazar una reclamación siempre es posible, y se pueden abrir y registrar más
+aunque el pedido esté en el tope.
+
+Registra el comprobante de resolución después de
 entregar la reposición o confirmar la devolución y la bonificación. La tienda
 conserva el recibo accesible por la referencia y realiza los pagos de la
 resolución por su canal autorizado.
