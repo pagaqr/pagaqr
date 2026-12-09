@@ -12,6 +12,10 @@ La tienda incluye catálogo de ejemplo, carrito, pedido con checkout CoDi y cron
 
 `pnpm run build` ejecuta el Check de la tienda antes de compilar Next. Check coteja los archivos revisados y el SQL que aplica el adaptador PostgreSQL instalado, mediante una conexión simulada. Si falla un control, detiene la publicación. Para desarrollo local, `pnpm run dev` usa los nombres de `.env.example` y admite el simulador de `@pagaqr/check`.
 
+### Actualizar PagaQR
+
+El Check guarda las huellas de los archivos de pago y de las migraciones de `@pagaqr/postgres` de la versión con la que se generó la tienda. Si actualizas solo un paquete, el build se detiene con `SQL used by the installed PostgreSQL adapter` o con un archivo revisado distinto: es el lado seguro, no una falla de tu tienda. Deja los paquetes de PagaQR en las versiones exactas que fijó el instalador en `package.json`. Para pasar a una versión nueva, genera la tienda con `@pagaqr/mcp` de esa versión y lleva a ella tu catálogo y tu diseño.
+
 ## Aviso de privacidad del integrador
 
 Configura estas variables públicas de la tienda antes de arrancar el checkout. Usa

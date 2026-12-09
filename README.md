@@ -69,8 +69,8 @@ explica cómo cotejar las referencias y descargar el artefacto del SHA.
 ## Instalación
 
 Los paquetes están en npm con procedencia verificable: `pagaqr`,
-`@pagaqr/postgres`, `@pagaqr/checkout-react` y `@pagaqr/check` en la 0.7.0, y
-`@pagaqr/mcp` en la 0.7.1. [Evidencia de la publicación](docs/security/evidencia/publicacion-0.7.0.md).
+`@pagaqr/postgres`, `@pagaqr/checkout-react`, `@pagaqr/check` y `@pagaqr/mcp`
+en la 0.8.0. [Evidencia de la publicación](docs/security/evidencia/publicacion-0.8.0.md).
 Los adaptadores de MySQL, MongoDB, DynamoDB y Express todavía no están en
 npm y se instalan desde el repositorio.
 

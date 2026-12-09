@@ -1,7 +1,9 @@
 name: dependency-maintenance
 
 on:
+  # Pull requests run it on their own; a push only needs it once it lands on main.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

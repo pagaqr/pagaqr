@@ -215,4 +215,26 @@ describe("pey step", () => {
     expect(status.kind).toBe("blocked");
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(0);
   });
+
+  test("a malformed key id is asked again with the reason, and a second bad one stays pending", async () => {
+    for (const retry of [KEY_ID.toLowerCase(), "tampoco"]) {
+      const questions: string[] = [];
+      const { step, context, memory, provided } = harness(pey(), (question, options) => {
+        if (!question.includes("identificador")) return person(question, options);
+        questions.push(question);
+        return questions.length === 1 ? "pk_test_esto-no-es-un-id" : retry;
+      });
+      withWebhookSecret(provided);
+      const status = await step.apply(context);
+      expect(questions).toHaveLength(2);
+      expect(questions[1]).toContain("no tiene el formato del identificador");
+      if (retry === "tampoco") {
+        expect(memory.has("pey.apiKeyId")).toBe(false);
+        expect(status).toEqual({ kind: "pending", changes: ["Anotar el identificador de tu llave de pey"] });
+      } else {
+        expect(memory.get("pey.apiKeyId")).toBe(KEY_ID);
+        expect(status.kind).toBe("done");
+      }
+    }
+  });
 });

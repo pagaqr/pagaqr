@@ -43,8 +43,10 @@ Los valores no se escriben en ningún chat, mensaje ni línea de comandos: se
 cargan directo en el gestor de secretos de la plataforma. El significado de
 cada variable está en la [referencia de entorno](env-reference.md).
 
-Los paquetes `@pagaqr/*` todavía no están publicados en npm. Por eso las
-recetas parten de un clon del repositorio.
+`pagaqr`, `@pagaqr/postgres`, `@pagaqr/checkout-react`, `@pagaqr/check` y
+`@pagaqr/mcp` están en npm. Las recetas parten de un clon porque despliegan las
+tiendas de ejemplo del repositorio, y los adaptadores de MySQL, MongoDB,
+DynamoDB y Express todavía se instalan desde él.
 
 ## Qué queda protegido
 
