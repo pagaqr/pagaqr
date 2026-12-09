@@ -23,7 +23,7 @@ import {
 import { createPeyGateway, PEY_PROFILE } from "pagaqr/pey";
 import { Pool, type PoolClient } from "pg";
 import { hasOrderAcceptance } from "../store/postgres-orders";
-import { assertApplicationDatabase } from "../store/database-role";
+import { assertApplicationDatabase, STORE_POOL_LIMITS } from "../store/database-role";
 import type { PaymentConfig } from "./config";
 import { createPhoneConsent } from "./phone-consent";
 import { operationalEntry, writeDemoTelemetry } from "./telemetry";
@@ -62,9 +62,9 @@ export async function startPayments(config: PaymentConfig, store: StoreSide) {
   const pool = new Pool({
     connectionString: config.databaseUrl,
     max: 5,
-    connectionTimeoutMillis: 5_000,
-    statement_timeout: 10_000,
-    lock_timeout: 5_000,
+    ...STORE_POOL_LIMITS,
+    // The order pool takes the same limits. query_timeout bounds a connection that stops answering,
+    // which the server-side statement_timeout cannot.
   });
   // An idle connection the database closes (a restart, a failover) must not bring the store down.
   pool.on("error", () =>

@@ -72,6 +72,13 @@ La tienda espera `createStoreCheckout` antes de montar las rutas. Conserva
 su pool durante la vida del servidor. Si se pierde una conexión a mitad de una
 operación, la promesa rechaza con el error y el cliente roto sale del pool.
 
+Acota también la espera del cliente con `query_timeout` en el pool, además de
+`connectionTimeoutMillis` y `statement_timeout`. `statement_timeout` lo aplica
+el servidor, y una base que deja de responder en una conexión ya abierta nunca
+lo hace cumplir: sin `query_timeout`, la consulta espera mientras dure la falla.
+Con él, rechaza; `pg` descarta ese cliente e ignora la respuesta tardía. La
+tienda de referencia usa 15 s, por encima de sus 10 s de `statement_timeout`.
+
 ### Varias instancias o *serverless*
 
 Las rutas HTTP guardan entre solicitudes la imagen del QR de cada pedido y los

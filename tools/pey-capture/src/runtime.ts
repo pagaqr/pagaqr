@@ -44,6 +44,8 @@ export function capturePool(env: NodeJS.ProcessEnv): Pool | undefined {
     max: 2,
     connectionTimeoutMillis: 3000,
     statement_timeout: 8000,
+    // The server enforces statement_timeout; a connection that stops answering is bounded here instead.
+    query_timeout: 12000,
     idleTimeoutMillis: 10000,
   });
   pool.on("error", () =>
