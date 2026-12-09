@@ -51,7 +51,7 @@ URL de base sin verificación en el entorno aislado
 
 La demo pública pone su propio perímetro: una regla del Firewall de Vercel
 limita a cada IP a 20 peticiones POST de pedido o cobro cada 10 minutos, y el
-cupo global de 600 cobros por hora queda como respaldo
+cupo global de 3000 cobros por hora queda como respaldo
 (`apps/demo/src/pagaqr/compose.ts`). El SDK deja ese límite a la tienda
 ([matriz de riesgos](../security/matriz-de-riesgos.md), cupos de celular y comercio). Repite una
 ráfaga de peticiones inválidas y comprueba el 429 del borde.

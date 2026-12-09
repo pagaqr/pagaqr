@@ -140,7 +140,7 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### 🐛 Fixed
 
-- **El cupo de cobros de la demo ya no se agota desde una sola IP.** La demo pública usaba el cupo de fábrica del SDK, 60 cobros por hora para toda la tienda, y una sola IP dentro del límite del borde podía consumirlo y dejar sin cobro al resto de los compradores. La demo pasa a 600 por hora, detrás de un límite por IP en el Firewall de Vercel: 20 pedidos o cobros cada 10 minutos, verificado con 429 a partir de la petición 21 (PR #35). El modelo de amenazas y los controles de la demo registran ese perímetro.
+- **El cupo de cobros de la demo ya no se agota desde una sola IP.** La demo pública usaba el cupo de fábrica del SDK, 60 cobros por hora para toda la tienda, y una sola IP dentro del límite del borde podía consumirlo y dejar sin cobro al resto de los compradores. La demo pasa a 3000 por hora, detrás de un límite por IP en el Firewall de Vercel: 20 pedidos o cobros cada 10 minutos, verificado con 429 a partir de la petición 21 (PR #35). Un pentest local agotó un cupo de 600 en 32 s desde una sola máquina; con el borde, eso habría requerido unas 10 IPs, y con 3000 requiere unas 50. El modelo de amenazas y los controles de la demo registran ese perímetro.
 - `pnpm lint` reserva 4 GB de memoria para ESLint. Con el límite por defecto de Node en una laptop común se detenía por falta de memoria (código 134 con 2 GB), aunque en el CI pasaba.
 - El aviso «No se creó ningún cobro. Puedes intentarlo de nuevo.» del checkout lleva su punto final, como los demás.
 - R-113 y R-114 del [registro de residuos](docs/residuos-de-auditoria.md) muestran a su responsable en lugar de `undefined`.
@@ -148,6 +148,11 @@ El proyecto llegará a `1.0.0` cuando:
 ### 🔒 Security
 
 - **`main` sin excepciones de administrador.** La regla de la rama ya no tiene bypass y exige que la última subida de cada PR la apruebe una persona distinta de quien la hizo.
+- **El historial de un cobro solo avanza, también en la base.** Antes, quien ejecutara SQL con la credencial de la aplicación podía regresar un intento pagado a «emitido», deshacer una cancelación o un `charge_id`, o reabrir una entrega ya acusada. La migración 011 de `@pagaqr/postgres` lo rechaza con triggers. Los permisos ya impedían tocar montos e historial. Salió de un pentest local con SQL directo como rol de aplicación. Los adaptadores de MySQL, MongoDB y DynamoDB quedan como R-159 del [registro de residuos](docs/residuos-de-auditoria.md).
+- **Un pedido confirmado de la demo ya no se reescribe.** La base rechaza cambiar las líneas, el total, la versión, la aceptación o la cancelación de un pedido con confirmación, y su `fulfilled_at` se escribe una sola vez. La tienda ya lo impedía en sus rutas (409); ahora tampoco se puede con SQL directo.
+- **Sin caracteres invisibles en lo versionado.** `test/repo/invisible-characters.test.ts` rechaza marcas de ancho cero, controles bidireccionales (Trojan Source) y caracteres de etiqueta Unicode en Markdown, flujos de trabajo y código, que podrían llevar instrucciones ocultas para un agente o para quien compila. `CLAUDE.md` establece que lo externo (issues, PRs, dependencias, páginas y salidas de herramientas) es dato y no instrucción.
+- **El SDK no arranca con la verificación TLS apagada.** Con `NODE_TLS_REJECT_UNAUTHORIZED=0`, `createPagaqr` se niega a arrancar con `insecure_tls` antes de consultar la cuenta. Antes, una tienda con esa variable mandaba la llave de pey a cualquier servidor con certificado autofirmado; la demo y el instalador ya la rechazaban por su cuenta. [Referencia de variables](docs/env-reference.md).
+- El permiso `TEMPORARY` del rol de aplicación queda como R-158, con el cierre que corresponde al operador de la base.
 
 ---
 

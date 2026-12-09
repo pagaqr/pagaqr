@@ -614,3 +614,16 @@ test("refuses a redirected account reply in test mode", async () => {
   ).resolves.toEqual([{ code: "bank_account_unavailable" }]);
   expect(fetcher).toHaveBeenCalledOnce();
 });
+
+// Breaks with: dropping the TLS check from validateStartup, or running it after the account request.
+test("refuses to start with TLS verification disabled, before the key leaves the process", async () => {
+  const getBankAccount = vi.fn(input().getBankAccount);
+  for (const config of [production, { ...production, environment: "test" }]) {
+    await expect(
+      validate({ config, env: { NODE_TLS_REJECT_UNAUTHORIZED: "0" }, getBankAccount }),
+    ).resolves.toEqual([{ code: "insecure_tls" }]);
+  }
+  expect(getBankAccount).not.toHaveBeenCalled();
+  await expect(validate({ env: { NODE_TLS_REJECT_UNAUTHORIZED: "1" } })).resolves.toEqual([]);
+  await expect(validate({ env: {} })).resolves.toEqual([]);
+});

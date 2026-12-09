@@ -125,3 +125,52 @@ test("rejects a role shared by every user before accepting a schema owner comman
     expect(() => assertApplicationRoleName?.(name)).toThrow("plain lowercase name of its own");
   expect(() => assertApplicationRoleName?.("fixture_store_app")).not.toThrow();
 });
+
+// Breaks with: dropping the store_orders trigger from the store schema.
+test("a confirmed order keeps what was paid, and its delivery is written once", async () => {
+  const db = await isolatedDatabase();
+  try {
+    await migrate(db.pool);
+    await migrateStore(db.pool);
+    const line = JSON.stringify([{ productId: "cafe", quantity: 1 }]);
+    for (const id of ["ord-open", "ord-paid"])
+      await db.pool.query(
+        "INSERT INTO store_orders (order_id, version, lines, total_centavos) VALUES ($1, 1, $2, 100)",
+        [id, line],
+      );
+    await db.pool.query(
+      `INSERT INTO pagaqr_attempts (attempt_id, order_id, order_version, amount, channel, state, charge_id, expires_at)
+       VALUES ('att-paid', 'ord-paid', 1, 100, 'qr', 'paid', 'chg-1', now() + interval '10 minutes')`,
+    );
+    await db.pool.query(
+      `INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)
+       VALUES ('ord-paid', 'att-paid', 'tx-1', 100, now())`,
+    );
+    // An order nobody paid yet still changes.
+    await db.pool.query(
+      "UPDATE store_orders SET version = 2, total_centavos = 300 WHERE order_id = 'ord-open'",
+    );
+    for (const sql of [
+      "UPDATE store_orders SET total_centavos = 1 WHERE order_id = 'ord-paid'",
+      "UPDATE store_orders SET cancelled = true WHERE order_id = 'ord-paid'",
+      "UPDATE store_orders SET version = 2 WHERE order_id = 'ord-paid'",
+      `UPDATE store_orders SET lines = '[]' WHERE order_id = 'ord-paid'`,
+    ]) {
+      const refused = await db.pool.query(sql).then(
+        () => null,
+        (error: unknown) => error,
+      );
+      expect(refused, sql).toMatchObject({ code: "23514" });
+    }
+    await db.pool.query("UPDATE store_orders SET fulfilled_at = now() WHERE order_id = 'ord-paid'");
+    const reopened = await db.pool
+      .query("UPDATE store_orders SET fulfilled_at = NULL WHERE order_id = 'ord-paid'")
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+    expect(reopened).toMatchObject({ code: "23514" });
+  } finally {
+    await db.dispose();
+  }
+});

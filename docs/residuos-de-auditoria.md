@@ -4,7 +4,7 @@
 > tiene un ID estable, un responsable y la condición que lo sostiene. Un
 > residuo cuya condición deja de cumplirse se reclasifica con el mismo ID.
 >
-> **Última actualización:** 2026-12-03
+> **Última actualización:** 2026-12-08
 
 ---
 
@@ -113,6 +113,9 @@ mecanismo del proveedor o se recibe evidencia nueva.
 | R-85 | El almacén de QR en memoria (``createInstanceQrStore``) no impide que la escritura tardía de un cobro reemplazado pise el material del vigente. El de Postgres sí lo impide | Coordinación | Solo se usa en una instancia y en desarrollo; los despliegues usan el de Postgres |
 | R-84 | La versión de un pedido se guarda como `integer` de 32 bits (`pagaqr_attempts.order_version`). La ruta de cobro admite versiones hasta `Number.MAX_SAFE_INTEGER`, pero una foto con versión mayor a 2,147,483,647 falla en la persistencia y el cobro responde `503` | Coordinación | Un pedido que cambia una vez por segundo tardaría 68 años en llegar al límite |
 | R-83 | Una base de la 0.3.0 que ya registró dos veces la misma transacción como incidencia impide crear el índice único de la migración 007 | Coordinación | No hay ninguna base en producción anterior a la 007 |
+| R-158 | El rol de la aplicación conserva por omisión el permiso `TEMPORARY` de `PUBLIC`. Con SQL arbitrario puede crear en su conexión una tabla temporal con el nombre de una tabla del SDK, porque el SDK no califica el esquema | Operador de la base | Se requiere SQL arbitrario con la credencial de la aplicación, y con ese acceso ya se pueden insertar confirmaciones. Los triggers y funciones de la tienda califican sus tablas. El operador puede cerrarlo con `REVOKE TEMPORARY ON DATABASE <base> FROM PUBLIC` |
+| R-159 | Las reglas de solo avance de la migración 011 (estado del intento, cancelación, `charge_id` y acuse de la entrega) solo existen en `@pagaqr/postgres`. Los adaptadores de MySQL, MongoDB y DynamoDB no las tienen | Coordinación | Sus permisos siguen protegiendo montos e historial; hacer retroceder un estado exige operaciones arbitrarias con la credencial de la aplicación |
+| R-160 | En Compose y Cloud Run, el servidor Node de la demo recibe directo las conexiones. Un cliente que declara un cuerpo grande y lo envía muy lento mantiene abierta su conexión hasta el `requestTimeout` de Node (300 s), y el plazo propio del receptor de avisos no corre mientras tanto | Operador del despliegue | En Vercel la plataforma recibe la petición antes que la función. Durante la prueba, un aviso legítimo se confirmó igual. Donde la tienda sirva directo, se cierra con un proxy delante que limite el tiempo de recepción del cuerpo |
 | R-82 | Dos guardias de cierre de Codex no corrieron sobre el árbol commiteado (el import de `startup.test.ts` y el alias de `tsconfig`) | Carril B | **Resuelto (2026-12-02).** El cierre ejecuta `pnpm verify` sobre el índice congelado. `git write-tree` antes y después de las pruebas y `git rev-parse HEAD^{tree}` después del commit comprueban que se trata del mismo árbol |
 
 ## Dependencias de terceros

@@ -271,3 +271,61 @@ test("documents every migrated field of the payment event", async () => {
   const documented = [...fields.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
   expect(documented).toEqual(rows.map(({ column_name }) => column_name));
 });
+
+// Breaks with: dropping either trigger of 011, or allowing a transition out of 'paid' other than queuing the delivery.
+test("the application role moves an attempt and a delivery only forward", async () => {
+  await migrate(db.pool);
+  await db.pool.query(
+    `INSERT INTO pagaqr_attempts (attempt_id, order_id, order_version, amount, channel, state, charge_id, expires_at)
+     VALUES ('att-paid', 'ord-paid', 1, 100, 'qr', 'paid', 'chg-1', now() + interval '10 minutes'),
+            ('att-gone', 'ord-gone', 1, 100, 'qr', 'cancelled', NULL, now() + interval '10 minutes')`,
+  );
+  await db.pool.query("UPDATE pagaqr_attempts SET cancelled = true WHERE attempt_id = 'att-gone'");
+  await db.pool.query(
+    `INSERT INTO pagaqr_confirmations (order_id, attempt_id, transaction_id, amount, confirmed_at)
+     VALUES ('ord-paid', 'att-paid', 'tx-1', 100, now())`,
+  );
+  await db.pool.query(
+    `INSERT INTO pagaqr_fulfillments (order_id, transaction_id, amount, created_at, taken_at, acknowledged_at)
+     VALUES ('ord-paid', 'tx-1', 100, now(), now(), now())`,
+  );
+  const role = `pagaqr_app_${String(Date.now())}`;
+  await db.pool.query(`CREATE ROLE ${role}`);
+  try {
+    await grantApplicationRole(db.pool, role);
+    const client = await db.pool.connect();
+    try {
+      await client.query(`SET ROLE ${role}`);
+      for (const sql of [
+        "UPDATE pagaqr_attempts SET state = 'charge_issued' WHERE attempt_id = 'att-paid'",
+        "UPDATE pagaqr_attempts SET state = 'pending' WHERE attempt_id = 'att-paid'",
+        "UPDATE pagaqr_attempts SET charge_id = 'chg-2' WHERE attempt_id = 'att-paid'",
+        "UPDATE pagaqr_attempts SET charge_id = NULL WHERE attempt_id = 'att-paid'",
+        "UPDATE pagaqr_attempts SET cancelled = false WHERE attempt_id = 'att-gone'",
+        "UPDATE pagaqr_attempts SET state = 'charge_issued' WHERE attempt_id = 'att-gone'",
+        "UPDATE pagaqr_fulfillments SET acknowledged_at = NULL WHERE order_id = 'ord-paid'",
+        "UPDATE pagaqr_fulfillments SET taken_at = NULL WHERE order_id = 'ord-paid'",
+      ]) {
+        const refused = await client.query(sql).then(
+          () => null,
+          (error: unknown) => error,
+        );
+        expect(refused, sql).toMatchObject({ code: "23514" });
+      }
+      // Forward still works: the paid attempt queues its delivery and the lease can move.
+      await client.query(
+        "UPDATE pagaqr_attempts SET state = 'fulfillment_queued' WHERE attempt_id = 'att-paid'",
+      );
+      await client.query("UPDATE pagaqr_fulfillments SET lease_until = now() WHERE order_id = 'ord-paid'");
+    } finally {
+      const reset = await client.query("RESET ROLE").then(
+        () => true,
+        () => false,
+      );
+      client.release(!reset);
+    }
+  } finally {
+    await db.pool.query(`DROP OWNED BY ${role}`);
+    await db.pool.query(`DROP ROLE ${role}`);
+  }
+});
