@@ -43,28 +43,32 @@ export function PaymentSummaryOption({
 
   return (
     <section aria-labelledby="resumen-de-pago" data-payment-summary-notice-version={noticeVersion}>
-      <h2 id="resumen-de-pago">Resumen opcional de pago</h2>
-      <p>Usamos la fecha y el importe que confirmó pey para preparar un archivo para tu uso personal.</p>
-      <p>Está disponible después de pagar. Tu elección no cambia el pedido ni condiciona el cobro.</p>
-      <p>
-        <a href="/privacidad">Consulta el aviso de privacidad integral</a>.
-      </p>
-      <label>
-        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-        Acepto el uso de estos datos para generar mi resumen.
-      </label>
-      <button
-        className="btn btn-soft"
-        type="button"
-        disabled={!consent || status === "pending"}
-        onClick={() => void download()}
-      >
-        Descargar resumen
-      </button>
-      <p role="status">
-        {status === "done" ? "Resumen generado." : null}
-        {status === "unavailable" ? "El resumen todavía no está disponible." : null}
-      </p>
+      <details className="order-more">
+        <summary>
+          <h2 id="resumen-de-pago">Resumen opcional de pago</h2>
+        </summary>
+        <p>Usamos la fecha y el importe que confirmó pey para preparar un archivo para tu uso personal.</p>
+        <p>Está disponible después de pagar. Tu elección no cambia el pedido ni condiciona el cobro.</p>
+        <p>
+          <a href="/privacidad">Consulta el aviso de privacidad integral</a>.
+        </p>
+        <label className="order-consent">
+          <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          Acepto el uso de estos datos para generar mi resumen.
+        </label>
+        <button
+          className="btn btn-soft"
+          type="button"
+          disabled={!consent || status === "pending"}
+          onClick={() => void download()}
+        >
+          Descargar resumen
+        </button>
+        <p role="status">
+          {status === "done" ? "Resumen generado." : null}
+          {status === "unavailable" ? "El resumen todavía no está disponible." : null}
+        </p>
+      </details>
     </section>
   );
 }

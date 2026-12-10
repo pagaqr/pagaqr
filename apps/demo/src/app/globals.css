@@ -985,6 +985,128 @@ footer {
   text-align: center;
 }
 
+/* Order page: what you bought and accept on one side, the payment in sight on the other.
+   The terms stay before the checkout in the document, so a narrow screen reads them first. */
+.order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  padding-top: 12px;
+  margin-bottom: 64px;
+}
+@media (min-width: 900px) {
+  .order {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+    gap: 72px;
+    align-items: start;
+  }
+  /* As tall as the payment card: its last button ends where the card does, above the timeline link. */
+  .order-info {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    padding-bottom: 52px;
+  }
+  .order-pay {
+    position: sticky;
+    top: 16px;
+  }
+}
+.order-block {
+  margin-top: 32px;
+}
+/* One quiet label for every heading beside the payment. */
+.order-more summary,
+.order-timeline a {
+  color: var(--grey);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.order-info p {
+  margin: 0 0 6px;
+  max-width: 66ch;
+  line-height: 1.6;
+}
+/* What a buyer may need but not in order to pay: one line each until it is opened. */
+.order-more {
+  border-top: 1px solid var(--hair);
+}
+.order-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+.order-more summary::-webkit-details-marker {
+  display: none;
+}
+.order-more summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px 16px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.order-more[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+.order-more summary:hover,
+.order-timeline a:hover {
+  color: var(--ink);
+}
+.order-more summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.order-more summary h2 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.order-more[open] {
+  padding-bottom: 24px;
+}
+.order-support {
+  margin-top: auto;
+  padding-top: 24px;
+}
+.order-support .btn {
+  width: 100%;
+  min-height: 54px;
+  border-width: 1px;
+}
+/* The status takes space only when it has something to say. */
+.order-support [role="status"] {
+  margin: 0;
+}
+.order-support [role="status"]:not(:empty) {
+  margin-top: 12px;
+}
+.order-timeline {
+  margin: 0;
+  text-align: center;
+}
+.order-timeline a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  text-underline-offset: 4px;
+}
+.order-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 12px 0;
+}
+
 /* Checkout: the store's tokens for the pagaqr component, and the development preview. */
 [data-slot="checkout"],
 .preview {
@@ -996,11 +1118,31 @@ footer {
   --pagaqr-on-accent: var(--paper);
   --pagaqr-danger: var(--danger);
 }
-[data-slot="checkout"] {
-  margin-top: 1.5rem;
-}
 [data-slot="checkout"] .pagaqr-checkout {
   max-width: none;
+}
+[data-slot="checkout"] .pagaqr-summary {
+  gap: 0.75rem;
+  padding-bottom: 1.5rem;
+}
+[data-slot="checkout"] .pagaqr-amount {
+  font-size: 2rem;
+}
+[data-slot="checkout"] .pagaqr-merchant-notice,
+[data-slot="checkout"] .pagaqr-privacy-notice {
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+/* Set apart from the payment without competing with it. */
+[data-slot="checkout"] .pagaqr-privacy-notice {
+  margin-bottom: 1.75rem;
+  padding: 14px 16px;
+  background: var(--soft);
+}
+@media (min-width: 900px) {
+  [data-slot="checkout"] .pagaqr-checkout {
+    padding: 2rem;
+  }
 }
 .preview {
   display: grid;
