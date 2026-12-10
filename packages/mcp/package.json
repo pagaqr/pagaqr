@@ -1,6 +1,6 @@
 {
   "name": "@pagaqr/mcp",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Diagnóstico MCP de PagaQR y pagaqr-setup para instalación humana en terminal",
   "type": "module",
   "license": "Apache-2.0",

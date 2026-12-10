@@ -130,6 +130,14 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+---
+
+## [0.8.1] - 2026-12-10 - 📌 Condiciones de cada tienda generada
+
+### 🎯 Resumen
+
+Parche de `@pagaqr/mcp` para que una tienda real generada desde npm publique sus propias condiciones de entrega y su correo de aclaraciones, y para que el instalador explique un identificador de llave mal pegado. Los demás paquetes siguen en 0.8.0. También entran el botón del centavo en la demo, la evidencia de la publicación 0.8.0 y la finalización corregida de `release.yml`.
+
 ### ✨ Added
 
 - **La portada de la demo cobra el centavo real con un toque.** «Paga $0.01 real con CoDi» crea el pedido sin pasar por el carrito, y solo aparece con la cuenta de prueba de pey.
