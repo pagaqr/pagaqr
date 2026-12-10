@@ -1,5 +1,15 @@
 # @pagaqr/mcp
 
+## 0.8.1
+
+### Patch Changes
+
+- La tienda generada publica las condiciones de entrega y el correo de
+  aclaraciones del comercio: el instalador pide `PAGAQR_DELIVERY_TERMS`, el
+  comprador las acepta con el pedido y, en producción, sin ellas la tienda no
+  recibe pedidos. El instalador vuelve a pedir un identificador de llave de pey
+  mal pegado y dice por qué, y la guía explica cómo actualizar PagaQR.
+
 ## 0.8.0
 
 ### Minor Changes
