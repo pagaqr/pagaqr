@@ -23,6 +23,7 @@ export const FIXTURE_PRIVACY_NOTICE = {
   version: "aviso-fixture-v1",
   text: "Este aviso de prueba describe la finalidad, la conservación y los derechos del comprador.",
 } as const;
+export const FIXTURE_DELIVERY = "Entrega sintética en persona el mismo día.";
 const APPLY = {
   method: "tools/call",
   params: { name: "apply_installation_template", arguments: { profile: "next-postgres" } },
@@ -101,6 +102,7 @@ export async function withGeneratedStore(run: (store: GeneratedStore) => Promise
       pey.prepareAccount(pey.bankAccountId, { clabe: values.clabe });
       const env: NodeJS.ProcessEnv = {
         ...storeEnvironment(seed, database.url, origin, pey),
+        PAGAQR_DELIVERY_TERMS: FIXTURE_DELIVERY,
         PAGAQR_PRIVACY_CONTROLLER: FIXTURE_PRIVACY_NOTICE.controller,
         PAGAQR_PRIVACY_ADDRESS: FIXTURE_PRIVACY_NOTICE.address,
         PAGAQR_PRIVACY_CONTACT: FIXTURE_PRIVACY_NOTICE.contact,

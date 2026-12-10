@@ -469,6 +469,8 @@ La plantilla Next con PostgreSQL incluye catálogo, carrito, checkout, cronolog�
 
 Ten a la mano la URL directa del dueño de PostgreSQL con `sslmode=verify-full`, la llave de pey y un token de Vercel limitado al equipo del proyecto.
 
+Con una cuenta real, pey puede tardar hasta 5 días hábiles en activarla. El instalador la registra en su primer paso, así que córrelo con esa anticipación. También te pide cómo y cuándo entregas, y un domicilio y un correo de contacto que tu tienda publica.
+
 1. Inicializa Git si la tienda aún no pertenece a un repositorio.
 
    ```sh

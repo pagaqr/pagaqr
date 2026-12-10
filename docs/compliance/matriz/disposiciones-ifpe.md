@@ -67,12 +67,12 @@ Sin hallazgos abiertos.
 | IFPE-2021:art.42.fr.I.p.1 | Aviso inmediato de incidente a Banxico y CNBV | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `SECURITY.md:35` |
 | IFPE-2021:art.42.fr.I.p.2 | Complemento del aviso dentro de cinco días hábiles | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `SECURITY.md:35` |
 | IFPE-2021:art.42.fr.I.p.3 | Reportar eventos relevantes bajo criterios de la IFPE | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `docs/architecture.md:191` |
-| IFPE-2021:art.42.fr.II | Investigación inmediata y plan a supervisores en plazo | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `docs/runbooks/desplegar-la-demo.md:158` |
+| IFPE-2021:art.42.fr.II | Investigación inmediata y plan a supervisores en plazo | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `docs/runbooks/desplegar-la-demo.md:159` |
 | IFPE-2021:art.42.fr.III.p.1 | Avisar a clientes dentro de 24 horas en supuesto de pérdida o exposición | Indirecto (proveedor) | No verificable | `docs/runbooks/aviso-privacidad-captura-pey.md:10`; `SECURITY.md:35` |
 | IFPE-2021:art.42.fr.III.p.2 | Informar medidas y sustituir medios o factores cuando proceda | Indirecto (proveedor) | No verificable | `docs/runbooks/campana-captura-pey.md:138`; `docs/runbooks/contrato-pey-real.md:3` |
 | IFPE-2021:art.42.fr.III.p.3 | Contenido y constancia del aviso en la investigación | Indirecto (proveedor) | No verificable | `docs/runbooks/campana-captura-pey.md:198`; `SECURITY.md:6` |
-| IFPE-2021:art.43.p.1 | Notificar contingencias operativas que duren al menos 30 minutos | Indirecto (proveedor) | No verificable | `docs/architecture.md:191`; `docs/runbooks/desplegar-la-demo.md:158` |
-| IFPE-2021:art.43.p.2 | Notificar al supervisor en 60 minutos con datos de la contingencia | Indirecto (proveedor) | No verificable | `docs/architecture.md:191`; `docs/runbooks/desplegar-la-demo.md:158` |
-| IFPE-2021:art.43.p.3 | Investigar de inmediato y entregar resultados en cinco días hábiles | Indirecto (proveedor) | No verificable | `docs/runbooks/desplegar-la-demo.md:158`; `SECURITY.md:6` |
-| IFPE-2021:art.43.p.4 | Informar al cliente de afectación de canales en el término previsto | Indirecto (proveedor) | No verificable | `docs/architecture.md:215`; `docs/runbooks/desplegar-la-demo.md:158` |
-| IFPE-2021:art.43.p.5 | Publicar afectación y avisar al cliente afectado | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `docs/runbooks/desplegar-la-demo.md:158` |
+| IFPE-2021:art.43.p.1 | Notificar contingencias operativas que duren al menos 30 minutos | Indirecto (proveedor) | No verificable | `docs/architecture.md:191`; `docs/runbooks/desplegar-la-demo.md:159` |
+| IFPE-2021:art.43.p.2 | Notificar al supervisor en 60 minutos con datos de la contingencia | Indirecto (proveedor) | No verificable | `docs/architecture.md:191`; `docs/runbooks/desplegar-la-demo.md:159` |
+| IFPE-2021:art.43.p.3 | Investigar de inmediato y entregar resultados en cinco días hábiles | Indirecto (proveedor) | No verificable | `docs/runbooks/desplegar-la-demo.md:159`; `SECURITY.md:6` |
+| IFPE-2021:art.43.p.4 | Informar al cliente de afectación de canales en el término previsto | Indirecto (proveedor) | No verificable | `docs/architecture.md:215`; `docs/runbooks/desplegar-la-demo.md:159` |
+| IFPE-2021:art.43.p.5 | Publicar afectación y avisar al cliente afectado | Indirecto (proveedor) | No verificable | `SECURITY.md:6`; `docs/runbooks/desplegar-la-demo.md:159` |

@@ -84,6 +84,29 @@ test("generates and reuses the store's private keys while publishing public conf
   expect(file.save).toHaveBeenCalledTimes(1);
 });
 
+test("asks for the delivery terms the buyer accepts and refuses a text the store would not show", async () => {
+  const { ctx, file, env, ask } = context("production");
+  const step = storeSecretsStep(file);
+  ask.mockImplementation((prompt) =>
+    Promise.resolve(
+      prompt.startsWith("Versión")
+        ? "aviso-1"
+        : prompt.startsWith("Cómo y cuándo")
+          ? "a".repeat(501)
+          : "Dato",
+    ),
+  );
+  expect(await step.apply(ctx)).toMatchObject({ kind: "blocked" });
+  expect(file.save).not.toHaveBeenCalled();
+  ask.mockImplementation((prompt) =>
+    Promise.resolve(
+      prompt.startsWith("Versión") ? "aviso-1" : prompt.startsWith("Cómo y cuándo") ? "En persona." : "Dato",
+    ),
+  );
+  expect(await step.apply(ctx)).toMatchObject({ kind: "done" });
+  expect(env.get("PAGAQR_DELIVERY_TERMS")).toEqual({ value: "En persona.", sensitive: false });
+});
+
 test("reuses deployment verification after confirmation and offers a test charge only in test mode", async () => {
   const packages = ["pagaqr", "@pagaqr/postgres", "@pagaqr/checkout-react", "@pagaqr/check"] as const;
   const diagnose = () => () => ({

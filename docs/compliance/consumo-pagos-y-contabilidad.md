@@ -35,7 +35,7 @@ y total de la foto del servidor y permite corregir el carrito antes
 del pago. Guarda el importe en centavos y la versión del pedido para
 cotejar el resultado. La página de referencia comprueba el detalle y
 el total antes del checkout
-(`apps/demo/test/integration/order-page.test.ts:58`).
+(`apps/demo/test/integration/order-page.test.ts:60`).
 [LFPC, arts. 7 Bis, párrs. 1–2, y 76 Bis 1, fr. II](responsabilidad-compartida.md#textos-de-referencia).
 
 ## Uso de CoDi y conciliación bancaria

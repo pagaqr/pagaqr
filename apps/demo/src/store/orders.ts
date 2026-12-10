@@ -23,7 +23,12 @@ export interface Order {
   readonly lines: readonly OrderLine[];
   readonly totalCentavos: number;
   readonly cancelled: boolean;
-  readonly acceptance?: AcceptedOffer & { readonly orderVersion: number; readonly acceptedAt: string };
+  readonly acceptance?: AcceptedOffer & {
+    readonly orderVersion: number;
+    readonly acceptedAt: string;
+    /** The merchant's own delivery terms as the buyer read them; absent in a demonstration store. */
+    readonly deliveryTerms?: string;
+  };
 }
 
 export type OrderError = { kind: "invalid"; reason: string } | { kind: "not_found" } | { kind: "conflict" };

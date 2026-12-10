@@ -1,7 +1,13 @@
 import { migrate } from "@pagaqr/postgres";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { isolatedDatabase } from "../../../../test/setup/postgres.js";
-import { createPostgresOrderRepository, migrateStore } from "../../src/store/postgres-orders";
+import {
+  createPostgresOrderRepository,
+  hasOrderAcceptance,
+  migrateStore,
+  readPostgresOrderSnapshot,
+} from "../../src/store/postgres-orders";
+import { storeTerms } from "../../src/store/store-terms";
 import { createOrderService } from "../../src/store/order-service";
 import { createOrderRoutes } from "../../src/store/order-routes";
 import { fixtureCatalog } from "../fixtures/catalog";
@@ -87,6 +93,43 @@ test("shares a single accepted creation across two order handlers using Postgres
       { count: 1 },
     ]);
   } finally {
+    await db.dispose();
+  }
+});
+
+test("keeps the accepted delivery terms and refuses to charge them once the merchant changes them", async () => {
+  const db = await isolatedDatabase();
+  try {
+    await migrate(db.pool);
+    await migrateStore(db.pool);
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "production");
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", "Entrega en persona el mismo día.");
+    const repo = createPostgresOrderRepository(db.pool);
+    const service = createOrderService(repo, fixtureCatalog());
+    const items = [{ productId: "p-taza", quantity: 1 }];
+    const accepted = { termsVersion: storeTerms()?.version ?? "", totalCentavos: 15000 };
+    expect(await service.create(items, undefined, { ...accepted, termsVersion: "2026-12-04" })).toMatchObject(
+      {
+        ok: false,
+        error: { kind: "conflict" },
+      },
+    );
+    const created = await service.create(items, undefined, accepted);
+    if (!created.ok) throw new Error("expected an order");
+    const stored = await repo.get(created.value.id);
+    expect(stored?.acceptance).toMatchObject({
+      ...accepted,
+      deliveryTerms: "Entrega en persona el mismo día.",
+    });
+    const snapshot = await readPostgresOrderSnapshot(db.pool, created.value.id);
+    if (!snapshot) throw new Error("expected a snapshot");
+    expect(await hasOrderAcceptance(db.pool, snapshot)).toBe(true);
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", "Envío en cinco días.");
+    expect(await hasOrderAcceptance(db.pool, snapshot)).toBe(false);
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", undefined);
+    expect(await hasOrderAcceptance(db.pool, snapshot)).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
     await db.dispose();
   }
 });

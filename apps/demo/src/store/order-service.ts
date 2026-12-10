@@ -12,6 +12,7 @@ import {
   type Order,
   type OrderResult,
 } from "./orders";
+import { storeTerms } from "./store-terms";
 
 export interface OrderService {
   /** Creates an order owned by the buyer session whose digest is `owner`. */
@@ -70,9 +71,11 @@ export function createOrderService(repo: OrderRepository, catalog: Catalog): Ord
       if (existing) return existing;
       const result = createOrder(keyed ?? newOrderId(), catalog, items);
       if (!result.ok) return result;
+      const terms = storeTerms();
       if (
         acceptedOffer &&
-        (acceptedOffer.termsVersion !== ORDER_TERMS_VERSION ||
+        (!terms ||
+          acceptedOffer.termsVersion !== terms.version ||
           acceptedOffer.totalCentavos !== result.value.totalCentavos)
       )
         return { ok: false, error: { kind: "conflict" } };
@@ -83,6 +86,7 @@ export function createOrderService(repo: OrderRepository, catalog: Catalog): Ord
               ...acceptedOffer,
               orderVersion: result.value.version,
               acceptedAt: systemClock.now().toISOString(),
+              ...(terms && terms.version !== ORDER_TERMS_VERSION ? { deliveryTerms: terms.delivery } : {}),
             },
           }
         : result.value;

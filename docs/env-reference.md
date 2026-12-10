@@ -54,6 +54,7 @@ Las lee `apps/demo/src/pagaqr/config.ts`. Cada una ausente o inválida deja las 
 | `PAGAQR_PHONE_KEY_SECRET` | Al menos 32 bytes | Clave de la huella del celular |
 | `PAGAQR_STORE_ORIGIN` | Origen canónico, sin ruta ni barra final | HTTPS en `production` |
 | `PAGAQR_MERCHANT_NAME` | No vacía, hasta 120 caracteres | El «Pagarás a» del checkout |
+| `PAGAQR_DELIVERY_TERMS` | Hasta 500 caracteres | Cómo y cuándo entrega el comercio; el comprador lo acepta con el pedido. Obligatoria en `production`. En `test` sin ella, la tienda avisa que es una demostración |
 | `CRON_SECRET` | Al menos 32 bytes | El Bearer del trabajo programado; Vercel Cron lo envía con ese nombre |
 
 Para preparar el esquema en una terminal del operador, `pnpm -C apps/demo

@@ -5,9 +5,12 @@ import type { SetupMemory } from "./run.js";
 const SECRETS = ["PAGAQR_PHONE_KEY_SECRET", "CRON_SECRET"];
 const PUBLIC_FIELDS = {
   PAGAQR_MERCHANT_NAME: "Nombre comercial que verá el comprador",
+  PAGAQR_DELIVERY_TERMS:
+    "Cómo y cuándo entregas, en una línea de hasta 500 caracteres. El comprador lo acepta antes de pagar",
   PAGAQR_PRIVACY_CONTROLLER: "Nombre del responsable del aviso de privacidad",
-  PAGAQR_PRIVACY_ADDRESS: "Domicilio del responsable del aviso",
-  PAGAQR_PRIVACY_CONTACT: "Correo para ejercer derechos de privacidad",
+  PAGAQR_PRIVACY_ADDRESS: "Domicilio del responsable del aviso. Se publica en la tienda",
+  PAGAQR_PRIVACY_CONTACT:
+    "Correo donde atiendes a tus clientes: aclaraciones de pedidos y derechos de privacidad. Se publica en la tienda",
   PAGAQR_PRIVACY_NOTICE_VERSION: "Versión del aviso, por ejemplo aviso-1",
   PAGAQR_PRIVACY_NOTICE_TEXT: "Texto de tu aviso de privacidad (pégalo en una línea)",
 } as const;
@@ -56,7 +59,8 @@ export function storeSecretsStep(privateFile: SetupMemory): SetupStep {
         if (
           !value ||
           (name === "PAGAQR_PRIVACY_NOTICE_VERSION" && !/^[A-Za-z0-9_.-]{1,64}$/.test(value)) ||
-          (name === "PAGAQR_MERCHANT_NAME" && value.length > 120)
+          (name === "PAGAQR_MERCHANT_NAME" && value.length > 120) ||
+          (name === "PAGAQR_DELIVERY_TERMS" && value.length > 500)
         )
           return {
             kind: "blocked",

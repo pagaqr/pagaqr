@@ -108,6 +108,7 @@ describe("the payment configuration", () => {
       PAGAQR_ENVIRONMENT: "production",
       DATABASE_URL: "postgres://app:fixture@db.example.invalid/orders?sslmode=verify-full",
       PAGAQR_STORE_ORIGIN: "https://demo.example.mx",
+      PAGAQR_DELIVERY_TERMS: "Entrega en persona el mismo día.",
     };
     expect(problemsOf(production)).toEqual(["PEY_BASE_URL: invalid"]);
     expect(problemsOf({ ...production, PEY_BASE_URL: PEY_OFFICIAL_BASE_URL })).toEqual([]);
@@ -118,6 +119,13 @@ describe("the payment configuration", () => {
         PAGAQR_STORE_ORIGIN: "http://demo.example.mx",
       }),
     ).toEqual(["PAGAQR_STORE_ORIGIN: invalid"]);
+    const official = { ...production, PEY_BASE_URL: PEY_OFFICIAL_BASE_URL };
+    expect(problemsOf({ ...official, PAGAQR_DELIVERY_TERMS: undefined })).toEqual([
+      "PAGAQR_DELIVERY_TERMS: missing",
+    ]);
+    expect(problemsOf({ ...official, PAGAQR_DELIVERY_TERMS: "a".repeat(501) })).toEqual([
+      "PAGAQR_DELIVERY_TERMS: invalid",
+    ]);
   });
 });
 

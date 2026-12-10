@@ -146,6 +146,6 @@ plan, el acuerdo o los servicios que reciben datos.
 
 | Obligación en la integración de referencia | Control y comprobación |
 | --- | --- |
-| Poner a disposición el aviso antes de tratar el celular. LFPDPPP, arts. 14–16, fr. II del art. 16. | La tienda registra la versión y el canal. La prueba de página coteja la constancia y el enlace antes del campo de celular (`apps/demo/test/integration/order-page.test.ts:80`). |
+| Poner a disposición el aviso antes de tratar el celular. LFPDPPP, arts. 14–16, fr. II del art. 16. | La tienda registra la versión y el canal. La prueba de página coteja la constancia y el enlace antes del campo de celular (`apps/demo/test/integration/order-page.test.ts:82`). |
 | Proteger bases y evidencia de pago. LFPDPPP, arts. 18 y 58, fr. XI. | Operación separa la identidad de migración de la aplicación. La prueba de base coteja que la aplicación puede insertar en la cronología, pero no modificar su historial (`packages/postgres/test/integration/migrations.test.ts`). |
 | Acotar datos, permisos y avisos frente a cada encargado. | La tienda coteja la versión acordada, el alcance de permisos y el canal de incidentes con la [ficha de proveedores](proveedores-de-la-demo.md). Registra las cláusulas efectivamente aceptadas y el resultado del cotejo del servicio. |

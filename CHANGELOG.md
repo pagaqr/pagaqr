@@ -132,10 +132,16 @@ El proyecto llegará a `1.0.0` cuando:
 
 ### ✨ Added
 
+- **La portada de la demo cobra el centavo real con un toque.** «Paga $0.01 real con CoDi» crea el pedido sin pasar por el carrito, y solo aparece con la cuenta de prueba de pey.
 - **Evidencia de la publicación 0.8.0.** Los cinco paquetes de npm coinciden byte por byte con su staging, con procedencia ligada a `550acc6`, la aprobación de dos personas y 103 firmas y 33 atestaciones verificadas al instalar. El README y el [inicio rápido](docs/inicio-rapido.md) dicen qué paquetes están en npm. [Evidencia](docs/security/evidencia/publicacion-0.8.0.md).
 
 ### 🐛 Fixed
 
+- **Una tienda real ya puede decir cómo entrega y recibir sus propias aclaraciones.** La tienda que genera `@pagaqr/mcp` decía «Los productos no se envían» en la página del pedido también en producción, y mandaba las aclaraciones del comprador al correo de PagaQR. El archivo está protegido por el Check, así que el comercio no podía corregirlo. Salió al montar una segunda tienda desde npm, como alguien de fuera.
+  - `PAGAQR_DELIVERY_TERMS`, que pide el instalador, lleva las condiciones del comercio. El comprador las acepta con el pedido y quedan guardadas con él. Cada texto tiene su propia versión: si cambia, un pedido aceptado con el anterior ya no se cobra.
+  - En `production` la variable es obligatoria. Sin ella la tienda no recibe pedidos ni cobra, y el log la nombra. La demo no cambia.
+  - Las aclaraciones llegan a `PAGAQR_PRIVACY_CONTACT`.
+- La guía de la tienda generada instala desde npm, dice qué archivos personalizar, cómo programar la conciliación y que pey puede tardar hasta 5 días hábiles en activar una cuenta real.
 - **La finalización de `release.yml` ya crea la etiqueta y el GitHub Release.** Al buscar una etiqueta que no existía, `gh api` escribía el cuerpo del 404 en la salida y el flujo lo tomaba como una etiqueta con otro SHA, así que fallaba sin mensaje. Por eso la 0.7.0 no tuvo etiquetas ni Releases. La consulta usa `git/matching-refs` y ya no oculta los errores.
 - El instalador de `@pagaqr/mcp` vuelve a pedir el identificador de la llave de pey si el pegado no tiene su formato, y dice por qué. Antes lo descartaba sin aviso y el paso quedaba pendiente.
 - La guía de la tienda generada explica que los paquetes de PagaQR se actualizan juntos, generando la tienda con el MCP de la versión nueva, porque el Check guarda las huellas de su versión.

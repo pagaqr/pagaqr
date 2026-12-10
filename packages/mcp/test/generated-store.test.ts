@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
 import type { startPeyMock } from "../../check/src/pey-mock/index.js";
 import { sentinels } from "../../../apps/demo/e2e/support/environment.js";
 import { documentScriptNonces } from "../../../test/setup/document-scripts.js";
-import { FIXTURE_PRIVACY_NOTICE, withGeneratedStore } from "./generated-store-fixture.js";
+import { FIXTURE_DELIVERY, FIXTURE_PRIVACY_NOTICE, withGeneratedStore } from "./generated-store-fixture.js";
 
 const CACHE = "private, no-store";
+// The buyer accepts the merchant's own terms, so their version names that exact text.
+const TERMS = "2026-12-04." + createHash("sha256").update(FIXTURE_DELIVERY).digest("hex").slice(0, 12);
 
 async function createOrder(origin: string) {
   const response = await fetch(origin + "/api/store/orders", {
@@ -13,7 +16,7 @@ async function createOrder(origin: string) {
     headers: { Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({
       items: [{ productId: "cafe-chiapas", quantity: 1 }],
-      acceptedOffer: { termsVersion: "2026-12-04", totalCentavos: 18500 },
+      acceptedOffer: { termsVersion: TERMS, totalCentavos: 18500 },
     }),
   });
   expect(response.status).toBe(201);
@@ -50,6 +53,10 @@ async function expectCheckout(
   expect(html, "generated order mounts the buyer checkout").toContain("Pagarás a:");
   expect(html).toContain("Origen Café S.A. de C.V.");
   expect(html).toContain(FIXTURE_PRIVACY_NOTICE.controller);
+  expect(html).toContain(FIXTURE_DELIVERY);
+  expect(html).not.toContain("Los productos no se envían");
+  expect(html).toContain("mailto:" + FIXTURE_PRIVACY_NOTICE.contact + "?subject=");
+  expect(html).not.toContain("pagarqr@gmail.com");
   expect(html).toContain('data-privacy-notice-version="' + FIXTURE_PRIVACY_NOTICE.version + '"');
   expect(html).toContain(
     Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(totalCentavos / 100),
