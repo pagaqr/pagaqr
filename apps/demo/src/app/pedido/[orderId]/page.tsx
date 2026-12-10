@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { systemClock } from "pagaqr";
 import { checkoutPropsFor } from "../../../pagaqr/checkout-props";
 import { configuredStoreOrigin } from "../../../pagaqr/origin";
+import { getPrivacyNotice } from "../../../pagaqr/privacy-notice";
 import { orderRepository } from "../../../store/instance";
 import { formatMXN } from "../../../store/money";
 import { buyerCookieName, isBuyerSession, ownsOrder } from "../../../store/buyer-session";
 import { toOrderId } from "../../../store/order-id";
 import { PAYMENT_SUMMARY_NOTICE_VERSION } from "../../../store/payment-summary";
+import { storeTerms } from "../../../store/store-terms";
 import { OrderSupport } from "./order-support";
 import { PaymentSummaryOption } from "./payment-summary-option";
 
@@ -25,6 +27,9 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   if (!order) notFound();
   const checkout = checkoutPropsFor(order);
   const offerSummary = checkout && !order.cancelled;
+  // A paid order keeps the terms its buyer accepted, whatever the store offers today.
+  const delivery = order.acceptance?.deliveryTerms ?? storeTerms()?.delivery;
+  const contact = getPrivacyNotice()?.contact;
   if (checkout) {
     await orderRepository.recordPrivacyNotice(
       order.id,
@@ -68,14 +73,16 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
         </table>
         <section aria-labelledby="condiciones-del-pedido">
           <h2 id="condiciones-del-pedido">Condiciones del pedido</h2>
-          <p>Esta tienda es una demostración. Los productos no se envían.</p>
+          {delivery ? <p>{delivery}</p> : null}
           <p>El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.</p>
           <OrderSupport orderId={order.id} />
-          <p>
-            <a href="mailto:pagarqr@gmail.com?subject=Aclaraci%C3%B3n%20de%20pedido">
-              Solicitar una aclaración sobre el pedido
-            </a>
-          </p>
+          {contact ? (
+            <p>
+              <a href={`mailto:${contact}?subject=Aclaraci%C3%B3n%20de%20pedido`}>
+                Solicitar una aclaración sobre el pedido
+              </a>
+            </p>
+          ) : null}
         </section>
         {order.cancelled ? null : (
           <div data-slot="checkout">

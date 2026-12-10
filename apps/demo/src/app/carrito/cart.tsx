@@ -4,12 +4,18 @@ import { useEffect, useState } from "react";
 import { readCart, writeCart, type CartLine } from "../cart-storage";
 import { CartLines, type CartProduct } from "./cart-lines";
 import { submitOrder } from "./submit-order";
-import { ORDER_TERMS_VERSION } from "../../order-terms";
+import type { StoreTerms } from "../../order-terms";
 import { formatMXN } from "../../store/money";
 
 export type { CartProduct } from "./cart-lines";
 
-export function Cart({ products }: { products: readonly CartProduct[] }) {
+interface Props {
+  readonly products: readonly CartProduct[];
+  /** The terms the buyer accepts; without them the store takes no orders. */
+  readonly terms: StoreTerms | undefined;
+}
+
+export function Cart({ products, terms }: Props) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -35,11 +41,12 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
     );
 
   const submit = async () => {
+    if (!terms) return;
     setSending(true);
     setError("");
     const result = await submitOrder(fetch, rows, {
       totalCentavos: estimate,
-      termsVersion: ORDER_TERMS_VERSION,
+      termsVersion: terms.version,
     });
     setSending(false);
     if (!result.ok) {
@@ -69,17 +76,15 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
             <dt>Piezas</dt>
             <dd>{pieces}</dd>
           </div>
-          <div>
-            <dt>Envío</dt>
-            <dd>No aplica</dd>
-          </div>
         </dl>
         <div className="cart-total">
           <span>Total estimado</span>
           <strong>{formatMXN(estimate)}</strong>
         </div>
         <p className="note">
-          Al crear el pedido aceptas el total mostrado. Esta tienda es una demostración y no envía productos.
+          {terms
+            ? `Al crear el pedido aceptas el total mostrado. ${terms.delivery}`
+            : "Esta tienda todavía no publica sus condiciones de entrega. Por ahora no recibe pedidos."}
         </p>
         {error ? (
           <p role="alert" className="error">
@@ -89,7 +94,7 @@ export function Cart({ products }: { products: readonly CartProduct[] }) {
         <button
           type="button"
           className="btn-solid cart-submit"
-          disabled={sending}
+          disabled={sending || !terms}
           onClick={() => void submit()}
         >
           {sending ? "Creando pedido…" : "Crear pedido"}

@@ -17,7 +17,7 @@ servidor. Mantén este paso visible antes de iniciar el pago y ofrece
 un medio para corregir el carrito. Cubre el cambio de cantidad en el
 checkout de tu integración. La prueba de la página
 comprueba las líneas, el total y el pedido entregado al checkout
-(`apps/demo/test/integration/order-page.test.ts:58`, `:104`).
+(`apps/demo/test/integration/order-page.test.ts:60`, `:104`).
 Consulta [Términos, reclamaciones y monto](consumo-pagos-y-contabilidad.md#términos-y-reclamaciones).
 
 El aviso enlaza a la versión integral antes del celular y ofrece QR
@@ -25,7 +25,7 @@ sin recabar el número. La demo muestra el canal de privacidad. El
 operador conserva fecha y versión de puesta a disposición y documenta
 aparte la manifestación que proceda. Coteja la aparición del canal,
 el aviso previo y la constancia
-(`apps/demo/test/integration/order-page.test.ts:80`, `:90`).
+(`apps/demo/test/integration/order-page.test.ts:82`, `:90`).
 En la modalidad de push, el número sirve para solicitar el mensaje a
 pey. La persistencia temporal usa una huella para los topes y la purga
 por ventana. El registro de diagnóstico filtra campos y enmascara
@@ -47,7 +47,7 @@ URL de base sin verificación en el entorno aislado
 (`apps/demo/test/integration/order-body.test.ts:8`,
 `packages/pagaqr/test/integration/notice-http.test.ts:41`,
 `packages/postgres/test/integration/fetch-routes.test.ts:1136`,
-`apps/demo/test/integration/payment-config.test.ts:172`).
+`apps/demo/test/integration/payment-config.test.ts:180`).
 
 La demo pública pone su propio perímetro: una regla del Firewall de Vercel
 limita a cada IP a 20 peticiones POST de pedido o cobro cada 10 minutos, y el
@@ -145,7 +145,7 @@ el banco y la cuenta pey tienen evidencia operativa separada.
 
 | Medida | Resultado que se comprueba | Responsable de seguimiento |
 | --- | --- | --- |
-| Aviso, finalidad y opción de limitar el uso | El aviso integral y la versión se muestran antes del campo de celular, con medio de contacto. El pedido sale por QR sin celular. La prueba de la página contrasta qué se presenta y su constancia (`apps/demo/test/integration/order-page.test.ts:80`, `:90`). | Integración de la tienda |
+| Aviso, finalidad y opción de limitar el uso | El aviso integral y la versión se muestran antes del campo de celular, con medio de contacto. El pedido sale por QR sin celular. La prueba de la página contrasta qué se presenta y su constancia (`apps/demo/test/integration/order-page.test.ts:82`, `:90`). | Integración de la tienda |
 | Sesión y alcance | El pedido se protege por sesión. El pedido ajeno y el inexistente devuelven el mismo 404. El alcance observado comprende un pedido sintético y su sesión. `apps/demo/test/integration/buyer-session.test.ts:141`. | Operación de aplicación |
 | Finalidad y plazo | La huella temporal sirve para los topes del push. Conserva confirmaciones y rastro con el plazo aplicable. La prueba de retención elimina huellas vencidas sin reabrir el cobro. `packages/postgres/test/integration/retention.test.ts:7`. | Operación de base y privacidad |
 | Disponibilidad e integridad | Si la consulta al proveedor falla, conserva el pago sin confirmar. Tras volver a obtener evidencia válida, acepta el aviso o su reentrega y conserva una confirmación y una orden de entrega. El expediente se exporta con huella. `packages/postgres/test/integration/payment-notice.test.ts:342`. | Operación y custodia |

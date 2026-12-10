@@ -153,7 +153,7 @@ celular. Si el comprador solicita un cobro al celular, deja constancia
 por separado de la elección del canal y de la base que aplique. La
 prueba de presentación acredita la versión del aviso y la ausencia del
 campo de celular antes de elegir canal
-(`apps/demo/test/integration/order-page.test.ts:80`).
+(`apps/demo/test/integration/order-page.test.ts:82`).
 [LFPDPPP, arts. 5, 7 y 9, fr. IV](responsabilidad-compartida.md#textos-de-referencia).
 
 ## Resumen opcional de un pago

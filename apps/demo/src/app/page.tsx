@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { catalog, TEST_CHARGE_PRODUCT, type Product } from "../store/catalog";
 import { formatMXN } from "../store/money";
+import { storeTerms } from "../store/store-terms";
 import { AddToCart } from "./add-to-cart";
 import { productDetails } from "./product-details";
 import { RoastMeter } from "./roast-meter";
@@ -74,6 +75,7 @@ const STEPS = [
 ] as const;
 
 export default function CatalogPage() {
+  const terms = storeTerms();
   return (
     <main>
       <section className="hero">
@@ -85,8 +87,11 @@ export default function CatalogPage() {
             <span>sierra</span>
             <span>taza</span>
           </div>
-          {testCharge ? (
-            <TestCharge product={{ id: testCharge.id, priceCentavos: testCharge.priceCentavos }} />
+          {testCharge && terms ? (
+            <TestCharge
+              product={{ id: testCharge.id, priceCentavos: testCharge.priceCentavos }}
+              terms={terms}
+            />
           ) : null}
         </div>
       </section>

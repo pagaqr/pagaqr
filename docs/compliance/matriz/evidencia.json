@@ -1220,7 +1220,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 177,
+    "línea": 183,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1230,7 +1230,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 185,
+    "línea": 191,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1244,7 +1244,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 238,
+    "línea": 244,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -1258,7 +1258,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 341,
+    "línea": 347,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -1268,7 +1268,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 471,
+    "línea": 477,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -2976,7 +2976,7 @@
   },
   {
     "archivo": "apps/demo/src/app/pedido/[orderId]/page.tsx",
-    "línea": 20,
+    "línea": 22,
     "requisitos": [
       {
         "marco": "wstg-busl",
@@ -2986,7 +2986,7 @@
   },
   {
     "archivo": "apps/demo/src/app/pedido/[orderId]/page.tsx",
-    "línea": 25,
+    "línea": 27,
     "requisitos": [
       {
         "marco": "reglamento-lfpdppp",
@@ -3090,7 +3090,7 @@
   },
   {
     "archivo": "apps/demo/src/pagaqr/config.ts",
-    "línea": 61,
+    "línea": 62,
     "requisitos": [
       {
         "marco": "owasp-top10-2025",
@@ -3100,7 +3100,7 @@
   },
   {
     "archivo": "apps/demo/src/pagaqr/config.ts",
-    "línea": 73,
+    "línea": 74,
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
@@ -3110,7 +3110,7 @@
   },
   {
     "archivo": "apps/demo/src/pagaqr/config.ts",
-    "línea": 74,
+    "línea": 75,
     "requisitos": [
       {
         "marco": "owasp-cheat-sheets",
@@ -3120,7 +3120,7 @@
   },
   {
     "archivo": "apps/demo/src/pagaqr/config.ts",
-    "línea": 77,
+    "línea": 78,
     "requisitos": [
       {
         "marco": "standard-webhooks-1.0.0",
@@ -3428,7 +3428,7 @@
   },
   {
     "archivo": "apps/demo/src/store/order-service.ts",
-    "línea": 36,
+    "línea": 37,
     "requisitos": [
       {
         "marco": "lfpc",
@@ -3890,7 +3890,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 58,
+    "línea": 60,
     "test_name": "shows the lines and the total with the checkout in its slot",
     "requisitos": [
       {
@@ -3905,7 +3905,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 80,
+    "línea": 82,
     "test_name": "makes the recorded privacy notice available before choosing a payment channel",
     "requisitos": [
       {
@@ -4008,7 +4008,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 90,
+    "línea": 92,
     "test_name": "identifies the project and the private rights channel in the demo privacy notices",
     "requisitos": [
       {
@@ -4043,7 +4043,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 104,
+    "línea": 106,
     "test_name": "passes the checkout the order as the server read it",
     "requisitos": [
       {
@@ -4058,7 +4058,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 168,
+    "línea": 173,
     "test_name": "shows the demonstration terms and order support before requesting payment",
     "requisitos": [
       {
@@ -4085,7 +4085,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 186,
+    "línea": 191,
     "test_name": "announces the revised notice and describes the previous version before phone authorization",
     "requisitos": [
       {
@@ -4122,7 +4122,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/payment-config.test.ts",
-    "línea": 140,
+    "línea": 148,
     "test_name": "keeps the startup codes and never the configuration values",
     "requisitos": [
       {
@@ -4133,7 +4133,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/payment-config.test.ts",
-    "línea": 172,
+    "línea": 180,
     "test_name": "requires certificate-verifying Postgres for a deployed demo even with a test pey account",
     "requisitos": [
       {
@@ -4164,7 +4164,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/payment-config.test.ts",
-    "línea": 189,
+    "línea": 197,
     "test_name": "bounds the notice even before payment composition finishes",
     "requisitos": [
       {
@@ -4567,7 +4567,7 @@
   },
   {
     "archivo": "apps/demo/test/postgres/order-acceptance.test.ts",
-    "línea": 9,
+    "línea": 15,
     "test_name": "records only the exact accepted quote and retains it when the order changes",
     "requisitos": [
       {
@@ -13244,7 +13244,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 53,
+    "línea": 54,
     "requisitos": [
       {
         "marco": "nist-csf",
@@ -13254,7 +13254,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 70,
+    "línea": 71,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -13268,7 +13268,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 73,
+    "línea": 74,
     "requisitos": [
       {
         "marco": "owasp-cheat-sheets",
@@ -13282,7 +13282,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 80,
+    "línea": 81,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
@@ -13296,7 +13296,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 94,
+    "línea": 95,
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
@@ -13310,7 +13310,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 142,
+    "línea": 143,
     "requisitos": [
       {
         "marco": "iso-iec-27002",
@@ -13328,7 +13328,7 @@
   },
   {
     "archivo": "docs/runbooks/desplegar-la-demo.md",
-    "línea": 158,
+    "línea": 159,
     "requisitos": [
       {
         "marco": "disposiciones-ifpe",
@@ -16846,7 +16846,7 @@
   },
   {
     "archivo": "packages/mcp/test/generated-store.test.ts",
-    "línea": 195,
+    "línea": 202,
     "test_name": "builds the installed template and pays through the generated routes",
     "requisitos": [
       {

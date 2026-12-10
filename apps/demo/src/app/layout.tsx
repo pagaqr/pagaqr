@@ -5,7 +5,15 @@ import { CartCount } from "./cart-count";
 import "@pagaqr/checkout-react/styles.css";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Tienda de demostración de PagaQR" };
+// A production store belongs to a real merchant: it never introduces itself as a demonstration.
+const merchant = () =>
+  process.env["PAGAQR_ENVIRONMENT"] === "production"
+    ? (process.env["PAGAQR_MERCHANT_NAME"]?.trim() ?? "")
+    : undefined;
+
+export const generateMetadata = (): Metadata => ({
+  title: merchant() ?? "Tienda de demostración de PagaQR",
+});
 
 // Every page renders per request: its scripts carry the nonce of that request's Content-Security-Policy.
 export const dynamic = "force-dynamic";
@@ -31,8 +39,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <footer>
           <div className="container">
-            Origen es una tienda inventada para probar cobros con PagaQR. Nada de lo que compres aquí se
-            envía.
+            {merchant() ??
+              "Origen es una tienda inventada para probar cobros con PagaQR. Nada de lo que compres aquí se envía."}
           </div>
         </footer>
       </body>

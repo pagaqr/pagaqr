@@ -1,4 +1,5 @@
 import { catalog } from "../../store/catalog";
+import { storeTerms } from "../../store/store-terms";
 import { Cart } from "./cart";
 
 export default function CartPage() {
@@ -14,7 +15,7 @@ export default function CartPage() {
         <h1>Tu carrito</h1>
       </div>
       <section className="section">
-        <Cart products={products} />
+        <Cart products={products} terms={storeTerms()} />
       </section>
     </main>
   );

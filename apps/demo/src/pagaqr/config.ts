@@ -1,5 +1,6 @@
 import "server-only";
 import { databaseProfile } from "../store/database-profile.ts";
+import { isDeliveryTerms } from "../store/store-terms.ts";
 
 /** The only base URL a production store may send charges to. */
 export const PEY_OFFICIAL_BASE_URL = "https://api.pey.mx";
@@ -79,6 +80,8 @@ export function parsePaymentConfig(env: Env): PaymentConfigResult {
     (v) => isOrigin(v) && (!production || v.startsWith("https:")),
   );
   const merchantName = read("PAGAQR_MERCHANT_NAME", (v) => filled(v) && v.trim().length <= 120);
+  // The terms themselves are read where they are shown; here the operator learns by name that they are missing.
+  if (production) read("PAGAQR_DELIVERY_TERMS", isDeliveryTerms);
   // CRON_SECRET is the name Vercel Cron and other schedulers send as the Bearer token.
   const cronSecret = read("CRON_SECRET", secret);
 

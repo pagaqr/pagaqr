@@ -41,7 +41,11 @@ describe("one-cent charge on the home page", () => {
       sent = JSON.parse(init.body as string);
       return Promise.resolve(new Response(JSON.stringify({ id: "abc" }), { status: 201 }));
     }) as unknown as typeof fetch;
-    const result = await orderTestCharge(store, { id: "prueba-de-cobro", priceCentavos: 1 });
+    const result = await orderTestCharge(
+      store,
+      { id: "prueba-de-cobro", priceCentavos: 1 },
+      { delivery: "Entrega en persona.", version: ORDER_TERMS_VERSION },
+    );
     expect(result).toEqual({ ok: true, orderId: "abc" });
     expect(sent).toEqual({
       items: [{ productId: "prueba-de-cobro", quantity: 1 }],

@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import OrderPage from "../../src/app/pedido/[orderId]/page";
 import PrivacyPage from "../../src/app/privacidad/page";
+import * as privacyNotice from "../../src/pagaqr/privacy-notice";
 import { buyerSessionHash, newBuyerSession } from "../../src/store/buyer-session";
 import { orderRepository, orderService } from "../../src/store/instance";
+import { storeTerms } from "../../src/store/store-terms";
 
 const MERCHANT_NAME = "Café Origen S.A. de C.V.";
 
@@ -159,7 +161,10 @@ describe("order page", () => {
   test("shows an empty cart before the browser storage is read", async () => {
     const { Cart } = await import("../../src/app/carrito/cart");
     const html = renderToStaticMarkup(
-      createElement(Cart, { products: [{ id: "taza-barro", name: "Taza de barro", priceCentavos: 8500 }] }),
+      createElement(Cart, {
+        products: [{ id: "taza-barro", name: "Taza de barro", priceCentavos: 8500 }],
+        terms: storeTerms(),
+      }),
     );
     expect(html).toContain("Tu carrito está vacío");
   });
@@ -200,4 +205,66 @@ test("offers the payment summary with its own notice and an unchecked choice", a
   expect(html).toContain('data-payment-summary-notice-version="resumen-de-pago.1"');
   expect(html).toContain('type="checkbox"');
   expect(html).not.toMatch(/<input[^>]+type="checkbox"[^>]+checked/);
+});
+
+describe("the page of a real merchant", () => {
+  const DELIVERY = "Entrega en persona el mismo día en el campus.";
+
+  test("shows the merchant's delivery terms and sends clarifications to the merchant", async () => {
+    const id = await newOrder();
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "production");
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", DELIVERY);
+    using notice = vi.spyOn(privacyNotice, "getPrivacyNotice");
+    const demo = privacyNotice.getPrivacyNotice();
+    if (!demo) throw new Error("expected the demo notice");
+    notice.mockReturnValue({ ...demo, contact: "ventas@comercio.example" });
+    const html = await render(id);
+    expect(html).toContain(DELIVERY);
+    expect(html).not.toContain("Esta tienda es una demostración");
+    expect(html).toContain('href="mailto:ventas@comercio.example?subject=Aclaraci%C3%B3n%20de%20pedido"');
+    expect(html).not.toContain("mailto:pagarqr@gmail.com");
+    expect(html).toContain("pagaqr-checkout");
+  });
+
+  test("offers no payment while a production store has no delivery terms", async () => {
+    const id = await newOrder();
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "production");
+    const html = await render(id);
+    expect(html).toContain("El pago en línea no está disponible por ahora.");
+    expect(html).not.toContain("pagaqr-checkout");
+    expect(html).not.toContain("Esta tienda es una demostración");
+  });
+
+  test("keeps showing the terms each buyer accepted after the merchant changes them", async () => {
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "production");
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", DELIVERY);
+    const terms = storeTerms();
+    if (!terms) throw new Error("expected terms");
+    const created = await orderService.create(
+      [{ productId: "taza-barro", quantity: 1 }],
+      buyerSessionHash(session),
+      { termsVersion: terms.version, totalCentavos: 8500 },
+    );
+    if (!created.ok) throw new Error("expected an order");
+    expect(created.value.acceptance?.deliveryTerms).toBe(DELIVERY);
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", "Envío en cinco días.");
+    const html = await render(created.value.id);
+    expect(html).toContain(DELIVERY);
+    expect(html).not.toContain("Envío en cinco días.");
+  });
+});
+
+describe("the cart terms", () => {
+  const cart = async () => {
+    const { default: CartPage } = await import("../../src/app/carrito/page");
+    return elements(CartPage()).find((element) => "products" in element.props)?.props["terms"];
+  };
+
+  test("hands the cart the same terms the server will accept", async () => {
+    expect(await cart()).toEqual(storeTerms());
+    vi.stubEnv("PAGAQR_ENVIRONMENT", "production");
+    expect(await cart()).toBeUndefined();
+    vi.stubEnv("PAGAQR_DELIVERY_TERMS", "Entrega en persona.");
+    expect(await cart()).toEqual(storeTerms());
+  });
 });

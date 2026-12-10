@@ -2,12 +2,12 @@ import { editUnpaidOrder } from "@pagaqr/postgres";
 import type { ReadPostgresOrderSnapshot } from "@pagaqr/postgres";
 import { centavos } from "pagaqr";
 import type { OrderId, OrderSnapshot } from "pagaqr";
-import { ORDER_TERMS_VERSION } from "../order-terms";
 import type { Pool, PoolClient } from "pg";
 import type { OrderRepository } from "./order-repository";
 import type { Order, OrderLine } from "./orders";
 
 import { migrateStore } from "./store-schema";
+import { storeTerms } from "./store-terms";
 
 export { migrateStore } from "./store-schema";
 
@@ -55,7 +55,7 @@ export async function hasOrderAcceptance(
   return (
     receipt?.orderVersion === snapshot.version &&
     receipt.totalCentavos === snapshot.total &&
-    receipt.termsVersion === ORDER_TERMS_VERSION &&
+    receipt.termsVersion === storeTerms()?.version &&
     typeof receipt.acceptedAt === "string" &&
     Number.isFinite(Date.parse(receipt.acceptedAt))
   );

@@ -44,6 +44,7 @@ Se cargan en Vercel solo en el entorno **Production**. Las marcadas como secreta
 | `PAGAQR_PHONE_KEY_SECRET` | Al menos 32 bytes aleatorios: `openssl rand -base64 48` | Sí |
 | `PAGAQR_STORE_ORIGIN` | El origen canónico de la tienda, sin ruta ni barra final, por ejemplo `https://demo.pagaqr.mx` | No |
 | `PAGAQR_MERCHANT_NAME` | La razón social que el comprador ve como «Pagarás a» | No |
+| `PAGAQR_DELIVERY_TERMS` | Solo en `production`: cómo y cuándo entrega el comercio. La demo corre en `test` y no la lleva | No |
 | `CRON_SECRET` | Al menos 32 bytes aleatorios: `openssl rand -hex 32`. Vercel Cron lo envía como `Authorization: Bearer` | Sí |
 
 **Si falta o es inválida una variable,** las rutas del pago responden `503` y

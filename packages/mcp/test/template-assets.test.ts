@@ -71,6 +71,10 @@ test("requires the merchant to configure and version the generated privacy notic
   expect(assets[".env.example"]).toContain("PAGAQR_PRIVACY_CONTROLLER=");
   expect(assets["src/pagaqr/privacy-notice.ts"]).toContain("PAGAQR_PRIVACY_NOTICE_VERSION");
   expect(assets["src/pagaqr/privacy-notice.ts"]).not.toContain("pagarqr@gmail.com");
+  // Nothing a merchant publishes may send its buyers to the PagaQR project.
+  const ours = Object.keys(assets).filter((name) => assets[name]?.includes("pagarqr@gmail.com"));
+  expect(ours).toEqual([]);
+  expect(assets[".env.example"]).toContain("PAGAQR_DELIVERY_TERMS=");
 });
 
 test("packages the human-only bin and runs Check before Next in the generated store", () => {
