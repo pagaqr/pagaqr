@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { catalog, type Product } from "../store/catalog";
+import { catalog, TEST_CHARGE_PRODUCT, type Product } from "../store/catalog";
 import { formatMXN } from "../store/money";
 import { AddToCart } from "./add-to-cart";
 import { productDetails } from "./product-details";
 import { RoastMeter } from "./roast-meter";
+import { TestCharge } from "./test-charge";
 
 function Sheets({ products }: { products: readonly Product[] }) {
   return (
@@ -56,6 +57,9 @@ function Sheets({ products }: { products: readonly Product[] }) {
 const coffee = catalog.products.filter((p) => productDetails[p.id]?.roast);
 const goods = catalog.products.filter((p) => !productDetails[p.id]?.roast);
 
+// Present only with the pey test account; see catalogFor.
+const testCharge = catalog.find(TEST_CHARGE_PRODUCT.id);
+
 const FACTS = [
   ["Lote", "48"],
   ["Tostado", "Martes y viernes"],
@@ -81,6 +85,9 @@ export default function CatalogPage() {
             <span>sierra</span>
             <span>taza</span>
           </div>
+          {testCharge ? (
+            <TestCharge product={{ id: testCharge.id, priceCentavos: testCharge.priceCentavos }} />
+          ) : null}
         </div>
       </section>
 

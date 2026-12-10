@@ -134,6 +134,25 @@ h3 {
   height: 1px;
   background: var(--ink);
 }
+.test-charge {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.test-charge button {
+  min-height: 48px;
+  padding: 12px 28px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.test-charge p {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 0.85rem;
+  text-transform: none;
+}
 .hero-foot {
   display: grid;
   gap: 20px;
