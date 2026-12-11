@@ -1,5 +1,12 @@
 # @pagaqr/mcp
 
+## 0.8.2
+
+### Patch Changes
+
+- La tienda generada instala `@pagaqr/checkout-react` 0.8.1, que explica un
+  cobro rechazado por pey sin darlo por vencido.
+
 ## 0.8.1
 
 ### Patch Changes

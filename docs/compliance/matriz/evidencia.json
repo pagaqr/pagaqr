@@ -1220,7 +1220,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 187,
+    "línea": 195,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1230,7 +1230,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 195,
+    "línea": 203,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1244,7 +1244,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 248,
+    "línea": 256,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -1258,7 +1258,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 351,
+    "línea": 359,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -1268,7 +1268,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 481,
+    "línea": 489,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
