@@ -134,6 +134,11 @@ El proyecto llegará a `1.0.0` cuando:
 
 - **La página del pedido deja a la vista solo lo necesario para pagar.** En computadora el pago va a la derecha y se ve sin bajar. Las condiciones, el correo para aclaraciones y el resumen opcional se abren con un clic; las condiciones ya se leyeron y aceptaron al crear el pedido. El botón para registrar una aclaración queda a la vista, alineado con el pago, y la cronología queda debajo. Las tres secciones van antes del cobro, el aviso de privacidad lleva un fondo gris suave y no se quitó ningún texto.
 
+### 🐛 Fixed
+
+- **Un cobro rechazado por pey ya no se muestra como vencido.** El aviso explica que no se creó ningún cobro, que el celular puede no tener CoDi y que se puede pagar con QR. Antes, la siguiente consulta lo cambiaba por «Este cobro ya no está activo». En la tienda de demostración lleva la misma letra y el mismo fondo que el aviso de privacidad, en lugar de rojo y negritas.
+- **«Generar otro cobro» deja elegir sin prisa.** La pantalla volvía a «Este cobro ya no está activo» a los 3 segundos, antes de terminar de escribir el celular.
+
 ---
 
 ## [0.8.1] - 2026-12-10 - 📌 Condiciones de cada tienda generada

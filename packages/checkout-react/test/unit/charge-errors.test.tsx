@@ -24,7 +24,10 @@ describe("charge errors", () => {
     ["charge-forbidden", "No pudimos crear el cobro desde esta página. Recárgala e inténtalo de nuevo."],
     ["charge-method-not-allowed", "No pudimos crear el cobro. Inténtalo de nuevo."],
     ["charge-store-limit", "La tienda recibió demasiados intentos. Prueba en unos minutos."],
-    ["charge-gateway-rejected", "No se pudo emitir el cobro. Inténtalo de nuevo."],
+    [
+      "charge-gateway-rejected",
+      "No se creó ningún cobro. Si lo pediste al celular, revisa que tenga CoDi o paga con QR.",
+    ],
     ["charge-charges-disabled", "El cobro no está disponible ahora."],
   ];
 
@@ -34,6 +37,59 @@ describe("charge errors", () => {
     expect(payByQr()).toBeTruthy();
     expect(posts(double)).toHaveLength(1);
     expect(gets(double)).toHaveLength(1);
+  });
+
+  describe("a charge pey refused, which the server then reads as expired", () => {
+    const refused = "No se creó ningún cobro. Si lo pediste al celular, revisa que tenga CoDi o paga con QR.";
+
+    it("keeps the explanation and the choice while the buyer decides", async () => {
+      const { double, user } = await payingWith(
+        "charge-gateway-rejected",
+        ...Array<ExampleName>(4).fill("status-expired"),
+      );
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      await user.type(screen.getByLabelText("Tu celular"), "55123");
+      await settle(3_000);
+      await settle(3_000);
+      expect(gets(double)).toHaveLength(3);
+      expect(heading("Este cobro ya no está activo")).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe(refused);
+      expect(screen.getByLabelText<HTMLInputElement>("Tu celular").value).toBe("55123");
+      expect(payByQr()).toBeTruthy();
+      expect(posts(double)).toHaveLength(1);
+    });
+
+    it("explains the refusal even when a read says expired before its answer", async () => {
+      const { double, user } = renderCheckout(["status-pending"]);
+      await settle();
+      const held = double.hold();
+      double.respondWith("status-expired");
+      await user.click(payByQr());
+      await settle(3_000);
+      expect(heading("Este cobro ya no está activo")).toBeNull();
+      held.resolve("charge-gateway-rejected");
+      await settle();
+      expect(screen.getByRole("status").textContent).toBe(refused);
+      expect(payByQr()).toBeTruthy();
+    });
+
+    it("shows the payment if the order gets paid meanwhile", async () => {
+      await payingWith("charge-gateway-rejected", "status-expired", "status-paid");
+      await settle(3_000);
+      await settle(3_000);
+      expect(heading("Pagado")).toBeTruthy();
+    });
+
+    it("closes the next charge when that one expires", async () => {
+      const { double, user } = await payingWith("charge-gateway-rejected", "status-expired");
+      await settle(3_000);
+      double.respondWith("charge-qr", "status-charge-issued-qr", "status-expired");
+      await user.click(payByQr());
+      await settle(3_000);
+      await settle(3_000);
+      expect(heading("Este cobro ya no está activo")).toBeTruthy();
+      expect(posts(double)).toHaveLength(2);
+    });
   });
 
   const final: [ExampleName, string][] = [
@@ -319,6 +375,20 @@ describe("charge errors", () => {
       await user.click(payByQr());
       await settle();
       expect(posts(double)).toHaveLength(1);
+    });
+
+    it("keeps the choice open while the buyer types a phone", async () => {
+      const { double, user } = await expired();
+      double.respondWith(...Array<ExampleName>(4).fill("status-expired"));
+      await user.click(screen.getByRole("button", { name: "Generar otro cobro" }));
+      await settle();
+      await user.click(screen.getByRole("button", { name: "Recibir el cobro en mi celular" }));
+      await user.type(screen.getByLabelText("Tu celular"), "55123");
+      await settle(3_000);
+      await settle(3_000);
+      expect(heading("Este cobro ya no está activo")).toBeNull();
+      expect(screen.getByLabelText<HTMLInputElement>("Tu celular").value).toBe("55123");
+      expect(posts(double)).toHaveLength(0);
     });
 
     it("stays expired and reads nothing until the buyer asks", async () => {

@@ -148,6 +148,9 @@ function onStatus(current: State, event: Extract<Event, { type: "status" }>): St
   if (event.state === "expired" && current.regenerating) {
     return { ...read, view: { kind: "choose" }, expiresAt: undefined, qrBroken: false, notice: undefined };
   }
+  // The order's last charge is the one already over or refused: it says nothing about the choice the buyer has
+  // open, nor about the charge on its way.
+  if (event.state === "expired" && (current.view.kind === "choose" || current.submitting)) return read;
   if (event.state === "unrecognized") return { ...read, view: { kind: "unknown" } };
   if (event.state === "pending" && !event.channel && current.submitting) return read;
   if (event.state === "pending" && !event.channel && current.holdUntil !== undefined) {

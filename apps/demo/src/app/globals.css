@@ -1139,6 +1139,16 @@ footer {
   padding: 14px 16px;
   background: var(--soft);
 }
+/* What to do next, in the store's own voice: the text explains it, so it needs neither red nor bold. */
+:is([data-slot="checkout"], .preview) .pagaqr-notice {
+  margin-bottom: 1rem;
+  padding: 14px 16px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
 @media (min-width: 900px) {
   [data-slot="checkout"] .pagaqr-checkout {
     padding: 2rem;
