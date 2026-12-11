@@ -1220,7 +1220,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 183,
+    "línea": 187,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1230,7 +1230,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 191,
+    "línea": 195,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1244,7 +1244,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 244,
+    "línea": 248,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -1258,7 +1258,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 347,
+    "línea": 351,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -1268,7 +1268,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 477,
+    "línea": 481,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -4085,7 +4085,7 @@
   },
   {
     "archivo": "apps/demo/test/integration/order-page.test.ts",
-    "línea": 191,
+    "línea": 194,
     "test_name": "announces the revised notice and describes the previous version before phone authorization",
     "requisitos": [
       {

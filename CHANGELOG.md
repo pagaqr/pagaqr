@@ -130,6 +130,10 @@ El proyecto llegará a `1.0.0` cuando:
 
 ## [Unreleased]
 
+### 🔄 Changed
+
+- **La página del pedido deja a la vista solo lo necesario para pagar.** En computadora el pago va a la derecha y se ve sin bajar. Las condiciones, el correo para aclaraciones y el resumen opcional se abren con un clic; las condiciones ya se leyeron y aceptaron al crear el pedido. El botón para registrar una aclaración queda a la vista, alineado con el pago, y la cronología queda debajo. Las tres secciones van antes del cobro, el aviso de privacidad lleva un fondo gris suave y no se quitó ningún texto.
+
 ---
 
 ## [0.8.1] - 2026-12-10 - 📌 Condiciones de cada tienda generada

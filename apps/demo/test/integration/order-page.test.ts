@@ -177,6 +177,9 @@ test("shows the demonstration terms and order support before requesting payment"
   const checkout = html.indexOf('data-slot="checkout"');
   expect(terms).toBeGreaterThan(0);
   expect(checkout).toBeGreaterThan(terms);
+  expect(html.slice(0, checkout).match(/<details[^>]*>/g)).toEqual(
+    Array(3).fill('<details class="order-more">'),
+  );
 
   const shown = html.slice(terms, checkout);
   expect(shown).toContain("Esta tienda es una demostración. Los productos no se envían.");
@@ -203,6 +206,7 @@ test("offers the payment summary with its own notice and an unchecked choice", a
   const html = await render(id);
   expect(recordNotice).toHaveBeenNthCalledWith(2, id, "resumen-de-pago.1", expect.any(Date));
   expect(html).toContain('data-payment-summary-notice-version="resumen-de-pago.1"');
+  expect(html.indexOf('id="resumen-de-pago"')).toBeLessThan(html.indexOf('data-slot="checkout"'));
   expect(html).toContain('type="checkbox"');
   expect(html).not.toMatch(/<input[^>]+type="checkbox"[^>]+checked/);
 });

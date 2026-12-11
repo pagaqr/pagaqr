@@ -45,58 +45,74 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
       <div className="page-title">
         <h1>Tu pedido</h1>
       </div>
-      <section className="section panel">
-        {order.cancelled ? <p className="status cancelled">Cancelado</p> : null}
-        <table>
-          <thead>
-            <tr>
-              <th>Producto</th>
-              <th className="num">Cantidad</th>
-              <th className="num">Subtotal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.lines.map((line) => (
-              <tr key={line.productId}>
-                <td>{line.name}</td>
-                <td className="num">{line.quantity}</td>
-                <td className="num">{formatMXN(line.subtotalCentavos)}</td>
+      <section className="section order">
+        <div className="order-info">
+          {order.cancelled ? <p className="status cancelled">Cancelado</p> : null}
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th className="num">Cantidad</th>
+                <th className="num">Subtotal</th>
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th colSpan={2}>Total</th>
-              <td className="num">{formatMXN(order.totalCentavos)}</td>
-            </tr>
-          </tfoot>
-        </table>
-        <section aria-labelledby="condiciones-del-pedido">
-          <h2 id="condiciones-del-pedido">Condiciones del pedido</h2>
-          {delivery ? <p>{delivery}</p> : null}
-          <p>El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.</p>
-          <OrderSupport orderId={order.id} />
-          {contact ? (
-            <p>
-              <a href={`mailto:${contact}?subject=Aclaraci%C3%B3n%20de%20pedido`}>
-                Solicitar una aclaración sobre el pedido
-              </a>
-            </p>
+            </thead>
+            <tbody>
+              {order.lines.map((line) => (
+                <tr key={line.productId}>
+                  <td>{line.name}</td>
+                  <td className="num">{line.quantity}</td>
+                  <td className="num">{formatMXN(line.subtotalCentavos)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th colSpan={2}>Total</th>
+                <td className="num">{formatMXN(order.totalCentavos)}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <section className="order-block" aria-labelledby="condiciones-del-pedido">
+            {/* The buyer accepted these terms to create the order; here they stay one click away. */}
+            <details className="order-more">
+              <summary>
+                <h2 id="condiciones-del-pedido">Condiciones del pedido</h2>
+              </summary>
+              {delivery ? <p>{delivery}</p> : null}
+              <p>El cobro por CoDi sí mueve dinero. La tienda no agrega cargos al total.</p>
+            </details>
+            {contact ? (
+              <details className="order-more">
+                <summary>Aclaraciones sobre el pedido</summary>
+                <p>
+                  <a href={`mailto:${contact}?subject=Aclaraci%C3%B3n%20de%20pedido`}>
+                    Solicitar una aclaración sobre el pedido
+                  </a>
+                </p>
+              </details>
+            ) : null}
+          </section>
+          {offerSummary ? (
+            <PaymentSummaryOption orderId={order.id} noticeVersion={PAYMENT_SUMMARY_NOTICE_VERSION} />
           ) : null}
-        </section>
-        {order.cancelled ? null : (
-          <div data-slot="checkout">
-            {checkout ? (
-              <PagaqrCheckout {...checkout} />
-            ) : (
-              <p className="status">El pago en línea no está disponible por ahora.</p>
-            )}
+          <div className="order-support">
+            <OrderSupport orderId={order.id} />
           </div>
-        )}
-        <a href={`/api/pagaqr/orders/${order.id}/timeline`}>Ver cronología del pago</a>
-        {offerSummary ? (
-          <PaymentSummaryOption orderId={order.id} noticeVersion={PAYMENT_SUMMARY_NOTICE_VERSION} />
-        ) : null}
+        </div>
+        <div className="order-pay">
+          {order.cancelled ? null : (
+            <div data-slot="checkout">
+              {checkout ? (
+                <PagaqrCheckout {...checkout} />
+              ) : (
+                <p className="status">El pago en línea no está disponible por ahora.</p>
+              )}
+            </div>
+          )}
+          <p className="order-timeline">
+            <a href={`/api/pagaqr/orders/${order.id}/timeline`}>Ver cronología del pago</a>
+          </p>
+        </div>
       </section>
     </main>
   );
