@@ -347,9 +347,13 @@ test("shows no sentinel value on success or error", async ({ page, browser, shop
     };
     shop.pey.script("POST", "/codi/qr", [{ kind: "respond", status: 400, body: providerError }]);
     await expectContract(await chargeClick(page, () => qrButton(page).click()), "charge-gateway-rejected");
-    await expect(rejected.checkout.getByRole("status")).toHaveText(
-      "No se pudo emitir el cobro. Inténtalo de nuevo.",
-    );
+    const refused = "No se creó ningún cobro. Si lo pediste al celular, revisa que tenga CoDi o paga con QR.";
+    await expect(rejected.checkout.getByRole("status")).toHaveText(refused);
+    // The server reads a refused charge as expired: the explanation and the choice outlive that read.
+    const read = await page.waitForResponse((response) => response.url().endsWith(`/${rejected.id}/status`));
+    expect(await read.json()).toEqual({ state: "expired" });
+    await expect(rejected.checkout.getByRole("status")).toHaveText(refused);
+    await expect(qrButton(page)).toBeVisible();
 
     const uncertain = await createBuyerOrder(page);
     shop.pey.script("POST", "/codi/qr", [{ kind: "respond", status: 503, body: providerError }]);

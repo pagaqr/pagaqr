@@ -13,6 +13,8 @@ export interface Scenario {
   readonly label: string;
   readonly status: readonly Reply[];
   readonly charge: Reply;
+  /** What the status route says once a charge was asked for, when that changes it. */
+  readonly afterCharge?: Reply;
 }
 
 const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
@@ -66,7 +68,12 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   { label: "Límite del celular", status: [pending], charge: error(429, "push_limit") },
   { label: "Límite de la tienda", status: [pending], charge: error(429, "store_limit") },
-  { label: "Cobro rechazado", status: [pending], charge: error(502, "gateway_rejected") },
+  {
+    label: "Cobro rechazado",
+    status: [pending],
+    charge: error(502, "gateway_rejected"),
+    afterCharge: state("expired"),
+  },
   { label: "Cobros apagados", status: [pending], charge: error(503, "charges_disabled") },
   { label: "Solicitud inválida", status: [pending], charge: error(400, "invalid_request") },
   { label: "Origen rechazado", status: [pending], charge: error(403, "forbidden") },
@@ -93,8 +100,13 @@ function answer(reply: Reply): Promise<Response> {
 /** A `fetch` for one scenario: status reads walk its list and stay on the last answer. */
 export function scenarioFetch(scenario: Scenario): typeof fetch {
   let reads = 0;
+  let charged = false;
   return (_input, init) => {
-    if (init?.method === "POST") return answer(scenario.charge);
+    if (init?.method === "POST") {
+      charged = true;
+      return answer(scenario.charge);
+    }
+    if (charged && scenario.afterCharge) return answer(scenario.afterCharge);
     const index = Math.min(reads++, scenario.status.length - 1);
     return answer(scenario.status[index] ?? { network: "down" });
   };

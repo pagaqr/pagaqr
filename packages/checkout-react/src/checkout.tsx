@@ -42,7 +42,7 @@ const NOTICES: Readonly<Record<Notice, string>> = {
   method_not_allowed: "No pudimos crear el cobro. Inténtalo de nuevo.",
   push_limit: "Demasiados intentos a ese celular. Prueba en unos minutos.",
   store_limit: "La tienda recibió demasiados intentos. Prueba en unos minutos.",
-  gateway_rejected: "No se pudo emitir el cobro. Inténtalo de nuevo.",
+  gateway_rejected: "No se creó ningún cobro. Si lo pediste al celular, revisa que tenga CoDi o paga con QR.",
   charges_disabled: "El cobro no está disponible ahora.",
   no_charge: "No se creó ningún cobro. Puedes intentarlo de nuevo.",
 };
