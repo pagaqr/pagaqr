@@ -1,10 +1,6 @@
-# PagaQR
+# ![Logo de PagaQR](.github/assets/pagaqr-logo.svg) PagaQR
 
-![Logo de PagaQR: un código QR con una palomita verde](.github/assets/pagaqr-logo.svg)
-
-**[Página del proyecto](https://pagaqr.github.io)** ·
-[Demo en vivo](https://pagaqr-demo.vercel.app/) ·
-[Video de 2:50 minutos](https://pagaqr.github.io/pagaqr-video.mp4)
+**Página del proyecto:** [pagaqr.github.io](https://pagaqr.github.io)
 
 PagaQR es un SDK de código abierto para cobrar con CoDi en una tienda en línea mediante pey.\
 La tienda usa su propia cuenta de pey, servidor y base de datos.\
