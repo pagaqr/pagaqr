@@ -1220,7 +1220,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 195,
+    "línea": 207,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1230,7 +1230,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 203,
+    "línea": 215,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1244,7 +1244,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 256,
+    "línea": 268,
     "requisitos": [
       {
         "marco": "nist-ssdf-1.1",
@@ -1258,7 +1258,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 359,
+    "línea": 371,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -1268,7 +1268,7 @@
   },
   {
     "archivo": "CHANGELOG.md",
-    "línea": 489,
+    "línea": 501,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -18338,7 +18338,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 178,
+    "línea": 181,
     "requisitos": [
       {
         "marco": "banxico-13-2017",
@@ -18392,7 +18392,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 186,
+    "línea": 189,
     "requisitos": [
       {
         "marco": "owasp-api-top10-2023",
@@ -18402,7 +18402,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 190,
+    "línea": 193,
     "requisitos": [
       {
         "marco": "standard-webhooks-1.0.0",
@@ -18412,7 +18412,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 206,
+    "línea": 209,
     "requisitos": [
       {
         "marco": "asvs-5.0.0",
@@ -18426,7 +18426,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 207,
+    "línea": 210,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -18436,7 +18436,7 @@
   },
   {
     "archivo": "packages/pagaqr/src/adapters/pey/index.ts",
-    "línea": 229,
+    "línea": 232,
     "requisitos": [
       {
         "marco": "asvs-5.0.0",

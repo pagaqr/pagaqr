@@ -44,8 +44,9 @@ La tienda solicita el cobro con su cuenta. pey genera el Mensaje de Cobro
 mediante su integración con el participante. El SDK muestra el QR recibido.
 Conserva la carga íntegra del proveedor y su asociación al intento, sin
 sustituir imagen ni carga con una generada a partir de los datos del pedido.
-El adaptador envía la referencia del intento como `concept`. `numRef` es la
-referencia numérica de la orden bancaria cuando el participante la proporciona.
+El adaptador envía la referencia del intento como `concept` y, en `numRef`, un
+número aleatorio de siete dígitos por intento, sin datos personales, que no se
+usa para cotejar.
 La vigencia local del intento se contrasta con la vigencia efectiva del
 mensaje y pide a pey evidencia del registro o certificación de su generador.
 Coteja el mapeo real de ambas referencias y usa un concepto sin datos

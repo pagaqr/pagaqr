@@ -1,5 +1,5 @@
 // CoDi payment gateway adapter for the pey API.
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Centavos } from "../../core/money.js";
 import type { VerifiedNotice } from "../../core/decision.js";
 import type { GatewayProfile } from "../../core/config.js";
@@ -166,6 +166,9 @@ export function createPeyGateway(options: PeyGatewayOptions): PaymentGatewayPort
     const fields = Object.entries({
       bankAccountId,
       concept: input.reference,
+      // pey writes "0" when numRef is missing, so every charge would share one numeric reference.
+      // A random seven-digit value per attempt carries no personal data and is never used to match.
+      numRef: String(randomInt(1_000_000, 10_000_000)),
       ...extra,
     })
       .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`)
