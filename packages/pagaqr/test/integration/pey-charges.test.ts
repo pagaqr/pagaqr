@@ -156,6 +156,29 @@ test("treats an accepted charge without its identifiers as uncertain", async () 
   ).toEqual({ kind: "uncertain" });
 });
 
+// Breaks with: leaving numRef out, so pey fills in its default "0" for every charge.
+test("sends a fresh seven-digit numeric reference with every charge", async () => {
+  const bodies: string[] = [];
+  const recording: typeof fetch = async (input, init) => {
+    if (typeof init?.body === "string") bodies.push(init.body);
+    return fetch(input, init);
+  };
+  const gateway = createPeyGateway({
+    baseUrl: mock.baseUrl,
+    apiKey: mock.apiKey,
+    bankAccountId: mock.bankAccountId,
+    fetch: recording,
+  });
+  const charge = { amount: centavosSinValidar(1), reference: "8", expiresInSeconds: 600 };
+  await gateway.createQrCharge(charge);
+  await gateway.createQrCharge(charge);
+  await gateway.createPushCharge({ ...charge, phone: "5511110000" });
+  const numRefs = bodies.map((body) => (JSON.parse(body) as Record<string, unknown>)["numRef"]);
+  expect(numRefs).toHaveLength(3);
+  for (const numRef of numRefs) expect(numRef).toMatch(/^[1-9]\d{6}$/);
+  expect(new Set(numRefs).size).toBeGreaterThan(1);
+});
+
 test("carries the attempt reference to the charge and back", async () => {
   const gateway = gatewayFor(mock);
   const charge = await gateway.createQrCharge({

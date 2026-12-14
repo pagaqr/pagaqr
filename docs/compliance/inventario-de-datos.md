@@ -31,7 +31,7 @@ metadatos de evidencia del aviso consulta el
 
 | Ubicación | Datos y controles |
 | --- | --- |
-| Servidor y proveedor | El número se usa en memoria y se envía a pey para push (`packages/pagaqr/src/adapters/pey/index.ts:224`). El receptor verifica bytes crudos (`packages/pagaqr/src/adapters/fetch/index.ts:22`). Usa TLS, separa credenciales y controla acceso a memoria, volcados y trazas. |
+| Servidor y proveedor | El número se usa en memoria y se envía a pey para push (`packages/pagaqr/src/adapters/pey/index.ts:227`). El receptor verifica bytes crudos (`packages/pagaqr/src/adapters/fetch/index.ts:22`). Usa TLS, separa credenciales y controla acceso a memoria, volcados y trazas. |
 | Logs | Usa lista permitida por evento (`packages/pagaqr/src/adapters/logger/index.ts:92`). Clasifica las referencias y motivos vinculables como confidenciales. La tienda controla IP y contexto por separado, con acceso y plazo limitados. |
 | Base, exportaciones y respaldos | Cifra, limita roles, audita accesos y verifica integridad. Separa dueño de esquema de la aplicación (`packages/postgres/src/roles.ts:14`), con inserción y lectura para el rastro. Los respaldos heredan la clasificación y el bloqueo aplicable. |
 | Gestor de secretos | Acceso restringido al operador y al runtime correspondiente. Aplica [rotación y revocación](../runbooks/politica-de-llaves.md). |
