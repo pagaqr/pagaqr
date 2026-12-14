@@ -1,5 +1,12 @@
 # @pagaqr/mcp
 
+## 0.8.3
+
+### Patch Changes
+
+- La tienda generada instala `pagaqr` 0.8.1, que manda una referencia numérica
+  propia en cada cobro.
+
 ## 0.8.2
 
 ### Patch Changes

@@ -132,6 +132,18 @@ El proyecto llegará a `1.0.0` cuando:
 
 ---
 
+## [0.8.3] - 2026-12-13 - 📌 Referencia numérica en cada cobro
+
+### 🎯 Resumen
+
+Parche de `pagaqr` (0.8.1) y de `@pagaqr/mcp` (0.8.3), que fija esa versión en las tiendas que genera el instalador. Los demás paquetes no cambian.
+
+### 🐛 Fixed
+
+- **Cada cobro lleva su propia referencia numérica.** El adaptador de pey no mandaba `numRef`, así que pey ponía «0» en todos los cobros, por QR y al celular. Ahora cada intento manda un número aleatorio de siete dígitos, sin datos personales. El cotejo del pago no cambia: sigue siendo por el id de pey, el monto y la cuenta.
+
+---
+
 ## [0.8.2] - 2026-12-11 - 📌 Cobro rechazado sin darlo por vencido
 
 ### 🎯 Resumen

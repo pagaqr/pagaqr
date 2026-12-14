@@ -1,5 +1,13 @@
 # pagaqr
 
+## 0.8.1
+
+### Patch Changes
+
+- Cada cobro por QR o al celular manda a pey un `numRef` aleatorio de siete
+  dígitos. Sin él, pey ponía «0» en todos. No lleva datos personales y no se
+  usa para cotejar el pago.
+
 ## 0.8.0
 
 ### Minor Changes
