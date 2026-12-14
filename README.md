@@ -1,9 +1,9 @@
-<h1 align="center">
-  <img src=".github/assets/pagaqr-logo.svg" alt="Logo de PagaQR" width="56" height="56" align="middle">
+<h1>
+  <img src=".github/assets/pagaqr-logo.svg" alt="Logo de PagaQR" width="56" height="56" align="absmiddle">
   PagaQR
 </h1>
 
-<p align="center"><strong>Página del proyecto:</strong> <a href="https://pagaqr.github.io">pagaqr.github.io</a></p>
+**Página del proyecto:** [pagaqr.github.io](https://pagaqr.github.io)
 
 PagaQR es un SDK de código abierto para cobrar con CoDi en una tienda en línea mediante pey.\
 La tienda usa su propia cuenta de pey, servidor y base de datos.\
