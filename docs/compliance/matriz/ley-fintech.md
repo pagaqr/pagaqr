@@ -64,4 +64,4 @@ Sin hallazgos abiertos.
 | LRITF:art.76.fr.III | Estándares y consentimiento expreso para datos transaccionales | Indirecto (proveedor) | No verificable | `SECURITY.md:35`; `docs/architecture.md:164` |
 | LRITF:art.124.fr.I | Operaciones reservadas sin autorización | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
 | LRITF:art.124.fr.II | Operaciones no autorizadas de ITF con activos virtuales | No aplica (tienda) | No aplica | Fuera del alcance evaluado. |
-| LRITF:art.129 | Evitar ostentarse públicamente como ITF sin autorización | Aplica (pagaqr) | Cumple | `README.md:12`; `SECURITY.md:35`; `packages/mcp/README.md:1` |
+| LRITF:art.129 | Evitar ostentarse públicamente como ITF sin autorización | Aplica (pagaqr) | Cumple | `README.md:9`; `SECURITY.md:35`; `packages/mcp/README.md:1` |

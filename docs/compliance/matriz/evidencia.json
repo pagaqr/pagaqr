@@ -1594,7 +1594,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 3,
+    "línea": 8,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1604,7 +1604,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 4,
+    "línea": 6,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -1614,7 +1614,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 12,
+    "línea": 9,
     "requisitos": [
       {
         "marco": "ley-fintech",
@@ -1640,7 +1640,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 14,
+    "línea": 9,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -1650,7 +1650,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 19,
+    "línea": 52,
     "requisitos": [
       {
         "marco": "cis-controls-8.1.2",
@@ -1672,7 +1672,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 25,
+    "línea": 122,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1682,7 +1682,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 36,
+    "línea": 76,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1692,7 +1692,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 39,
+    "línea": 93,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
@@ -1702,7 +1702,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 44,
+    "línea": 107,
     "requisitos": [
       {
         "marco": "openssf-osps-baseline",
@@ -1712,7 +1712,7 @@
   },
   {
     "archivo": "README.md",
-    "línea": 64,
+    "línea": 142,
     "requisitos": [
       {
         "marco": "openssf-best-practices",
