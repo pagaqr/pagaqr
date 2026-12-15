@@ -6,7 +6,7 @@
   --line: #0d0d0d;
   --hair: #dcdcd8;
   --danger: #b3261e;
-  --display: "Helvetica Neue", "Arial Narrow", Arial, sans-serif;
+  --display: "Helvetica Neue", var(--font-inter), Arial, sans-serif;
   color-scheme: light;
 }
 * {
