@@ -7,3 +7,7 @@ distribuido bajo la Licencia Apache, versión 2.0 (ver LICENSE).
 PagaQR se integra con el API de pey (https://pey.mx) y con CoDi de Banco de
 México. "pey" y "CoDi" son marcas de sus respectivos titulares; PagaQR no es un
 producto oficial de pey ni de Banco de México.
+
+La tienda de demostración (apps/demo) incluye la tipografía Aileron de Sora
+Sagano (dot colon, https://dotcolon.net/font/aileron/), dedicada al dominio
+público con CC0 1.0.

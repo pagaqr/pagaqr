@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CartCount } from "./cart-count";
@@ -16,16 +15,12 @@ export const generateMetadata = (): Metadata => ({
   title: merchant() ?? "Tienda de demostración de PagaQR",
 });
 
-// One face for every computer, served by the site itself (font-src 'self'): a system font such as
-// Helvetica Neue exists only on some of them, and the rest fell back to Arial without the light headings.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-
 // Every page renders per request: its scripts carry the nonce of that request's Content-Security-Policy.
 export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-MX" className={inter.variable}>
+    <html lang="es-MX">
       <body>
         <header className="mainbar">
           <div className="container">
