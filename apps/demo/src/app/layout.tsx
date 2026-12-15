@@ -16,9 +16,9 @@ export const generateMetadata = (): Metadata => ({
   title: merchant() ?? "Tienda de demostración de PagaQR",
 });
 
-// Helvetica Neue ships only with Apple systems. Other computers get this face, served by the site
-// itself (font-src 'self'), so the light headings look the same instead of falling back to Arial.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", preload: false });
+// One face for every computer, served by the site itself (font-src 'self'): a system font such as
+// Helvetica Neue exists only on some of them, and the rest fell back to Arial without the light headings.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 // Every page renders per request: its scripts carry the nonce of that request's Content-Security-Policy.
 export const dynamic = "force-dynamic";
