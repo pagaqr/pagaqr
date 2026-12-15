@@ -1,3 +1,73 @@
+/* Aileron (CC0), served by the site so every computer shows the same letters. Each weight follows
+   the Helvetica Neue cut a Mac draws for it (Thin for 200 and 300, Regular, Medium, Bold for 600 and
+   700): size-adjust makes the text as wide, so lines break in the same places, and the overrides
+   keep the same line height. */
+@font-face {
+  font-family: "Aileron";
+  src: url("/fonts/aileron-thin.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 101.38%;
+  ascent-override: 95.38%;
+  descent-override: 21.01%;
+  line-gap-override: 2.86%;
+}
+@font-face {
+  font-family: "Aileron";
+  src: url("/fonts/aileron-thin.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 101.38%;
+  ascent-override: 95.38%;
+  descent-override: 21.01%;
+  line-gap-override: 2.86%;
+}
+@font-face {
+  font-family: "Aileron";
+  src: url("/fonts/aileron-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 101.68%;
+  ascent-override: 93.63%;
+  descent-override: 20.95%;
+  line-gap-override: 2.75%;
+}
+@font-face {
+  font-family: "Aileron";
+  src: url("/fonts/aileron-semibold.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 102.35%;
+  ascent-override: 95.26%;
+  descent-override: 21.2%;
+  line-gap-override: 2.83%;
+}
+@font-face {
+  font-family: "Aileron";
+  src: url("/fonts/aileron-bold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 102.59%;
+  ascent-override: 95.04%;
+  descent-override: 21.15%;
+  line-gap-override: 2.83%;
+}
+@font-face {
+  font-family: "Aileron";
+  src: url("/fonts/aileron-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 102.59%;
+  ascent-override: 95.04%;
+  descent-override: 21.15%;
+  line-gap-override: 2.83%;
+}
 :root {
   --ink: #0d0d0d;
   --paper: #ffffff;
@@ -6,7 +76,7 @@
   --line: #0d0d0d;
   --hair: #dcdcd8;
   --danger: #b3261e;
-  --display: "Helvetica Neue", "Arial Narrow", Arial, sans-serif;
+  --display: "Aileron", "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
 * {
